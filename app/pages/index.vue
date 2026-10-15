@@ -7,7 +7,46 @@ const { data: painel, error: erroPainel } = await useFetch<Painel>('/api/painel'
 
 const moedaAtiva = computed(() => painel.value?.plano?.sigla_da_moeda ?? MOEDA_PADRAO)
 const sobra = computed(() => (painel.value?.rendimentos ?? 0) - (painel.value?.gastos ?? 0))
-const saldoContas = computed(() => painel.value?.saldoTotal ?? 0)
+
+/** Saldo agrupado por moeda (não mistura EUR com USD). */
+const saldosPorMoeda = computed(() => {
+  const mapa: Record<string, number> = {}
+  for (const conta of painel.value?.contas ?? []) {
+    mapa[conta.sigla_da_moeda] = (mapa[conta.sigla_da_moeda] ?? 0) + conta.valor
+  }
+  return Object.entries(mapa)
+    .map(([sigla, total]) => ({ sigla, total }))
+    .sort((a, b) => b.total - a.total)
+})
+
+const gastoPorTipo = computed(() => {
+  const mapa: Record<string, number> = {}
+  for (const linha of painel.value?.porTipo ?? []) {
+    mapa[linha.tipo_de_gasto] = linha.total
+  }
+  return mapa
+})
+
+/** Orçamento por categoria: percentagem do plano aplicada aos rendimentos vs gastos. */
+const orcamento = computed(() => {
+  const percentagens = painel.value?.percentagens
+  const rendimentos = painel.value?.rendimentos ?? 0
+  if (!percentagens) return []
+
+  const linhas = [
+    { tipo: 'Necessidade', rotulo: 'Necessidades', fracao: percentagens.percentagem_necessidade },
+    { tipo: 'Lazer', rotulo: 'Lazer', fracao: percentagens.percentagem_lazer },
+    { tipo: 'Poupanca', rotulo: 'Poupança', fracao: percentagens.percentagem_poupanca },
+  ]
+
+  return linhas.map((linha) => {
+    const orcado = Math.round(rendimentos * linha.fracao)
+    const usado = gastoPorTipo.value[linha.tipo] ?? 0
+    const percentagemUsada = orcado > 0 ? Math.round((usado / orcado) * 1000) / 10 : 0
+    const estado = orcado <= 0 ? 'sem' : percentagemUsada > 100 ? 'perigo' : percentagemUsada >= 90 ? 'aviso' : 'ok'
+    return { ...linha, orcado, usado, percentagemUsada, estado }
+  })
+})
 
 function progresso(desafio: { saldo_acumulado: number; objetivo_final: number }): number {
   if (!desafio.objetivo_final) return 0
@@ -22,6 +61,12 @@ function progresso(desafio: { saldo_acumulado: number; objetivo_final: number })
       Mês em análise:
       <strong>{{ painel?.plano ? nomeDoMes(painel.plano.mes_ano) : 'sem plano ativo' }}</strong>
     </p>
+
+    <div class="acoes" style="margin-top: 0.5rem">
+      <NuxtLink class="btn btn--pequeno btn--primario" to="/gastos/inserir">➕ Gasto</NuxtLink>
+      <NuxtLink class="btn btn--pequeno" to="/rendimentos/inserir">➕ Rendimento</NuxtLink>
+      <NuxtLink class="btn btn--pequeno" to="/planos/inserir">➕ Plano</NuxtLink>
+    </div>
   </section>
 
   <p v-if="erroPainel" class="aviso aviso--erro">
@@ -31,22 +76,25 @@ function progresso(desafio: { saldo_acumulado: number; objetivo_final: number })
 
   <section class="cartao">
     <div class="grelha">
-      <div class="indicador">
-        <span class="indicador__rotulo">Saldo das contas</span>
-        <span class="indicador__valor">{{ formatarDinheiro(saldoContas, moedaAtiva) }}</span>
+      <div v-for="saldo in saldosPorMoeda" :key="saldo.sigla" class="indicador">
+        <span class="indicador__rotulo">Saldo {{ saldo.sigla }}</span>
+        <span class="indicador__valor">{{ formatarDinheiro(saldo.total, saldo.sigla) }}</span>
       </div>
+
       <div class="indicador">
         <span class="indicador__rotulo">Rendimentos do mês</span>
         <span class="indicador__valor indicador__valor--ok">
           {{ formatarDinheiro(painel?.rendimentos, moedaAtiva) }}
         </span>
       </div>
+
       <div class="indicador">
         <span class="indicador__rotulo">Gastos do mês</span>
         <span class="indicador__valor indicador__valor--erro">
           {{ formatarDinheiro(painel?.gastos, moedaAtiva) }}
         </span>
       </div>
+
       <div class="indicador">
         <span class="indicador__rotulo">Sobra</span>
         <span
@@ -65,7 +113,7 @@ function progresso(desafio: { saldo_acumulado: number; objetivo_final: number })
       Cria o plano do mês (moeda e percentagens de lazer, poupança e necessidades) para começar a
       registar gastos e rendimentos.
     </p>
-    <NuxtLink class="btn btn--primario" to="/planos">Criar plano</NuxtLink>
+    <NuxtLink class="btn btn--primario" to="/planos/inserir">Criar plano</NuxtLink>
   </section>
 
   <section v-else class="cartao">
@@ -96,16 +144,42 @@ function progresso(desafio: { saldo_acumulado: number; objetivo_final: number })
     </div>
     <p v-else class="fraco">Este plano ainda não tem percentagens definidas.</p>
 
-    <h3 style="margin-top: 1rem">Gastos por tipo</h3>
-    <ul v-if="painel.porTipo.length" class="lista">
-      <li v-for="linha in painel.porTipo" :key="linha.tipo_de_gasto" class="item">
-        <span class="badge" :class="CLASSE_TIPO_GASTO[linha.tipo_de_gasto]">
-          {{ linha.tipo_de_gasto }}
-        </span>
-        <span class="item__valor">{{ formatarDinheiro(linha.total, moedaAtiva) }}</span>
-      </li>
-    </ul>
-    <p v-else class="vazio">Sem gastos registados neste mês.</p>
+    <template v-if="painel.percentagens">
+      <h3 style="margin-top: 1rem">Orçamento do mês</h3>
+      <p v-if="!painel.rendimentos" class="fraco">
+        Sem rendimentos no mês para orçamentar — adiciona um rendimento para veres o progresso.
+      </p>
+      <ul v-else class="lista">
+        <li v-for="linha in orcamento" :key="linha.tipo" class="item">
+          <span class="item__principal" style="flex: 1 1 14rem">
+            <span class="badge" :class="CLASSE_TIPO_GASTO[linha.tipo]">{{ linha.rotulo }}</span>
+            <small>
+              Usado {{ formatarDinheiro(linha.usado, moedaAtiva) }} de
+              {{ formatarDinheiro(linha.orcado, moedaAtiva) }}
+            </small>
+            <span class="progresso" style="margin-top: 0.4rem">
+              <span
+                class="progresso__bar"
+                :class="`progresso__bar--${linha.estado}`"
+                :style="{ width: `${Math.min(100, linha.percentagemUsada)}%` }"
+              />
+            </span>
+          </span>
+          <span
+            class="item__valor"
+            :class="
+              linha.estado === 'perigo'
+                ? 'indicador__valor--erro'
+                : linha.estado === 'aviso'
+                  ? 'indicador__valor--aviso'
+                  : 'indicador__valor--ok'
+            "
+          >
+            {{ linha.percentagemUsada }}%
+          </span>
+        </li>
+      </ul>
+    </template>
   </section>
 
   <section class="cartao">
