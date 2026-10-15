@@ -1,12 +1,21 @@
 <script setup lang="ts">
-import type { Painel } from '~/types/dominio'
+import type { Painel, PosicaoInvestimento } from '~/types/dominio'
 
 useHead({ title: 'Painel — Personal Management' })
 
 const { data: painel, error: erroPainel } = await useFetch<Painel>('/api/painel')
+const { data: posicoes } = await useFetch<PosicaoInvestimento[]>('/api/recursos/posicoes-investimento')
 
 const moedaAtiva = computed(() => painel.value?.plano?.sigla_da_moeda ?? MOEDA_PADRAO)
 const sobra = computed(() => (painel.value?.rendimentos ?? 0) - (painel.value?.gastos ?? 0))
+
+const resumoInvestimentos = computed(() => {
+  const lista = posicoes.value ?? []
+  const investido = lista.reduce((soma, posicao) => soma + valorInvestidoPosicao(posicao), 0)
+  const atual = lista.reduce((soma, posicao) => soma + valorAtualPosicao(posicao), 0)
+  const ganho = lista.reduce((soma, posicao) => soma + ganhoPosicao(posicao), 0)
+  return { total: lista.length, investido, atual, ganho }
+})
 
 /** Saldo agrupado por moeda (não mistura EUR com USD). */
 const saldosPorMoeda = computed(() => {
@@ -197,6 +206,36 @@ function progresso(desafio: { saldo_acumulado: number; objetivo_final: number })
       </li>
     </ul>
     <p v-else class="vazio">Ainda não há contas. Cria a primeira em “Contas”.</p>
+  </section>
+
+  <section v-if="resumoInvestimentos.total" class="cartao">
+    <div class="cartao__topo">
+      <h2>Investimentos</h2>
+      <NuxtLink class="btn btn--pequeno" to="/contas">Gerir posições</NuxtLink>
+    </div>
+    <div class="grelha">
+      <div class="indicador">
+        <span class="indicador__rotulo">Valor atual</span>
+        <span class="indicador__valor">
+          {{ formatarDinheiro(resumoInvestimentos.atual, moedaAtiva) }}
+        </span>
+      </div>
+      <div class="indicador">
+        <span class="indicador__rotulo">Investido</span>
+        <span class="indicador__valor">
+          {{ formatarDinheiro(resumoInvestimentos.investido, moedaAtiva) }}
+        </span>
+      </div>
+      <div class="indicador">
+        <span class="indicador__rotulo">Ganho/perda</span>
+        <span
+          class="indicador__valor"
+          :class="resumoInvestimentos.ganho >= 0 ? 'indicador__valor--ok' : 'indicador__valor--erro'"
+        >
+          {{ formatarDinheiro(resumoInvestimentos.ganho, moedaAtiva) }}
+        </span>
+      </div>
+    </div>
   </section>
 
   <section class="cartao">
