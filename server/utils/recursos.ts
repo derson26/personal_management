@@ -20,6 +20,8 @@ export type ConfigRecurso = {
   decimais: string[]
   filtros: string[]
   ordem: string
+  /** Tabelas dependentes a apagar antes do registo principal (chave estrangeira). */
+  cascata?: { tabela: string; coluna: string }[]
 }
 
 /** Ordenação cronológica de `mes_ano` no formato MM-AAAA. */
@@ -35,6 +37,11 @@ export const RECURSOS: Record<string, ConfigRecurso> = {
     decimais: [],
     filtros: ['estado', 'mes_ano'],
     ordem: ORDEM_MES,
+    cascata: [
+      { tabela: 'Gasto', coluna: 'mes_ano' },
+      { tabela: 'Rendimento', coluna: 'mes_ano' },
+      { tabela: 'Percentagem_Plano', coluna: 'mes_ano' },
+    ],
   },
   'percentagens-plano': {
     tabela: 'Percentagem_Plano',
@@ -209,7 +216,10 @@ function relancarErro(erro: unknown): never {
 
   const codigo = possivel?.code ?? ''
   if (typeof codigo === 'string' && codigo.startsWith('SQLITE_')) {
-    const mensagem = possivel.message ?? 'Operação inválida na base de dados.'
+    let mensagem = possivel.message ?? 'Operação inválida na base de dados.'
+    if (/foreign key constraint failed/i.test(mensagem)) {
+      mensagem = 'Este registo tem dados associados. Apaga primeiro os registos que dependem dele.'
+    }
     throw createError({ statusCode: 400, statusMessage: mensagem, data: { mensagem } })
   }
   throw erro
@@ -336,11 +346,22 @@ export function atualizarRecurso(
 
 export function removerRecurso(config: ConfigRecurso, chave: unknown): { ok: true } {
   return comBaseDados(() => {
-    const info = useDatabase()
-      .prepare(`DELETE FROM ${config.tabela} WHERE ${config.chave} = ?`)
-      .run(chave)
+    const db = useDatabase()
 
-    if (!info.changes) throw createError({ statusCode: 404, statusMessage: 'Registo não encontrado' })
+    // Numa transação para que as reversões de saldo (triggers de Gasto/Rendimento)
+    // e a eliminação das linhas dependentes aconteçam de forma atómica.
+    db.transaction(() => {
+      for (const dependente of config.cascata ?? []) {
+        db.prepare(`DELETE FROM ${dependente.tabela} WHERE ${dependente.coluna} = ?`).run(chave)
+      }
+
+      const info = db
+        .prepare(`DELETE FROM ${config.tabela} WHERE ${config.chave} = ?`)
+        .run(chave)
+
+      if (!info.changes) throw createError({ statusCode: 404, statusMessage: 'Registo não encontrado' })
+    })()
+
     return { ok: true as const }
   })
 }
