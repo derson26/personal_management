@@ -21,6 +21,7 @@ export type Conta = {
   iban_id: string
   valor: number
   nome: string
+  id_conta_mae: number | null
 }
 
 export type Gasto = {

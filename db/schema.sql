@@ -37,7 +37,8 @@ CREATE TABLE IF NOT EXISTS Conta (
   tipo_de_conta TEXT NOT NULL CHECK (tipo_de_conta IN ('Ordem', 'Poupança', 'Refeição', 'Investimento')),
   iban_id TEXT NOT NULL,
   valor INTEGER NOT NULL DEFAULT 0,
-  nome TEXT NOT NULL
+  nome TEXT NOT NULL,
+  id_conta_mae INTEGER REFERENCES Conta(id_conta)
 );
 
 CREATE TABLE IF NOT EXISTS Gasto (
@@ -118,6 +119,7 @@ CREATE INDEX IF NOT EXISTS idx_rendimento_mes_ano ON Rendimento(mes_ano);
 CREATE INDEX IF NOT EXISTS idx_rendimento_id_conta ON Rendimento(id_conta);
 CREATE INDEX IF NOT EXISTS idx_desafio_plano_deposito_id_desafio ON Desafio_Plano_Deposito(id_desafio);
 CREATE INDEX IF NOT EXISTS idx_posicao_investimento_id_conta ON Posicao_Investimento(id_conta);
+CREATE INDEX IF NOT EXISTS idx_conta_id_conta_mae ON Conta(id_conta_mae);
 
 -- Percentagens: valida a soma em % antes da escrita e converte para decimal depois.
 CREATE TRIGGER IF NOT EXISTS trg_percentagem_plano_validar BEFORE INSERT ON Percentagem_Plano
@@ -237,4 +239,35 @@ CREATE TRIGGER IF NOT EXISTS trg_posicao_conta_investimento_upd BEFORE UPDATE ON
 BEGIN
   SELECT RAISE(ABORT, 'A conta tem de ser do tipo Investimento')
   WHERE NOT EXISTS (SELECT 1 FROM Conta WHERE id_conta = NEW.id_conta AND tipo_de_conta = 'Investimento');
+END;
+
+-- Conta Poupança tem de estar associada a uma Conta 'Ordem' (conta mãe).
+CREATE TRIGGER IF NOT EXISTS trg_conta_poupanca_validar_ins BEFORE INSERT ON Conta
+BEGIN
+  SELECT RAISE(ABORT, 'A conta Poupança tem de estar associada a uma conta à Ordem')
+  WHERE NEW.tipo_de_conta = 'Poupança'
+    AND (NEW.id_conta_mae IS NULL OR NOT EXISTS (
+      SELECT 1 FROM Conta WHERE id_conta = NEW.id_conta_mae AND tipo_de_conta = 'Ordem'
+    ));
+  SELECT RAISE(ABORT, 'Só contas Poupança podem ter uma conta associada')
+  WHERE NEW.tipo_de_conta != 'Poupança' AND NEW.id_conta_mae IS NOT NULL;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_conta_poupanca_validar_upd BEFORE UPDATE ON Conta
+BEGIN
+  SELECT RAISE(ABORT, 'A conta Poupança tem de estar associada a uma conta à Ordem')
+  WHERE NEW.tipo_de_conta = 'Poupança'
+    AND (NEW.id_conta_mae IS NULL OR NOT EXISTS (
+      SELECT 1 FROM Conta WHERE id_conta = NEW.id_conta_mae AND tipo_de_conta = 'Ordem'
+    ));
+  SELECT RAISE(ABORT, 'Só contas Poupança podem ter uma conta associada')
+  WHERE NEW.tipo_de_conta != 'Poupança' AND NEW.id_conta_mae IS NOT NULL;
+END;
+
+-- Impede apagar uma conta à Ordem que ainda tenha contas Poupança associadas.
+CREATE TRIGGER IF NOT EXISTS trg_conta_ordem_proteger BEFORE DELETE ON Conta
+BEGIN
+  SELECT RAISE(ABORT, 'Esta conta à Ordem tem contas Poupança associadas')
+  WHERE OLD.tipo_de_conta = 'Ordem'
+    AND EXISTS (SELECT 1 FROM Conta WHERE id_conta_mae = OLD.id_conta);
 END;

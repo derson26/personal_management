@@ -59,9 +59,9 @@ export const RECURSOS: Record<string, ConfigRecurso> = {
   contas: {
     tabela: 'Conta',
     chave: 'id_conta',
-    colunas: ['moeda', 'sigla_da_moeda', 'tipo_de_conta', 'iban_id', 'valor', 'nome'],
+    colunas: ['moeda', 'sigla_da_moeda', 'tipo_de_conta', 'iban_id', 'valor', 'nome', 'id_conta_mae'],
     obrigatorios: ['moeda', 'sigla_da_moeda', 'tipo_de_conta', 'iban_id', 'nome'],
-    inteiros: ['valor'],
+    inteiros: ['valor', 'id_conta_mae'],
     decimais: [],
     filtros: ['tipo_de_conta'],
     ordem: 'nome COLLATE NOCASE',
@@ -283,14 +283,16 @@ function prepararValores(
     const bruto = corpo[campo]
     let valor: unknown = bruto
 
-    if (config.inteiros.includes(campo) || config.decimais.includes(campo)) {
+    if (bruto === null) {
+      valor = null
+    } else if (config.inteiros.includes(campo) || config.decimais.includes(campo)) {
       const numero =
         typeof bruto === 'number' ? bruto : Number(String(bruto).replace(',', '.'))
       if (!Number.isFinite(numero)) {
         throw createError({ statusCode: 400, statusMessage: `Valor inválido para ${campo}` })
       }
       valor = config.inteiros.includes(campo) ? Math.round(numero) : numero
-    } else if (bruto !== null && typeof bruto !== 'string') {
+    } else if (typeof bruto !== 'string') {
       valor = String(bruto)
     }
 

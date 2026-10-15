@@ -24,6 +24,11 @@ const contasInvestimento = computed(() =>
   (lista.value ?? []).filter((conta) => conta.tipo_de_conta === 'Investimento'),
 )
 
+const nomeDaConta = computed(() => {
+  const mapa = new Map((lista.value ?? []).map((conta) => [conta.id_conta, conta.nome]))
+  return (id: number | null) => (id == null ? null : mapa.get(id) ?? null)
+})
+
 const posicoesPorConta = computed(() => {
   const mapa: Record<number, PosicaoInvestimento[]> = {}
   for (const posicao of listaPosicoes.value ?? []) {
@@ -89,7 +94,12 @@ async function apagarPosicao(posicao: PosicaoInvestimento) {
       <li v-for="conta in lista" :key="conta.id_conta" class="item">
         <span class="item__principal">
           <span>{{ conta.nome }}</span>
-          <small>{{ conta.tipo_de_conta }} · {{ conta.iban_id }} · {{ conta.moeda }}</small>
+          <small>
+            {{ conta.tipo_de_conta }} · {{ conta.iban_id }} · {{ conta.moeda }}
+            <template v-if="conta.tipo_de_conta === 'Poupança' && conta.id_conta_mae">
+              · ligada a {{ nomeDaConta(conta.id_conta_mae) }}
+            </template>
+          </small>
         </span>
         <span class="item__valor">{{ formatarDinheiro(conta.valor, conta.sigla_da_moeda) }}</span>
         <div class="acoes">

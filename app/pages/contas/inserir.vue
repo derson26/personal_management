@@ -20,7 +20,15 @@ const form = reactive({
   sigla: 'EUR',
   iban_id: '',
   valor: 0,
+  id_conta_mae: '' as string | number,
 })
+
+const contasOrdem = computed(() =>
+  (lista.value ?? []).filter(
+    (conta) => conta.tipo_de_conta === 'Ordem' && conta.id_conta !== id.value,
+  ),
+)
+const semContaOrdem = computed(() => !contasOrdem.value.length)
 
 /** Preenche o formulário quando se edita (?id=). */
 watch(
@@ -35,6 +43,7 @@ watch(
     form.sigla = registo.sigla_da_moeda
     form.iban_id = registo.iban_id
     form.valor = euroDeCentimos(registo.valor)
+    form.id_conta_mae = registo.id_conta_mae ?? ''
   },
   { immediate: true },
 )
@@ -51,6 +60,10 @@ async function guardar() {
     erro.value = 'O IBAN/identificador é obrigatório.'
     return
   }
+  if (form.tipo_de_conta === 'Poupança' && !form.id_conta_mae) {
+    erro.value = 'Escolhe a conta à Ordem associada.'
+    return
+  }
 
   const corpo = {
     nome: form.nome.trim(),
@@ -59,6 +72,7 @@ async function guardar() {
     sigla_da_moeda: form.sigla,
     iban_id: form.iban_id.trim(),
     valor: paraCentimos(form.valor),
+    id_conta_mae: form.tipo_de_conta === 'Poupança' ? Number(form.id_conta_mae) : null,
   }
 
   aProcessar.value = true
@@ -110,6 +124,22 @@ async function guardar() {
         </div>
       </div>
 
+      <div v-if="form.tipo_de_conta === 'Poupança'" class="campo">
+        <label for="conta-mae">Conta à Ordem associada</label>
+        <select id="conta-mae" v-model="form.id_conta_mae">
+          <option value="" disabled>Escolhe a conta à Ordem</option>
+          <option v-for="conta in contasOrdem" :key="conta.id_conta" :value="conta.id_conta">
+            {{ conta.nome }}
+          </option>
+        </select>
+        <small class="fraco">A conta Poupança fica ligada a uma conta à Ordem.</small>
+      </div>
+
+      <p v-if="form.tipo_de_conta === 'Poupança' && semContaOrdem" class="aviso aviso--erro">
+        Ainda não existe nenhuma conta à Ordem.
+        <NuxtLink to="/contas/inserir">Cria primeiro a conta à Ordem</NuxtLink> e depois a Poupança.
+      </p>
+
       <div class="campo">
         <label for="conta-iban">IBAN / identificador</label>
         <input id="conta-iban" v-model="form.iban_id" type="text" placeholder="PT50…" />
@@ -121,7 +151,11 @@ async function guardar() {
       </div>
 
       <div class="acoes">
-        <button class="btn btn--primario" type="submit" :disabled="aProcessar">
+        <button
+          class="btn btn--primario"
+          type="submit"
+          :disabled="aProcessar || (form.tipo_de_conta === 'Poupança' && semContaOrdem)"
+        >
           {{ aProcessar ? 'A guardar…' : emEdicao ? 'Guardar alterações' : 'Criar conta' }}
         </button>
         <NuxtLink class="btn" to="/contas">Ver contas</NuxtLink>
