@@ -8,12 +8,39 @@ Conventions: Conventional Commits; feature branches -> PR into `main`.
 
 ## Layout (Nuxt 4 `app/` structure)
 
-- `app/` - Nuxt 4 client dir. Routing lives in `app/pages/` (none yet).
-- `server/` - Nitro. `server/utils/db.ts` is auto-imported as `useDatabase()`.
-  API routes go in `server/api/` (currently `db/status.get.ts`).
-- `mcp/sqlite-server.mjs` - MCP over stdio (see below).
+- `app/` - Nuxt 4 client dir.
+  - `app/pages/` - rotas: `index` (painel), `planos`, `contas`, `gastos`, `rendimentos`,
+    `desafios`, `seguranca`, `entrar`.
+  - `app/layouts/default.vue` + `app/components/NavApp.vue` - casca e navegação inferior.
+  - `app/utils/formato.ts` / `dominio.ts` - formatação (dinheiro/%/mês, auto-importadas) e
+    listas de valores permitidos pelo schema.
+  - `app/composables/useRecursos.ts` - cliente do CRUD genérico + `mensagemDeErro`.
+  - `app/types/dominio.ts` - tipos das linhas da BD.
+  - `app/middleware/entrar.global.ts` - bloqueio de sessão quando há password (nível de UX).
+  - `app/assets/css/main.css` - tema escuro (registado em `nuxt.config.ts` `css`).
+- `server/` - Nitro. `server/utils/db.ts` é auto-importado como `useDatabase()`.
+  - `server/utils/recursos.ts` - registo de recursos/colunas do CRUD (whitelist).
+  - `server/api/recursos/[recurso]/...` - CRUD genérico (GET/POST/GET/PATCH/DELETE).
+  - `server/api/painel.get.ts` - resumo do mês para a página inicial.
+  - `server/api/seguranca/*` - definir/alterar/verificar password (hash `scrypt`).
+  - `server/api/db/status.get.ts` - verificação de conectividade.
+- `mcp/sqlite-server.mjs` - MCP over stdio (ver abaixo).
 - `scripts/db-init.mjs`, `scripts/generate-icons.mjs` - utilities.
 - `data/app.db` - local SQLite (gitignored). `opencode.json` - OpenCode MCP config.
+
+## Convenções de dados (frontend <-> BD)
+
+- **Dinheiro**: a BD guarda cêntimos em `INTEGER`; o frontend mostra € e usa
+  `paraCentimos()` / `euroDeCentimos()` (`app/utils/formato.ts`).
+- **Percentagens**: o frontend envia `%` (ex.: `10`) e a BD converte para `0.10` via trigger.
+  Num `PATCH` envia sempre as três (a soma tem de dar 100%).
+- **`mes_ano`**: formato `MM-AAAA` (ex.: `10-2026`); usar `inputParaMesAno`/`mesAnoParaInput`
+  com `<input type="month">`.
+- **Efeitos nos saldos**: triggers na BD debitam/creditam contas em INSERT e revertem em
+  UPDATE/DELETE; erro de negócio devolve HTTP 400 com a mensagem (ex.: `Saldo insuficiente`).
+- **Recursos**: `/api/recursos/:recurso` cobre `planos`, `percentagens-plano`, `contas`,
+  `gastos`, `rendimentos`, `desafios`, `depositos-desafio`; para expor novas tabelas basta
+  acrescentar uma entrada em `server/utils/recursos.ts`.
 
 ## Commands
 
@@ -21,15 +48,20 @@ First run: `npm install` -> `npm run db:init` -> `npm run dev`. Copy `.env.examp
 to `.env` to override `SQLITE_PATH`.
 
 - `npm run dev` / `npm run build` / `npm run preview`
-- `npm run db:init` - create `data/app.db` if missing
+- `npm run db:init` - create `data/app.db` if missing and, when it has no tables,
+  apply `db/schema.sql` (bootstrap do esquema)
 - `npm run icons` - regenerate PWA icons (pure Node, no image deps)
 - `npm run mcp:sqlite` - run the MCP server manually (for debugging)
 - Run a built server with `node .output/server/index.mjs` **from the repo root**
   (relative `SQLITE_PATH` resolves against process cwd).
 - No tests, linter, or typecheck script exist yet. Type generation runs via
   `nuxt prepare` in `postinstall`.
-- Verification (no test suite): `npm run build`, then curl
-  `http://localhost:3000/api/db/status`, and grep the SSR HTML for `rel="manifest"`.
+- Verification (no test suite): `npm run build`, then run the built server from the
+  repo root with `NUXT_SQLITE_PATH` pointing at a copy of the DB, curl
+  `http://localhost:3000/api/db/status`, exercise `/api/recursos/*`, and grep the SSR
+  HTML for `rel="manifest"`.
+- `npm run db:init` on a fresh path (e.g. `SQLITE_PATH=/tmp/novo.db`) is a quick way to
+  check `db/schema.sql` still boots a working database.
 
 ## Database
 
@@ -37,13 +69,21 @@ to `.env` to override `SQLITE_PATH`.
   blocking install scripts). Opened once via `useDatabase()`, cached on
   `globalThis` so dev HMR does not leak handles. `journal_mode=WAL`, `foreign_keys=ON`.
 - Path from runtimeConfig env `SQLITE_PATH` (default `data/app.db`), resolved from
-  process cwd. **In production set an absolute `SQLITE_PATH`** - the server runs from
-  `.output/server` with a different cwd.
+  process cwd. Nuxt resolves `process.env.SQLITE_PATH` at **build/dev** time, so a
+  prebuilt `.output/server` ignores a later `SQLITE_PATH`: override it in runtime with
+  `NUXT_SQLITE_PATH` (Nuxt's `NUXT_*` convention). **In production point it at an
+  absolute path** - the server runs from `.output/server` with a different cwd.
 - Nuxt/Nitro bundles `better-sqlite3` into `.output/server/node_modules` automatically;
   do not add it to Nitro externals/inline config.
-- Tables are not defined yet. There is no migration tooling: change the schema via the
-  MCP `sqlite` server (`create_table`/`execute_sql`) or with SQL in `server/` code.
-  `data/` is gitignored - back up `data/app.db` before destructive DDL.
+- Schema defined (8 tabelas + 10 triggers + 6 indices): `Plano`, `Percentagem_Plano`,
+  `Conta`, `Gasto`, `Rendimento`, `Desafio`, `Desafio_Plano_Deposito`, `Seguranca`.
+  Baseline reproduzivel em `db/schema.sql` (aplicado por `npm run db:init` numa BD vazia).
+- There is no migration tooling: change the schema via the MCP `sqlite` server
+  (`create_table`/`execute_sql`) or with SQL in `server/` code, and keep `db/schema.sql`
+  in sync when the change must survive a fresh setup. `data/` is gitignored - back up
+  `data/app.db` before destructive DDL.
+- Regras de negocio implementadas por triggers (nao no codigo): conversao de
+  percentagens, debito/credito e reversao de saldos, recusa de saldo insuficiente.
 
 ## MCP server (`sqlite`)
 

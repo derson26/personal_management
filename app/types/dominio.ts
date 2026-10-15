@@ -1,0 +1,87 @@
+export type Plano = {
+  mes_ano: string
+  moeda: string
+  sigla_da_moeda: string
+  estado: 'Ativo' | 'Anterior' | 'Arquivado'
+}
+
+export type PercentagensPlano = {
+  id_percentagem_plano: number
+  mes_ano: string
+  percentagem_lazer: number
+  percentagem_poupanca: number
+  percentagem_necessidade: number
+}
+
+export type Conta = {
+  id_conta: number
+  moeda: string
+  sigla_da_moeda: string
+  tipo_de_conta: string
+  iban_id: string
+  valor: number
+  nome: string
+}
+
+export type Gasto = {
+  id_gasto: number
+  mes_ano: string
+  id_conta: number
+  moeda: string
+  sigla_da_moeda: string
+  tipo_de_gasto: string
+  subtipo: string
+  valor: number
+  descricao: string
+  conta_nome?: string | null
+}
+
+export type Rendimento = {
+  id_rendimento: number
+  mes_ano: string
+  id_conta: number
+  moeda: string
+  sigla_da_moeda: string
+  tipo_de_rendimento: string
+  valor: number
+  descricao: string
+  conta_nome?: string | null
+}
+
+export type Desafio = {
+  id_desafio: number
+  capital_inicial: number
+  objetivo_final: number
+  esforco_mensal: number
+  mes_inicio: number
+  ano_inicio: number
+  mes_fim: number
+  ano_fim: number
+  saldo_acumulado: number
+}
+
+export type DepositoDesafio = {
+  id_deposito_plano_desafio: number
+  id_desafio: number
+  mes_ano_pretacao: string | null
+  valor_a_depositar: number
+}
+
+export type ResumoPorTipo = {
+  tipo_de_gasto: string
+  total: number
+}
+
+export type Painel = {
+  plano: Plano | null
+  percentagens: PercentagensPlano | null
+  planos: Plano[]
+  contas: Conta[]
+  saldoTotal: number
+  gastos: number
+  rendimentos: number
+  porTipo: ResumoPorTipo[]
+  gastosDoMes: Gasto[]
+  rendimentosDoMes: Rendimento[]
+  desafios: Desafio[]
+}

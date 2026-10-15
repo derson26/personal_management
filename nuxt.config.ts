@@ -5,6 +5,8 @@ export default defineNuxtConfig({
 
   modules: ['@vite-pwa/nuxt'],
 
+  css: ['~/assets/css/main.css'],
+
   // Server-side SQLite. Override with SQLITE_PATH (absolute path recommended in production).
   runtimeConfig: {
     sqlitePath: process.env.SQLITE_PATH || 'data/app.db',
