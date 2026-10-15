@@ -109,8 +109,16 @@ const depositosDoDesafio = computed(() =>
   (listaDepositos.value ?? []).filter((deposito) => deposito.id_desafio === id.value),
 )
 
-const totalPlaneado = computed(() =>
-  depositosDoDesafio.value.reduce((soma, deposito) => soma + deposito.valor_a_depositar, 0),
+const totalPendente = computed(() =>
+  depositosDoDesafio.value
+    .filter((deposito) => !deposito.realizado)
+    .reduce((soma, deposito) => soma + deposito.valor_a_depositar, 0),
+)
+
+const totalRealizado = computed(() =>
+  depositosDoDesafio.value
+    .filter((deposito) => deposito.realizado)
+    .reduce((soma, deposito) => soma + deposito.valor_a_depositar, 0),
 )
 
 async function adicionarDeposito() {
@@ -145,6 +153,30 @@ async function apagarDeposito(deposito: DepositoDesafio) {
   try {
     await depositos.remover(deposito.id_deposito_plano_desafio)
     await refreshDepositos()
+  } catch (e) {
+    erro.value = mensagemDeErro(e)
+  }
+}
+
+async function marcarRealizado(deposito: DepositoDesafio) {
+  erro.value = ''
+  sucesso.value = ''
+  try {
+    await depositos.atualizar(deposito.id_deposito_plano_desafio, { realizado: 1 })
+    await refreshDepositos()
+    sucesso.value = 'Depósito marcado como realizado.'
+  } catch (e) {
+    erro.value = mensagemDeErro(e)
+  }
+}
+
+async function desfazerRealizado(deposito: DepositoDesafio) {
+  erro.value = ''
+  sucesso.value = ''
+  try {
+    await depositos.atualizar(deposito.id_deposito_plano_desafio, { realizado: 0 })
+    await refreshDepositos()
+    sucesso.value = 'Depósito reposto como pendente.'
   } catch (e) {
     erro.value = mensagemDeErro(e)
   }
@@ -265,20 +297,40 @@ async function apagarDeposito(deposito: DepositoDesafio) {
         class="item"
       >
         <span class="item__principal">
-          <span>{{ deposito.mes_ano_pretacao ? nomeDoMes(deposito.mes_ano_pretacao) : 'sem mês' }}</span>
+          <span>
+            {{ deposito.mes_ano_pretacao ? nomeDoMes(deposito.mes_ano_pretacao) : 'sem mês' }}
+            <span class="badge" :class="deposito.realizado ? 'badge--ativo' : 'badge--anterior'">
+              {{ deposito.realizado ? '✓ realizado' : 'pendente' }}
+            </span>
+          </span>
         </span>
         <span class="item__valor">
           {{ formatarDinheiro(deposito.valor_a_depositar, MOEDA_PADRAO) }}
         </span>
-        <button class="btn btn--pequeno btn--perigo" @click="apagarDeposito(deposito)">
-          Remover
-        </button>
+        <div class="acoes">
+          <button
+            v-if="!deposito.realizado"
+            class="btn btn--pequeno"
+            @click="marcarRealizado(deposito)"
+          >
+            Realizar
+          </button>
+          <button v-else class="btn btn--pequeno" @click="desfazerRealizado(deposito)">
+            Desfazer
+          </button>
+          <button class="btn btn--pequeno btn--perigo" @click="apagarDeposito(deposito)">
+            Remover
+          </button>
+        </div>
       </li>
     </ul>
     <p v-else class="vazio">Sem depósitos planeados.</p>
 
-    <p v-if="totalPlaneado" class="fraco">
-      Total planeado: {{ formatarDinheiro(totalPlaneado, MOEDA_PADRAO) }}
+    <p v-if="totalPendente" class="fraco">
+      Total pendente: {{ formatarDinheiro(totalPendente, MOEDA_PADRAO) }}
+    </p>
+    <p v-if="totalRealizado" class="fraco">
+      Total realizado: {{ formatarDinheiro(totalRealizado, MOEDA_PADRAO) }}
     </p>
 
     <form style="margin-top: 0.75rem" @submit.prevent="adicionarDeposito">

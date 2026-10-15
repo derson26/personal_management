@@ -30,7 +30,7 @@ const total = computed(() => (lista.value ?? []).reduce((soma, gasto) => soma + 
 const sigla = computed(() => contas.value?.[0]?.sigla_da_moeda ?? MOEDA_PADRAO)
 
 async function apagar(gasto: Gasto) {
-  if (!confirm(`Apagar o gasto “${gasto.descricao}”? O valor volta para a conta.`)) return
+  if (!(await confirmar(`Apagar o gasto “${gasto.descricao}”? O valor volta para a conta.`))) return
   erro.value = ''
   sucesso.value = ''
   try {

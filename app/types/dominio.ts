@@ -65,6 +65,7 @@ export type DepositoDesafio = {
   id_desafio: number
   mes_ano_pretacao: string | null
   valor_a_depositar: number
+  realizado: number
 }
 
 export type ResumoPorTipo = {

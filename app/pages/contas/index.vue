@@ -16,7 +16,7 @@ const totalPorMoeda = computed(() => {
 })
 
 async function apagar(conta: Conta) {
-  if (!confirm(`Apagar a conta “${conta.nome}”?`)) return
+  if (!(await confirmar(`Apagar a conta “${conta.nome}”?`))) return
   erro.value = ''
   sucesso.value = ''
   try {

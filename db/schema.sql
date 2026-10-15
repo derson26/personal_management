@@ -84,7 +84,8 @@ CREATE TABLE IF NOT EXISTS Desafio_Plano_Deposito (
   id_deposito_plano_desafio INTEGER PRIMARY KEY AUTOINCREMENT,
   id_desafio INTEGER NOT NULL REFERENCES Desafio(id_desafio),
   mes_ano_pretacao TEXT,
-  valor_a_depositar INTEGER NOT NULL CHECK (valor_a_depositar > 0)
+  valor_a_depositar INTEGER NOT NULL CHECK (valor_a_depositar > 0),
+  realizado INTEGER NOT NULL DEFAULT 0 CHECK (realizado IN (0, 1))
 );
 
 CREATE TABLE IF NOT EXISTS Seguranca (
@@ -182,4 +183,26 @@ BEGIN
   SELECT RAISE(ABORT, 'Conta não encontrada')
   WHERE NOT EXISTS (SELECT 1 FROM Conta WHERE id_conta = NEW.id_conta);
   UPDATE Conta SET valor = valor + NEW.valor WHERE id_conta = NEW.id_conta;
+END;
+
+-- Depósito realizado: credita o saldo acumulado do desafio (e reverte ao desfazer/apagar).
+CREATE TRIGGER IF NOT EXISTS trg_deposito_realizar AFTER UPDATE ON Desafio_Plano_Deposito
+WHEN NEW.realizado = 1 AND OLD.realizado = 0
+BEGIN
+  UPDATE Desafio SET saldo_acumulado = saldo_acumulado + NEW.valor_a_depositar
+   WHERE id_desafio = NEW.id_desafio;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_deposito_desfazer AFTER UPDATE ON Desafio_Plano_Deposito
+WHEN NEW.realizado = 0 AND OLD.realizado = 1
+BEGIN
+  UPDATE Desafio SET saldo_acumulado = saldo_acumulado - NEW.valor_a_depositar
+   WHERE id_desafio = NEW.id_desafio;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_deposito_apagar AFTER DELETE ON Desafio_Plano_Deposito
+WHEN OLD.realizado = 1
+BEGIN
+  UPDATE Desafio SET saldo_acumulado = saldo_acumulado - OLD.valor_a_depositar
+   WHERE id_desafio = OLD.id_desafio;
 END;

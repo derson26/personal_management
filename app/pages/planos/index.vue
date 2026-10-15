@@ -54,7 +54,7 @@ async function arquivar(mesAno: string) {
 }
 
 async function apagar(mesAno: string) {
-  if (!confirm(`Apagar o plano de ${nomeDoMes(mesAno)} e tudo o que depende dele?`)) return
+  if (!(await confirmar(`Apagar o plano de ${nomeDoMes(mesAno)} e tudo o que depende dele?`))) return
   erro.value = ''
   sucesso.value = ''
   try {

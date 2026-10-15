@@ -160,9 +160,9 @@ export const RECURSOS: Record<string, ConfigRecurso> = {
   'depositos-desafio': {
     tabela: 'Desafio_Plano_Deposito',
     chave: 'id_deposito_plano_desafio',
-    colunas: ['id_desafio', 'mes_ano_pretacao', 'valor_a_depositar'],
+    colunas: ['id_desafio', 'mes_ano_pretacao', 'valor_a_depositar', 'realizado'],
     obrigatorios: ['id_desafio', 'valor_a_depositar'],
-    inteiros: ['id_desafio', 'valor_a_depositar'],
+    inteiros: ['id_desafio', 'valor_a_depositar', 'realizado'],
     decimais: [],
     filtros: ['id_desafio'],
     ordem: 'id_deposito_plano_desafio',

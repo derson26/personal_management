@@ -20,10 +20,22 @@ const depositosPorDesafio = computed(() => {
   return mapa
 })
 
-const totalDepositado = computed(() => {
+const totaisPendentes = computed(() => {
   const mapa: Record<number, number> = {}
   for (const deposito of listaDepositos.value ?? []) {
-    mapa[deposito.id_desafio] = (mapa[deposito.id_desafio] ?? 0) + deposito.valor_a_depositar
+    if (!deposito.realizado) {
+      mapa[deposito.id_desafio] = (mapa[deposito.id_desafio] ?? 0) + deposito.valor_a_depositar
+    }
+  }
+  return mapa
+})
+
+const totaisRealizados = computed(() => {
+  const mapa: Record<number, number> = {}
+  for (const deposito of listaDepositos.value ?? []) {
+    if (deposito.realizado) {
+      mapa[deposito.id_desafio] = (mapa[deposito.id_desafio] ?? 0) + deposito.valor_a_depositar
+    }
   }
   return mapa
 })
@@ -43,7 +55,7 @@ function mesesDisponiveis(alvo: {
 }
 
 async function apagar(desafio: Desafio) {
-  if (!confirm('Apagar este desafio e os depósitos planeados?')) return
+  if (!(await confirmar('Apagar este desafio e os depósitos planeados?'))) return
   erro.value = ''
   sucesso.value = ''
   try {
@@ -63,7 +75,31 @@ async function apagarDeposito(deposito: DepositoDesafio) {
   sucesso.value = ''
   try {
     await depositos.remover(deposito.id_deposito_plano_desafio)
-    await refreshDepositos()
+    await Promise.all([refresh(), refreshDepositos()])
+  } catch (e) {
+    erro.value = mensagemDeErro(e)
+  }
+}
+
+async function marcarRealizado(deposito: DepositoDesafio) {
+  erro.value = ''
+  sucesso.value = ''
+  try {
+    await depositos.atualizar(deposito.id_deposito_plano_desafio, { realizado: 1 })
+    await Promise.all([refresh(), refreshDepositos()])
+    sucesso.value = 'Depósito marcado como realizado.'
+  } catch (e) {
+    erro.value = mensagemDeErro(e)
+  }
+}
+
+async function desfazerRealizado(deposito: DepositoDesafio) {
+  erro.value = ''
+  sucesso.value = ''
+  try {
+    await depositos.atualizar(deposito.id_deposito_plano_desafio, { realizado: 0 })
+    await Promise.all([refresh(), refreshDepositos()])
+    sucesso.value = 'Depósito reposto como pendente.'
   } catch (e) {
     erro.value = mensagemDeErro(e)
   }
@@ -118,20 +154,42 @@ async function apagarDeposito(deposito: DepositoDesafio) {
         class="item"
       >
         <span class="item__principal">
-          <span>{{ deposito.mes_ano_pretacao ? nomeDoMes(deposito.mes_ano_pretacao) : 'sem mês' }}</span>
+          <span>
+            {{ deposito.mes_ano_pretacao ? nomeDoMes(deposito.mes_ano_pretacao) : 'sem mês' }}
+            <span class="badge" :class="deposito.realizado ? 'badge--ativo' : 'badge--anterior'">
+              {{ deposito.realizado ? '✓ realizado' : 'pendente' }}
+            </span>
+          </span>
         </span>
         <span class="item__valor">
           {{ formatarDinheiro(deposito.valor_a_depositar, MOEDA_PADRAO) }}
         </span>
-        <button class="btn btn--pequeno btn--perigo" @click="apagarDeposito(deposito)">
-          Remover
-        </button>
+        <div class="acoes">
+          <button
+            v-if="!deposito.realizado"
+            class="btn btn--pequeno"
+            @click="marcarRealizado(deposito)"
+          >
+            Realizar
+          </button>
+          <button v-else class="btn btn--pequeno" @click="desfazerRealizado(deposito)">
+            Desfazer
+          </button>
+          <button class="btn btn--pequeno btn--perigo" @click="apagarDeposito(deposito)">
+            Remover
+          </button>
+        </div>
       </li>
     </ul>
     <p v-else class="vazio">Sem depósitos planeados.</p>
 
-    <p v-if="totalDepositado[desafio.id_desafio]" class="fraco">
-      Total planeado: {{ formatarDinheiro(totalDepositado[desafio.id_desafio], MOEDA_PADRAO) }}
+    <p v-if="totaisPendentes[desafio.id_desafio]" class="fraco">
+      Total pendente:
+      {{ formatarDinheiro(totaisPendentes[desafio.id_desafio], MOEDA_PADRAO) }}
+    </p>
+    <p v-if="totaisRealizados[desafio.id_desafio]" class="fraco">
+      Total realizado:
+      {{ formatarDinheiro(totaisRealizados[desafio.id_desafio], MOEDA_PADRAO) }}
     </p>
 
     <div class="acoes" style="margin-top: 0.75rem">

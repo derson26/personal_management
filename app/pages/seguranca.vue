@@ -47,7 +47,7 @@ async function remover() {
   erro.value = ''
   sucesso.value = ''
 
-  if (!confirm('Remover a password? A app deixa de pedir desbloqueio.')) return
+  if (!(await confirmar('Remover a password? A app deixa de pedir desbloqueio.'))) return
 
   aProcessar.value = true
   try {
