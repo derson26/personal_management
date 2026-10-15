@@ -68,6 +68,22 @@ export type DepositoDesafio = {
   realizado: number
 }
 
+export type PosicaoInvestimento = {
+  id_posicao: number
+  id_conta: number
+  tipo: string
+  ticker: string
+  nome: string | null
+  isin: string | null
+  quantidade: number
+  preco_compra: number
+  preco_atual: number
+  comissao_compra: number
+  comissao_venda: number
+  sigla_da_moeda: string
+  data_compra: string | null
+}
+
 export type ResumoPorTipo = {
   tipo_de_gasto: string
   total: number

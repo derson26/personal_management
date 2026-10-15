@@ -98,3 +98,39 @@ export function siglaDeMoeda(moeda: string): string {
   const encontrada = MOEDAS.find((item) => item.moeda === moeda)
   return encontrada?.sigla ?? MOEDA_PADRAO
 }
+
+// --- Posições de investimento -------------------------------------------------
+
+export type PosicaoValores = {
+  preco_compra: number
+  preco_atual: number
+  quantidade: number
+  comissao_compra?: number
+  comissao_venda?: number
+}
+
+/** Custo total da posição: preço de compra × quantidade + comissão de compra. */
+export function valorInvestidoPosicao(posicao: PosicaoValores): number {
+  return Math.round((posicao.preco_compra || 0) * (posicao.quantidade || 0)) + (posicao.comissao_compra || 0)
+}
+
+/** Valor de mercado atual: preço atual × quantidade. */
+export function valorAtualPosicao(posicao: PosicaoValores): number {
+  return Math.round((posicao.preco_atual || 0) * (posicao.quantidade || 0))
+}
+
+/** Ganho/prejuízo líquido (já com comissão de venda). */
+export function ganhoPosicao(posicao: PosicaoValores): number {
+  return valorAtualPosicao(posicao) - valorInvestidoPosicao(posicao) - (posicao.comissao_venda || 0)
+}
+
+/** Variação percentual face ao investido (uma casa decimal). */
+export function variacaoPosicao(posicao: PosicaoValores): number {
+  const investido = valorInvestidoPosicao(posicao)
+  return investido > 0 ? Math.round((ganhoPosicao(posicao) / investido) * 1000) / 10 : 0
+}
+
+/** Formata um número com o locale pt-PT (ex.: 6,5). */
+export function formatarNumero(valor: number, casas = 2): string {
+  return new Intl.NumberFormat('pt-PT', { maximumFractionDigits: casas }).format(valor)
+}

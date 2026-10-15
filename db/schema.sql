@@ -88,6 +88,24 @@ CREATE TABLE IF NOT EXISTS Desafio_Plano_Deposito (
   realizado INTEGER NOT NULL DEFAULT 0 CHECK (realizado IN (0, 1))
 );
 
+-- Posições de investimento (ações/ETF) numa Conta de tipo 'Investimento'.
+-- Dinheiro em cêntimos; quantidade em unidades (REAL permite frações de ETF).
+CREATE TABLE IF NOT EXISTS Posicao_Investimento (
+  id_posicao INTEGER PRIMARY KEY AUTOINCREMENT,
+  id_conta INTEGER NOT NULL REFERENCES Conta(id_conta),
+  tipo TEXT NOT NULL DEFAULT 'Ação' CHECK (tipo IN ('Ação', 'ETF', 'Fundo', 'Obrigação', 'Cripto', 'Outro')),
+  ticker TEXT NOT NULL,
+  nome TEXT,
+  isin TEXT,
+  quantidade REAL NOT NULL CHECK (quantidade > 0),
+  preco_compra INTEGER NOT NULL CHECK (preco_compra >= 0),
+  preco_atual INTEGER NOT NULL CHECK (preco_atual >= 0),
+  comissao_compra INTEGER NOT NULL DEFAULT 0 CHECK (comissao_compra >= 0),
+  comissao_venda INTEGER NOT NULL DEFAULT 0 CHECK (comissao_venda >= 0),
+  sigla_da_moeda TEXT NOT NULL,
+  data_compra TEXT
+);
+
 CREATE TABLE IF NOT EXISTS Seguranca (
   id_seguranca INTEGER PRIMARY KEY AUTOINCREMENT,
   password TEXT NOT NULL
@@ -99,6 +117,7 @@ CREATE INDEX IF NOT EXISTS idx_gasto_id_conta ON Gasto(id_conta);
 CREATE INDEX IF NOT EXISTS idx_rendimento_mes_ano ON Rendimento(mes_ano);
 CREATE INDEX IF NOT EXISTS idx_rendimento_id_conta ON Rendimento(id_conta);
 CREATE INDEX IF NOT EXISTS idx_desafio_plano_deposito_id_desafio ON Desafio_Plano_Deposito(id_desafio);
+CREATE INDEX IF NOT EXISTS idx_posicao_investimento_id_conta ON Posicao_Investimento(id_conta);
 
 -- Percentagens: valida a soma em % antes da escrita e converte para decimal depois.
 CREATE TRIGGER IF NOT EXISTS trg_percentagem_plano_validar BEFORE INSERT ON Percentagem_Plano
@@ -205,4 +224,17 @@ WHEN OLD.realizado = 1
 BEGIN
   UPDATE Desafio SET saldo_acumulado = saldo_acumulado - OLD.valor_a_depositar
    WHERE id_desafio = OLD.id_desafio;
+END;
+
+-- Posições só podem pertencer a contas do tipo 'Investimento'.
+CREATE TRIGGER IF NOT EXISTS trg_posicao_conta_investimento_ins BEFORE INSERT ON Posicao_Investimento
+BEGIN
+  SELECT RAISE(ABORT, 'A conta tem de ser do tipo Investimento')
+  WHERE NOT EXISTS (SELECT 1 FROM Conta WHERE id_conta = NEW.id_conta AND tipo_de_conta = 'Investimento');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_posicao_conta_investimento_upd BEFORE UPDATE ON Posicao_Investimento
+BEGIN
+  SELECT RAISE(ABORT, 'A conta tem de ser do tipo Investimento')
+  WHERE NOT EXISTS (SELECT 1 FROM Conta WHERE id_conta = NEW.id_conta AND tipo_de_conta = 'Investimento');
 END;

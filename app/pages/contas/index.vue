@@ -1,8 +1,13 @@
 <script setup lang="ts">
-import type { Conta } from '~/types/dominio'
+import type { Conta, PosicaoInvestimento } from '~/types/dominio'
 
 const contas = useRecursos<Conta>('contas')
+const posicoes = useRecursos<PosicaoInvestimento>('posicoes-investimento')
+
 const { data: lista, refresh } = await useFetch<Conta[]>('/api/recursos/contas')
+const { data: listaPosicoes, refresh: refreshPosicoes } = await useFetch<PosicaoInvestimento[]>(
+  '/api/recursos/posicoes-investimento',
+)
 
 const erro = ref('')
 const sucesso = ref('')
@@ -14,6 +19,26 @@ const totalPorMoeda = computed(() => {
   }
   return totais
 })
+
+const contasInvestimento = computed(() =>
+  (lista.value ?? []).filter((conta) => conta.tipo_de_conta === 'Investimento'),
+)
+
+const posicoesPorConta = computed(() => {
+  const mapa: Record<number, PosicaoInvestimento[]> = {}
+  for (const posicao of listaPosicoes.value ?? []) {
+    mapa[posicao.id_conta] = [...(mapa[posicao.id_conta] ?? []), posicao]
+  }
+  return mapa
+})
+
+function resumo(contaId: number) {
+  const linhas = posicoesPorConta.value[contaId] ?? []
+  const investido = linhas.reduce((soma, posicao) => soma + valorInvestidoPosicao(posicao), 0)
+  const atual = linhas.reduce((soma, posicao) => soma + valorAtualPosicao(posicao), 0)
+  const ganho = linhas.reduce((soma, posicao) => soma + ganhoPosicao(posicao), 0)
+  return { total: linhas.length, investido, atual, ganho }
+}
 
 async function apagar(conta: Conta) {
   if (!(await confirmar(`Apagar a conta “${conta.nome}”?`))) return
@@ -27,6 +52,19 @@ async function apagar(conta: Conta) {
     erro.value = mensagemDeErro(e)
   }
 }
+
+async function apagarPosicao(posicao: PosicaoInvestimento) {
+  if (!(await confirmar(`Remover a posição “${posicao.ticker}”?`))) return
+  erro.value = ''
+  sucesso.value = ''
+  try {
+    await posicoes.remover(posicao.id_posicao)
+    await refreshPosicoes()
+    sucesso.value = 'Posição removida.'
+  } catch (e) {
+    erro.value = mensagemDeErro(e)
+  }
+}
 </script>
 
 <template>
@@ -35,7 +73,7 @@ async function apagar(conta: Conta) {
   <section v-if="Object.keys(totalPorMoeda).length" class="cartao">
     <div class="grelha">
       <div v-for="(total, sigla) in totalPorMoeda" :key="sigla" class="indicador">
-        <span class="indicador__rotulo">Total {{ sigla }}</span>
+        <span class="indicador__rotulo">Saldo {{ sigla }}</span>
         <span class="indicador__valor">{{ formatarDinheiro(total, sigla) }}</span>
       </div>
     </div>
@@ -66,5 +104,74 @@ async function apagar(conta: Conta) {
     <p v-else class="vazio">
       Sem contas criadas. <NuxtLink to="/contas/inserir">Cria a primeira conta</NuxtLink>.
     </p>
+  </section>
+
+  <section v-if="contasInvestimento.length" class="cartao">
+    <div class="cartao__topo">
+      <h2>Investimentos</h2>
+      <span class="badge badge--ativo">corretora</span>
+    </div>
+
+    <div v-for="conta in contasInvestimento" :key="conta.id_conta" style="margin-bottom: 1.25rem">
+      <div class="cartao__topo" style="margin-bottom: 0.5rem">
+        <h3 style="margin: 0">{{ conta.nome }}</h3>
+        <NuxtLink
+          class="btn btn--pequeno btn--primario"
+          :to="`/contas/posicao-inserir?id_conta=${conta.id_conta}`"
+        >
+          Adicionar posição
+        </NuxtLink>
+      </div>
+
+      <ul v-if="posicoesPorConta[conta.id_conta]?.length" class="lista">
+        <li
+          v-for="posicao in posicoesPorConta[conta.id_conta]"
+          :key="posicao.id_posicao"
+          class="item"
+        >
+          <span class="item__principal">
+            <span>
+              {{ posicao.ticker }}
+              <span class="badge">{{ posicao.tipo }}</span>
+            </span>
+            <small>
+              {{ posicao.quantidade }} un ·
+              {{ formatarDinheiro(posicao.preco_compra, posicao.sigla_da_moeda) }} →
+              {{ formatarDinheiro(posicao.preco_atual, posicao.sigla_da_moeda) }}
+            </small>
+          </span>
+          <span
+            class="item__valor"
+            :class="ganhoPosicao(posicao) >= 0 ? 'item__valor--credito' : 'item__valor--debito'"
+          >
+            {{ formatarDinheiro(ganhoPosicao(posicao), posicao.sigla_da_moeda) }}
+            ({{ formatarNumero(variacaoPosicao(posicao), 1) }}%)
+          </span>
+          <div class="acoes">
+            <NuxtLink
+              class="btn btn--pequeno"
+              :to="`/contas/posicao-inserir?id=${posicao.id_posicao}`"
+            >
+              Editar
+            </NuxtLink>
+            <button class="btn btn--pequeno btn--perigo" @click="apagarPosicao(posicao)">
+              Remover
+            </button>
+          </div>
+        </li>
+      </ul>
+      <p v-else class="vazio">Sem posições nesta conta.</p>
+
+      <p v-if="posicoesPorConta[conta.id_conta]?.length" class="fraco">
+        Investido {{ formatarDinheiro(resumo(conta.id_conta).investido, conta.sigla_da_moeda) }} ·
+        Atual {{ formatarDinheiro(resumo(conta.id_conta).atual, conta.sigla_da_moeda) }} ·
+        Ganho
+        <strong
+          :class="resumo(conta.id_conta).ganho >= 0 ? 'item__valor--credito' : 'item__valor--debito'"
+        >
+          {{ formatarDinheiro(resumo(conta.id_conta).ganho, conta.sigla_da_moeda) }}
+        </strong>
+      </p>
+    </div>
   </section>
 </template>

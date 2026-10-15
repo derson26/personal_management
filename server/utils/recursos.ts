@@ -167,6 +167,29 @@ export const RECURSOS: Record<string, ConfigRecurso> = {
     filtros: ['id_desafio'],
     ordem: 'id_deposito_plano_desafio',
   },
+  'posicoes-investimento': {
+    tabela: 'Posicao_Investimento',
+    chave: 'id_posicao',
+    colunas: [
+      'id_conta',
+      'tipo',
+      'ticker',
+      'nome',
+      'isin',
+      'quantidade',
+      'preco_compra',
+      'preco_atual',
+      'comissao_compra',
+      'comissao_venda',
+      'sigla_da_moeda',
+      'data_compra',
+    ],
+    obrigatorios: ['id_conta', 'tipo', 'ticker', 'quantidade', 'preco_compra', 'preco_atual', 'sigla_da_moeda'],
+    inteiros: ['id_conta', 'preco_compra', 'preco_atual', 'comissao_compra', 'comissao_venda'],
+    decimais: ['quantidade'],
+    filtros: ['id_conta'],
+    ordem: 'id_posicao DESC',
+  },
 }
 
 export type Linha = Record<string, unknown>

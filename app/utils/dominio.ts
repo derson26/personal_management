@@ -25,6 +25,8 @@ export const TIPOS_DE_RENDIMENTO = [
 
 export const ESTADOS_PLANO = ['Ativo', 'Anterior', 'Arquivado'] as const
 
+export const TIPOS_POSICAO = ['Ação', 'ETF', 'Fundo', 'Obrigação', 'Cripto', 'Outro'] as const
+
 export const CLASSE_TIPO_GASTO: Record<string, string> = {
   Necessidade: 'badge--necessidade',
   Lazer: 'badge--lazer',
