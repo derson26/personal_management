@@ -9,9 +9,13 @@ Conventions: Conventional Commits; feature branches -> PR into `main`.
 ## Layout (Nuxt 4 `app/` structure)
 
 - `app/` - Nuxt 4 client dir.
-  - `app/pages/` - rotas: `index` (painel), `planos`, `contas`, `gastos`, `rendimentos`,
-    `desafios`, `seguranca`, `entrar`.
-  - `app/layouts/default.vue` + `app/components/NavApp.vue` - casca e navegação inferior.
+  - `app/pages/` - rotas: `index` (painel), `seguranca`, `entrar` e, para as secções com
+    submenus Ver/Inserir, um pai (`planos.vue`, `contas.vue`, `gastos.vue`,
+    `rendimentos.vue`, `desafios.vue`) com `<NuxtPage />` + filhos `index.vue` (Ver) e
+    `inserir.vue` (Inserir/Editar, aceita `?id=`).
+  - `app/layouts/default.vue` + `app/components/NavApp.vue` - casca e menu na barra
+    superior (dropdowns em ecrã grande, painel com botão "Menu" em ecrã pequeno).
+  - `app/components/SubNav.vue` - abas Ver/Inserir de cada secção.
   - `app/utils/formato.ts` / `dominio.ts` - formatação (dinheiro/%/mês, auto-importadas) e
     listas de valores permitidos pelo schema.
   - `app/composables/useRecursos.ts` - cliente do CRUD genérico + `mensagemDeErro`.
