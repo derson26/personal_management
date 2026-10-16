@@ -667,6 +667,19 @@ textarea:focus {
   overflow-wrap: anywhere;
 }
 
+/* Empilha os cartões de percentagem no mobile e alinha em 3 colunas no ecrã grande. */
+.grelha--pct {
+  grid-template-columns: 1fr;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+@media (min-width: 520px) {
+  .grelha--pct {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 /* ---------- Modal de confirmação ---------- */
 
 .modal-fundo {

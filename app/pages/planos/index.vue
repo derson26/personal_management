@@ -87,7 +87,7 @@ async function apagar(mesAno: string) {
             <small class="fraco"> · {{ plano.moeda }} ({{ plano.sigla_da_moeda }})</small>
           </span>
 
-          <div v-if="categoriasDoPlano(plano)" class="grelha" style="margin-top: 0.5rem">
+          <div v-if="categoriasDoPlano(plano)" class="grelha grelha--pct" style="margin-top: 0.5rem">
             <div v-for="categoria in categoriasDoPlano(plano)" :key="categoria.rotulo" class="pct">
               <div class="pct__topo">
                 <span class="badge" :class="categoria.classe">{{ categoria.rotulo }}</span>
@@ -105,7 +105,7 @@ async function apagar(mesAno: string) {
 
         <span class="badge" :class="CLASSE_ESTADO[plano.estado]">{{ plano.estado }}</span>
 
-        <div class="acoes" style="flex-basis: 100%">
+        <div class="acoes" style="flex-basis: 100%; justify-content: center">
           <button
             class="btn btn--pequeno"
             :disabled="plano.estado !== 'Ativo'"
