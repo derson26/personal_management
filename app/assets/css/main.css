@@ -389,21 +389,27 @@ code {
 .grelha--categorias .indicador {
   flex: 1 1 100%;
   max-width: 98%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-.grelha--categorias .indicador__valor {
-  margin-top: 0;
-  text-align: right;
 }
 
 @media (min-width: 640px) {
   .grelha--categorias .indicador {
     flex: 1 1 0;
     max-width: none;
+  }
+}
+
+/* Ecrã grande: título à esquerda, valor à direita. */
+@media (min-width: 768px) {
+  .grelha--categorias .indicador {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .grelha--categorias .indicador__valor {
+    margin-top: 0;
+    text-align: right;
   }
 }
 
@@ -503,12 +509,19 @@ textarea:focus {
   flex-wrap: wrap;
 }
 
-/* Em ecrãs pequenos, os botões de ação descem para a linha seguinte,
+/* Em ecrãs pequenos/médios, os botões de ação descem para a linha seguinte,
    deixando o valor (que pode ser grande) com mais espaço na linha de cima. */
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .item > .acoes {
     flex-basis: 100%;
   }
+}
+
+.extrato {
+  flex-basis: 100%;
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--borda);
 }
 
 /* ---------- Listas ---------- */
@@ -552,7 +565,7 @@ textarea:focus {
   font-weight: 600;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-  align-self: flex-start;
+  align-self: center;
 }
 
 .item__valor--debito {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Conta, PosicaoInvestimento } from '~/types/dominio'
+import type { Conta, Gasto, PosicaoInvestimento, Rendimento } from '~/types/dominio'
 
 const contas = useRecursos<Conta>('contas')
 const posicoes = useRecursos<PosicaoInvestimento>('posicoes-investimento')
@@ -8,6 +8,8 @@ const { data: lista, refresh } = await useFetch<Conta[]>('/api/recursos/contas')
 const { data: listaPosicoes, refresh: refreshPosicoes } = await useFetch<PosicaoInvestimento[]>(
   '/api/recursos/posicoes-investimento',
 )
+const { data: listaGastos } = await useFetch<Gasto[]>('/api/recursos/gastos')
+const { data: listaRendimentos } = await useFetch<Rendimento[]>('/api/recursos/rendimentos')
 
 const erro = ref('')
 const sucesso = ref('')
@@ -63,6 +65,57 @@ function resumo(contaId: number) {
   const atual = linhas.reduce((soma, posicao) => soma + valorAtualPosicao(posicao), 0)
   const ganho = linhas.reduce((soma, posicao) => soma + ganhoPosicao(posicao), 0)
   return { total: linhas.length, investido, atual, ganho }
+}
+
+// --- extrato (movimentos por conta) ------------------------------------------
+
+const extratoAberto = ref<number | null>(null)
+
+type Movimento = {
+  id: string
+  descricao: string
+  mes_ano: string
+  valor: number
+  sigla: string
+  categoria: string
+}
+
+const movimentosPorConta = computed(() => {
+  const mapa: Record<number, Movimento[]> = {}
+  const adicionar = (idConta: number, mov: Movimento) => {
+    mapa[idConta] = [...(mapa[idConta] ?? []), mov]
+  }
+
+  for (const gasto of listaGastos.value ?? []) {
+    adicionar(gasto.id_conta, {
+      id: `g-${gasto.id_gasto}`,
+      descricao: gasto.descricao,
+      mes_ano: gasto.mes_ano,
+      valor: -gasto.valor,
+      sigla: gasto.sigla_da_moeda,
+      categoria: gasto.tipo_de_gasto,
+    })
+  }
+
+  for (const rendimento of listaRendimentos.value ?? []) {
+    adicionar(rendimento.id_conta, {
+      id: `r-${rendimento.id_rendimento}`,
+      descricao: rendimento.descricao,
+      mes_ano: rendimento.mes_ano,
+      valor: rendimento.valor,
+      sigla: rendimento.sigla_da_moeda,
+      categoria: rendimento.tipo_de_rendimento,
+    })
+  }
+
+  for (const chave of Object.keys(mapa)) {
+    mapa[Number(chave)].sort((a, b) => b.mes_ano.localeCompare(a.mes_ano))
+  }
+  return mapa
+})
+
+function alternarExtrato(idConta: number) {
+  extratoAberto.value = extratoAberto.value === idConta ? null : idConta
 }
 
 async function apagar(conta: Conta) {
@@ -135,7 +188,28 @@ async function apagarPosicao(posicao: PosicaoInvestimento) {
           <NuxtLink class="btn btn--pequeno" :to="`/contas/inserir?id=${conta.id_conta}`">
             Editar
           </NuxtLink>
+          <button class="btn btn--pequeno" @click="alternarExtrato(conta.id_conta)">
+            {{ extratoAberto === conta.id_conta ? 'Fechar' : 'Extrato' }}
+          </button>
           <button class="btn btn--pequeno btn--perigo" @click="apagar(conta)">Apagar</button>
+        </div>
+
+        <div v-if="extratoAberto === conta.id_conta" class="extrato">
+          <ul v-if="movimentosPorConta[conta.id_conta]?.length" class="lista">
+            <li v-for="mov in movimentosPorConta[conta.id_conta]" :key="mov.id" class="item">
+              <span class="item__principal">
+                <span>{{ mov.descricao }}</span>
+                <small>{{ mov.categoria }} · {{ nomeDoMes(mov.mes_ano) }}</small>
+              </span>
+              <span
+                class="item__valor"
+                :class="mov.valor >= 0 ? 'item__valor--credito' : 'item__valor--debito'"
+              >
+                {{ formatarDinheiro(mov.valor, mov.sigla) }}
+              </span>
+            </li>
+          </ul>
+          <p v-else class="vazio">Sem movimentos nesta conta.</p>
         </div>
       </li>
     </ul>
