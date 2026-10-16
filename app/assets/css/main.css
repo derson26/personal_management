@@ -365,7 +365,7 @@ code {
 .resumo-total {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
+  justify-content: center;
   gap: 0.75rem;
   margin-top: 0.75rem;
   padding-top: 0.75rem;
