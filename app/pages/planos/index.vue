@@ -107,45 +107,51 @@ async function apagar(mesAno: string) {
             <strong>{{ nomeDoMes(plano.mes_ano) }}</strong>
             <small class="fraco"> · {{ plano.moeda }} ({{ plano.sigla_da_moeda }})</small>
           </span>
-
-          <div v-if="categoriasDoPlano(plano)" class="grelha grelha--pct" style="margin-top: 0.5rem">
-            <div v-for="categoria in categoriasDoPlano(plano)" :key="categoria.rotulo" class="pct">
-              <div class="pct__topo">
-                <span class="badge" :class="categoria.classe">{{ categoria.rotulo }}</span>
-                <span class="pct__percentagem">{{ formatarPercentagem(categoria.percentagem) }}</span>
-              </div>
-              <div class="pct__barra" aria-hidden="true">
-                <span :style="{ width: `${categoria.progresso}%` }" />
-              </div>
-              <span
-                class="pct__valor"
-                :class="{ 'pct__valor--erro': categoria.valor < 0 }"
-              >
-                {{ formatarDinheiro(categoria.valor, plano.sigla_da_moeda) }}
-              </span>
-              <hr class="pct__traco" />
-              <div class="pct__reforco">
-                <span class="pct__reforco-rotulo">Reforço</span>
-                <span class="pct__reforco-valor">
-                  {{ formatarDinheiro(categoria.reforco, plano.sigla_da_moeda) }}
-                </span>
-              </div>
-              <hr class="pct__traco" />
-              <div class="pct__total">
-                <span class="pct__total-rotulo">Total</span>
-                <span
-                  class="pct__total-valor"
-                  :class="{ 'pct__valor--erro': categoria.total < 0 }"
-                >
-                  {{ formatarDinheiro(categoria.total, plano.sigla_da_moeda) }}
-                </span>
-              </div>
-            </div>
-          </div>
-          <small v-else class="fraco">Sem percentagens definidas.</small>
         </div>
 
         <span class="badge" :class="CLASSE_ESTADO[plano.estado]">{{ plano.estado }}</span>
+
+        <div
+          v-if="categoriasDoPlano(plano)"
+          class="grelha grelha--pct"
+          style="flex-basis: 100%; margin-top: 0.5rem"
+        >
+          <div v-for="categoria in categoriasDoPlano(plano)" :key="categoria.rotulo" class="pct">
+            <div class="pct__topo">
+              <span class="badge" :class="categoria.classe">{{ categoria.rotulo }}</span>
+              <span class="pct__percentagem">{{ formatarPercentagem(categoria.percentagem) }}</span>
+            </div>
+            <div class="pct__barra" aria-hidden="true">
+              <span :style="{ width: `${categoria.progresso}%` }" />
+            </div>
+            <span
+              class="pct__valor"
+              :class="{ 'pct__valor--erro': categoria.valor < 0 }"
+            >
+              {{ formatarDinheiro(categoria.valor, plano.sigla_da_moeda) }}
+            </span>
+            <hr class="pct__traco" />
+            <div class="pct__reforco">
+              <span class="pct__reforco-rotulo">Reforço</span>
+              <span class="pct__reforco-valor">
+                {{ formatarDinheiro(categoria.reforco, plano.sigla_da_moeda) }}
+              </span>
+            </div>
+            <hr class="pct__traco" />
+            <div class="pct__total">
+              <span class="pct__total-rotulo">Total</span>
+              <span
+                class="pct__total-valor"
+                :class="{ 'pct__valor--erro': categoria.total < 0 }"
+              >
+                {{ formatarDinheiro(categoria.total, plano.sigla_da_moeda) }}
+              </span>
+            </div>
+          </div>
+        </div>
+        <small v-else class="fraco" style="flex-basis: 100%; margin-top: 0.25rem">
+          Sem percentagens definidas.
+        </small>
 
         <div class="acoes" style="flex-basis: 100%; justify-content: center">
           <button
