@@ -494,6 +494,14 @@ textarea:focus {
   flex-wrap: wrap;
 }
 
+/* Em ecrãs pequenos, os botões de ação descem para a linha seguinte,
+   deixando o valor (que pode ser grande) com mais espaço na linha de cima. */
+@media (max-width: 640px) {
+  .item > .acoes {
+    flex-basis: 100%;
+  }
+}
+
 /* ---------- Listas ---------- */
 
 .lista {
