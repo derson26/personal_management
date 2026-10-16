@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import type { PercentagensPlano, Plano } from '~/types/dominio'
 
-const planos = useRecursos<Plano>('planos')
 const percentagens = useRecursos<PercentagensPlano>('percentagens-plano')
 
 const { data: listaPlanos } = await useFetch<Plano[]>('/api/recursos/planos')
-const { data: listaPercentagens } = await useFetch<PercentagensPlano[]>(
+const { data: listaPercentagens, refresh: refreshPercentagens } = await useFetch<PercentagensPlano[]>(
   '/api/recursos/percentagens-plano',
 )
 
@@ -13,90 +12,66 @@ const erro = ref('')
 const sucesso = ref('')
 const aProcessar = ref(false)
 
-const origem = ref('')
-const novoMes = ref('')
+const mesAlvo = ref('')
 
-const percentagensPorMes = computed(() => {
-  const mapa: Record<string, PercentagensPlano> = {}
-  for (const linha of listaPercentagens.value ?? []) {
-    if (!mapa[linha.mes_ano]) mapa[linha.mes_ano] = linha
-  }
-  return mapa
-})
-
-/** Seleciona por omissão o plano mais recente e sugere o mês seguinte. */
+/** Seleciona por omissão o plano mais recente. */
 watch(
   listaPlanos,
   (atual) => {
     const lista = atual ?? []
-    if (!lista.length) return
-    if (!origem.value) origem.value = lista[0].mes_ano
-    if (!novoMes.value) novoMes.value = mesAnoParaInput(proximoMesAno(lista[0].mes_ano))
+    if (!mesAlvo.value && lista.length) mesAlvo.value = lista[0].mes_ano
   },
   { immediate: true },
 )
 
-const planoOrigem = computed(() =>
-  (listaPlanos.value ?? []).find((plano) => plano.mes_ano === origem.value) ?? null,
+const percentagemAtual = computed(() =>
+  (listaPercentagens.value ?? []).find((linha) => linha.mes_ano === mesAlvo.value) ?? null,
 )
 
-const percentagensOrigem = computed(() => percentagensPorMes.value[origem.value] ?? null)
+const form = reactive({
+  necessidade: 0,
+  lazer: 0,
+  poupanca: 0,
+})
 
-const mesAlvo = computed(() => (novoMes.value ? nomeDoMes(inputParaMesAno(novoMes.value)) : ''))
+/** Preenche os reforços atuais do plano selecionado. */
+watch(
+  [mesAlvo, listaPercentagens],
+  () => {
+    const atual = percentagemAtual.value
+    form.necessidade = euroDeCentimos(atual?.reforco_necessidade ?? 0)
+    form.lazer = euroDeCentimos(atual?.reforco_lazer ?? 0)
+    form.poupanca = euroDeCentimos(atual?.reforco_poupanca ?? 0)
+  },
+  { immediate: true },
+)
 
-async function reforcar() {
+async function guardar() {
   erro.value = ''
   sucesso.value = ''
 
-  if (!origem.value) {
-    erro.value = 'Escolhe o plano de origem.'
-    return
-  }
-  if (!novoMes.value) {
-    erro.value = 'Escolhe o novo mês.'
+  if (!mesAlvo.value) {
+    erro.value = 'Escolhe o plano.'
     return
   }
 
-  const mesAno = inputParaMesAno(novoMes.value)
-  if (mesAno === origem.value) {
-    erro.value = 'Escolhe um mês diferente do plano de origem.'
-    return
-  }
-  if ((listaPlanos.value ?? []).some((plano) => plano.mes_ano === mesAno)) {
-    erro.value = `Já existe um plano para ${nomeDoMes(mesAno)}.`
+  const atual = percentagemAtual.value
+  if (!atual) {
+    erro.value = 'Este plano ainda não tem percentagens definidas.'
     return
   }
 
-  const maisRecente = (listaPlanos.value ?? [])[0]?.mes_ano
-  if (maisRecente && indiceMesAno(mesAno) <= indiceMesAno(maisRecente)) {
-    erro.value = `Escolhe um mês posterior ao plano ativo (${nomeDoMes(maisRecente)}).`
-    return
-  }
-
-  const plano = planoOrigem.value
-  const perc = percentagensOrigem.value
-  if (!plano) {
-    erro.value = 'Plano de origem não encontrado.'
-    return
+  const corpo = {
+    reforco_necessidade: paraCentimos(form.necessidade),
+    reforco_lazer: paraCentimos(form.lazer),
+    reforco_poupanca: paraCentimos(form.poupanca),
   }
 
   aProcessar.value = true
   try {
-    await planos.criar({
-      mes_ano: mesAno,
-      moeda: plano.moeda,
-      sigla_da_moeda: plano.sigla_da_moeda,
-    })
-
-    if (perc) {
-      await percentagens.criar({
-        mes_ano: mesAno,
-        percentagem_necessidade: percentagemDeDecimal(perc.percentagem_necessidade),
-        percentagem_lazer: percentagemDeDecimal(perc.percentagem_lazer),
-        percentagem_poupanca: percentagemDeDecimal(perc.percentagem_poupanca),
-      })
-    }
-
+    await percentagens.atualizar(atual.id_percentagem_plano, corpo)
+    await refreshPercentagens()
+    sucesso.value = 'Reforços guardados.'
     await navigateTo('/planos')
   } catch (e) {
     erro.value = mensagemDeErro(e)
@@ -110,8 +85,8 @@ async function reforcar() {
   <section class="cartao">
     <h2>Reforçar plano</h2>
     <p class="fraco">
-      Cria um plano para outro mês a partir de um plano existente, copiando a moeda e as
-      percentagens.
+      Adiciona um valor extra (reforço) a cada categoria do plano. Pode ser 0 ou superior,
+      conforme as tuas necessidades.
     </p>
 
     <Avisos :erro="erro" :sucesso="sucesso" />
@@ -121,43 +96,53 @@ async function reforcar() {
       <NuxtLink to="/planos/inserir">Cria o primeiro plano</NuxtLink>.
     </p>
 
-    <form v-else @submit.prevent="reforcar">
-      <div class="linha">
-        <div class="campo">
-          <label for="reforcar-origem">Plano de origem</label>
-          <select id="reforcar-origem" v-model="origem">
-            <option v-for="plano in listaPlanos" :key="plano.mes_ano" :value="plano.mes_ano">
-              {{ nomeDoMes(plano.mes_ano) }} ({{ plano.sigla_da_moeda }})
-            </option>
-          </select>
-        </div>
-        <div class="campo">
-          <label for="reforcar-mes">Novo mês</label>
-          <input id="reforcar-mes" v-model="novoMes" type="month" />
-        </div>
+    <form v-else @submit.prevent="guardar">
+      <div class="campo">
+        <label for="reforcar-plano">Plano</label>
+        <select id="reforcar-plano" v-model="mesAlvo">
+          <option v-for="plano in listaPlanos" :key="plano.mes_ano" :value="plano.mes_ano">
+            {{ nomeDoMes(plano.mes_ano) }} ({{ plano.sigla_da_moeda }})
+          </option>
+        </select>
       </div>
 
-      <div v-if="planoOrigem" class="cartao" style="margin: 0 0 0.75rem; box-shadow: none; background: var(--fundo-3)">
-        <div class="etiquetas">
-          <span class="badge badge--ativo">{{ planoOrigem.moeda }} ({{ planoOrigem.sigla_da_moeda }})</span>
-          <span v-if="percentagensOrigem" class="badge badge--necessidade">
-            Necessidades {{ formatarPercentagem(percentagensOrigem.percentagem_necessidade) }}
-          </span>
-          <span v-if="percentagensOrigem" class="badge badge--lazer">
-            Lazer {{ formatarPercentagem(percentagensOrigem.percentagem_lazer) }}
-          </span>
-          <span v-if="percentagensOrigem" class="badge badge--poupanca">
-            Poupança {{ formatarPercentagem(percentagensOrigem.percentagem_poupanca) }}
-          </span>
+      <template v-if="percentagemAtual">
+        <div class="linha">
+          <div class="campo">
+            <label for="reforco-necessidade">Reforço Necessidades (€)</label>
+            <input
+              id="reforco-necessidade"
+              v-model.number="form.necessidade"
+              type="number"
+              step="0.01"
+              min="0"
+            />
+          </div>
+          <div class="campo">
+            <label for="reforco-lazer">Reforço Lazer (€)</label>
+            <input id="reforco-lazer" v-model.number="form.lazer" type="number" step="0.01" min="0" />
+          </div>
         </div>
-        <small v-if="mesAlvo" class="fraco">
-          Será criado o plano de <strong>{{ mesAlvo }}</strong> com estes valores.
-        </small>
-      </div>
+
+        <div class="campo">
+          <label for="reforco-poupanca">Reforço Poupança (€)</label>
+          <input
+            id="reforco-poupanca"
+            v-model.number="form.poupanca"
+            type="number"
+            step="0.01"
+            min="0"
+          />
+        </div>
+      </template>
+      <p v-else class="aviso aviso--erro">
+        Este plano ainda não tem percentagens definidas.
+        <NuxtLink :to="`/planos/inserir?mes=${mesAlvo}`">Define as percentagens</NuxtLink> primeiro.
+      </p>
 
       <div class="acoes">
-        <button class="btn btn--primario" type="submit" :disabled="aProcessar">
-          {{ aProcessar ? 'A criar…' : 'Reforçar' }}
+        <button class="btn btn--primario" type="submit" :disabled="aProcessar || !percentagemAtual">
+          {{ aProcessar ? 'A guardar…' : 'Guardar reforços' }}
         </button>
         <NuxtLink class="btn" to="/planos">Ver planos</NuxtLink>
       </div>

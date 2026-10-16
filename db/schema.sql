@@ -27,7 +27,10 @@ CREATE TABLE IF NOT EXISTS Percentagem_Plano (
   mes_ano TEXT NOT NULL REFERENCES Plano(mes_ano),
   percentagem_lazer REAL NOT NULL CHECK (percentagem_lazer >= 0),
   percentagem_poupanca REAL NOT NULL CHECK (percentagem_poupanca >= 0),
-  percentagem_necessidade REAL NOT NULL CHECK (percentagem_necessidade >= 0)
+  percentagem_necessidade REAL NOT NULL CHECK (percentagem_necessidade >= 0),
+  reforco_lazer INTEGER NOT NULL DEFAULT 0 CHECK (reforco_lazer >= 0),
+  reforco_poupanca INTEGER NOT NULL DEFAULT 0 CHECK (reforco_poupanca >= 0),
+  reforco_necessidade INTEGER NOT NULL DEFAULT 0 CHECK (reforco_necessidade >= 0)
 );
 
 CREATE TABLE IF NOT EXISTS Conta (

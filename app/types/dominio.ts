@@ -11,6 +11,9 @@ export type PercentagensPlano = {
   percentagem_lazer: number
   percentagem_poupanca: number
   percentagem_necessidade: number
+  reforco_lazer: number
+  reforco_poupanca: number
+  reforco_necessidade: number
 }
 
 export type Conta = {

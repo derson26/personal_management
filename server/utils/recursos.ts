@@ -73,6 +73,9 @@ export const RECURSOS: Record<string, ConfigRecurso> = {
       'percentagem_lazer',
       'percentagem_poupanca',
       'percentagem_necessidade',
+      'reforco_lazer',
+      'reforco_poupanca',
+      'reforco_necessidade',
     ],
     obrigatorios: [
       'mes_ano',
@@ -80,7 +83,7 @@ export const RECURSOS: Record<string, ConfigRecurso> = {
       'percentagem_poupanca',
       'percentagem_necessidade',
     ],
-    inteiros: [],
+    inteiros: ['reforco_lazer', 'reforco_poupanca', 'reforco_necessidade'],
     decimais: ['percentagem_lazer', 'percentagem_poupanca', 'percentagem_necessidade'],
     filtros: ['mes_ano'],
     ordem: 'id_percentagem_plano DESC',

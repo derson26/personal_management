@@ -48,21 +48,18 @@ function categoriasDoPlano(plano: Plano) {
   const gastos = gastoPorMesTipo.value[plano.mes_ano] ?? {}
 
   const categorias = [
-    { rotulo: 'Necessidades', classe: 'badge--necessidade', tipo: 'Necessidade', percentagem: perc.percentagem_necessidade },
-    { rotulo: 'Lazer', classe: 'badge--lazer', tipo: 'Lazer', percentagem: perc.percentagem_lazer },
-    { rotulo: 'Poupança', classe: 'badge--poupanca', tipo: 'Poupanca', percentagem: perc.percentagem_poupanca },
+    { rotulo: 'Necessidades', classe: 'badge--necessidade', tipo: 'Necessidade', percentagem: perc.percentagem_necessidade, reforco: perc.reforco_necessidade ?? 0 },
+    { rotulo: 'Lazer', classe: 'badge--lazer', tipo: 'Lazer', percentagem: perc.percentagem_lazer, reforco: perc.reforco_lazer ?? 0 },
+    { rotulo: 'Poupança', classe: 'badge--poupanca', tipo: 'Poupanca', percentagem: perc.percentagem_poupanca, reforco: perc.reforco_poupanca ?? 0 },
   ]
 
   return categorias.map((categoria) => {
-    const orcado = Math.round(categoria.percentagem * rendimento)
+    const orcado = Math.round(categoria.percentagem * rendimento) + categoria.reforco
     const gasto = gastos[categoria.tipo] ?? 0
     const restante = orcado - gasto
     return {
       ...categoria,
-      restante,
       progresso: orcado > 0 ? Math.max(0, Math.min(100, (restante / orcado) * 100)) : 0,
-      temRendimento: rendimento > 0,
-      ultrapassado: orcado > 0 && restante < 0,
     }
   })
 }
@@ -116,14 +113,13 @@ async function apagar(mesAno: string) {
               <div class="pct__barra" aria-hidden="true">
                 <span :style="{ width: `${categoria.progresso}%` }" />
               </div>
-              <span
-                v-if="categoria.temRendimento"
-                class="pct__valor"
-                :class="{ 'pct__valor--erro': categoria.ultrapassado }"
-              >
-                {{ formatarDinheiro(categoria.restante, plano.sigla_da_moeda) }}
-              </span>
-              <span v-else class="fraco">—</span>
+              <hr class="pct__traco" />
+              <div class="pct__reforco">
+                <span class="pct__reforco-rotulo">Reforço</span>
+                <span class="pct__reforco-valor">
+                  {{ formatarDinheiro(categoria.reforco, plano.sigla_da_moeda) }}
+                </span>
+              </div>
             </div>
           </div>
           <small v-else class="fraco">Sem percentagens definidas.</small>
