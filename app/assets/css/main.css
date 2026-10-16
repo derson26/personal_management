@@ -378,6 +378,26 @@ code {
   font-variant-numeric: tabular-nums;
 }
 
+/* Cartões de categoria: empilham centrados no mobile e em colunas no ecrã grande. */
+.grelha--categorias {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.grelha--categorias .indicador {
+  flex: 1 1 100%;
+  max-width: 98%;
+}
+
+@media (min-width: 640px) {
+  .grelha--categorias .indicador {
+    flex: 1 1 0;
+    max-width: none;
+  }
+}
+
 /* ---------- Formulários ---------- */
 
 .campo {

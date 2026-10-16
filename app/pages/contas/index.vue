@@ -100,7 +100,7 @@ async function apagarPosicao(posicao: PosicaoInvestimento) {
       <h2>Resumo por categoria</h2>
     </div>
 
-    <div class="grelha">
+    <div class="grelha grelha--categorias">
       <div v-for="tipo in ORDEM_TIPOS" :key="tipo" class="indicador">
         <span class="indicador__rotulo">{{ tipo }}</span>
         <span class="indicador__valor">{{ formatarDinheiro(totalPorTipo[tipo] ?? 0, sigla) }}</span>
