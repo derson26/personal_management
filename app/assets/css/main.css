@@ -509,6 +509,18 @@ textarea:focus {
   border-top: 1px solid var(--borda);
 }
 
+.grupo-contas {
+  margin-bottom: 1.5rem;
+}
+
+.grupo-contas:last-child {
+  margin-bottom: 0;
+}
+
+.grupo-contas h2 {
+  margin-bottom: 0.5rem;
+}
+
 /* ---------- Listas ---------- */
 
 .lista {

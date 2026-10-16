@@ -17,6 +17,14 @@ const sucesso = ref('')
 /** Ordem de apresentação das categorias de conta. */
 const ORDEM_TIPOS = ['Ordem', 'Poupança', 'Investimento', 'Refeição']
 
+/** Título de cada categoria de conta. */
+const TITULOS_TIPO: Record<string, string> = {
+  Ordem: 'Conta à Ordem',
+  Poupança: 'Conta Poupança',
+  Investimento: 'Conta Investimento',
+  Refeição: 'Conta Refeição',
+}
+
 /** Total por tipo de conta (0 quando não existem contas dessa categoria). */
 const totalPorTipo = computed(() => {
   const totais: Record<string, number> = {}
@@ -45,6 +53,15 @@ const sigla = computed(() => {
 const contasInvestimento = computed(() =>
   (lista.value ?? []).filter((conta) => conta.tipo_de_conta === 'Investimento'),
 )
+
+/** Contas agrupadas por tipo. */
+const contasPorTipo = computed(() => {
+  const mapa: Record<string, Conta[]> = {}
+  for (const conta of lista.value ?? []) {
+    mapa[conta.tipo_de_conta] = [...(mapa[conta.tipo_de_conta] ?? []), conta]
+  }
+  return mapa
+})
 
 const nomeDaConta = computed(() => {
   const mapa = new Map((lista.value ?? []).map((conta) => [conta.id_conta, conta.nome]))
@@ -167,56 +184,52 @@ async function apagarPosicao(posicao: PosicaoInvestimento) {
   </section>
 
   <section class="cartao">
-    <div class="cartao__topo">
-      <h2>As minhas contas</h2>
-      <NuxtLink class="btn btn--pequeno btn--primario" to="/contas/inserir">Nova conta</NuxtLink>
+    <div v-for="tipo in ORDEM_TIPOS" :key="tipo" class="grupo-contas">
+      <h2>{{ TITULOS_TIPO[tipo] }}</h2>
+
+      <ul v-if="contasPorTipo[tipo]?.length" class="lista">
+        <li v-for="conta in contasPorTipo[tipo]" :key="conta.id_conta" class="item">
+          <span class="item__principal">
+            <span>{{ conta.nome }}</span>
+            <small>
+              {{ conta.iban_id }} · {{ conta.moeda }}
+              <template v-if="conta.tipo_de_conta === 'Poupança' && conta.id_conta_mae">
+                · ligada a {{ nomeDaConta(conta.id_conta_mae) }}
+              </template>
+            </small>
+          </span>
+          <span class="item__valor">{{ formatarDinheiro(conta.valor, conta.sigla_da_moeda) }}</span>
+          <div class="acoes">
+            <NuxtLink class="btn btn--pequeno" :to="`/contas/inserir?id=${conta.id_conta}`">
+              Editar
+            </NuxtLink>
+            <button class="btn btn--pequeno" @click="alternarExtrato(conta.id_conta)">
+              {{ extratoAberto === conta.id_conta ? 'Fechar' : 'Extrato' }}
+            </button>
+            <button class="btn btn--pequeno btn--perigo" @click="apagar(conta)">Apagar</button>
+          </div>
+
+          <div v-if="extratoAberto === conta.id_conta" class="extrato">
+            <ul v-if="movimentosPorConta[conta.id_conta]?.length" class="lista">
+              <li v-for="mov in movimentosPorConta[conta.id_conta]" :key="mov.id" class="item">
+                <span class="item__principal">
+                  <span>{{ mov.descricao }}</span>
+                  <small>{{ mov.categoria }} · {{ nomeDoMes(mov.mes_ano) }}</small>
+                </span>
+                <span
+                  class="item__valor"
+                  :class="mov.valor >= 0 ? 'item__valor--credito' : 'item__valor--debito'"
+                >
+                  {{ formatarDinheiro(mov.valor, mov.sigla) }}
+                </span>
+              </li>
+            </ul>
+            <p v-else class="vazio">Sem movimentos nesta conta.</p>
+          </div>
+        </li>
+      </ul>
+      <p v-else class="vazio">Sem contas deste tipo.</p>
     </div>
-
-    <ul v-if="lista?.length" class="lista">
-      <li v-for="conta in lista" :key="conta.id_conta" class="item">
-        <span class="item__principal">
-          <span>{{ conta.nome }}</span>
-          <small>
-            {{ conta.tipo_de_conta }} · {{ conta.iban_id }} · {{ conta.moeda }}
-            <template v-if="conta.tipo_de_conta === 'Poupança' && conta.id_conta_mae">
-              · ligada a {{ nomeDaConta(conta.id_conta_mae) }}
-            </template>
-          </small>
-        </span>
-        <span class="item__valor">{{ formatarDinheiro(conta.valor, conta.sigla_da_moeda) }}</span>
-        <div class="acoes">
-          <NuxtLink class="btn btn--pequeno" :to="`/contas/inserir?id=${conta.id_conta}`">
-            Editar
-          </NuxtLink>
-          <button class="btn btn--pequeno" @click="alternarExtrato(conta.id_conta)">
-            {{ extratoAberto === conta.id_conta ? 'Fechar' : 'Extrato' }}
-          </button>
-          <button class="btn btn--pequeno btn--perigo" @click="apagar(conta)">Apagar</button>
-        </div>
-
-        <div v-if="extratoAberto === conta.id_conta" class="extrato">
-          <ul v-if="movimentosPorConta[conta.id_conta]?.length" class="lista">
-            <li v-for="mov in movimentosPorConta[conta.id_conta]" :key="mov.id" class="item">
-              <span class="item__principal">
-                <span>{{ mov.descricao }}</span>
-                <small>{{ mov.categoria }} · {{ nomeDoMes(mov.mes_ano) }}</small>
-              </span>
-              <span
-                class="item__valor"
-                :class="mov.valor >= 0 ? 'item__valor--credito' : 'item__valor--debito'"
-              >
-                {{ formatarDinheiro(mov.valor, mov.sigla) }}
-              </span>
-            </li>
-          </ul>
-          <p v-else class="vazio">Sem movimentos nesta conta.</p>
-        </div>
-      </li>
-    </ul>
-
-    <p v-else class="vazio">
-      Sem contas criadas. <NuxtLink to="/contas/inserir">Cria a primeira conta</NuxtLink>.
-    </p>
   </section>
 
   <section v-if="contasInvestimento.length" class="cartao">
