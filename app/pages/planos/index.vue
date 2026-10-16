@@ -59,6 +59,8 @@ function categoriasDoPlano(plano: Plano) {
     const restante = orcado - gasto
     return {
       ...categoria,
+      restante,
+      ultrapassado: orcado > 0 && restante < 0,
       progresso: orcado > 0 ? Math.max(0, Math.min(100, (restante / orcado) * 100)) : 0,
     }
   })
@@ -113,6 +115,12 @@ async function apagar(mesAno: string) {
               <div class="pct__barra" aria-hidden="true">
                 <span :style="{ width: `${categoria.progresso}%` }" />
               </div>
+              <span
+                class="pct__valor"
+                :class="{ 'pct__valor--erro': categoria.ultrapassado }"
+              >
+                {{ formatarDinheiro(categoria.restante, plano.sigla_da_moeda) }}
+              </span>
               <hr class="pct__traco" />
               <div class="pct__reforco">
                 <span class="pct__reforco-rotulo">Reforço</span>
