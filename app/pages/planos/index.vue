@@ -47,7 +47,16 @@ function categoriasDoPlano(plano: Plano) {
   }))
 }
 
+async function editarPercentagens(mesAno: string) {
+  await navigateTo(`/planos/inserir?mes=${mesAno}`)
+}
+
 async function apagar(mesAno: string) {
+  const plano = (lista.value ?? []).find((item) => item.mes_ano === mesAno)
+  if (plano && plano.estado !== 'Ativo') {
+    erro.value = 'Só o plano Ativo pode ser apagado.'
+    return
+  }
   if (!(await confirmar(`Apagar o plano de ${nomeDoMes(mesAno)} e tudo o que depende dele?`))) return
   erro.value = ''
   sucesso.value = ''
@@ -96,11 +105,21 @@ async function apagar(mesAno: string) {
 
         <span class="badge" :class="CLASSE_ESTADO[plano.estado]">{{ plano.estado }}</span>
 
-        <div v-if="plano.estado === 'Ativo'" class="acoes" style="flex-basis: 100%">
-          <NuxtLink class="btn btn--pequeno" :to="`/planos/inserir?mes=${plano.mes_ano}`">
+        <div class="acoes" style="flex-basis: 100%">
+          <button
+            class="btn btn--pequeno"
+            :disabled="plano.estado !== 'Ativo'"
+            :title="plano.estado !== 'Ativo' ? 'Só o plano Ativo pode ser alterado' : ''"
+            @click="editarPercentagens(plano.mes_ano)"
+          >
             Editar percentagens
-          </NuxtLink>
-          <button class="btn btn--pequeno btn--perigo" @click="apagar(plano.mes_ano)">
+          </button>
+          <button
+            class="btn btn--pequeno btn--perigo"
+            :disabled="plano.estado !== 'Ativo'"
+            :title="plano.estado !== 'Ativo' ? 'Só o plano Ativo pode ser apagado' : ''"
+            @click="apagar(plano.mes_ano)"
+          >
             Apagar
           </button>
         </div>
