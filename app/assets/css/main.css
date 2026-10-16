@@ -398,21 +398,6 @@ code {
   }
 }
 
-/* Ecrã grande: título à esquerda, valor à direita. */
-@media (min-width: 768px) {
-  .grelha--categorias .indicador {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-  }
-
-  .grelha--categorias .indicador__valor {
-    margin-top: 0;
-    text-align: right;
-  }
-}
-
 /* ---------- Formulários ---------- */
 
 .campo {
