@@ -12,12 +12,32 @@ const { data: listaPosicoes, refresh: refreshPosicoes } = await useFetch<Posicao
 const erro = ref('')
 const sucesso = ref('')
 
-const totalPorMoeda = computed(() => {
+/** Ordem de apresentação das categorias de conta. */
+const ORDEM_TIPOS = ['Ordem', 'Poupança', 'Investimento', 'Refeição']
+
+/** Total por tipo de conta (0 quando não existem contas dessa categoria). */
+const totalPorTipo = computed(() => {
   const totais: Record<string, number> = {}
+  for (const tipo of ORDEM_TIPOS) totais[tipo] = 0
   for (const conta of lista.value ?? []) {
-    totais[conta.sigla_da_moeda] = (totais[conta.sigla_da_moeda] ?? 0) + conta.valor
+    totais[conta.tipo_de_conta] = (totais[conta.tipo_de_conta] ?? 0) + conta.valor
   }
   return totais
+})
+
+const totalGeral = computed(() =>
+  (lista.value ?? []).reduce((soma, conta) => soma + conta.valor, 0),
+)
+
+/** Moeda de apresentação: a mais comum entre as contas (ou EUR por omissão). */
+const sigla = computed(() => {
+  const contas = lista.value ?? []
+  if (!contas.length) return MOEDA_PADRAO
+  const contagem: Record<string, number> = {}
+  for (const conta of contas) {
+    contagem[conta.sigla_da_moeda] = (contagem[conta.sigla_da_moeda] ?? 0) + 1
+  }
+  return Object.entries(contagem).sort((a, b) => b[1] - a[1])[0][0]
 })
 
 const contasInvestimento = computed(() =>
@@ -75,12 +95,21 @@ async function apagarPosicao(posicao: PosicaoInvestimento) {
 <template>
   <Avisos :erro="erro" :sucesso="sucesso" />
 
-  <section v-if="Object.keys(totalPorMoeda).length" class="cartao">
+  <section class="cartao">
+    <div class="cartao__topo">
+      <h2>Resumo por categoria</h2>
+    </div>
+
     <div class="grelha">
-      <div v-for="(total, sigla) in totalPorMoeda" :key="sigla" class="indicador">
-        <span class="indicador__rotulo">Saldo {{ sigla }}</span>
-        <span class="indicador__valor">{{ formatarDinheiro(total, sigla) }}</span>
+      <div v-for="tipo in ORDEM_TIPOS" :key="tipo" class="indicador">
+        <span class="indicador__rotulo">{{ tipo }}</span>
+        <span class="indicador__valor">{{ formatarDinheiro(totalPorTipo[tipo] ?? 0, sigla) }}</span>
       </div>
+    </div>
+
+    <div class="resumo-total">
+      <span class="indicador__rotulo">Total geral</span>
+      <span class="resumo-total__valor">{{ formatarDinheiro(totalGeral, sigla) }}</span>
     </div>
   </section>
 
