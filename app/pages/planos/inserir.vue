@@ -19,9 +19,6 @@ const aProcessar = ref(false)
 const mesEdicao = computed(() => (typeof route.query.mes === 'string' ? route.query.mes : ''))
 const emEdicao = computed(() => Boolean(mesEdicao.value))
 
-/** `?copiarDe=MM-AAAA` -> novo mês a partir de um plano (reforçar). */
-const copiarDe = ref(typeof route.query.copiarDe === 'string' ? route.query.copiarDe : '')
-
 const percentagensPorMes = computed(() => {
   const mapa: Record<string, PercentagensPlano> = {}
   for (const linha of listaPercentagens.value ?? []) {
@@ -43,22 +40,19 @@ const soma = computed(
   () => Number(form.necessidade) + Number(form.lazer) + Number(form.poupanca),
 )
 
-const planosDisponiveis = computed(() => listaPlanos.value ?? [])
-
-/** Preenche moeda/percentagens quando se edita ou se copia de um plano. */
+/** Preenche moeda/percentagens quando se edita (?mes=). */
 watch(
-  [mesEdicao, copiarDe, listaPlanos, listaPercentagens],
+  [mesEdicao, listaPlanos, listaPercentagens],
   () => {
-    const origem = mesEdicao.value || copiarDe.value
-    if (!origem) return
+    if (!mesEdicao.value) return
 
-    const plano = (listaPlanos.value ?? []).find((item) => item.mes_ano === origem)
+    const plano = (listaPlanos.value ?? []).find((item) => item.mes_ano === mesEdicao.value)
     if (plano) {
       form.moeda = plano.moeda
       form.sigla = plano.sigla_da_moeda
     }
 
-    const atuais = percentagensPorMes.value[origem]
+    const atuais = percentagensPorMes.value[mesEdicao.value]
     if (atuais) {
       form.necessidade = percentagemDeDecimal(atuais.percentagem_necessidade)
       form.lazer = percentagemDeDecimal(atuais.percentagem_lazer)
@@ -67,15 +61,6 @@ watch(
   },
   { immediate: true },
 )
-
-async function desativarOutrosPlanos(mesAnoAtivo: string) {
-  const outros = (listaPlanos.value ?? []).filter(
-    (plano) => plano.mes_ano !== mesAnoAtivo && plano.estado === 'Ativo',
-  )
-  for (const plano of outros) {
-    await planos.atualizar(plano.mes_ano, { estado: 'Anterior' })
-  }
-}
 
 async function guardar() {
   erro.value = ''
@@ -115,10 +100,8 @@ async function guardar() {
       mes_ano: mesAno,
       moeda: form.moeda,
       sigla_da_moeda: form.sigla,
-      estado: 'Ativo',
     })
     await percentagens.criar({ mes_ano: mesAno, ...corpoPercentagens })
-    await desativarOutrosPlanos(mesAno)
 
     await navigateTo('/planos')
   } catch (e) {
@@ -160,17 +143,6 @@ async function guardar() {
               </option>
             </select>
           </div>
-        </div>
-
-        <div v-if="planosDisponiveis.length" class="campo">
-          <label for="plano-copiar">Reforçar um plano existente (opcional)</label>
-          <select id="plano-copiar" v-model="copiarDe">
-            <option value="">Não copiar</option>
-            <option v-for="plano in planosDisponiveis" :key="plano.mes_ano" :value="plano.mes_ano">
-              {{ nomeDoMes(plano.mes_ano) }} ({{ plano.sigla_da_moeda }})
-            </option>
-          </select>
-          <small class="fraco">Copia a moeda e as percentagens do mês escolhido.</small>
         </div>
       </template>
 

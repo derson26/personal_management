@@ -22,16 +22,37 @@ export type ConfigRecurso = {
   ordem: string
   /** Tabelas dependentes a apagar antes do registo principal (chave estrangeira). */
   cascata?: { tabela: string; coluna: string }[]
+  /** Executado após criar/atualizar/apagar (ex.: recalcular estados dos planos). */
+  aposMudanca?: () => void
 }
 
 /** Ordenação cronológica de `mes_ano` no formato MM-AAAA. */
 const ORDEM_MES = 'substr(mes_ano, 4, 4) DESC, substr(mes_ano, 1, 2) DESC'
 
+/**
+ * Mantém os estados dos planos coerentes com a recência do `mes_ano`:
+ * o mais recente fica Ativo, o anterior fica Anterior e todos os mais antigos
+ * ficam Arquivado.
+ */
+function atualizarEstadosPlano(): void {
+  const db = useDatabase()
+  const planos = db
+    .prepare(
+      `SELECT mes_ano FROM Plano ORDER BY substr(mes_ano, 4, 4) DESC, substr(mes_ano, 1, 2) DESC`,
+    )
+    .all() as { mes_ano: string }[]
+
+  planos.forEach((plano, indice) => {
+    const estado = indice === 0 ? 'Ativo' : indice === 1 ? 'Anterior' : 'Arquivado'
+    db.prepare('UPDATE Plano SET estado = ? WHERE mes_ano = ?').run(estado, plano.mes_ano)
+  })
+}
+
 export const RECURSOS: Record<string, ConfigRecurso> = {
   planos: {
     tabela: 'Plano',
     chave: 'mes_ano',
-    colunas: ['mes_ano', 'moeda', 'sigla_da_moeda', 'estado'],
+    colunas: ['mes_ano', 'moeda', 'sigla_da_moeda'],
     obrigatorios: ['mes_ano', 'moeda', 'sigla_da_moeda'],
     inteiros: [],
     decimais: [],
@@ -42,6 +63,7 @@ export const RECURSOS: Record<string, ConfigRecurso> = {
       { tabela: 'Rendimento', coluna: 'mes_ano' },
       { tabela: 'Percentagem_Plano', coluna: 'mes_ano' },
     ],
+    aposMudanca: atualizarEstadosPlano,
   },
   'percentagens-plano': {
     tabela: 'Percentagem_Plano',
@@ -323,6 +345,7 @@ export function criarRecurso(config: ConfigRecurso, corpo: Record<string, unknow
 
     const indiceChave = colunas.indexOf(config.chave)
     const chave = indiceChave >= 0 ? valores[indiceChave] : info.lastInsertRowid
+    config.aposMudanca?.()
     return obterRecurso(config, chave)
   })
 }
@@ -340,6 +363,7 @@ export function atualizarRecurso(
       .run(...valores, chave)
 
     if (!info.changes) throw createError({ statusCode: 404, statusMessage: 'Registo não encontrado' })
+    config.aposMudanca?.()
     return obterRecurso(config, chave)
   })
 }
@@ -360,6 +384,7 @@ export function removerRecurso(config: ConfigRecurso, chave: unknown): { ok: tru
         .run(chave)
 
       if (!info.changes) throw createError({ statusCode: 404, statusMessage: 'Registo não encontrado' })
+      config.aposMudanca?.()
     })()
 
     return { ok: true as const }
