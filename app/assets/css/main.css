@@ -403,6 +403,27 @@ code {
   }
 }
 
+/* Dispositivos menores: título à direita e valor centrado. */
+@media (max-width: 639px) {
+  .grelha--categorias .indicador {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+
+  .grelha--categorias .indicador__rotulo {
+    grid-column: 3;
+    justify-self: end;
+  }
+
+  .grelha--categorias .indicador__valor {
+    grid-column: 2;
+    justify-self: center;
+    margin-top: 0;
+  }
+}
+
 /* ---------- Formulários ---------- */
 
 .campo {
