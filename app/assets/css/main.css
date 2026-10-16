@@ -543,6 +543,7 @@ textarea:focus {
   font-weight: 600;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+  align-self: flex-start;
 }
 
 .item__valor--debito {
