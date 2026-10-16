@@ -729,16 +729,24 @@ textarea:focus {
   word-break: break-word;
 }
 
-/* Empilha os cartões de percentagem no mobile e alinha em 3 colunas no ecrã grande. */
+/* Cartões de percentagem: centrados; no mobile empilham a largura quase total. */
 .grelha--pct {
-  grid-template-columns: 1fr;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 0.5rem;
   width: 100%;
 }
 
-@media (min-width: 520px) {
-  .grelha--pct {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+.grelha--pct .pct {
+  flex: 1 1 100%;
+  max-width: 98%;
+}
+
+@media (min-width: 768px) {
+  .grelha--pct .pct {
+    flex: 1 1 0;
+    max-width: none;
   }
 }
 
