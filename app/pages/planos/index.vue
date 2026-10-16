@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import type { PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
+import type { Gasto, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
 
 const planos = useRecursos<Plano>('planos')
 
 const { data: lista, refresh } = await useFetch<Plano[]>('/api/recursos/planos')
 const { data: listaPercentagens } = await useFetch<PercentagensPlano[]>('/api/recursos/percentagens-plano')
 const { data: listaRendimentos } = await useFetch<Rendimento[]>('/api/recursos/rendimentos')
+const { data: listaGastos } = await useFetch<Gasto[]>('/api/recursos/gastos')
 
 const erro = ref('')
 const sucesso = ref('')
@@ -28,23 +29,42 @@ const rendimentoPorMes = computed(() => {
   return mapa
 })
 
-/** As três categorias de um plano com o valor correspondente (percentagem × rendimentos). */
+/** Gastos por mês e por tipo (Necessidade/Lazer/Poupanca). */
+const gastoPorMesTipo = computed(() => {
+  const mapa: Record<string, Record<string, number>> = {}
+  for (const gasto of listaGastos.value ?? []) {
+    const porTipo = mapa[gasto.mes_ano] ?? (mapa[gasto.mes_ano] = {})
+    porTipo[gasto.tipo_de_gasto] = (porTipo[gasto.tipo_de_gasto] ?? 0) + gasto.valor
+  }
+  return mapa
+})
+
+/** As três categorias de um plano com orçado, gasto, restante e progresso. */
 function categoriasDoPlano(plano: Plano) {
   const perc = percentagensPorMes.value[plano.mes_ano]
   if (!perc) return null
 
   const rendimento = rendimentoPorMes.value[plano.mes_ano] ?? 0
+  const gastos = gastoPorMesTipo.value[plano.mes_ano] ?? {}
+
   const categorias = [
-    { rotulo: 'Necessidades', classe: 'badge--necessidade', percentagem: perc.percentagem_necessidade },
-    { rotulo: 'Lazer', classe: 'badge--lazer', percentagem: perc.percentagem_lazer },
-    { rotulo: 'Poupança', classe: 'badge--poupanca', percentagem: perc.percentagem_poupanca },
+    { rotulo: 'Necessidades', classe: 'badge--necessidade', tipo: 'Necessidade', percentagem: perc.percentagem_necessidade },
+    { rotulo: 'Lazer', classe: 'badge--lazer', tipo: 'Lazer', percentagem: perc.percentagem_lazer },
+    { rotulo: 'Poupança', classe: 'badge--poupanca', tipo: 'Poupanca', percentagem: perc.percentagem_poupanca },
   ]
 
-  return categorias.map((categoria) => ({
-    ...categoria,
-    valor: Math.round(categoria.percentagem * rendimento),
-    temRendimento: rendimento > 0,
-  }))
+  return categorias.map((categoria) => {
+    const orcado = Math.round(categoria.percentagem * rendimento)
+    const gasto = gastos[categoria.tipo] ?? 0
+    const restante = orcado - gasto
+    return {
+      ...categoria,
+      restante,
+      progresso: orcado > 0 ? Math.max(0, Math.min(100, (restante / orcado) * 100)) : 0,
+      temRendimento: rendimento > 0,
+      ultrapassado: orcado > 0 && restante < 0,
+    }
+  })
 }
 
 async function editarPercentagens(mesAno: string) {
@@ -93,9 +113,15 @@ async function apagar(mesAno: string) {
                 <span class="badge" :class="categoria.classe">{{ categoria.rotulo }}</span>
                 <span class="pct__percentagem">{{ formatarPercentagem(categoria.percentagem) }}</span>
               </div>
-              <hr class="pct__traco" />
-              <span v-if="categoria.temRendimento" class="pct__valor">
-                {{ formatarDinheiro(categoria.valor, plano.sigla_da_moeda) }}
+              <div class="pct__barra" aria-hidden="true">
+                <span :style="{ width: `${categoria.progresso}%` }" />
+              </div>
+              <span
+                v-if="categoria.temRendimento"
+                class="pct__valor"
+                :class="{ 'pct__valor--erro': categoria.ultrapassado }"
+              >
+                {{ formatarDinheiro(categoria.restante, plano.sigla_da_moeda) }}
               </span>
               <span v-else class="fraco">—</span>
             </div>
