@@ -403,7 +403,7 @@ code {
   }
 }
 
-/* Dispositivos menores: título à direita e valor centrado. */
+/* Dispositivos menores: título à esquerda e valor centrado. */
 @media (max-width: 639px) {
   .grelha--categorias .indicador {
     display: grid;
@@ -413,8 +413,8 @@ code {
   }
 
   .grelha--categorias .indicador__rotulo {
-    grid-column: 3;
-    justify-self: end;
+    grid-column: 1;
+    justify-self: start;
   }
 
   .grelha--categorias .indicador__valor {
