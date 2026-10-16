@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import type { PercentagensPlano, Plano } from '~/types/dominio'
+import type { PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
 
 const planos = useRecursos<Plano>('planos')
 
 const { data: lista, refresh } = await useFetch<Plano[]>('/api/recursos/planos')
 const { data: listaPercentagens } = await useFetch<PercentagensPlano[]>('/api/recursos/percentagens-plano')
+const { data: listaRendimentos } = await useFetch<Rendimento[]>('/api/recursos/rendimentos')
 
 const erro = ref('')
 const sucesso = ref('')
@@ -17,6 +18,34 @@ const percentagensPorMes = computed(() => {
   }
   return mapa
 })
+
+/** Rendimentos totais por mês. */
+const rendimentoPorMes = computed(() => {
+  const mapa: Record<string, number> = {}
+  for (const rendimento of listaRendimentos.value ?? []) {
+    mapa[rendimento.mes_ano] = (mapa[rendimento.mes_ano] ?? 0) + rendimento.valor
+  }
+  return mapa
+})
+
+/** As três categorias de um plano com o valor correspondente (percentagem × rendimentos). */
+function categoriasDoPlano(plano: Plano) {
+  const perc = percentagensPorMes.value[plano.mes_ano]
+  if (!perc) return null
+
+  const rendimento = rendimentoPorMes.value[plano.mes_ano] ?? 0
+  const categorias = [
+    { rotulo: 'Necessidades', classe: 'badge--necessidade', percentagem: perc.percentagem_necessidade },
+    { rotulo: 'Lazer', classe: 'badge--lazer', percentagem: perc.percentagem_lazer },
+    { rotulo: 'Poupança', classe: 'badge--poupanca', percentagem: perc.percentagem_poupanca },
+  ]
+
+  return categorias.map((categoria) => ({
+    ...categoria,
+    valor: Math.round(categoria.percentagem * rendimento),
+    temRendimento: rendimento > 0,
+  }))
+}
 
 async function apagar(mesAno: string) {
   if (!(await confirmar(`Apagar o plano de ${nomeDoMes(mesAno)} e tudo o que depende dele?`))) return
@@ -49,24 +78,21 @@ async function apagar(mesAno: string) {
             <small class="fraco"> · {{ plano.moeda }} ({{ plano.sigla_da_moeda }})</small>
           </span>
 
-          <p v-if="percentagensPorMes[plano.mes_ano]" class="etiquetas" style="margin: 0.35rem 0 0">
-            <span class="badge badge--necessidade">
-              Necessidades
-              {{ formatarPercentagem(percentagensPorMes[plano.mes_ano].percentagem_necessidade) }}
-            </span>
-            <span class="badge badge--lazer">
-              Lazer {{ formatarPercentagem(percentagensPorMes[plano.mes_ano].percentagem_lazer) }}
-            </span>
-            <span class="badge badge--poupanca">
-              Poupança {{ formatarPercentagem(percentagensPorMes[plano.mes_ano].percentagem_poupanca) }}
-            </span>
-          </p>
+          <div v-if="categoriasDoPlano(plano)" class="grelha" style="margin-top: 0.5rem">
+            <div v-for="categoria in categoriasDoPlano(plano)" :key="categoria.rotulo" class="indicador">
+              <span class="badge" :class="categoria.classe">{{ categoria.rotulo }}</span>
+              <span class="indicador__valor">{{ formatarPercentagem(categoria.percentagem) }}</span>
+              <small v-if="categoria.temRendimento" class="fraco">
+                {{ formatarDinheiro(categoria.valor, plano.sigla_da_moeda) }}
+              </small>
+            </div>
+          </div>
           <small v-else class="fraco">Sem percentagens definidas.</small>
         </div>
 
         <span class="badge" :class="CLASSE_ESTADO[plano.estado]">{{ plano.estado }}</span>
 
-        <div class="acoes" style="flex-basis: 100%">
+        <div v-if="plano.estado === 'Ativo'" class="acoes" style="flex-basis: 100%">
           <NuxtLink class="btn btn--pequeno" :to="`/planos/inserir?mes=${plano.mes_ano}`">
             Editar percentagens
           </NuxtLink>
