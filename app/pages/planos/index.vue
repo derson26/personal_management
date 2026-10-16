@@ -79,12 +79,16 @@ async function apagar(mesAno: string) {
           </span>
 
           <div v-if="categoriasDoPlano(plano)" class="grelha" style="margin-top: 0.5rem">
-            <div v-for="categoria in categoriasDoPlano(plano)" :key="categoria.rotulo" class="indicador">
-              <span class="badge" :class="categoria.classe">{{ categoria.rotulo }}</span>
-              <span class="indicador__valor">{{ formatarPercentagem(categoria.percentagem) }}</span>
-              <small v-if="categoria.temRendimento" class="fraco">
+            <div v-for="categoria in categoriasDoPlano(plano)" :key="categoria.rotulo" class="pct">
+              <div class="pct__topo">
+                <span class="badge" :class="categoria.classe">{{ categoria.rotulo }}</span>
+                <span class="pct__percentagem">{{ formatarPercentagem(categoria.percentagem) }}</span>
+              </div>
+              <hr class="pct__traco" />
+              <span v-if="categoria.temRendimento" class="pct__valor">
                 {{ formatarDinheiro(categoria.valor, plano.sigla_da_moeda) }}
-              </small>
+              </span>
+              <span v-else class="fraco">—</span>
             </div>
           </div>
           <small v-else class="fraco">Sem percentagens definidas.</small>

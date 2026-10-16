@@ -631,6 +631,42 @@ textarea:focus {
   flex-wrap: wrap;
 }
 
+/* ---------- Cartão de percentagem (plano) ---------- */
+
+.pct {
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+  background: var(--fundo-3);
+  padding: 0.6rem 0.75rem;
+  min-width: 0;
+}
+
+.pct__topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.pct__percentagem {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pct__traco {
+  border: 0;
+  border-top: 1px solid var(--borda);
+  margin: 0.45rem 0;
+}
+
+.pct__valor {
+  display: block;
+  font-size: 1.05rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
 /* ---------- Modal de confirmação ---------- */
 
 .modal-fundo {
