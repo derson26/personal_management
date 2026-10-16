@@ -697,6 +697,25 @@ textarea:focus {
   gap: 0.5rem;
 }
 
+.pct__gasto {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.pct__gasto-rotulo {
+  color: var(--texto-fraco);
+  font-size: 0.78rem;
+}
+
+.pct__gasto-valor {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 .pct__reforco-rotulo {
   color: var(--texto-fraco);
   font-size: 0.78rem;

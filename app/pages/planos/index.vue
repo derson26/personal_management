@@ -56,12 +56,12 @@ function categoriasDoPlano(plano: Plano) {
   return categorias.map((categoria) => {
     const base = Math.round(categoria.percentagem * rendimento)
     const gasto = gastos[categoria.tipo] ?? 0
-    const valor = base - gasto
-    const total = valor + categoria.reforco
+    const total = base + categoria.reforco - gasto
     const orcado = base + categoria.reforco
     return {
       ...categoria,
-      valor,
+      valor: base,
+      gasto,
       total,
       progresso: orcado > 0 ? Math.max(0, Math.min(100, (total / orcado) * 100)) : 0,
     }
@@ -124,13 +124,16 @@ async function apagar(mesAno: string) {
             <div class="pct__barra" aria-hidden="true">
               <span :style="{ width: `${categoria.progresso}%` }" />
             </div>
-            <span
-              class="pct__valor"
-              :class="{ 'pct__valor--erro': categoria.valor < 0 }"
-            >
+            <span class="pct__valor">
               {{ formatarDinheiro(categoria.valor, plano.sigla_da_moeda) }}
             </span>
             <hr class="pct__traco" />
+            <div class="pct__gasto">
+              <span class="pct__gasto-rotulo">Gasto</span>
+              <span class="pct__gasto-valor">
+                {{ formatarDinheiro(categoria.gasto, plano.sigla_da_moeda) }}
+              </span>
+            </div>
             <div class="pct__reforco">
               <span class="pct__reforco-rotulo">Reforço</span>
               <span class="pct__reforco-valor">
