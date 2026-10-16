@@ -363,16 +363,21 @@ code {
 }
 
 .resumo-total {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: baseline;
-  justify-content: center;
   gap: 0.75rem;
   margin-top: 0.75rem;
   padding-top: 0.75rem;
   border-top: 1px solid var(--borda);
 }
 
+.resumo-total .indicador__rotulo {
+  justify-self: start;
+}
+
 .resumo-total__valor {
+  justify-self: center;
   font-size: 1.35rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
