@@ -134,6 +134,7 @@ async function apagar(mesAno: string) {
                 {{ formatarDinheiro(categoria.gasto, plano.sigla_da_moeda) }}
               </span>
             </div>
+            <hr class="pct__traco" />
             <div class="pct__reforco">
               <span class="pct__reforco-rotulo">Reforço</span>
               <span class="pct__reforco-valor">
