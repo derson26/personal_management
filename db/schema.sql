@@ -271,3 +271,14 @@ BEGIN
   WHERE OLD.tipo_de_conta = 'Ordem'
     AND EXISTS (SELECT 1 FROM Conta WHERE id_conta_mae = OLD.id_conta);
 END;
+
+-- Não criar um plano com data anterior ao plano ativo (o mais recente).
+CREATE TRIGGER IF NOT EXISTS trg_plano_nao_anterior BEFORE INSERT ON Plano
+BEGIN
+  SELECT RAISE(ABORT, 'Não podes criar um plano com data anterior ao plano ativo')
+  WHERE EXISTS (
+    SELECT 1 FROM Plano
+    WHERE (substr(mes_ano, 4, 4) * 12 + substr(mes_ano, 1, 2))
+        > (substr(NEW.mes_ano, 4, 4) * 12 + substr(NEW.mes_ano, 1, 2))
+  );
+END;

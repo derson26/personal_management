@@ -24,12 +24,14 @@ const percentagensPorMes = computed(() => {
   return mapa
 })
 
-/** Seleciona por omissão o plano mais recente (primeiro da lista). */
+/** Seleciona por omissão o plano mais recente e sugere o mês seguinte. */
 watch(
   listaPlanos,
   (atual) => {
     const lista = atual ?? []
-    if (!origem.value && lista.length) origem.value = lista[0].mes_ano
+    if (!lista.length) return
+    if (!origem.value) origem.value = lista[0].mes_ano
+    if (!novoMes.value) novoMes.value = mesAnoParaInput(proximoMesAno(lista[0].mes_ano))
   },
   { immediate: true },
 )
@@ -62,6 +64,12 @@ async function reforcar() {
   }
   if ((listaPlanos.value ?? []).some((plano) => plano.mes_ano === mesAno)) {
     erro.value = `Já existe um plano para ${nomeDoMes(mesAno)}.`
+    return
+  }
+
+  const maisRecente = (listaPlanos.value ?? [])[0]?.mes_ano
+  if (maisRecente && indiceMesAno(mesAno) <= indiceMesAno(maisRecente)) {
+    erro.value = `Escolhe um mês posterior ao plano ativo (${nomeDoMes(maisRecente)}).`
     return
   }
 

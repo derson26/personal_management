@@ -89,6 +89,21 @@ export function mesAnoAtual(): string {
   return `${String(agora.getMonth() + 1).padStart(2, '0')}-${agora.getFullYear()}`
 }
 
+/** Índice numérico de um `mes_ano` "MM-AAAA" (ano*12 + mês), para comparações. */
+export function indiceMesAno(mesAno: string): number {
+  const [mes, ano] = mesAno.split('-').map(Number)
+  return ano * 12 + (mes - 1)
+}
+
+/** Mês seguinte a um `mes_ano` "MM-AAAA". */
+export function proximoMesAno(mesAno: string): string {
+  const [mes, ano] = mesAno.split('-').map(Number)
+  const indice = ano * 12 + (mes - 1) + 1
+  const novoAno = Math.floor(indice / 12)
+  const novoMes = (indice % 12) + 1
+  return `${String(novoMes).padStart(2, '0')}-${novoAno}`
+}
+
 /** Meses completos entre dois meses (inclusive no inicial, exclusive no final). */
 export function mesesEntre(mesInicio: number, anoInicio: number, mesFim: number, anoFim: number): number {
   return (anoFim - anoInicio) * 12 + (mesFim - mesInicio)

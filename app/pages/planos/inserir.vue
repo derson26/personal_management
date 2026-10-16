@@ -40,6 +40,14 @@ const soma = computed(
   () => Number(form.necessidade) + Number(form.lazer) + Number(form.poupanca),
 )
 
+/** Plano mais recente (o ativo). A lista vem ordenada do mais recente para o mais antigo. */
+const planoMaisRecente = computed(() => (listaPlanos.value ?? [])[0]?.mes_ano ?? '')
+
+/** Mês mínimo permitido (o seguinte ao plano ativo), no formato do input type="month". */
+const mesMinimo = computed(() =>
+  planoMaisRecente.value ? mesAnoParaInput(proximoMesAno(planoMaisRecente.value)) : '',
+)
+
 /** Preenche moeda/percentagens quando se edita (?mes=). */
 watch(
   [mesEdicao, listaPlanos, listaPercentagens],
@@ -62,6 +70,17 @@ watch(
   { immediate: true },
 )
 
+/** Em modo de criação, sugere o mês seguinte ao plano ativo. */
+watch(
+  listaPlanos,
+  (atual) => {
+    if (emEdicao.value) return
+    const maisRecente = (atual ?? [])[0]?.mes_ano
+    if (maisRecente) form.mes = mesAnoParaInput(proximoMesAno(maisRecente))
+  },
+  { immediate: true },
+)
+
 async function guardar() {
   erro.value = ''
   sucesso.value = ''
@@ -80,6 +99,14 @@ async function guardar() {
   if (!emEdicao.value && !form.mes) {
     erro.value = 'Escolhe o mês do plano.'
     return
+  }
+
+  if (!emEdicao.value) {
+    const mesAno = inputParaMesAno(form.mes)
+    if (planoMaisRecente.value && indiceMesAno(mesAno) <= indiceMesAno(planoMaisRecente.value)) {
+      erro.value = `Não podes criar um plano anterior ao plano ativo (${nomeDoMes(planoMaisRecente.value)}).`
+      return
+    }
   }
 
   aProcessar.value = true
@@ -129,7 +156,7 @@ async function guardar() {
         <div class="linha">
           <div class="campo">
             <label for="plano-mes">Mês</label>
-            <input id="plano-mes" v-model="form.mes" type="month" required />
+            <input id="plano-mes" v-model="form.mes" type="month" :min="mesMinimo" required />
           </div>
           <div class="campo">
             <label for="plano-moeda">Moeda</label>
