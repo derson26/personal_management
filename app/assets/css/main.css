@@ -677,6 +677,7 @@ textarea:focus {
   overflow-wrap: anywhere;
   word-break: break-word;
   white-space: normal;
+  text-align: right;
 }
 
 .pct__valor--erro {
