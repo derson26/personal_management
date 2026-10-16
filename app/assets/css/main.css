@@ -709,6 +709,26 @@ textarea:focus {
   word-break: break-word;
 }
 
+.pct__total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.pct__total-rotulo {
+  color: var(--texto-fraco);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.pct__total-valor {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 /* Empilha os cartões de percentagem no mobile e alinha em 3 colunas no ecrã grande. */
 .grelha--pct {
   grid-template-columns: 1fr;

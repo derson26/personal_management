@@ -54,14 +54,16 @@ function categoriasDoPlano(plano: Plano) {
   ]
 
   return categorias.map((categoria) => {
-    const orcado = Math.round(categoria.percentagem * rendimento) + categoria.reforco
+    const base = Math.round(categoria.percentagem * rendimento)
     const gasto = gastos[categoria.tipo] ?? 0
-    const restante = orcado - gasto
+    const valor = base - gasto
+    const total = valor + categoria.reforco
+    const orcado = base + categoria.reforco
     return {
       ...categoria,
-      restante,
-      ultrapassado: orcado > 0 && restante < 0,
-      progresso: orcado > 0 ? Math.max(0, Math.min(100, (restante / orcado) * 100)) : 0,
+      valor,
+      total,
+      progresso: orcado > 0 ? Math.max(0, Math.min(100, (total / orcado) * 100)) : 0,
     }
   })
 }
@@ -117,15 +119,25 @@ async function apagar(mesAno: string) {
               </div>
               <span
                 class="pct__valor"
-                :class="{ 'pct__valor--erro': categoria.ultrapassado }"
+                :class="{ 'pct__valor--erro': categoria.valor < 0 }"
               >
-                {{ formatarDinheiro(categoria.restante, plano.sigla_da_moeda) }}
+                {{ formatarDinheiro(categoria.valor, plano.sigla_da_moeda) }}
               </span>
               <hr class="pct__traco" />
               <div class="pct__reforco">
                 <span class="pct__reforco-rotulo">Reforço</span>
                 <span class="pct__reforco-valor">
                   {{ formatarDinheiro(categoria.reforco, plano.sigla_da_moeda) }}
+                </span>
+              </div>
+              <hr class="pct__traco" />
+              <div class="pct__total">
+                <span class="pct__total-rotulo">Total</span>
+                <span
+                  class="pct__total-valor"
+                  :class="{ 'pct__valor--erro': categoria.total < 0 }"
+                >
+                  {{ formatarDinheiro(categoria.total, plano.sigla_da_moeda) }}
                 </span>
               </div>
             </div>
