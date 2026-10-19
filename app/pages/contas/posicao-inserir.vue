@@ -32,14 +32,9 @@ const form = reactive({
   nome: '',
   isin: '',
   quantidade: 0,
-  preco_compra: 0,
-  preco_atual: 0,
-  comissao_compra: 0,
-  comissao_venda: 0,
   data_compra: '',
 })
 
-/** Valores por omissão + preenchimento quando se edita (?id=). */
 watch(
   [id, idContaInicial, contas, listaPosicoes],
   () => {
@@ -60,36 +55,10 @@ watch(
     form.nome = registo.nome ?? ''
     form.isin = registo.isin ?? ''
     form.quantidade = registo.quantidade
-    form.preco_compra = euroDeCentimos(registo.preco_compra)
-    form.preco_atual = euroDeCentimos(registo.preco_atual)
-    form.comissao_compra = euroDeCentimos(registo.comissao_compra)
-    form.comissao_venda = euroDeCentimos(registo.comissao_venda)
     form.data_compra = registo.data_compra ?? ''
   },
   { immediate: true },
 )
-
-const contaSelecionada = computed(
-  () =>
-    (contas.value ?? []).find((conta) => conta.id_conta === Number(form.id_conta)) ?? null,
-)
-const sigla = computed(() => contaSelecionada.value?.sigla_da_moeda ?? MOEDA_PADRAO)
-
-const previsao = computed(() => {
-  const valores = {
-    preco_compra: paraCentimos(form.preco_compra),
-    preco_atual: paraCentimos(form.preco_atual),
-    quantidade: Number(form.quantidade) || 0,
-    comissao_compra: paraCentimos(form.comissao_compra),
-    comissao_venda: paraCentimos(form.comissao_venda),
-  }
-  return {
-    investido: valorInvestidoPosicao(valores),
-    atual: valorAtualPosicao(valores),
-    ganho: ganhoPosicao(valores),
-    variacao: variacaoPosicao(valores),
-  }
-})
 
 async function guardar() {
   erro.value = ''
@@ -115,11 +84,6 @@ async function guardar() {
     nome: form.nome.trim() || null,
     isin: form.isin.trim() || null,
     quantidade: Number(form.quantidade),
-    preco_compra: paraCentimos(form.preco_compra),
-    preco_atual: paraCentimos(form.preco_atual),
-    comissao_compra: paraCentimos(form.comissao_compra),
-    comissao_venda: paraCentimos(form.comissao_venda),
-    sigla_da_moeda: sigla.value,
     data_compra: form.data_compra || null,
   }
 
@@ -198,75 +162,7 @@ async function guardar() {
         </div>
         <div class="campo">
           <label for="posicao-data">Data de compra (opcional)</label>
-          <input id="posicao-data" v-model="form.data_compra" type="date" />
-        </div>
-      </div>
-
-      <div class="linha">
-        <div class="campo">
-          <label for="posicao-preco-compra">Preço de compra (€)</label>
-          <input
-            id="posicao-preco-compra"
-            v-model.number="form.preco_compra"
-            type="number"
-            step="0.01"
-            min="0"
-          />
-        </div>
-        <div class="campo">
-          <label for="posicao-preco-atual">Preço atual (€)</label>
-          <input
-            id="posicao-preco-atual"
-            v-model.number="form.preco_atual"
-            type="number"
-            step="0.01"
-            min="0"
-          />
-        </div>
-      </div>
-
-      <div class="linha">
-        <div class="campo">
-          <label for="posicao-comissao-compra">Comissão de compra (€)</label>
-          <input
-            id="posicao-comissao-compra"
-            v-model.number="form.comissao_compra"
-            type="number"
-            step="0.01"
-            min="0"
-          />
-        </div>
-        <div class="campo">
-          <label for="posicao-comissao-venda">Comissão de venda (€)</label>
-          <input
-            id="posicao-comissao-venda"
-            v-model.number="form.comissao_venda"
-            type="number"
-            step="0.01"
-            min="0"
-          />
-        </div>
-      </div>
-
-      <div class="cartao" style="margin: 0 0 0.75rem; box-shadow: none; background: var(--fundo-3)">
-        <div class="grelha">
-          <div class="indicador">
-            <span class="indicador__rotulo">Investido</span>
-            <span class="indicador__valor">{{ formatarDinheiro(previsao.investido, sigla) }}</span>
-          </div>
-          <div class="indicador">
-            <span class="indicador__rotulo">Valor atual</span>
-            <span class="indicador__valor">{{ formatarDinheiro(previsao.atual, sigla) }}</span>
-          </div>
-          <div class="indicador">
-            <span class="indicador__rotulo">Ganho/perda</span>
-            <span
-              class="indicador__valor"
-              :class="previsao.ganho >= 0 ? 'indicador__valor--ok' : 'indicador__valor--erro'"
-            >
-              {{ formatarDinheiro(previsao.ganho, sigla) }} ({{ formatarNumero(previsao.variacao, 1) }}%)
-            </span>
-          </div>
+          <input id="posicao-data" v-model="form.data_compra" type="date" :max="dataHoje()" />
         </div>
       </div>
 

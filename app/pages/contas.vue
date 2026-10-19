@@ -6,7 +6,8 @@ useHead({ title: 'Contas — Personal Management' })
   <section>
     <h1>Contas bancárias</h1>
     <p class="fraco">
-      O saldo é atualizado pelos gastos e rendimentos; editar o valor serve para corrigir o saldo.
+      O saldo é atualizado pelos gastos, rendimentos e movimentos do extrato; editar o valor
+      serve para corrigir o saldo.
     </p>
   </section>
 
@@ -14,6 +15,7 @@ useHead({ title: 'Contas — Personal Management' })
     :itens="[
       { rotulo: 'Ver', to: '/contas' },
       { rotulo: 'Inserir', to: '/contas/inserir' },
+      { rotulo: 'Movimentar', to: '/contas/movimentar' },
     ]"
   />
 

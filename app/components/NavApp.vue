@@ -1,56 +1,15 @@
 <script setup lang="ts">
-type ItemMenu = { rotulo: string; to: string }
-type Seccao = { rotulo: string; to: string; icone: string; submenu?: ItemMenu[] }
+type Seccao = { rotulo: string; to: string; icone: string }
 
 const route = useRoute()
 
 const seccoes: Seccao[] = [
   { rotulo: 'Painel', to: '/', icone: '📊' },
-  {
-    rotulo: 'Plano',
-    to: '/planos',
-    icone: '📅',
-    submenu: [
-      { rotulo: 'Ver', to: '/planos' },
-      { rotulo: 'Inserir', to: '/planos/inserir' },
-    ],
-  },
-  {
-    rotulo: 'Contas',
-    to: '/contas',
-    icone: '🏦',
-    submenu: [
-      { rotulo: 'Ver', to: '/contas' },
-      { rotulo: 'Inserir', to: '/contas/inserir' },
-    ],
-  },
-  {
-    rotulo: 'Gastos',
-    to: '/gastos',
-    icone: '💸',
-    submenu: [
-      { rotulo: 'Ver', to: '/gastos' },
-      { rotulo: 'Inserir', to: '/gastos/inserir' },
-    ],
-  },
-  {
-    rotulo: 'Rendimentos',
-    to: '/rendimentos',
-    icone: '💰',
-    submenu: [
-      { rotulo: 'Ver', to: '/rendimentos' },
-      { rotulo: 'Inserir', to: '/rendimentos/inserir' },
-    ],
-  },
-  {
-    rotulo: 'Desafios',
-    to: '/desafios',
-    icone: '🎯',
-    submenu: [
-      { rotulo: 'Ver', to: '/desafios' },
-      { rotulo: 'Inserir', to: '/desafios/inserir' },
-    ],
-  },
+  { rotulo: 'Plano', to: '/planos', icone: '📅' },
+  { rotulo: 'Contas', to: '/contas', icone: '🏦' },
+  { rotulo: 'Gastos', to: '/gastos', icone: '💸' },
+  { rotulo: 'Rendimentos', to: '/rendimentos', icone: '💰' },
+  { rotulo: 'Desafios', to: '/desafios', icone: '🎯' },
   { rotulo: 'Segurança', to: '/seguranca', icone: '🔒' },
 ]
 
@@ -94,23 +53,16 @@ function estaAtiva(to: string): boolean {
         :class="{ 'menu--aberto': aberto }"
         aria-label="Navegação principal"
       >
-        <div
+        <NuxtLink
           v-for="seccao in seccoes"
           :key="seccao.to"
-          class="menu__grupo"
-          :class="{ 'menu__grupo--ativo': estaAtiva(seccao.to) }"
+          :to="seccao.to"
+          class="menu__link"
+          :class="{ 'menu__link--ativo': estaAtiva(seccao.to) }"
         >
-          <NuxtLink :to="seccao.to" class="menu__link">
-            <span aria-hidden="true">{{ seccao.icone }}</span>
-            <span>{{ seccao.rotulo }}</span>
-          </NuxtLink>
-
-          <ul v-if="seccao.submenu" class="menu__submenu">
-            <li v-for="item in seccao.submenu" :key="item.to">
-              <NuxtLink :to="item.to" class="menu__sublink">{{ item.rotulo }}</NuxtLink>
-            </li>
-          </ul>
-        </div>
+          <span aria-hidden="true">{{ seccao.icone }}</span>
+          <span>{{ seccao.rotulo }}</span>
+        </NuxtLink>
       </nav>
     </div>
   </header>

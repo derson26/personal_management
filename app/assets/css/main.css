@@ -153,15 +153,6 @@ code {
   display: block;
 }
 
-.menu__grupo {
-  border-radius: 10px;
-}
-
-.menu__grupo--ativo > .menu__link {
-  background: var(--fundo-3);
-  color: var(--texto);
-}
-
 .menu__link {
   display: flex;
   align-items: center;
@@ -172,39 +163,13 @@ code {
   font-size: 0.92rem;
 }
 
-.menu__link:hover {
+.menu__link:hover,
+.menu__link--ativo {
   background: var(--fundo-3);
   color: var(--texto);
 }
 
-.menu__submenu {
-  list-style: none;
-  margin: 0 0 0.35rem;
-  padding: 0 0 0 1.9rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-}
-
-.menu__sublink {
-  display: block;
-  padding: 0.4rem 0.6rem;
-  border-radius: 8px;
-  color: var(--texto-fraco);
-  font-size: 0.85rem;
-}
-
-.menu__sublink:hover {
-  background: var(--fundo-3);
-  color: var(--texto);
-}
-
-.menu__sublink.router-link-active {
-  background: var(--fundo-3);
-  color: var(--texto);
-}
-
-/* Desktop: menu em linha com submenus ao passar o rato/foco. */
+/* Desktop: menu em linha. */
 @media (min-width: 768px) {
   .topo__botao {
     display: none;
@@ -221,33 +186,9 @@ code {
     gap: 0.15rem;
   }
 
-  .menu__grupo {
-    position: relative;
-  }
-
   .menu__link {
     font-size: 0.88rem;
     white-space: nowrap;
-  }
-
-  .menu__submenu {
-    display: none;
-    position: absolute;
-    top: 100%;
-    left: 0;
-    min-width: 9rem;
-    padding: 0.35rem;
-    margin: 0;
-    background: var(--fundo-2);
-    border: 1px solid var(--borda);
-    border-radius: 10px;
-    box-shadow: var(--sombra);
-    z-index: 40;
-  }
-
-  .menu__grupo:hover .menu__submenu,
-  .menu__grupo:focus-within .menu__submenu {
-    display: flex;
   }
 }
 
@@ -457,6 +398,11 @@ textarea:focus {
   outline-offset: 1px;
 }
 
+optgroup {
+  color: var(--texto-fraco);
+  font-weight: 600;
+}
+
 .linha {
   display: grid;
   grid-template-columns: 1fr;
@@ -535,6 +481,93 @@ textarea:focus {
   border-top: 1px solid var(--borda);
 }
 
+.extrato__barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
+}
+
+.filtros {
+  display: flex;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+}
+
+.filtros__item--ativo {
+  background: var(--primaria-forte);
+  border-color: var(--primaria-forte);
+  color: #fff;
+}
+
+.extrato__filtro {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
+}
+
+.extrato__filtro input,
+.extrato__filtro select {
+  width: auto;
+  flex: 0 1 auto;
+}
+
+/* Menu de ações (dropdown) da linha de cada conta. */
+.menu {
+  position: relative;
+  display: inline-flex;
+}
+
+.menu__lista {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.35rem);
+  z-index: 20;
+  min-width: 11rem;
+  padding: 0.3rem;
+  background: var(--fundo-2);
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  box-shadow: var(--sombra);
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.menu__lista a,
+.menu__lista button {
+  display: block;
+  text-align: left;
+  padding: 0.45rem 0.6rem;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.menu__lista a:hover,
+.menu__lista button:hover {
+  background: var(--fundo-3);
+}
+
+.menu__lista button.menu__perigo {
+  color: #fca5a5;
+}
+
+.menu__lista button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  color: var(--texto-fraco);
+}
+
 .grupo-contas {
   margin-bottom: 1.5rem;
 }
@@ -597,6 +630,34 @@ textarea:focus {
 
 .item__valor--credito {
   color: #86efac;
+}
+
+/* Subdivisão do salário (estratégia) na lista de rendimentos. */
+.subdivisao {
+  flex-basis: 100%;
+  display: flex;
+  gap: 0.4rem 1.25rem;
+  flex-wrap: wrap;
+  margin-top: 0.35rem;
+  padding-top: 0.45rem;
+  border-top: 1px dashed var(--borda);
+}
+
+.subdivisao__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+}
+
+.subdivisao__meta {
+  color: var(--texto-fraco);
+}
+
+.subdivisao__valor {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--texto);
 }
 
 /* ---------- Utilidades ---------- */

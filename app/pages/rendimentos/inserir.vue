@@ -25,6 +25,7 @@ const form = reactive({
   tipo_de_rendimento: 'Salario',
   valor: 0,
   descricao: '',
+  data: '',
 })
 
 /** Valores por omissão + preenchimento quando se edita (?id=). */
@@ -44,12 +45,24 @@ watch(
     form.tipo_de_rendimento = registo.tipo_de_rendimento
     form.valor = euroDeCentimos(registo.valor)
     form.descricao = registo.descricao
+    form.data = registo.data ?? ''
   },
   { immediate: true },
 )
 
 const contaSelecionada = computed(
   () => (contas.value ?? []).find((conta) => conta.id_conta === Number(form.id_conta)) ?? null,
+)
+
+/** Mínimo permitido (em cêntimos) quando o rendimento está protegido (?min=). */
+const minCentimos = computed(() => {
+  const bruto = route.query.min
+  const n = typeof bruto === 'string' && bruto !== '' ? Number(bruto) : NaN
+  return Number.isFinite(n) ? n : null
+})
+const protegido = computed(() => minCentimos.value !== null)
+const minEuro = computed(() =>
+  minCentimos.value !== null ? euroDeCentimos(minCentimos.value) : 0.01,
 )
 
 async function guardar() {
@@ -68,6 +81,10 @@ async function guardar() {
     erro.value = 'O valor tem de ser maior que zero.'
     return
   }
+  if (protegido.value && paraCentimos(form.valor) < minCentimos.value!) {
+    erro.value = `O valor não pode ser inferior a ${formatarDinheiro(minCentimos.value!, contaSelecionada.value.sigla_da_moeda)}.`
+    return
+  }
 
   const corpo = {
     mes_ano: form.mes_ano,
@@ -77,6 +94,7 @@ async function guardar() {
     tipo_de_rendimento: form.tipo_de_rendimento,
     valor: paraCentimos(form.valor),
     descricao: form.descricao.trim() || form.tipo_de_rendimento,
+    data: form.data || null,
   }
 
   aProcessar.value = true
@@ -125,9 +143,15 @@ async function guardar() {
           <label for="rend-conta">Conta</label>
           <select id="rend-conta" v-model="form.id_conta">
             <option value="" disabled>Escolhe a conta</option>
-            <option v-for="conta in contas" :key="conta.id_conta" :value="conta.id_conta">
-              {{ conta.nome }} — {{ formatarDinheiro(conta.valor, conta.sigla_da_moeda) }}
-            </option>
+            <optgroup
+              v-for="grupo in agruparContasPorTipo(contas)"
+              :key="grupo.tipo"
+              :label="NOMES_TIPO_CONTA[grupo.tipo] ?? grupo.tipo"
+            >
+              <option v-for="conta in grupo.contas" :key="conta.id_conta" :value="conta.id_conta">
+                {{ conta.nome }} — {{ formatarDinheiro(conta.valor, conta.sigla_da_moeda) }}
+              </option>
+            </optgroup>
           </select>
         </div>
       </div>
@@ -141,13 +165,22 @@ async function guardar() {
         </div>
         <div class="campo">
           <label for="rend-valor">Valor (€)</label>
-          <input id="rend-valor" v-model.number="form.valor" type="number" step="0.01" min="0.01" />
+          <input id="rend-valor" v-model.number="form.valor" type="number" step="0.01" :min="minEuro" />
+          <small v-if="protegido" class="fraco">
+            Este rendimento tem gastos posteriores; o valor apenas pode ser mantido ou aumentado.
+          </small>
         </div>
       </div>
 
       <div class="campo">
         <label for="rend-descricao">Descrição</label>
         <input id="rend-descricao" v-model="form.descricao" type="text" placeholder="Salário mensal" />
+      </div>
+
+      <div class="campo">
+        <label for="rend-data">Dia (opcional)</label>
+        <input id="rend-data" v-model="form.data" type="date" :max="dataHoje()" />
+        <small class="fraco">Se ficares em branco, o movimento conta no dia 1 do mês.</small>
       </div>
 
       <div class="acoes">

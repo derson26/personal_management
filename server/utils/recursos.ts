@@ -91,9 +91,9 @@ export const RECURSOS: Record<string, ConfigRecurso> = {
   contas: {
     tabela: 'Conta',
     chave: 'id_conta',
-    colunas: ['moeda', 'sigla_da_moeda', 'tipo_de_conta', 'iban_id', 'valor', 'nome', 'id_conta_mae'],
+    colunas: ['moeda', 'sigla_da_moeda', 'tipo_de_conta', 'iban_id', 'valor', 'valor_investido', 'valor_atual', 'nome', 'id_conta_mae'],
     obrigatorios: ['moeda', 'sigla_da_moeda', 'tipo_de_conta', 'iban_id', 'nome'],
-    inteiros: ['valor', 'id_conta_mae'],
+    inteiros: ['valor', 'valor_investido', 'valor_atual', 'id_conta_mae'],
     decimais: [],
     filtros: ['tipo_de_conta'],
     ordem: 'nome COLLATE NOCASE',
@@ -110,6 +110,7 @@ export const RECURSOS: Record<string, ConfigRecurso> = {
       'subtipo',
       'valor',
       'descricao',
+      'data',
     ],
     obrigatorios: [
       'mes_ano',
@@ -137,6 +138,7 @@ export const RECURSOS: Record<string, ConfigRecurso> = {
       'tipo_de_rendimento',
       'valor',
       'descricao',
+      'data',
     ],
     obrigatorios: [
       'mes_ano',
@@ -209,18 +211,25 @@ export const RECURSOS: Record<string, ConfigRecurso> = {
       'nome',
       'isin',
       'quantidade',
-      'preco_compra',
-      'preco_atual',
-      'comissao_compra',
-      'comissao_venda',
-      'sigla_da_moeda',
       'data_compra',
     ],
-    obrigatorios: ['id_conta', 'tipo', 'ticker', 'quantidade', 'preco_compra', 'preco_atual', 'sigla_da_moeda'],
-    inteiros: ['id_conta', 'preco_compra', 'preco_atual', 'comissao_compra', 'comissao_venda'],
+    obrigatorios: ['id_conta', 'tipo', 'ticker', 'quantidade'],
+    inteiros: ['id_conta'],
     decimais: ['quantidade'],
     filtros: ['id_conta'],
     ordem: 'id_posicao DESC',
+  },
+  movimentos: {
+    tabela: 'Movimento',
+    chave: 'id_movimento',
+    // `saldo_apos` e `criado_em` são calculados pela BD (triggers/default) e
+    // ficam fora da lista de colunas escrevíveis; continuam a ser lidos (SELECT *).
+    colunas: ['id_conta', 'tipo_operacao', 'data', 'descricao', 'valor'],
+    obrigatorios: ['id_conta', 'tipo_operacao', 'data', 'valor'],
+    inteiros: ['id_conta', 'valor'],
+    decimais: [],
+    filtros: ['id_conta', 'tipo_operacao', 'data'],
+    ordem: 'data DESC, id_movimento DESC',
   },
 }
 

@@ -10,12 +10,14 @@ Conventions: Conventional Commits; feature branches -> PR into `main`.
 
 - `app/` - Nuxt 4 client dir.
   - `app/pages/` - rotas: `index` (painel), `seguranca`, `entrar` e, para as secções com
-    submenus Ver/Inserir, um pai (`planos.vue`, `contas.vue`, `gastos.vue`,
+    abas Ver/Inserir, um pai (`planos.vue`, `contas.vue`, `gastos.vue`,
     `rendimentos.vue`, `desafios.vue`) com `<NuxtPage />` + filhos `index.vue` (Ver) e
     `inserir.vue` (Inserir/Editar, aceita `?id=`).
   - `app/layouts/default.vue` + `app/components/NavApp.vue` - casca e menu na barra
-    superior (dropdowns em ecrã grande, painel com botão "Menu" em ecrã pequeno).
+    superior (links em linha no ecrã grande, painel com botão "Menu" no ecrã pequeno).
   - `app/components/SubNav.vue` - abas Ver/Inserir de cada secção.
+  - `app/pages/contas/movimentar.vue` - depósito e transferência entre contas (aba
+    "Movimentar"; a transferência cria dois movimentos atómicos via `/api/transferencia`).
   - `app/utils/formato.ts` / `dominio.ts` - formatação (dinheiro/%/mês, auto-importadas) e
     listas de valores permitidos pelo schema.
   - `app/composables/useRecursos.ts` - cliente do CRUD genérico + `mensagemDeErro`.
@@ -26,6 +28,10 @@ Conventions: Conventional Commits; feature branches -> PR into `main`.
   - `server/utils/recursos.ts` - registo de recursos/colunas do CRUD (whitelist).
   - `server/api/recursos/[recurso]/...` - CRUD genérico (GET/POST/GET/PATCH/DELETE).
   - `server/api/painel.get.ts` - resumo do mês para a página inicial.
+  - `server/api/transferencia.post.ts` - transfere entre duas contas (dois movimentos atómicos).
+    Regras: Refeição não entra em transferências (só gastos/depósitos); Poupança só
+    transfere para a sua conta à Ordem associada; Ordem/Investimento transferem para
+    qualquer conta (excepto elas próprias e Refeição).
   - `server/api/seguranca/*` - definir/alterar/verificar password (hash `scrypt`).
   - `server/api/db/status.get.ts` - verificação de conectividade.
 - `mcp/sqlite-server.mjs` - MCP over stdio (ver abaixo).
@@ -40,11 +46,20 @@ Conventions: Conventional Commits; feature branches -> PR into `main`.
   Num `PATCH` envia sempre as três (a soma tem de dar 100%).
 - **`mes_ano`**: formato `MM-AAAA` (ex.: `10-2026`); usar `inputParaMesAno`/`mesAnoParaInput`
   com `<input type="month">`.
-- **Efeitos nos saldos**: triggers na BD debitam/creditam contas em INSERT e revertem em
-  UPDATE/DELETE; erro de negócio devolve HTTP 400 com a mensagem (ex.: `Saldo insuficiente`).
+- **Efeitos nos saldos**: o saldo das contas é mantido apenas pelo `Movimento` (fonte única).
+  Gastos/rendimentos criam/sincronizam/apagam o `Movimento` correspondente via trigger
+  (`origem`/`origem_id`), e o trigger do `Movimento` debita/credita a conta e recusa
+  `Saldo insuficiente` (HTTP 400).
 - **Recursos**: `/api/recursos/:recurso` cobre `planos`, `percentagens-plano`, `contas`,
-  `gastos`, `rendimentos`, `desafios`, `depositos-desafio`; para expor novas tabelas basta
-  acrescentar uma entrada em `server/utils/recursos.ts`.
+  `gastos`, `rendimentos`, `desafios`, `depositos-desafio`, `posicoes-investimento`,
+  `movimentos`; para expor novas tabelas basta acrescentar uma entrada em
+  `server/utils/recursos.ts`.
+- **Movimentos (extrato)**: a tabela `Movimento` é o livro-razão por conta (`data` em
+  `AAAA-MM-DD`, `valor` com sinal — negativo = débito, positivo = crédito — e `saldo_apos`
+  calculado por trigger). Gastos/rendimentos têm um `data` (dia) opcional: se vazio, o
+  movimento gerado fica no dia 1 do mês. O extrato de `/contas` mostra esses movimentos,
+  filtra por dia/mês/ano (filtragem no cliente) e marca os automáticos com badge `Gasto`/
+  `Rendimento` (editáveis/apagáveis na secção de origem, não no extrato).
 
 ## Commands
 
@@ -79,8 +94,9 @@ to `.env` to override `SQLITE_PATH`.
   absolute path** - the server runs from `.output/server` with a different cwd.
 - Nuxt/Nitro bundles `better-sqlite3` into `.output/server/node_modules` automatically;
   do not add it to Nitro externals/inline config.
-- Schema defined (8 tabelas + 10 triggers + 6 indices): `Plano`, `Percentagem_Plano`,
-  `Conta`, `Gasto`, `Rendimento`, `Desafio`, `Desafio_Plano_Deposito`, `Seguranca`.
+- Schema defined (10 tabelas + 22 triggers + 11 indices): `Plano`, `Percentagem_Plano`,
+  `Conta`, `Gasto`, `Rendimento`, `Desafio`, `Desafio_Plano_Deposito`,
+  `Posicao_Investimento`, `Movimento`, `Seguranca`.
   Baseline reproduzivel em `db/schema.sql` (aplicado por `npm run db:init` numa BD vazia).
 - There is no migration tooling: change the schema via the MCP `sqlite` server
   (`create_table`/`execute_sql`) or with SQL in `server/` code, and keep `db/schema.sql`

@@ -27,6 +27,17 @@ export const ESTADOS_PLANO = ['Ativo', 'Anterior', 'Arquivado'] as const
 
 export const TIPOS_POSICAO = ['Ação', 'ETF', 'Fundo', 'Obrigação', 'Cripto', 'Outro'] as const
 
+export const TIPOS_OPERACAO = [
+  'Transferência',
+  'Depósito',
+  'Levantamento',
+  'Pagamento',
+  'Débito Direto',
+  'Juros',
+  'Comissão',
+  'Outro',
+] as const
+
 export const CLASSE_TIPO_GASTO: Record<string, string> = {
   Necessidade: 'badge--necessidade',
   Lazer: 'badge--lazer',
@@ -37,4 +48,44 @@ export const CLASSE_ESTADO: Record<string, string> = {
   Ativo: 'badge--ativo',
   Anterior: 'badge--anterior',
   Arquivado: 'badge--arquivado',
+}
+
+/** Ordem de apresentação dos tipos de conta (dropdowns agrupados por categoria). */
+export const ORDEM_TIPOS_CONTA = ['Ordem', 'Poupança', 'Investimento', 'Refeição'] as const
+
+/** Nome legível de cada tipo de conta. */
+export const NOMES_TIPO_CONTA: Record<string, string> = {
+  Ordem: 'Conta à Ordem',
+  Poupança: 'Conta Poupança',
+  Investimento: 'Conta Investimento',
+  Refeição: 'Conta Refeição',
+}
+
+/** Agrupa contas por `tipo_de_conta` na ordem de apresentação (para `<optgroup>`). */
+export function agruparContasPorTipo<T extends { tipo_de_conta: string }>(
+  contas?: T[] | null,
+): { tipo: string; contas: T[] }[] {
+  const lista = contas ?? []
+  const grupos: { tipo: string; contas: T[] }[] = []
+  const vistos = new Set<string>()
+
+  for (const tipo of ORDEM_TIPOS_CONTA) {
+    const doTipo = lista.filter((conta) => conta.tipo_de_conta === tipo)
+    if (doTipo.length) {
+      grupos.push({ tipo, contas: doTipo })
+      vistos.add(tipo)
+    }
+  }
+  // Tipos fora da ordem (defensivo) — mantém tudo visível.
+  for (const conta of lista) {
+    if (!vistos.has(conta.tipo_de_conta)) {
+      grupos.push({
+        tipo: conta.tipo_de_conta,
+        contas: lista.filter((c) => c.tipo_de_conta === conta.tipo_de_conta),
+      })
+      vistos.add(conta.tipo_de_conta)
+    }
+  }
+
+  return grupos
 }

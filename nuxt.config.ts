@@ -53,7 +53,9 @@ export default defineNuxtConfig({
       globPatterns: ['**/*.{js,css,html,png,svg,ico,json}'],
     },
     devOptions: {
-      enabled: true,
+      // Desativado em dev para a service worker não servir HTML/JS em cache
+      // (causava conteúdo desatualizado durante o desenvolvimento).
+      enabled: false,
       type: 'module',
     },
   },

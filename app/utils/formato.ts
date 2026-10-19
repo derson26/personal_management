@@ -72,6 +72,22 @@ export function nomeDoMes(mesAno?: string | null): string {
   return nome ? `${nome} ${ano}` : mesAno
 }
 
+/** "AAAA-MM-DD" -> "17/10/2026" (data do extrato/movimentos). */
+export function formatarData(data?: string | null): string {
+  if (!data) return '—'
+  const [ano, mes, dia] = data.split('-')
+  if (!ano || !mes || !dia) return data
+  return `${dia}/${mes}/${ano}`
+}
+
+/** Data de hoje no formato "AAAA-MM-DD" (para `<input type="date">`). */
+export function dataHoje(): string {
+  const agora = new Date()
+  const mes = String(agora.getMonth() + 1).padStart(2, '0')
+  const dia = String(agora.getDate()).padStart(2, '0')
+  return `${agora.getFullYear()}-${mes}-${dia}`
+}
+
 /** "MM-AAAA" -> "AAAA-MM" (formato do input type="month"). */
 export function mesAnoParaInput(mesAno: string): string {
   const [mes, ano] = mesAno.split('-')
@@ -112,37 +128,6 @@ export function mesesEntre(mesInicio: number, anoInicio: number, mesFim: number,
 export function siglaDeMoeda(moeda: string): string {
   const encontrada = MOEDAS.find((item) => item.moeda === moeda)
   return encontrada?.sigla ?? MOEDA_PADRAO
-}
-
-// --- Posições de investimento -------------------------------------------------
-
-export type PosicaoValores = {
-  preco_compra: number
-  preco_atual: number
-  quantidade: number
-  comissao_compra?: number
-  comissao_venda?: number
-}
-
-/** Custo total da posição: preço de compra × quantidade + comissão de compra. */
-export function valorInvestidoPosicao(posicao: PosicaoValores): number {
-  return Math.round((posicao.preco_compra || 0) * (posicao.quantidade || 0)) + (posicao.comissao_compra || 0)
-}
-
-/** Valor de mercado atual: preço atual × quantidade. */
-export function valorAtualPosicao(posicao: PosicaoValores): number {
-  return Math.round((posicao.preco_atual || 0) * (posicao.quantidade || 0))
-}
-
-/** Ganho/prejuízo líquido (já com comissão de venda). */
-export function ganhoPosicao(posicao: PosicaoValores): number {
-  return valorAtualPosicao(posicao) - valorInvestidoPosicao(posicao) - (posicao.comissao_venda || 0)
-}
-
-/** Variação percentual face ao investido (uma casa decimal). */
-export function variacaoPosicao(posicao: PosicaoValores): number {
-  const investido = valorInvestidoPosicao(posicao)
-  return investido > 0 ? Math.round((ganhoPosicao(posicao) / investido) * 1000) / 10 : 0
 }
 
 /** Formata um número com o locale pt-PT (ex.: 6,5). */

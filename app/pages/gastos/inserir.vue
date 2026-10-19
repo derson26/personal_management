@@ -26,6 +26,7 @@ const form = reactive({
   subtipo: 'Alimentação',
   valor: 0,
   descricao: '',
+  data: '',
 })
 
 /** Valores por omissão + preenchimento quando se edita (?id=). */
@@ -44,6 +45,7 @@ watch(
     form.subtipo = registo.subtipo
     form.valor = euroDeCentimos(registo.valor)
     form.descricao = registo.descricao
+    form.data = registo.data ?? ''
   },
   { immediate: true },
 )
@@ -78,6 +80,7 @@ async function guardar() {
     subtipo: form.subtipo,
     valor: paraCentimos(form.valor),
     descricao: form.descricao.trim() || form.subtipo,
+    data: form.data || null,
   }
 
   aProcessar.value = true
@@ -126,9 +129,15 @@ async function guardar() {
           <label for="gasto-conta">Conta</label>
           <select id="gasto-conta" v-model="form.id_conta">
             <option value="" disabled>Escolhe a conta</option>
-            <option v-for="conta in contas" :key="conta.id_conta" :value="conta.id_conta">
-              {{ conta.nome }} — {{ formatarDinheiro(conta.valor, conta.sigla_da_moeda) }}
-            </option>
+            <optgroup
+              v-for="grupo in agruparContasPorTipo(contas)"
+              :key="grupo.tipo"
+              :label="NOMES_TIPO_CONTA[grupo.tipo] ?? grupo.tipo"
+            >
+              <option v-for="conta in grupo.contas" :key="conta.id_conta" :value="conta.id_conta">
+                {{ conta.nome }} — {{ formatarDinheiro(conta.valor, conta.sigla_da_moeda) }}
+              </option>
+            </optgroup>
           </select>
         </div>
       </div>
@@ -165,6 +174,12 @@ async function guardar() {
           <label for="gasto-descricao">Descrição</label>
           <input id="gasto-descricao" v-model="form.descricao" type="text" placeholder="Supermercado" />
         </div>
+      </div>
+
+      <div class="campo">
+        <label for="gasto-data">Dia (opcional)</label>
+        <input id="gasto-data" v-model="form.data" type="date" :max="dataHoje()" />
+        <small class="fraco">Se ficares em branco, o movimento conta no dia 1 do mês.</small>
       </div>
 
       <div class="acoes">

@@ -23,6 +23,8 @@ export type Conta = {
   tipo_de_conta: string
   iban_id: string
   valor: number
+  valor_investido: number
+  valor_atual: number
   nome: string
   id_conta_mae: number | null
 }
@@ -37,6 +39,7 @@ export type Gasto = {
   subtipo: string
   valor: number
   descricao: string
+  data: string | null
   conta_nome?: string | null
 }
 
@@ -49,6 +52,7 @@ export type Rendimento = {
   tipo_de_rendimento: string
   valor: number
   descricao: string
+  data: string | null
   conta_nome?: string | null
 }
 
@@ -80,12 +84,20 @@ export type PosicaoInvestimento = {
   nome: string | null
   isin: string | null
   quantidade: number
-  preco_compra: number
-  preco_atual: number
-  comissao_compra: number
-  comissao_venda: number
-  sigla_da_moeda: string
   data_compra: string | null
+}
+
+export type Movimento = {
+  id_movimento: number
+  id_conta: number
+  tipo_operacao: string
+  data: string
+  descricao: string
+  valor: number
+  saldo_apos: number
+  criado_em: string
+  origem: 'Gasto' | 'Rendimento' | null
+  origem_id: number | null
 }
 
 export type ResumoPorTipo = {

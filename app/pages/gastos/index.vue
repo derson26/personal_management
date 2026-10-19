@@ -68,9 +68,15 @@ async function apagar(gasto: Gasto) {
         <label for="filtro-conta">Filtrar por conta</label>
         <select id="filtro-conta" v-model="filtroConta">
           <option value="">Todas</option>
-          <option v-for="conta in contas" :key="conta.id_conta" :value="conta.id_conta">
-            {{ conta.nome }}
-          </option>
+          <optgroup
+            v-for="grupo in agruparContasPorTipo(contas)"
+            :key="grupo.tipo"
+            :label="NOMES_TIPO_CONTA[grupo.tipo] ?? grupo.tipo"
+          >
+            <option v-for="conta in grupo.contas" :key="conta.id_conta" :value="conta.id_conta">
+              {{ conta.nome }}
+            </option>
+          </optgroup>
         </select>
       </div>
     </div>

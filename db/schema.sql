@@ -40,6 +40,8 @@ CREATE TABLE IF NOT EXISTS Conta (
   tipo_de_conta TEXT NOT NULL CHECK (tipo_de_conta IN ('Ordem', 'Poupança', 'Refeição', 'Investimento')),
   iban_id TEXT NOT NULL,
   valor INTEGER NOT NULL DEFAULT 0,
+  valor_investido INTEGER NOT NULL DEFAULT 0,
+  valor_atual INTEGER NOT NULL DEFAULT 0,
   nome TEXT NOT NULL,
   id_conta_mae INTEGER REFERENCES Conta(id_conta)
 );
@@ -56,7 +58,8 @@ CREATE TABLE IF NOT EXISTS Gasto (
     'Comunicação e Subscrição', 'Pessoais', 'Financeiros / Obrigações', 'Outros'
   )),
   valor INTEGER NOT NULL CHECK (valor > 0),
-  descricao TEXT NOT NULL
+  descricao TEXT NOT NULL,
+  data TEXT
 );
 
 CREATE TABLE IF NOT EXISTS Rendimento (
@@ -69,7 +72,8 @@ CREATE TABLE IF NOT EXISTS Rendimento (
     'Salario', 'Transferência Bancária', 'Deposito', 'Outros Rendimentos'
   )),
   valor INTEGER NOT NULL CHECK (valor > 0),
-  descricao TEXT NOT NULL
+  descricao TEXT NOT NULL,
+  data TEXT
 );
 
 CREATE TABLE IF NOT EXISTS Desafio (
@@ -94,6 +98,11 @@ CREATE TABLE IF NOT EXISTS Desafio_Plano_Deposito (
 
 -- Posições de investimento (ações/ETF) numa Conta de tipo 'Investimento'.
 -- Dinheiro em cêntimos; quantidade em unidades (REAL permite frações de ETF).
+-- `preco_medio` = preço médio de compra; `taxa_conversao` = câmbio da moeda
+-- de negociação para a moeda da conta (1 = sem conversão).
+-- Posições de investimento (ações/ETF) numa Conta de tipo 'Investimento'.
+-- Registo meramente informativo: ticker + quantidade; os valores monetários são
+-- geridos na Conta (valor líquido / valor investido / valor atual).
 CREATE TABLE IF NOT EXISTS Posicao_Investimento (
   id_posicao INTEGER PRIMARY KEY AUTOINCREMENT,
   id_conta INTEGER NOT NULL REFERENCES Conta(id_conta),
@@ -102,12 +111,30 @@ CREATE TABLE IF NOT EXISTS Posicao_Investimento (
   nome TEXT,
   isin TEXT,
   quantidade REAL NOT NULL CHECK (quantidade > 0),
-  preco_compra INTEGER NOT NULL CHECK (preco_compra >= 0),
-  preco_atual INTEGER NOT NULL CHECK (preco_atual >= 0),
-  comissao_compra INTEGER NOT NULL DEFAULT 0 CHECK (comissao_compra >= 0),
-  comissao_venda INTEGER NOT NULL DEFAULT 0 CHECK (comissao_venda >= 0),
-  sigla_da_moeda TEXT NOT NULL,
   data_compra TEXT
+);
+
+-- Extrato de movimentos bancários de uma Conta (livro-razão).
+-- - `data` no formato AAAA-MM-DD (dia/mês/ano) para permitir filtrar por dia, mês ou ano;
+-- - `valor` com sinal: negativo = débito (saída), positivo = crédito (entrada), em cêntimos;
+-- - `saldo_apos` é o saldo da conta após este movimento (calculado por trigger).
+CREATE TABLE IF NOT EXISTS Movimento (
+  id_movimento INTEGER PRIMARY KEY AUTOINCREMENT,
+  id_conta INTEGER NOT NULL REFERENCES Conta(id_conta),
+  tipo_operacao TEXT NOT NULL CHECK (tipo_operacao IN (
+    'Transferência', 'Depósito', 'Levantamento', 'Pagamento',
+    'Débito Direto', 'Juros', 'Comissão', 'Outro'
+  )),
+  data TEXT NOT NULL CHECK (
+    length(data) = 10
+    AND data GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+  ),
+  descricao TEXT NOT NULL DEFAULT '',
+  valor INTEGER NOT NULL CHECK (valor != 0),
+  saldo_apos INTEGER NOT NULL DEFAULT 0,
+  criado_em TEXT NOT NULL DEFAULT (datetime('now')),
+  origem TEXT CHECK (origem IS NULL OR origem IN ('Gasto', 'Rendimento')),
+  origem_id INTEGER
 );
 
 CREATE TABLE IF NOT EXISTS Seguranca (
@@ -123,6 +150,9 @@ CREATE INDEX IF NOT EXISTS idx_rendimento_id_conta ON Rendimento(id_conta);
 CREATE INDEX IF NOT EXISTS idx_desafio_plano_deposito_id_desafio ON Desafio_Plano_Deposito(id_desafio);
 CREATE INDEX IF NOT EXISTS idx_posicao_investimento_id_conta ON Posicao_Investimento(id_conta);
 CREATE INDEX IF NOT EXISTS idx_conta_id_conta_mae ON Conta(id_conta_mae);
+CREATE INDEX IF NOT EXISTS idx_movimento_id_conta ON Movimento(id_conta);
+CREATE INDEX IF NOT EXISTS idx_movimento_data ON Movimento(data);
+CREATE INDEX IF NOT EXISTS idx_movimento_origem ON Movimento(origem, origem_id);
 
 -- Percentagens: valida a soma em % antes da escrita e converte para decimal depois.
 CREATE TRIGGER IF NOT EXISTS trg_percentagem_plano_validar BEFORE INSERT ON Percentagem_Plano
@@ -157,56 +187,65 @@ BEGIN
    WHERE id_percentagem_plano = NEW.id_percentagem_plano;
 END;
 
--- Gasto: debita a conta no INSERT, devolve no DELETE e reajusta no UPDATE.
-CREATE TRIGGER IF NOT EXISTS trg_gasto_debitar_conta AFTER INSERT ON Gasto
+-- Gasto/Rendimento criam, sincronizam e apagam o Movimento correspondente.
+-- O saldo da Conta passa a ser mantido apenas pelo Movimento (fonte única de verdade),
+-- que debita/credita a conta e recusa saldo insuficiente.
+CREATE TRIGGER IF NOT EXISTS trg_gasto_criar_movimento AFTER INSERT ON Gasto
 BEGIN
-  SELECT RAISE(ABORT, 'Conta não encontrada')
-  WHERE NOT EXISTS (SELECT 1 FROM Conta WHERE id_conta = NEW.id_conta);
-  UPDATE Conta SET valor = valor - NEW.valor
-   WHERE id_conta = NEW.id_conta AND valor >= NEW.valor;
-  SELECT RAISE(ABORT, 'Saldo insuficiente')
-  WHERE NOT EXISTS (SELECT 1 FROM Conta WHERE id_conta = NEW.id_conta AND valor >= NEW.valor);
+  INSERT INTO Movimento (id_conta, tipo_operacao, data, descricao, valor, origem, origem_id)
+  VALUES (
+    NEW.id_conta,
+    'Pagamento',
+    COALESCE(NEW.data, substr(NEW.mes_ano, 4, 4) || '-' || substr(NEW.mes_ano, 1, 2) || '-01'),
+    NEW.descricao,
+    -NEW.valor,
+    'Gasto',
+    NEW.id_gasto
+  );
 END;
 
-CREATE TRIGGER IF NOT EXISTS trg_gasto_devolver_conta AFTER DELETE ON Gasto
+CREATE TRIGGER IF NOT EXISTS trg_gasto_sincronizar_movimento AFTER UPDATE ON Gasto
 BEGIN
-  UPDATE Conta SET valor = valor + OLD.valor WHERE id_conta = OLD.id_conta;
+  UPDATE Movimento
+     SET id_conta = NEW.id_conta,
+         data = COALESCE(NEW.data, substr(NEW.mes_ano, 4, 4) || '-' || substr(NEW.mes_ano, 1, 2) || '-01'),
+         descricao = NEW.descricao,
+         valor = -NEW.valor
+   WHERE origem = 'Gasto' AND origem_id = NEW.id_gasto;
 END;
 
-CREATE TRIGGER IF NOT EXISTS trg_gasto_reajustar_conta AFTER UPDATE ON Gasto
+CREATE TRIGGER IF NOT EXISTS trg_gasto_apagar_movimento AFTER DELETE ON Gasto
 BEGIN
-  UPDATE Conta SET valor = valor + OLD.valor WHERE id_conta = OLD.id_conta;
-  SELECT RAISE(ABORT, 'Conta não encontrada')
-  WHERE NOT EXISTS (SELECT 1 FROM Conta WHERE id_conta = NEW.id_conta);
-  UPDATE Conta SET valor = valor - NEW.valor
-   WHERE id_conta = NEW.id_conta AND valor >= NEW.valor;
-  SELECT RAISE(ABORT, 'Saldo insuficiente')
-  WHERE NOT EXISTS (SELECT 1 FROM Conta WHERE id_conta = NEW.id_conta AND valor >= NEW.valor);
+  DELETE FROM Movimento WHERE origem = 'Gasto' AND origem_id = OLD.id_gasto;
 END;
 
--- Rendimento: credita a conta no INSERT, reverte no DELETE e reajusta no UPDATE.
-CREATE TRIGGER IF NOT EXISTS trg_rendimento_creditar_conta AFTER INSERT ON Rendimento
+CREATE TRIGGER IF NOT EXISTS trg_rendimento_criar_movimento AFTER INSERT ON Rendimento
 BEGIN
-  SELECT RAISE(ABORT, 'Conta não encontrada')
-  WHERE NOT EXISTS (SELECT 1 FROM Conta WHERE id_conta = NEW.id_conta);
-  UPDATE Conta SET valor = valor + NEW.valor WHERE id_conta = NEW.id_conta;
+  INSERT INTO Movimento (id_conta, tipo_operacao, data, descricao, valor, origem, origem_id)
+  VALUES (
+    NEW.id_conta,
+    'Depósito',
+    COALESCE(NEW.data, substr(NEW.mes_ano, 4, 4) || '-' || substr(NEW.mes_ano, 1, 2) || '-01'),
+    NEW.descricao,
+    NEW.valor,
+    'Rendimento',
+    NEW.id_rendimento
+  );
 END;
 
-CREATE TRIGGER IF NOT EXISTS trg_rendimento_reverter_conta AFTER DELETE ON Rendimento
+CREATE TRIGGER IF NOT EXISTS trg_rendimento_sincronizar_movimento AFTER UPDATE ON Rendimento
 BEGIN
-  SELECT RAISE(ABORT, 'Saldo insuficiente')
-  WHERE EXISTS (SELECT 1 FROM Conta WHERE id_conta = OLD.id_conta AND valor < OLD.valor);
-  UPDATE Conta SET valor = valor - OLD.valor WHERE id_conta = OLD.id_conta;
+  UPDATE Movimento
+     SET id_conta = NEW.id_conta,
+         data = COALESCE(NEW.data, substr(NEW.mes_ano, 4, 4) || '-' || substr(NEW.mes_ano, 1, 2) || '-01'),
+         descricao = NEW.descricao,
+         valor = NEW.valor
+   WHERE origem = 'Rendimento' AND origem_id = NEW.id_rendimento;
 END;
 
-CREATE TRIGGER IF NOT EXISTS trg_rendimento_reajustar_conta AFTER UPDATE ON Rendimento
+CREATE TRIGGER IF NOT EXISTS trg_rendimento_apagar_movimento AFTER DELETE ON Rendimento
 BEGIN
-  SELECT RAISE(ABORT, 'Saldo insuficiente')
-  WHERE EXISTS (SELECT 1 FROM Conta WHERE id_conta = OLD.id_conta AND valor < OLD.valor);
-  UPDATE Conta SET valor = valor - OLD.valor WHERE id_conta = OLD.id_conta;
-  SELECT RAISE(ABORT, 'Conta não encontrada')
-  WHERE NOT EXISTS (SELECT 1 FROM Conta WHERE id_conta = NEW.id_conta);
-  UPDATE Conta SET valor = valor + NEW.valor WHERE id_conta = NEW.id_conta;
+  DELETE FROM Movimento WHERE origem = 'Rendimento' AND origem_id = OLD.id_rendimento;
 END;
 
 -- Depósito realizado: credita o saldo acumulado do desafio (e reverte ao desfazer/apagar).
@@ -284,4 +323,102 @@ BEGIN
     WHERE (substr(mes_ano, 4, 4) * 12 + substr(mes_ano, 1, 2))
         > (substr(NEW.mes_ano, 4, 4) * 12 + substr(NEW.mes_ano, 1, 2))
   );
+END;
+
+-- Movimento: credita/debita a conta e recalcula os saldos corridos (saldo_apos).
+-- O saldo_apos de cada movimento = saldo atual da conta - soma de todos os movimentos
+-- + soma acumulada até esse movimento (ordem por data e, dentro do dia, por id).
+-- Usa funções de janela (e não `UPDATE ... AS alias`) para sobreviver a rebuilds de schema.
+CREATE TRIGGER IF NOT EXISTS trg_movimento_aplicar AFTER INSERT ON Movimento
+BEGIN
+  SELECT RAISE(ABORT, 'Conta não encontrada')
+  WHERE NOT EXISTS (SELECT 1 FROM Conta WHERE id_conta = NEW.id_conta);
+  SELECT RAISE(ABORT, 'Saldo insuficiente')
+  WHERE NEW.valor < 0
+    AND (SELECT valor FROM Conta WHERE id_conta = NEW.id_conta) < -NEW.valor;
+  UPDATE Conta SET valor = valor + NEW.valor WHERE id_conta = NEW.id_conta;
+  UPDATE Movimento
+     SET saldo_apos = (
+       SELECT s.saldo FROM (
+         SELECT mv.id_movimento,
+                (SELECT valor FROM Conta WHERE id_conta = NEW.id_conta)
+                - SUM(mv.valor) OVER (PARTITION BY mv.id_conta)
+                + SUM(mv.valor) OVER (
+                    PARTITION BY mv.id_conta
+                    ORDER BY mv.data, mv.id_movimento
+                    ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+                  ) AS saldo
+         FROM Movimento mv
+         WHERE mv.id_conta = NEW.id_conta
+       ) AS s
+       WHERE s.id_movimento = Movimento.id_movimento
+     )
+   WHERE id_conta = NEW.id_conta;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_movimento_reverter AFTER DELETE ON Movimento
+BEGIN
+  UPDATE Conta SET valor = valor - OLD.valor WHERE id_conta = OLD.id_conta;
+  UPDATE Movimento
+     SET saldo_apos = (
+       SELECT s.saldo FROM (
+         SELECT mv.id_movimento,
+                (SELECT valor FROM Conta WHERE id_conta = OLD.id_conta)
+                - SUM(mv.valor) OVER (PARTITION BY mv.id_conta)
+                + SUM(mv.valor) OVER (
+                    PARTITION BY mv.id_conta
+                    ORDER BY mv.data, mv.id_movimento
+                    ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+                  ) AS saldo
+         FROM Movimento mv
+         WHERE mv.id_conta = OLD.id_conta
+       ) AS s
+       WHERE s.id_movimento = Movimento.id_movimento
+     )
+   WHERE id_conta = OLD.id_conta;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_movimento_reajustar AFTER UPDATE ON Movimento
+BEGIN
+  UPDATE Conta SET valor = valor - OLD.valor WHERE id_conta = OLD.id_conta;
+  SELECT RAISE(ABORT, 'Conta não encontrada')
+  WHERE NOT EXISTS (SELECT 1 FROM Conta WHERE id_conta = NEW.id_conta);
+  SELECT RAISE(ABORT, 'Saldo insuficiente')
+  WHERE NEW.valor < 0
+    AND (SELECT valor FROM Conta WHERE id_conta = NEW.id_conta) < -NEW.valor;
+  UPDATE Conta SET valor = valor + NEW.valor WHERE id_conta = NEW.id_conta;
+  UPDATE Movimento
+     SET saldo_apos = (
+       SELECT s.saldo FROM (
+         SELECT mv.id_movimento,
+                (SELECT valor FROM Conta WHERE id_conta = OLD.id_conta)
+                - SUM(mv.valor) OVER (PARTITION BY mv.id_conta)
+                + SUM(mv.valor) OVER (
+                    PARTITION BY mv.id_conta
+                    ORDER BY mv.data, mv.id_movimento
+                    ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+                  ) AS saldo
+         FROM Movimento mv
+         WHERE mv.id_conta = OLD.id_conta
+       ) AS s
+       WHERE s.id_movimento = Movimento.id_movimento
+     )
+   WHERE id_conta = OLD.id_conta;
+  UPDATE Movimento
+     SET saldo_apos = (
+       SELECT s.saldo FROM (
+         SELECT mv.id_movimento,
+                (SELECT valor FROM Conta WHERE id_conta = NEW.id_conta)
+                - SUM(mv.valor) OVER (PARTITION BY mv.id_conta)
+                + SUM(mv.valor) OVER (
+                    PARTITION BY mv.id_conta
+                    ORDER BY mv.data, mv.id_movimento
+                    ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+                  ) AS saldo
+         FROM Movimento mv
+         WHERE mv.id_conta = NEW.id_conta
+       ) AS s
+       WHERE s.id_movimento = Movimento.id_movimento
+     )
+   WHERE id_conta = NEW.id_conta AND NEW.id_conta != OLD.id_conta;
 END;
