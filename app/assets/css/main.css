@@ -568,6 +568,17 @@ optgroup {
   color: var(--texto-fraco);
 }
 
+.menu__lista .menu__desabilitado {
+  display: block;
+  text-align: left;
+  padding: 0.45rem 0.6rem;
+  border-radius: 7px;
+  color: var(--texto-fraco);
+  font-size: 0.88rem;
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .grupo-contas {
   margin-bottom: 1.5rem;
 }
@@ -780,6 +791,49 @@ optgroup {
   justify-content: space-between;
   gap: 0.75rem;
   flex-wrap: wrap;
+}
+
+/* ---------- Paginação ---------- */
+
+.paginacao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--borda);
+}
+
+.paginacao__por-pagina {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.paginacao__por-pagina label {
+  font-size: 0.78rem;
+  color: var(--texto-fraco);
+  white-space: nowrap;
+}
+
+.paginacao__por-pagina select {
+  width: auto;
+  padding: 0.3rem 0.5rem;
+}
+
+.paginacao__nav {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.paginacao__info {
+  font-size: 0.82rem;
+  color: var(--texto-fraco);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 /* ---------- Cartão de percentagem (plano) ---------- */

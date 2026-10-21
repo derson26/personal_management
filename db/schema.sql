@@ -110,6 +110,7 @@ CREATE TABLE IF NOT EXISTS Posicao_Investimento (
   ticker TEXT NOT NULL,
   nome TEXT,
   isin TEXT,
+  industria TEXT,
   quantidade REAL NOT NULL CHECK (quantidade > 0),
   data_compra TEXT
 );

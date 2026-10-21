@@ -130,6 +130,21 @@ export function siglaDeMoeda(moeda: string): string {
   return encontrada?.sigla ?? MOEDA_PADRAO
 }
 
+/** Símbolo de moeda (€, $, …) a partir da sigla (EUR, USD, …). */
+export function simboloDeMoeda(sigla: string): string {
+  const simbolos: Record<string, string> = {
+    EUR: '€',
+    USD: '$',
+    GBP: '£',
+    CHF: 'CHF',
+    BRL: 'R$',
+    AOA: 'Kz',
+    MZN: 'MT',
+    CVE: 'Esc',
+  }
+  return simbolos[sigla] ?? sigla
+}
+
 /** Formata um número com o locale pt-PT (ex.: 6,5). */
 export function formatarNumero(valor: number, casas = 2): string {
   return new Intl.NumberFormat('pt-PT', { maximumFractionDigits: casas }).format(valor)

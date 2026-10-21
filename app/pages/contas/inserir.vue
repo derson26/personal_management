@@ -31,6 +31,7 @@ const formAcao = reactive({
   ticker: '',
   tipo: 'Ação',
   nome: '',
+  industria: '',
   quantidade: 0,
   data_compra: '',
 })
@@ -173,6 +174,10 @@ async function guardarAcao() {
     erro.value = 'Indica o ticker (ex.: AAPL).'
     return
   }
+  if (!formAcao.industria.trim()) {
+    erro.value = 'Indica a indústria em que a empresa opera.'
+    return
+  }
   if (Number(formAcao.quantidade) <= 0) {
     erro.value = 'A quantidade tem de ser maior que zero.'
     return
@@ -183,6 +188,7 @@ async function guardarAcao() {
     tipo: formAcao.tipo,
     ticker: formAcao.ticker.trim().toUpperCase(),
     nome: formAcao.nome.trim() || null,
+    industria: formAcao.industria.trim(),
     quantidade: Number(formAcao.quantidade),
     data_compra: formAcao.data_compra || null,
   }
@@ -292,9 +298,20 @@ async function guardarAcao() {
           </div>
         </div>
 
-        <div class="campo">
-          <label for="acao-nome">Nome do ativo (opcional)</label>
-          <input id="acao-nome" v-model="formAcao.nome" type="text" placeholder="Apple Inc." />
+        <div class="linha">
+          <div class="campo">
+            <label for="acao-nome">Nome do ativo (opcional)</label>
+            <input id="acao-nome" v-model="formAcao.nome" type="text" placeholder="Apple Inc." />
+          </div>
+          <div class="campo">
+            <label for="acao-industria">Indústria</label>
+            <input
+              id="acao-industria"
+              v-model="formAcao.industria"
+              type="text"
+              placeholder="ex.: Tecnologia"
+            />
+          </div>
         </div>
 
         <div class="linha">

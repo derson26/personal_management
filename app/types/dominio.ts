@@ -83,6 +83,7 @@ export type PosicaoInvestimento = {
   ticker: string
   nome: string | null
   isin: string | null
+  industria: string | null
   quantidade: number
   data_compra: string | null
 }

@@ -387,12 +387,21 @@ function setaVariacao(valor: number): string {
               </button>
               <div v-if="menuAbertoId === conta.id_conta" class="menu__lista">
                 <NuxtLink :to="`/contas/inserir?id=${conta.id_conta}`">Editar</NuxtLink>
-                <NuxtLink
-                  v-if="conta.tipo_de_conta === 'Investimento'"
-                  :to="`/contas/inserir?tipo=Investimento&id_conta=${conta.id_conta}`"
-                >
-                  Inserir ações
-                </NuxtLink>
+                <template v-if="conta.tipo_de_conta === 'Investimento'">
+                  <NuxtLink
+                    v-if="(conta.valor_investido ?? 0) > 0"
+                    :to="`/contas/inserir?tipo=Investimento&id_conta=${conta.id_conta}`"
+                  >
+                    Inserir ações
+                  </NuxtLink>
+                  <span
+                    v-else
+                    class="menu__desabilitado"
+                    title="Atualiza primeiro o valor investido"
+                  >
+                    Inserir ações
+                  </span>
+                </template>
                 <NuxtLink
                   v-else
                   :to="`/contas/movimentar?operacao=deposito&id_conta=${conta.id_conta}`"
@@ -403,7 +412,7 @@ function setaVariacao(valor: number): string {
                   v-if="conta.tipo_de_conta === 'Investimento'"
                   @click="abrirInvestir(conta)"
                 >
-                  Investir em ações
+                  Atualizar valor investido
                 </button>
                 <button
                   v-if="conta.tipo_de_conta === 'Investimento'"
@@ -519,6 +528,7 @@ function setaVariacao(valor: number): string {
                   </span>
                   <small>
                     <template v-if="posicao.nome">{{ posicao.nome }} · </template>
+                    <template v-if="posicao.industria">{{ posicao.industria }} · </template>
                     {{ formatarNumero(posicao.quantidade, 4) }} un
                   </small>
                 </span>
@@ -605,14 +615,14 @@ function setaVariacao(valor: number): string {
     </div>
   </div>
 
-  <!-- Modal: investir em ações -->
+  <!-- Modal: atualizar valor investido -->
   <div v-if="investindo" class="modal-fundo" @click.self="investindo = null">
     <div class="modal">
-      <h2>Investir em ações</h2>
+      <h2>Atualizar valor investido</h2>
       <p class="fraco">{{ investindo.nome }}</p>
       <div class="campo">
         <label for="valor-investir-input">
-          Valor da compra ({{ investindo.sigla_da_moeda }})
+          Montante a investir ({{ investindo.sigla_da_moeda }})
         </label>
         <input
           id="valor-investir-input"
@@ -627,7 +637,7 @@ function setaVariacao(valor: number): string {
       </div>
       <div class="acoes">
         <button class="btn btn--primario" type="button" @click="guardarInvestir">
-          Investir
+          Atualizar valor investido
         </button>
         <button class="btn" type="button" @click="investindo = null">Cancelar</button>
       </div>

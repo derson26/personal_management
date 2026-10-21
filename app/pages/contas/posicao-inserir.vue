@@ -31,6 +31,7 @@ const form = reactive({
   ticker: '',
   nome: '',
   isin: '',
+  industria: '',
   quantidade: 0,
   data_compra: '',
 })
@@ -54,6 +55,7 @@ watch(
     form.ticker = registo.ticker
     form.nome = registo.nome ?? ''
     form.isin = registo.isin ?? ''
+    form.industria = registo.industria ?? ''
     form.quantidade = registo.quantidade
     form.data_compra = registo.data_compra ?? ''
   },
@@ -72,6 +74,10 @@ async function guardar() {
     erro.value = 'Indica o ticker (ex.: AAPL).'
     return
   }
+  if (!form.industria.trim()) {
+    erro.value = 'Indica a indústria em que a empresa opera.'
+    return
+  }
   if (Number(form.quantidade) <= 0) {
     erro.value = 'A quantidade tem de ser maior que zero.'
     return
@@ -83,6 +89,7 @@ async function guardar() {
     ticker: form.ticker.trim().toUpperCase(),
     nome: form.nome.trim() || null,
     isin: form.isin.trim() || null,
+    industria: form.industria.trim(),
     quantidade: Number(form.quantidade),
     data_compra: form.data_compra || null,
   }
@@ -147,6 +154,16 @@ async function guardar() {
           <label for="posicao-isin">ISIN (opcional)</label>
           <input id="posicao-isin" v-model="form.isin" type="text" placeholder="US0378331005" />
         </div>
+      </div>
+
+      <div class="campo">
+        <label for="posicao-industria">Indústria</label>
+        <input
+          id="posicao-industria"
+          v-model="form.industria"
+          type="text"
+          placeholder="ex.: Tecnologia"
+        />
       </div>
 
       <div class="linha">

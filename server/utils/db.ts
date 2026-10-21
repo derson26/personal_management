@@ -6,6 +6,20 @@ import { dirname, isAbsolute, resolve } from 'node:path'
 // handle (and a new WAL lock) on every reload.
 const globalForDb = globalThis as unknown as { __pmDb?: Database.Database }
 
+/** Caminho absoluto do ficheiro SQLite (a partir de runtimeConfig.sqlitePath). */
+export function caminhoDaBase(): string {
+  const configured = useRuntimeConfig().sqlitePath
+  return isAbsolute(configured) ? configured : resolve(process.cwd(), configured)
+}
+
+/** Fecha a ligação atual e limpa a cache (usado antes de substituir o ficheiro). */
+export function fecharBase(): void {
+  if (globalForDb.__pmDb) {
+    globalForDb.__pmDb.close()
+    globalForDb.__pmDb = undefined
+  }
+}
+
 /**
  * Returns the shared better-sqlite3 connection, creating the database file and
  * its parent directory on first use. Path comes from runtimeConfig.sqlitePath
@@ -14,8 +28,7 @@ const globalForDb = globalThis as unknown as { __pmDb?: Database.Database }
 export function useDatabase(): Database.Database {
   if (globalForDb.__pmDb) return globalForDb.__pmDb
 
-  const configured = useRuntimeConfig().sqlitePath
-  const file = isAbsolute(configured) ? configured : resolve(process.cwd(), configured)
+  const file = caminhoDaBase()
 
   mkdirSync(dirname(file), { recursive: true })
 

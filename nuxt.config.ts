@@ -49,8 +49,11 @@ export default defineNuxtConfig({
       ],
     },
     workbox: {
-      navigateFallback: '/',
-      globPatterns: ['**/*.{js,css,html,png,svg,ico,json}'],
+      // Sem `navigateFallback`: numa app com SSR o `/` não é um ficheiro estático
+      // precacheable, por isso `createHandlerBoundToURL('/')` lançava
+      // "non-precached-url" no service worker. As navegações devem ir sempre ao
+      // servidor (SSR); o service worker fica só a precachear os assets estáticos.
+      globPatterns: ['**/*.{js,css,png,svg,ico,json,webmanifest}'],
     },
     devOptions: {
       // Desativado em dev para a service worker não servir HTML/JS em cache

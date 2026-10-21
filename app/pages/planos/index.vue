@@ -11,6 +11,43 @@ const { data: listaGastos } = await useFetch<Gasto[]>('/api/recursos/gastos')
 const erro = ref('')
 const sucesso = ref('')
 
+// --- Paginação --------------------------------------------------------------
+/** 0 = "Todos" (sem paginação). */
+const porPagina = ref(0)
+const pagina = ref(1)
+
+const OPCOES_POR_PAGINA = [
+  { rotulo: 'Todos', valor: 0 },
+  { rotulo: '1', valor: 1 },
+  { rotulo: '2', valor: 2 },
+  { rotulo: '5', valor: 5 },
+  { rotulo: '10', valor: 10 },
+]
+
+const totalPlanos = computed(() => lista.value?.length ?? 0)
+
+const totalPaginas = computed(() =>
+  porPagina.value > 0 ? Math.max(1, Math.ceil(totalPlanos.value / porPagina.value)) : 1,
+)
+
+/** Planos da página atual (ou todos, quando `porPagina` é 0). */
+const planosPaginados = computed(() => {
+  const todos = lista.value ?? []
+  if (porPagina.value <= 0) return todos
+  const inicio = (pagina.value - 1) * porPagina.value
+  return todos.slice(inicio, inicio + porPagina.value)
+})
+
+// Ao mudar o tamanho da página, volta ao início.
+watch(porPagina, () => {
+  pagina.value = 1
+})
+
+// Se a lista encolher (ex.: apagar), mantém a página dentro dos limites.
+watch(totalPaginas, () => {
+  if (pagina.value > totalPaginas.value) pagina.value = totalPaginas.value
+})
+
 /** Últimas percentagens registadas por mês. */
 const percentagensPorMes = computed(() => {
   const mapa: Record<string, PercentagensPlano> = {}
@@ -101,7 +138,7 @@ async function apagar(mesAno: string) {
     </div>
 
     <ul v-if="lista?.length" class="lista">
-      <li v-for="plano in lista" :key="plano.mes_ano" class="item" style="align-items: flex-start">
+      <li v-for="plano in planosPaginados" :key="plano.mes_ano" class="item" style="align-items: flex-start">
         <div class="item__principal" style="flex: 1 1 14rem">
           <span>
             <strong>{{ nomeDoMes(plano.mes_ano) }}</strong>
@@ -182,5 +219,30 @@ async function apagar(mesAno: string) {
       Ainda não há planos.
       <NuxtLink to="/planos/inserir">Cria o primeiro plano</NuxtLink>.
     </p>
+
+    <div v-if="totalPlanos > 0" class="paginacao">
+      <div class="paginacao__por-pagina">
+        <label for="por-pagina">Planos por página</label>
+        <select id="por-pagina" v-model.number="porPagina">
+          <option v-for="opcao in OPCOES_POR_PAGINA" :key="opcao.valor" :value="opcao.valor">
+            {{ opcao.rotulo }}
+          </option>
+        </select>
+      </div>
+
+      <div v-if="porPagina > 0" class="paginacao__nav">
+        <button class="btn btn--pequeno" :disabled="pagina <= 1" @click="pagina = pagina - 1">
+          ‹ Anterior
+        </button>
+        <span class="paginacao__info">Página {{ pagina }} de {{ totalPaginas }}</span>
+        <button
+          class="btn btn--pequeno"
+          :disabled="pagina >= totalPaginas"
+          @click="pagina = pagina + 1"
+        >
+          Seguinte ›
+        </button>
+      </div>
+    </div>
   </section>
 </template>
