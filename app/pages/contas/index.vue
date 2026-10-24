@@ -114,11 +114,13 @@ async function guardarValorAtual() {
 
 const investindo = ref<Conta | null>(null)
 const valorInvestirInput = ref(0)
+const erroInvestir = ref('')
 
 function abrirInvestir(conta: Conta) {
   fecharMenu()
   investindo.value = conta
   valorInvestirInput.value = 0
+  erroInvestir.value = ''
 }
 
 async function guardarInvestir() {
@@ -126,6 +128,7 @@ async function guardarInvestir() {
   if (!conta) return
   erro.value = ''
   sucesso.value = ''
+  erroInvestir.value = ''
   aProcessar.value = true
   try {
     await $fetch('/api/investir', {
@@ -140,7 +143,7 @@ async function guardarInvestir() {
     sucesso.value = 'Investimento registado.'
     investindo.value = null
   } catch (e) {
-    erro.value = mensagemDeErro(e)
+    erroInvestir.value = mensagemDeErro(e)
   } finally {
     aProcessar.value = false
   }
@@ -698,6 +701,7 @@ function setaVariacao(valor: number): string {
           Este valor é retirado do valor líquido e acrescentado ao valor investido.
         </small>
       </div>
+      <p v-if="erroInvestir" class="aviso aviso--erro">{{ erroInvestir }}</p>
       <div class="acoes">
         <button class="btn btn--primario" type="button" @click="guardarInvestir">
           Atualizar valor investido
