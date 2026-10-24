@@ -3,18 +3,6 @@
  * (inteiro) e percentagens em decimal (0.10); o frontend usa euros e "%".
  */
 
-export const MOEDAS = [
-  { moeda: 'Euro', sigla: 'EUR' },
-  { moeda: 'Dólar Americano', sigla: 'USD' },
-  { moeda: 'Libra Esterlina', sigla: 'GBP' },
-  { moeda: 'Franco Suíço', sigla: 'CHF' },
-  { moeda: 'Real Brasileiro', sigla: 'BRL' },
-  { moeda: 'Kwanza', sigla: 'AOA' },
-  { moeda: 'Metical', sigla: 'MZN' },
-  { moeda: 'Escudo Cabo-verdiano', sigla: 'CVE' },
-]
-
-export const MOEDAS_CONHECIDAS = MOEDAS.map((item) => item.sigla)
 export const MOEDA_PADRAO = 'EUR'
 
 export const MESES = [
@@ -34,8 +22,11 @@ export const MESES = [
 
 export function formatarDinheiro(centimos?: number | null, sigla = MOEDA_PADRAO): string {
   const valor = (Number(centimos) || 0) / 100
-  if (!MOEDAS_CONHECIDAS.includes(sigla)) return `${valor.toFixed(2)} ${sigla}`.trim()
-  return new Intl.NumberFormat('pt-PT', { style: 'currency', currency: sigla }).format(valor)
+  try {
+    return new Intl.NumberFormat('pt-PT', { style: 'currency', currency: sigla }).format(valor)
+  } catch {
+    return `${valor.toFixed(2)} ${sigla}`.trim()
+  }
 }
 
 /** Aceita "1.234,56", "1234.56", 1234.56 ou null -> centimos inteiros. */
@@ -125,27 +116,43 @@ export function mesesEntre(mesInicio: number, anoInicio: number, mesFim: number,
   return (anoFim - anoInicio) * 12 + (mesFim - mesInicio)
 }
 
-export function siglaDeMoeda(moeda: string): string {
-  const encontrada = MOEDAS.find((item) => item.moeda === moeda)
-  return encontrada?.sigla ?? MOEDA_PADRAO
-}
-
 /** Símbolo de moeda (€, $, …) a partir da sigla (EUR, USD, …). */
 export function simboloDeMoeda(sigla: string): string {
-  const simbolos: Record<string, string> = {
-    EUR: '€',
-    USD: '$',
-    GBP: '£',
-    CHF: 'CHF',
-    BRL: 'R$',
-    AOA: 'Kz',
-    MZN: 'MT',
-    CVE: 'Esc',
+  try {
+    const simbolo = new Intl.NumberFormat('pt-PT', {
+      style: 'currency',
+      currency: sigla,
+      currencyDisplay: 'narrowSymbol',
+    })
+      .formatToParts(0)
+      .find((parte) => parte.type === 'currency')?.value
+    return simbolo || sigla
+  } catch {
+    return sigla
   }
-  return simbolos[sigla] ?? sigla
 }
 
 /** Formata um número com o locale pt-PT (ex.: 6,5). */
 export function formatarNumero(valor: number, casas = 2): string {
   return new Intl.NumberFormat('pt-PT', { maximumFractionDigits: casas }).format(valor)
+}
+
+/** Meses inteiros entre hoje e uma data "AAAA-MM-DD" (positivo se no futuro). */
+export function mesesAteData(dataFim: string): number {
+  if (!dataFim) return 0
+  const fim = new Date(`${dataFim}T00:00:00`)
+  const hoje = new Date()
+  return (fim.getFullYear() - hoje.getFullYear()) * 12 + (fim.getMonth() - hoje.getMonth())
+}
+
+/** "X meses" ou "X anos e Y meses" a partir de um número de meses. */
+export function formatarDuracao(meses: number): string {
+  if (meses <= 0) return '—'
+  const anos = Math.floor(meses / 12)
+  const resto = meses % 12
+  if (anos && resto) {
+    return `${anos} ano${anos > 1 ? 's' : ''} e ${resto} mês${resto > 1 ? 'es' : ''}`
+  }
+  if (anos) return `${anos} ano${anos > 1 ? 's' : ''}`
+  return `${meses} mês${meses > 1 ? 'es' : ''}`
 }

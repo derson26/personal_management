@@ -38,6 +38,11 @@ CREATE TABLE IF NOT EXISTS Conta (
   moeda TEXT NOT NULL,
   sigla_da_moeda TEXT NOT NULL,
   tipo_de_conta TEXT NOT NULL CHECK (tipo_de_conta IN ('Ordem', 'Poupança', 'Refeição', 'Investimento')),
+  -- Subtipo aplicável apenas a contas Poupança (obrigatório nesse caso, NULL nos restantes tipos).
+  subtipo_de_conta TEXT CHECK (
+    subtipo_de_conta IS NULL
+    OR subtipo_de_conta IN ('Poupança Normal', 'Poupança Investimento', 'Poupança Seguro')
+  ),
   iban_id TEXT NOT NULL,
   valor INTEGER NOT NULL DEFAULT 0,
   valor_investido INTEGER NOT NULL DEFAULT 0,
@@ -76,31 +81,25 @@ CREATE TABLE IF NOT EXISTS Rendimento (
   data TEXT
 );
 
+-- Simulação de retorno: o utilizador define uma percentagem alvo e uma data de
+-- maturidade; o valor base é lido em tempo real das contas Poupança/Investimento
+-- da mesma moeda (ver server/api/valor-base.get.ts). Percentagem guardada em %
+-- (ex.: 10 = 10%). Só pode existir um desafio por moeda.
 CREATE TABLE IF NOT EXISTS Desafio (
   id_desafio INTEGER PRIMARY KEY AUTOINCREMENT,
-  capital_inicial INTEGER NOT NULL CHECK (capital_inicial >= 0),
-  objetivo_final INTEGER NOT NULL CHECK (objetivo_final > 0),
-  esforco_mensal INTEGER NOT NULL CHECK (esforco_mensal >= 0),
-  mes_inicio INTEGER NOT NULL CHECK (mes_inicio BETWEEN 1 AND 12),
-  ano_inicio INTEGER NOT NULL,
-  mes_fim INTEGER NOT NULL CHECK (mes_fim BETWEEN 1 AND 12),
-  ano_fim INTEGER NOT NULL,
-  saldo_acumulado INTEGER NOT NULL CHECK (saldo_acumulado >= 0)
+  moeda TEXT NOT NULL,
+  sigla_da_moeda TEXT NOT NULL,
+  percentagem REAL NOT NULL CHECK (percentagem > 0),
+  data_fim TEXT NOT NULL CHECK (
+    length(data_fim) = 10
+    AND data_fim GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+  ),
+  criado_em TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
-CREATE TABLE IF NOT EXISTS Desafio_Plano_Deposito (
-  id_deposito_plano_desafio INTEGER PRIMARY KEY AUTOINCREMENT,
-  id_desafio INTEGER NOT NULL REFERENCES Desafio(id_desafio),
-  mes_ano_pretacao TEXT,
-  valor_a_depositar INTEGER NOT NULL CHECK (valor_a_depositar > 0),
-  realizado INTEGER NOT NULL DEFAULT 0 CHECK (realizado IN (0, 1))
-);
-
--- Posições de investimento (ações/ETF) numa Conta de tipo 'Investimento'.
+-- Posições de investimento (ações/ETF) numa conta de investimento: tipo
+-- 'Investimento' ou uma Poupança do subtipo 'Poupança Investimento'.
 -- Dinheiro em cêntimos; quantidade em unidades (REAL permite frações de ETF).
--- `preco_medio` = preço médio de compra; `taxa_conversao` = câmbio da moeda
--- de negociação para a moeda da conta (1 = sem conversão).
--- Posições de investimento (ações/ETF) numa Conta de tipo 'Investimento'.
 -- Registo meramente informativo: ticker + quantidade; os valores monetários são
 -- geridos na Conta (valor líquido / valor investido / valor atual).
 CREATE TABLE IF NOT EXISTS Posicao_Investimento (
@@ -148,12 +147,12 @@ CREATE INDEX IF NOT EXISTS idx_gasto_mes_ano ON Gasto(mes_ano);
 CREATE INDEX IF NOT EXISTS idx_gasto_id_conta ON Gasto(id_conta);
 CREATE INDEX IF NOT EXISTS idx_rendimento_mes_ano ON Rendimento(mes_ano);
 CREATE INDEX IF NOT EXISTS idx_rendimento_id_conta ON Rendimento(id_conta);
-CREATE INDEX IF NOT EXISTS idx_desafio_plano_deposito_id_desafio ON Desafio_Plano_Deposito(id_desafio);
 CREATE INDEX IF NOT EXISTS idx_posicao_investimento_id_conta ON Posicao_Investimento(id_conta);
 CREATE INDEX IF NOT EXISTS idx_conta_id_conta_mae ON Conta(id_conta_mae);
 CREATE INDEX IF NOT EXISTS idx_movimento_id_conta ON Movimento(id_conta);
 CREATE INDEX IF NOT EXISTS idx_movimento_data ON Movimento(data);
 CREATE INDEX IF NOT EXISTS idx_movimento_origem ON Movimento(origem, origem_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_desafio_moeda ON Desafio(moeda);
 
 -- Percentagens: valida a soma em % antes da escrita e converte para decimal depois.
 CREATE TRIGGER IF NOT EXISTS trg_percentagem_plano_validar BEFORE INSERT ON Percentagem_Plano
@@ -249,39 +248,28 @@ BEGIN
   DELETE FROM Movimento WHERE origem = 'Rendimento' AND origem_id = OLD.id_rendimento;
 END;
 
--- Depósito realizado: credita o saldo acumulado do desafio (e reverte ao desfazer/apagar).
-CREATE TRIGGER IF NOT EXISTS trg_deposito_realizar AFTER UPDATE ON Desafio_Plano_Deposito
-WHEN NEW.realizado = 1 AND OLD.realizado = 0
-BEGIN
-  UPDATE Desafio SET saldo_acumulado = saldo_acumulado + NEW.valor_a_depositar
-   WHERE id_desafio = NEW.id_desafio;
-END;
-
-CREATE TRIGGER IF NOT EXISTS trg_deposito_desfazer AFTER UPDATE ON Desafio_Plano_Deposito
-WHEN NEW.realizado = 0 AND OLD.realizado = 1
-BEGIN
-  UPDATE Desafio SET saldo_acumulado = saldo_acumulado - NEW.valor_a_depositar
-   WHERE id_desafio = NEW.id_desafio;
-END;
-
-CREATE TRIGGER IF NOT EXISTS trg_deposito_apagar AFTER DELETE ON Desafio_Plano_Deposito
-WHEN OLD.realizado = 1
-BEGIN
-  UPDATE Desafio SET saldo_acumulado = saldo_acumulado - OLD.valor_a_depositar
-   WHERE id_desafio = OLD.id_desafio;
-END;
-
--- Posições só podem pertencer a contas do tipo 'Investimento'.
+-- Posições só podem pertencer a contas de investimento: tipo 'Investimento' ou
+-- uma Poupança do subtipo 'Poupança Investimento'.
 CREATE TRIGGER IF NOT EXISTS trg_posicao_conta_investimento_ins BEFORE INSERT ON Posicao_Investimento
 BEGIN
-  SELECT RAISE(ABORT, 'A conta tem de ser do tipo Investimento')
-  WHERE NOT EXISTS (SELECT 1 FROM Conta WHERE id_conta = NEW.id_conta AND tipo_de_conta = 'Investimento');
+  SELECT RAISE(ABORT, 'A conta tem de ser de investimento')
+  WHERE NOT EXISTS (
+    SELECT 1 FROM Conta
+    WHERE id_conta = NEW.id_conta
+      AND (tipo_de_conta = 'Investimento'
+        OR (tipo_de_conta = 'Poupança' AND subtipo_de_conta = 'Poupança Investimento'))
+  );
 END;
 
 CREATE TRIGGER IF NOT EXISTS trg_posicao_conta_investimento_upd BEFORE UPDATE ON Posicao_Investimento
 BEGIN
-  SELECT RAISE(ABORT, 'A conta tem de ser do tipo Investimento')
-  WHERE NOT EXISTS (SELECT 1 FROM Conta WHERE id_conta = NEW.id_conta AND tipo_de_conta = 'Investimento');
+  SELECT RAISE(ABORT, 'A conta tem de ser de investimento')
+  WHERE NOT EXISTS (
+    SELECT 1 FROM Conta
+    WHERE id_conta = NEW.id_conta
+      AND (tipo_de_conta = 'Investimento'
+        OR (tipo_de_conta = 'Poupança' AND subtipo_de_conta = 'Poupança Investimento'))
+  );
 END;
 
 -- Conta Poupança tem de estar associada a uma Conta 'Ordem' (conta mãe).
@@ -294,6 +282,10 @@ BEGIN
     ));
   SELECT RAISE(ABORT, 'Só contas Poupança podem ter uma conta associada')
   WHERE NEW.tipo_de_conta != 'Poupança' AND NEW.id_conta_mae IS NOT NULL;
+  SELECT RAISE(ABORT, 'O subtipo é obrigatório para contas Poupança')
+  WHERE NEW.tipo_de_conta = 'Poupança' AND NEW.subtipo_de_conta IS NULL;
+  SELECT RAISE(ABORT, 'Só contas Poupança podem ter um subtipo')
+  WHERE NEW.tipo_de_conta != 'Poupança' AND NEW.subtipo_de_conta IS NOT NULL;
 END;
 
 CREATE TRIGGER IF NOT EXISTS trg_conta_poupanca_validar_upd BEFORE UPDATE ON Conta
@@ -305,6 +297,10 @@ BEGIN
     ));
   SELECT RAISE(ABORT, 'Só contas Poupança podem ter uma conta associada')
   WHERE NEW.tipo_de_conta != 'Poupança' AND NEW.id_conta_mae IS NOT NULL;
+  SELECT RAISE(ABORT, 'O subtipo é obrigatório para contas Poupança')
+  WHERE NEW.tipo_de_conta = 'Poupança' AND NEW.subtipo_de_conta IS NULL;
+  SELECT RAISE(ABORT, 'Só contas Poupança podem ter um subtipo')
+  WHERE NEW.tipo_de_conta != 'Poupança' AND NEW.subtipo_de_conta IS NOT NULL;
 END;
 
 -- Impede apagar uma conta à Ordem que ainda tenha contas Poupança associadas.

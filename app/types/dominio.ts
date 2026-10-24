@@ -21,6 +21,7 @@ export type Conta = {
   moeda: string
   sigla_da_moeda: string
   tipo_de_conta: string
+  subtipo_de_conta: string | null
   iban_id: string
   valor: number
   valor_investido: number
@@ -58,22 +59,28 @@ export type Rendimento = {
 
 export type Desafio = {
   id_desafio: number
-  capital_inicial: number
-  objetivo_final: number
-  esforco_mensal: number
-  mes_inicio: number
-  ano_inicio: number
-  mes_fim: number
-  ano_fim: number
-  saldo_acumulado: number
+  moeda: string
+  sigla_da_moeda: string
+  percentagem: number
+  data_fim: string
+  criado_em: string
 }
 
-export type DepositoDesafio = {
-  id_deposito_plano_desafio: number
-  id_desafio: number
-  mes_ano_pretacao: string | null
-  valor_a_depositar: number
-  realizado: number
+/** Contribuição de uma conta para a base de cálculo de uma moeda. */
+export type ContaBase = {
+  id_conta: number
+  nome: string
+  base: number
+}
+
+/** Base de cálculo (poupança + investimento) de uma moeda. */
+export type ValorBasePorMoeda = {
+  moeda: string
+  sigla_da_moeda: string
+  poupanca: number
+  investimento: number
+  valor_base: number
+  contas: ContaBase[]
 }
 
 export type PosicaoInvestimento = {

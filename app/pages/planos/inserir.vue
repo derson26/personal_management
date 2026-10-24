@@ -10,6 +10,7 @@ const { data: listaPlanos } = await useFetch<Plano[]>('/api/recursos/planos')
 const { data: listaPercentagens } = await useFetch<PercentagensPlano[]>(
   '/api/recursos/percentagens-plano',
 )
+const { moedas, siglaDe } = useMoedas()
 
 const erro = ref('')
 const sucesso = ref('')
@@ -163,9 +164,9 @@ async function guardar() {
             <select
               id="plano-moeda"
               v-model="form.moeda"
-              @change="form.sigla = siglaDeMoeda(form.moeda)"
+              @change="form.sigla = siglaDe(form.moeda)"
             >
-              <option v-for="item in MOEDAS" :key="item.sigla" :value="item.moeda">
+              <option v-for="item in moedas" :key="item.sigla" :value="item.moeda">
                 {{ item.moeda }} ({{ item.sigla }})
               </option>
             </select>

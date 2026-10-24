@@ -398,6 +398,13 @@ textarea:focus {
   outline-offset: 1px;
 }
 
+input:disabled,
+select:disabled,
+textarea:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 optgroup {
   color: var(--texto-fraco);
   font-weight: 600;
@@ -740,6 +747,108 @@ optgroup {
 .fraco {
   color: var(--texto-fraco);
   font-size: 0.85rem;
+}
+
+/* Detalhe da base de cálculo: lista de contas, uma por linha. */
+.lista-base {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  color: var(--texto-fraco);
+  font-size: 0.85rem;
+}
+
+.lista-base li {
+  position: relative;
+  padding-left: 1.1rem;
+}
+
+.lista-base li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.5em;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--ok);
+}
+
+/* Simulador de juros compostos: uma linha por ano. */
+.juros {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+}
+
+.juros__ano {
+  background: var(--fundo-3);
+  border-radius: 10px;
+  padding: 0.6rem 0.75rem;
+}
+
+.juros__topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.juros__rotulo {
+  font-weight: 600;
+}
+
+.juros__taxa-campo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--texto-fraco);
+}
+
+.juros__taxa {
+  width: 7rem;
+  flex: 0 0 auto;
+  text-align: right;
+}
+
+.juros__detalhe {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: 0.4rem;
+  padding-top: 0.4rem;
+  border-top: 1px dashed var(--borda);
+  color: var(--texto-fraco);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Saldo mostrado por baixo de um <select> de conta (operações bancárias). */
+.saldo-conta {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.saldo-conta__rotulo {
+  color: var(--texto);
+  font-weight: 500;
+}
+
+.saldo-conta__valor {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.saldo-conta__valor--positivo {
+  color: var(--ok);
+}
+
+.saldo-conta__valor--negativo {
+  color: var(--erro);
 }
 
 .progresso {

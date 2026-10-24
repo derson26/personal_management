@@ -6,7 +6,7 @@ useHead({ title: 'Depósito e transferência — Personal Management' })
 const route = useRoute()
 
 const movimentos = useRecursos<Movimento>('movimentos')
-const { data: contas } = await useFetch<Conta[]>('/api/recursos/contas')
+const { data: contas, refresh: refreshContas } = await useFetch<Conta[]>('/api/recursos/contas')
 
 const erro = ref('')
 const sucesso = ref('')
@@ -28,6 +28,7 @@ const transferencia = reactive({
   id_conta_destino: '' as string | number,
   data: dataHoje(),
   valor: 0,
+  taxa: 0,
   descricao: '',
 })
 
@@ -45,7 +46,18 @@ function destinosDe(conta: Conta): Conta[] {
     const mae = (contas.value ?? []).find((c) => c.id_conta === conta.id_conta_mae)
     return mae ? [mae] : []
   }
-  // Ordem e Investimento: todas excepto ela mesma e Refeição.
+  // Ordem: outras contas à Ordem + corretoras (Investimento independente) +
+  // as Poupanças (incluindo investimento) ligadas a ela (conta mãe).
+  if (conta.tipo_de_conta === 'Ordem') {
+    return (contas.value ?? []).filter(
+      (c) =>
+        c.id_conta !== conta.id_conta &&
+        (c.tipo_de_conta === 'Ordem' ||
+          c.tipo_de_conta === 'Investimento' ||
+          c.id_conta_mae === conta.id_conta),
+    )
+  }
+  // Investimento: todas excepto ela mesma e Refeição.
   return (contas.value ?? []).filter(
     (c) => c.id_conta !== conta.id_conta && c.tipo_de_conta !== 'Refeição',
   )
@@ -55,10 +67,30 @@ const contaOrigemSelecionada = computed(() =>
   (contas.value ?? []).find((c) => c.id_conta === Number(transferencia.id_conta_origem)),
 )
 
+const contaDestinoSelecionada = computed(() =>
+  (contas.value ?? []).find((c) => c.id_conta === Number(transferencia.id_conta_destino)),
+)
+
+const contaDeposito = computed(() =>
+  (contas.value ?? []).find((c) => c.id_conta === Number(deposito.id_conta)),
+)
+
 const contasDestino = computed(() => {
   const origem = contaOrigemSelecionada.value
   return origem ? destinosDe(origem) : []
 })
+
+/** Todas as contas visíveis no select de destino (mostradas mesmo quando `disabled`). */
+const contasDestinoTodas = computed(() =>
+  (contas.value ?? []).filter((c) => c.tipo_de_conta !== 'Refeição'),
+)
+
+/** IDs das contas que são destinos válidos para a origem selecionada. */
+const destinosValidos = computed(() => new Set(contasDestino.value.map((c) => c.id_conta)))
+
+function destinoPermitido(conta: Conta): boolean {
+  return destinosValidos.value.has(conta.id_conta)
+}
 
 const semContaTransferencia = computed(
   () => !contasOrigem.value.some((conta) => destinosDe(conta).length > 0),
@@ -138,6 +170,7 @@ async function guardarDeposito() {
     sucesso.value = 'Depósito registado.'
     deposito.valor = 0
     deposito.descricao = ''
+    await refreshContas()
   } catch (e) {
     erro.value = mensagemDeErro(e)
   } finally {
@@ -165,6 +198,10 @@ async function guardarTransferencia() {
     erro.value = 'O valor tem de ser maior que zero.'
     return
   }
+  if (paraCentimos(transferencia.taxa) < 0) {
+    erro.value = 'A taxa de transferência não pode ser negativa.'
+    return
+  }
 
   aProcessar.value = true
   try {
@@ -176,11 +213,14 @@ async function guardarTransferencia() {
         data: transferencia.data,
         descricao: transferencia.descricao.trim(),
         valor: paraCentimos(transferencia.valor),
+        taxa: paraCentimos(transferencia.taxa),
       },
     })
     sucesso.value = 'Transferência registada.'
     transferencia.valor = 0
+    transferencia.taxa = 0
     transferencia.descricao = ''
+    await refreshContas()
   } catch (e) {
     erro.value = mensagemDeErro(e)
   } finally {
@@ -229,10 +269,11 @@ async function guardarTransferencia() {
               :label="NOMES_TIPO_CONTA[grupo.tipo] ?? grupo.tipo"
             >
               <option v-for="conta in grupo.contas" :key="conta.id_conta" :value="conta.id_conta">
-                {{ conta.nome }} — {{ formatarDinheiro(conta.valor, conta.sigla_da_moeda) }}
+                {{ conta.nome }}
               </option>
             </optgroup>
           </select>
+          <SaldoConta :conta="contaDeposito" />
         </div>
 
         <div class="linha">
@@ -277,25 +318,32 @@ async function guardarTransferencia() {
                 :label="NOMES_TIPO_CONTA[grupo.tipo] ?? grupo.tipo"
               >
                 <option v-for="conta in grupo.contas" :key="conta.id_conta" :value="conta.id_conta">
-                  {{ conta.nome }} — {{ formatarDinheiro(conta.valor, conta.sigla_da_moeda) }}
+                  {{ conta.nome }}
                 </option>
               </optgroup>
             </select>
+            <SaldoConta :conta="contaOrigemSelecionada" />
           </div>
           <div class="campo">
             <label for="trans-destino">Conta de destino</label>
             <select id="trans-destino" v-model="transferencia.id_conta_destino">
               <option value="" disabled>Escolhe a conta</option>
               <optgroup
-                v-for="grupo in agruparContasPorTipo(contasDestino)"
+                v-for="grupo in agruparContasPorTipo(contasDestinoTodas)"
                 :key="grupo.tipo"
                 :label="NOMES_TIPO_CONTA[grupo.tipo] ?? grupo.tipo"
               >
-                <option v-for="conta in grupo.contas" :key="conta.id_conta" :value="conta.id_conta">
-                  {{ conta.nome }} — {{ formatarDinheiro(conta.valor, conta.sigla_da_moeda) }}
+                <option
+                  v-for="conta in grupo.contas"
+                  :key="conta.id_conta"
+                  :value="conta.id_conta"
+                  :disabled="!destinoPermitido(conta)"
+                >
+                  {{ conta.nome }}
                 </option>
               </optgroup>
             </select>
+            <SaldoConta :conta="contaDestinoSelecionada" />
           </div>
         </div>
 
@@ -308,6 +356,22 @@ async function guardarTransferencia() {
             <label for="trans-valor">Valor (€)</label>
             <input id="trans-valor" v-model.number="transferencia.valor" type="number" step="0.01" min="0.01" placeholder="10,00" />
           </div>
+        </div>
+
+        <div class="campo">
+          <label for="trans-taxa">Taxa de transferência (€)</label>
+          <input
+            id="trans-taxa"
+            v-model.number="transferencia.taxa"
+            type="number"
+            step="0.01"
+            min="0"
+            placeholder="0,00"
+          />
+          <small class="fraco">
+            Opcional. Se o banco cobrar, a taxa é registada como gasto de Necessidade
+            (Financeiros / Obrigações) e respeita o orçamento do plano.
+          </small>
         </div>
 
         <div class="campo">

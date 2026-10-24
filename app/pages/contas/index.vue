@@ -26,7 +26,7 @@ const ORDEM_TIPOS = ['Ordem', 'Poupança', 'Investimento', 'Refeição']
 const TITULOS_TIPO: Record<string, string> = {
   Ordem: 'Conta à Ordem',
   Poupança: 'Conta Poupança',
-  Investimento: 'Conta Investimento',
+  Investimento: 'Conta Poupança Investimento',
   Refeição: 'Conta Refeição',
 }
 
@@ -138,6 +138,53 @@ async function guardarInvestir() {
     await refresh()
     sucesso.value = 'Investimento registado.'
     investindo.value = null
+  } catch (e) {
+    erro.value = mensagemDeErro(e)
+  } finally {
+    aProcessar.value = false
+  }
+}
+
+// --- resgatar valor investido ------------------------------------------------
+
+const resgatando = ref<Conta | null>(null)
+const valorResgateInput = ref(0)
+
+function abrirResgate(conta: Conta) {
+  fecharMenu()
+  resgatando.value = conta
+  valorResgateInput.value = euroDeCentimos(conta.valor_atual)
+}
+
+async function guardarResgate() {
+  const conta = resgatando.value
+  if (!conta) return
+  erro.value = ''
+  sucesso.value = ''
+
+  const valor = paraCentimos(valorResgateInput.value)
+  if (valor <= 0) {
+    erro.value = 'O valor a resgatar tem de ser maior que zero.'
+    return
+  }
+  if (valor > conta.valor_atual) {
+    erro.value = 'O valor a resgatar não pode exceder o valor atual.'
+    return
+  }
+
+  aProcessar.value = true
+  try {
+    await $fetch('/api/resgatar', {
+      method: 'POST',
+      body: {
+        id_conta: conta.id_conta,
+        data: dataHoje(),
+        valor,
+      },
+    })
+    await refresh()
+    sucesso.value = 'Valor investido resgatado.'
+    resgatando.value = null
   } catch (e) {
     erro.value = mensagemDeErro(e)
   } finally {
@@ -364,7 +411,10 @@ function setaVariacao(valor: number): string {
       <ul v-if="contasPorTipo[tipo]?.length" class="lista">
         <li v-for="conta in contasPorTipo[tipo]" :key="conta.id_conta" class="item">
           <span class="item__principal">
-            <span>{{ conta.nome }}</span>
+            <span>
+              {{ conta.nome }}
+              <span v-if="conta.subtipo_de_conta" class="badge">{{ conta.subtipo_de_conta }}</span>
+            </span>
             <small>
               {{ conta.iban_id }} · {{ conta.moeda }}
               <template v-if="conta.tipo_de_conta === 'Poupança' && conta.id_conta_mae">
@@ -387,7 +437,7 @@ function setaVariacao(valor: number): string {
               </button>
               <div v-if="menuAbertoId === conta.id_conta" class="menu__lista">
                 <NuxtLink :to="`/contas/inserir?id=${conta.id_conta}`">Editar</NuxtLink>
-                <template v-if="conta.tipo_de_conta === 'Investimento'">
+                <template v-if="ehContaInvestimento(conta)">
                   <NuxtLink
                     v-if="(conta.valor_investido ?? 0) > 0"
                     :to="`/contas/inserir?tipo=Investimento&id_conta=${conta.id_conta}`"
@@ -409,22 +459,30 @@ function setaVariacao(valor: number): string {
                   Depositar
                 </NuxtLink>
                 <button
-                  v-if="conta.tipo_de_conta === 'Investimento'"
+                  v-if="ehContaInvestimento(conta)"
                   @click="abrirInvestir(conta)"
                 >
-                  Atualizar valor investido
+                  {{ simboloDeMoeda(conta.sigla_da_moeda) }} Investir / Reforçar Investimento
                 </button>
                 <button
-                  v-if="conta.tipo_de_conta === 'Investimento'"
+                  v-if="ehContaInvestimento(conta)"
                   @click="abrirAtualizarValorAtual(conta)"
                 >
-                  Atualizar valor atual
+                  {{ simboloDeMoeda(conta.sigla_da_moeda) }} Atualizar valor atual
+                </button>
+                <button
+                  v-if="ehContaInvestimento(conta)"
+                  :disabled="(conta.valor_atual ?? 0) <= 0"
+                  :title="(conta.valor_atual ?? 0) <= 0 ? 'Atualiza primeiro o valor atual' : ''"
+                  @click="abrirResgate(conta)"
+                >
+                  {{ simboloDeMoeda(conta.sigla_da_moeda) }} Resgatar valor investido
                 </button>
                 <NuxtLink
                   v-if="conta.tipo_de_conta !== 'Refeição'"
                   :to="`/contas/movimentar?operacao=transferencia&origem=${conta.id_conta}`"
                 >
-                  Transferir
+                  {{ simboloDeMoeda(conta.sigla_da_moeda) }} Transferir
                 </NuxtLink>
                 <button class="menu__perigo" @click="apagar(conta)">Apagar</button>
               </div>
@@ -514,7 +572,7 @@ function setaVariacao(valor: number): string {
             <p v-else class="vazio">Sem movimentos nesta conta.</p>
           </div>
 
-          <div v-if="conta.tipo_de_conta === 'Investimento'" class="extrato">
+          <div v-if="ehContaInvestimento(conta)" class="extrato">
             <ul v-if="posicoesPorConta[conta.id_conta]?.length" class="lista">
               <li
                 v-for="posicao in posicoesPorConta[conta.id_conta]"
@@ -533,6 +591,12 @@ function setaVariacao(valor: number): string {
                   </small>
                 </span>
                 <div class="acoes">
+                  <NuxtLink
+                    class="btn btn--pequeno"
+                    :to="`/contas/posicao-inserir?id=${posicao.id_posicao}`"
+                  >
+                    Editar
+                  </NuxtLink>
                   <button class="btn btn--pequeno btn--perigo" @click="apagarPosicao(posicao)">
                     Remover
                   </button>
@@ -542,12 +606,6 @@ function setaVariacao(valor: number): string {
             <p v-else class="vazio">Sem posições nesta conta.</p>
 
             <div class="grelha" style="margin-top: 0.75rem">
-              <div class="indicador">
-                <span class="indicador__rotulo">Valor líquido</span>
-                <span class="indicador__valor">
-                  {{ formatarDinheiro(conta.valor, conta.sigla_da_moeda) }}
-                </span>
-              </div>
               <div class="indicador">
                 <span class="indicador__rotulo">Valor investido</span>
                 <span class="indicador__valor">
@@ -640,6 +698,66 @@ function setaVariacao(valor: number): string {
           Atualizar valor investido
         </button>
         <button class="btn" type="button" @click="investindo = null">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: resgatar valor investido -->
+  <div v-if="resgatando" class="modal-fundo" @click.self="resgatando = null">
+    <div class="modal">
+      <h2>Resgatar valor investido</h2>
+      <p class="fraco">{{ resgatando.nome }}</p>
+
+      <div class="grelha grelha--categorias" style="margin-bottom: 0.75rem">
+        <div class="indicador">
+          <span class="indicador__rotulo">Valor investido</span>
+          <span class="indicador__valor">
+            {{ formatarDinheiro(resgatando.valor_investido, resgatando.sigla_da_moeda) }}
+          </span>
+        </div>
+        <div class="indicador">
+          <span class="indicador__rotulo">Valor atual</span>
+          <span class="indicador__valor">
+            {{ formatarDinheiro(resgatando.valor_atual, resgatando.sigla_da_moeda) }}
+          </span>
+        </div>
+        <div class="indicador">
+          <span class="indicador__rotulo">Variação</span>
+          <span
+            class="indicador__valor"
+            :class="
+              resgatando.valor_atual - resgatando.valor_investido >= 0
+                ? 'indicador__valor--ok'
+                : 'indicador__valor--erro'
+            "
+          >
+            {{ setaVariacao(resgatando.valor_atual - resgatando.valor_investido) }}
+            {{ formatarDinheiro(Math.abs(resgatando.valor_atual - resgatando.valor_investido), resgatando.sigla_da_moeda) }}
+          </span>
+        </div>
+      </div>
+
+      <div class="campo">
+        <label for="valor-resgate-input">
+          Valor a resgatar ({{ resgatando.sigla_da_moeda }})
+        </label>
+        <input
+          id="valor-resgate-input"
+          v-model.number="valorResgateInput"
+          type="number"
+          step="0.01"
+          min="0.01"
+          :max="euroDeCentimos(resgatando.valor_atual)"
+        />
+        <small class="fraco">
+          Máximo: {{ formatarDinheiro(resgatando.valor_atual, resgatando.sigla_da_moeda) }}.
+          Podes resgatar uma parte ou a totalidade do valor atual.
+        </small>
+      </div>
+
+      <div class="acoes">
+        <button class="btn btn--primario" type="button" @click="guardarResgate">Resgatar</button>
+        <button class="btn" type="button" @click="resgatando = null">Cancelar</button>
       </div>
     </div>
   </div>

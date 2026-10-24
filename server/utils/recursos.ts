@@ -91,7 +91,7 @@ export const RECURSOS: Record<string, ConfigRecurso> = {
   contas: {
     tabela: 'Conta',
     chave: 'id_conta',
-    colunas: ['moeda', 'sigla_da_moeda', 'tipo_de_conta', 'iban_id', 'valor', 'valor_investido', 'valor_atual', 'nome', 'id_conta_mae'],
+    colunas: ['moeda', 'sigla_da_moeda', 'tipo_de_conta', 'subtipo_de_conta', 'iban_id', 'valor', 'valor_investido', 'valor_atual', 'nome', 'id_conta_mae'],
     obrigatorios: ['moeda', 'sigla_da_moeda', 'tipo_de_conta', 'iban_id', 'nome'],
     inteiros: ['valor', 'valor_investido', 'valor_atual', 'id_conta_mae'],
     decimais: [],
@@ -157,49 +157,12 @@ export const RECURSOS: Record<string, ConfigRecurso> = {
   desafios: {
     tabela: 'Desafio',
     chave: 'id_desafio',
-    colunas: [
-      'capital_inicial',
-      'objetivo_final',
-      'esforco_mensal',
-      'mes_inicio',
-      'ano_inicio',
-      'mes_fim',
-      'ano_fim',
-      'saldo_acumulado',
-    ],
-    obrigatorios: [
-      'capital_inicial',
-      'objetivo_final',
-      'esforco_mensal',
-      'mes_inicio',
-      'ano_inicio',
-      'mes_fim',
-      'ano_fim',
-      'saldo_acumulado',
-    ],
-    inteiros: [
-      'capital_inicial',
-      'objetivo_final',
-      'esforco_mensal',
-      'mes_inicio',
-      'ano_inicio',
-      'mes_fim',
-      'ano_fim',
-      'saldo_acumulado',
-    ],
-    decimais: [],
+    colunas: ['moeda', 'sigla_da_moeda', 'percentagem', 'data_fim'],
+    obrigatorios: ['moeda', 'sigla_da_moeda', 'percentagem', 'data_fim'],
+    inteiros: [],
+    decimais: ['percentagem'],
     filtros: [],
     ordem: 'id_desafio DESC',
-  },
-  'depositos-desafio': {
-    tabela: 'Desafio_Plano_Deposito',
-    chave: 'id_deposito_plano_desafio',
-    colunas: ['id_desafio', 'mes_ano_pretacao', 'valor_a_depositar', 'realizado'],
-    obrigatorios: ['id_desafio', 'valor_a_depositar'],
-    inteiros: ['id_desafio', 'valor_a_depositar', 'realizado'],
-    decimais: [],
-    filtros: ['id_desafio'],
-    ordem: 'id_deposito_plano_desafio',
   },
   'posicoes-investimento': {
     tabela: 'Posicao_Investimento',
@@ -254,6 +217,8 @@ function relancarErro(erro: unknown): never {
     let mensagem = possivel.message ?? 'Operação inválida na base de dados.'
     if (/foreign key constraint failed/i.test(mensagem)) {
       mensagem = 'Este registo tem dados associados. Apaga primeiro os registos que dependem dele.'
+    } else if (/unique constraint failed: Desafio\.moeda/i.test(mensagem)) {
+      mensagem = 'Já existe um desafio nesta moeda.'
     }
     throw createError({ statusCode: 400, statusMessage: mensagem, data: { mensagem } })
   }

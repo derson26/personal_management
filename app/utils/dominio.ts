@@ -2,6 +2,29 @@
 
 export const TIPOS_DE_CONTA = ['Ordem', 'Poupança', 'Refeição', 'Investimento'] as const
 
+/** Subtipos de uma conta Poupança (obrigatório ao criar/editar uma Poupança). */
+export const SUBTIPOS_DE_CONTA_POUPANCA = [
+  'Poupança Normal',
+  'Poupança Investimento',
+  'Poupança Seguro',
+] as const
+
+/**
+ * Conta "de investimento": o tipo `Investimento` (corretora, sem conta à Ordem) ou
+ * uma `Poupança` do subtipo `Poupança Investimento` (banco tradicional, atrelada a
+ * uma conta à Ordem). Ambos partilham as mesmas caraterísticas: valor líquido,
+ * valor investido, valor atual, variação e posições.
+ */
+export function ehContaInvestimento(conta: {
+  tipo_de_conta: string
+  subtipo_de_conta?: string | null
+}): boolean {
+  return (
+    conta.tipo_de_conta === 'Investimento' ||
+    (conta.tipo_de_conta === 'Poupança' && conta.subtipo_de_conta === 'Poupança Investimento')
+  )
+}
+
 export const TIPOS_DE_GASTO = ['Necessidade', 'Lazer', 'Poupanca'] as const
 
 export const SUBTIPOS_DE_GASTO = [
@@ -57,8 +80,16 @@ export const ORDEM_TIPOS_CONTA = ['Ordem', 'Poupança', 'Investimento', 'Refeiç
 export const NOMES_TIPO_CONTA: Record<string, string> = {
   Ordem: 'Conta à Ordem',
   Poupança: 'Conta Poupança',
-  Investimento: 'Conta Investimento',
+  Investimento: 'Conta Poupança Investimento',
   Refeição: 'Conta Refeição',
+}
+
+/** Nome curto de cada tipo de conta (dropdown "Tipo de conta"). */
+export const NOMES_CURTOS_TIPO_CONTA: Record<string, string> = {
+  Ordem: 'Ordem',
+  Poupança: 'Poupança',
+  Investimento: 'Poupança Investimento',
+  Refeição: 'Refeição',
 }
 
 /** Agrupa contas por `tipo_de_conta` na ordem de apresentação (para `<optgroup>`). */

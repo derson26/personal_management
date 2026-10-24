@@ -6,8 +6,8 @@ useHead({ title: 'Desafios — Personal Management' })
   <section>
     <h1>Desafios financeiros</h1>
     <p class="fraco">
-      Define um objetivo, o esforço mensal e o horizonte temporal. O progresso compara o saldo
-      acumulado com o objetivo final.
+      Define uma percentagem alvo e uma data de maturidade. O sistema calcula a duração, o
+      valor de retorno e o total no vencimento, a partir do valor poupado/investido atual.
     </p>
   </section>
 
@@ -15,6 +15,7 @@ useHead({ title: 'Desafios — Personal Management' })
     :itens="[
       { rotulo: 'Ver', to: '/desafios' },
       { rotulo: 'Inserir', to: '/desafios/inserir' },
+      { rotulo: 'Simular', to: '/desafios/simular' },
     ]"
   />
 

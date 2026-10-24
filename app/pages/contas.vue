@@ -15,7 +15,7 @@ useHead({ title: 'Contas — Personal Management' })
     :itens="[
       { rotulo: 'Ver', to: '/contas' },
       { rotulo: 'Inserir', to: '/contas/inserir' },
-      { rotulo: 'Movimentar', to: '/contas/movimentar' },
+      { rotulo: 'Depósito / Transferência', to: '/contas/movimentar' },
     ]"
   />
 

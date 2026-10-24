@@ -30,8 +30,10 @@ Conventions: Conventional Commits; feature branches -> PR into `main`.
   - `server/api/painel.get.ts` - resumo do mês para a página inicial.
   - `server/api/transferencia.post.ts` - transfere entre duas contas (dois movimentos atómicos).
     Regras: Refeição não entra em transferências (só gastos/depósitos); Poupança só
-    transfere para a sua conta à Ordem associada; Ordem/Investimento transferem para
-    qualquer conta (excepto elas próprias e Refeição).
+    transfere para a sua conta à Ordem associada; Ordem só transfere para outras
+    contas à Ordem, para corretoras (Investimento independente) e para as Poupanças
+    (incluindo investimento) ligadas a ela (`id_conta_mae`); Investimento transfere
+    para qualquer conta (excepto ela própria e Refeição).
   - `server/api/seguranca/*` - definir/alterar/verificar password (hash `scrypt`).
   - `server/api/db/status.get.ts` - verificação de conectividade.
 - `mcp/sqlite-server.mjs` - MCP over stdio (ver abaixo).
@@ -51,9 +53,21 @@ Conventions: Conventional Commits; feature branches -> PR into `main`.
   (`origem`/`origem_id`), e o trigger do `Movimento` debita/credita a conta e recusa
   `Saldo insuficiente` (HTTP 400).
 - **Recursos**: `/api/recursos/:recurso` cobre `planos`, `percentagens-plano`, `contas`,
-  `gastos`, `rendimentos`, `desafios`, `depositos-desafio`, `posicoes-investimento`,
-  `movimentos`; para expor novas tabelas basta acrescentar uma entrada em
-  `server/utils/recursos.ts`.
+  `gastos`, `rendimentos`, `desafios`, `posicoes-investimento`, `movimentos`; para expor
+  novas tabelas basta acrescentar uma entrada em `server/utils/recursos.ts`.
+- **Subtipo de conta**: a `Conta` tem um campo `subtipo_de_conta` (NULL exceto para
+  `Poupança`, onde é obrigatório) com os valores `Poupança Normal`,
+  `Poupança Investimento` e `Poupança Seguro`. A obrigatoriedade para Poupança (e a
+  proibição noutros tipos) é imposta pelos triggers `trg_conta_poupanca_validar_*` e
+  validada também no frontend. O tipo `Investimento` continua a ser um tipo separado e
+  intocado.
+- **Conta de investimento**: tanto o tipo `Investimento` (corretora, sem conta à Ordem)
+  como a `Poupança` do subtipo `Poupança Investimento` (banco tradicional, atrelada a
+  uma conta à Ordem) partilham as caraterísticas de investimento (valor líquido,
+  valor investido, valor atual, variação e posições). O helper `ehContaInvestimento()`
+  (`app/utils/dominio.ts`) e a condição SQL
+  `tipo_de_conta = 'Investimento' OR (tipo_de_conta = 'Poupança' AND subtipo_de_conta = 'Poupança Investimento')`
+  centralizam essa definição (triggers de posições e `investir`/`resgatar`).
 - **Movimentos (extrato)**: a tabela `Movimento` é o livro-razão por conta (`data` em
   `AAAA-MM-DD`, `valor` com sinal — negativo = débito, positivo = crédito — e `saldo_apos`
   calculado por trigger). Gastos/rendimentos têm um `data` (dia) opcional: se vazio, o
@@ -94,9 +108,9 @@ to `.env` to override `SQLITE_PATH`.
   absolute path** - the server runs from `.output/server` with a different cwd.
 - Nuxt/Nitro bundles `better-sqlite3` into `.output/server/node_modules` automatically;
   do not add it to Nitro externals/inline config.
-- Schema defined (10 tabelas + 22 triggers + 11 indices): `Plano`, `Percentagem_Plano`,
-  `Conta`, `Gasto`, `Rendimento`, `Desafio`, `Desafio_Plano_Deposito`,
-  `Posicao_Investimento`, `Movimento`, `Seguranca`.
+- Schema defined (9 tabelas + 19 triggers + 10 indices): `Plano`, `Percentagem_Plano`,
+  `Conta`, `Gasto`, `Rendimento`, `Desafio`, `Posicao_Investimento`, `Movimento`,
+  `Seguranca`.
   Baseline reproduzivel em `db/schema.sql` (aplicado por `npm run db:init` numa BD vazia).
 - There is no migration tooling: change the schema via the MCP `sqlite` server
   (`create_table`/`execute_sql`) or with SQL in `server/` code, and keep `db/schema.sql`

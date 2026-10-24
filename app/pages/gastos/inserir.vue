@@ -135,10 +135,11 @@ async function guardar() {
               :label="NOMES_TIPO_CONTA[grupo.tipo] ?? grupo.tipo"
             >
               <option v-for="conta in grupo.contas" :key="conta.id_conta" :value="conta.id_conta">
-                {{ conta.nome }} — {{ formatarDinheiro(conta.valor, conta.sigla_da_moeda) }}
+                {{ conta.nome }} — {{ conta.iban_id }}
               </option>
             </optgroup>
           </select>
+          <SaldoConta :conta="contaSelecionada" />
         </div>
       </div>
 

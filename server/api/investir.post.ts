@@ -17,8 +17,10 @@ export default defineEventHandler(async (event) => {
 
   const db = useDatabase()
   const conta = db
-    .prepare('SELECT valor FROM Conta WHERE id_conta = ? AND tipo_de_conta = ?')
-    .get(idConta, 'Investimento') as { valor: number } | undefined
+    .prepare(
+      "SELECT valor FROM Conta WHERE id_conta = ? AND (tipo_de_conta = 'Investimento' OR (tipo_de_conta = 'Poupança' AND subtipo_de_conta = 'Poupança Investimento'))",
+    )
+    .get(idConta) as { valor: number } | undefined
 
   if (!conta) {
     throw createError({ statusCode: 400, statusMessage: 'Conta de investimento não encontrada.' })

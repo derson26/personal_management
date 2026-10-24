@@ -21,7 +21,7 @@ const idContaInicial = computed(() => (route.query.id_conta ? Number(route.query
 const emEdicao = computed(() => id.value !== null)
 
 const contasInvestimento = computed(() =>
-  (contas.value ?? []).filter((conta) => conta.tipo_de_conta === 'Investimento'),
+  (contas.value ?? []).filter((conta) => ehContaInvestimento(conta)),
 )
 const semContaInvestimento = computed(() => !contasInvestimento.value.length)
 
@@ -117,7 +117,7 @@ async function guardar() {
     <Avisos :erro="erro" :sucesso="sucesso" />
 
     <p v-if="semContaInvestimento" class="aviso aviso--erro">
-      Ainda não tens nenhuma conta do tipo <strong>Investimento</strong>.
+      Ainda não tens nenhuma conta de investimento (Investimento ou Poupança Investimento).
       <NuxtLink to="/contas/inserir">Cria uma conta de investimento</NuxtLink> primeiro.
     </p>
 

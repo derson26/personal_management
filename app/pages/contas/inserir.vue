@@ -6,6 +6,7 @@ const route = useRoute()
 const contas = useRecursos<Conta>('contas')
 const posicoes = useRecursos<PosicaoInvestimento>('posicoes-investimento')
 const { data: lista } = await useFetch<Conta[]>('/api/recursos/contas')
+const { moedas, siglaDe } = useMoedas()
 
 const erro = ref('')
 const sucesso = ref('')
@@ -18,6 +19,7 @@ const emEdicao = computed(() => id.value !== null)
 const form = reactive({
   nome: '',
   tipo_de_conta: route.query.tipo === 'Investimento' ? 'Investimento' : 'Ordem',
+  subtipo_de_conta: '',
   moeda: 'Euro',
   sigla: 'EUR',
   iban_id: '',
@@ -47,7 +49,7 @@ const contasOrdem = computed(() =>
   ),
 )
 const contasInvestimento = computed(() =>
-  (lista.value ?? []).filter((conta) => conta.tipo_de_conta === 'Investimento'),
+  (lista.value ?? []).filter((conta) => ehContaInvestimento(conta)),
 )
 const semContaOrdem = computed(() => !contasOrdem.value.length)
 const semContaInvestimento = computed(() => !contasInvestimento.value.length)
@@ -67,6 +69,7 @@ watch(
 
     form.nome = registo.nome
     form.tipo_de_conta = registo.tipo_de_conta
+    form.subtipo_de_conta = registo.subtipo_de_conta ?? ''
     form.moeda = registo.moeda
     form.sigla = registo.sigla_da_moeda
     form.iban_id = registo.iban_id
@@ -109,6 +112,8 @@ function aoMudarTipo() {
   if (form.tipo_de_conta === 'Poupança') {
     form.valor = 0
     form.iban_id = ''
+  } else {
+    form.subtipo_de_conta = ''
   }
 }
 
@@ -132,6 +137,10 @@ async function guardarConta() {
     erro.value = 'Escolhe a conta à Ordem associada.'
     return
   }
+  if (form.tipo_de_conta === 'Poupança' && !form.subtipo_de_conta) {
+    erro.value = 'Escolhe o subtipo da conta Poupança.'
+    return
+  }
   if (!form.iban_id.trim()) {
     erro.value = 'O IBAN/identificador é obrigatório.'
     return
@@ -140,6 +149,7 @@ async function guardarConta() {
   const corpo = {
     nome: form.nome.trim(),
     tipo_de_conta: form.tipo_de_conta,
+    subtipo_de_conta: form.tipo_de_conta === 'Poupança' ? form.subtipo_de_conta : null,
     moeda: form.moeda,
     sigla_da_moeda: form.sigla,
     iban_id: form.iban_id.trim(),
@@ -224,7 +234,9 @@ async function guardarAcao() {
         <div class="campo">
           <label for="conta-tipo">Tipo de conta</label>
           <select id="conta-tipo" v-model="form.tipo_de_conta" @change="aoMudarTipo">
-            <option v-for="tipo in TIPOS_DE_CONTA" :key="tipo" :value="tipo">{{ tipo }}</option>
+            <option v-for="tipo in TIPOS_DE_CONTA" :key="tipo" :value="tipo">
+              {{ NOMES_CURTOS_TIPO_CONTA[tipo] }}
+            </option>
           </select>
         </div>
         <div v-if="!(ehInvestimento && modoAcao && !emEdicao)" class="campo">
@@ -232,9 +244,9 @@ async function guardarAcao() {
           <select
             id="conta-moeda"
             v-model="form.moeda"
-            @change="form.sigla = siglaDeMoeda(form.moeda)"
+            @change="form.sigla = siglaDe(form.moeda)"
           >
-            <option v-for="item in MOEDAS" :key="item.sigla" :value="item.moeda">
+            <option v-for="item in moedas" :key="item.sigla" :value="item.moeda">
               {{ item.moeda }} ({{ item.sigla }})
             </option>
           </select>
@@ -263,7 +275,7 @@ async function guardarAcao() {
       <!-- Registo de ação (Investimento) -->
       <template v-if="ehInvestimento && modoAcao && !emEdicao">
         <p v-if="semContaInvestimento" class="aviso aviso--erro">
-          Ainda não tens nenhuma conta do tipo <strong>Investimento</strong>.
+          Ainda não tens nenhuma conta de investimento.
           <button type="button" class="btn btn--pequeno" @click="modoAcao = false">
             Cria uma conta de investimento
           </button>
@@ -348,6 +360,17 @@ async function guardarAcao() {
         <div class="campo">
           <label for="conta-nome">Nome</label>
           <input id="conta-nome" v-model="form.nome" type="text" placeholder="Conta principal" />
+        </div>
+
+        <div v-if="form.tipo_de_conta === 'Poupança'" class="campo">
+          <label for="conta-subtipo">Subtipo de Poupança</label>
+          <select id="conta-subtipo" v-model="form.subtipo_de_conta">
+            <option value="" disabled>Escolhe o subtipo</option>
+            <option v-for="subtipo in SUBTIPOS_DE_CONTA_POUPANCA" :key="subtipo" :value="subtipo">
+              {{ subtipo }}
+            </option>
+          </select>
+          <small class="fraco">O subtipo é obrigatório para contas Poupança.</small>
         </div>
 
         <div v-if="form.tipo_de_conta === 'Poupança'" class="campo">

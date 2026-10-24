@@ -268,7 +268,11 @@ const categoriasDoPlanoSelecionado = computed(() => {
         <li v-for="conta in contas" :key="conta.id_conta" class="item">
           <span class="item__principal">
             <span>{{ conta.nome }}</span>
-            <small>{{ conta.tipo_de_conta }} · {{ conta.iban_id }}</small>
+            <small>
+              {{ conta.tipo_de_conta }}
+              <template v-if="conta.subtipo_de_conta"> · {{ conta.subtipo_de_conta }}</template>
+              · {{ conta.iban_id }}
+            </small>
           </span>
           <span class="item__valor">{{ formatarDinheiro(conta.valor, conta.sigla_da_moeda) }}</span>
         </li>
