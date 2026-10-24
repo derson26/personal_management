@@ -63,6 +63,10 @@ export type Desafio = {
   sigla_da_moeda: string
   percentagem: number
   data_fim: string
+  valor_base: number
+  duracao: number
+  valor_retorno: number
+  total_vencimento: number
   criado_em: string
 }
 

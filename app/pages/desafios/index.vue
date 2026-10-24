@@ -15,20 +15,18 @@ function grupoDe(desafio: Desafio): ValorBasePorMoeda | undefined {
   )
 }
 
-function baseDe(desafio: Desafio): number {
-  return grupoDe(desafio)?.valor_base ?? 0
-}
-
 function contasDe(desafio: Desafio) {
   return grupoDe(desafio)?.contas ?? []
 }
 
-function retorno(desafio: Desafio): number {
-  return Math.round(baseDe(desafio) * (desafio.percentagem / 100))
+/** Poupança atual (reativa), a evolução da poupança das contas. */
+function poupancaAtual(desafio: Desafio): number {
+  return grupoDe(desafio)?.valor_base ?? 0
 }
 
-function total(desafio: Desafio): number {
-  return baseDe(desafio) + retorno(desafio)
+/** Verde se o valor atual já atingiu/ultrapassou o objetivo, vermelho se está abaixo. */
+function corComparacao(atual: number, fixo: number): string {
+  return atual >= fixo ? 'var(--ok)' : 'var(--erro)'
 }
 
 async function apagar(desafio: Desafio) {
@@ -58,26 +56,37 @@ async function apagar(desafio: Desafio) {
       <div class="indicador">
         <span class="indicador__rotulo">Poupança</span>
         <span class="indicador__valor">
-          {{ formatarDinheiro(baseDe(desafio), desafio.sigla_da_moeda) }}
+          {{ formatarDinheiro(desafio.valor_base, desafio.sigla_da_moeda) }}
         </span>
+        <small
+          class="fraco"
+          :style="`color: ${corComparacao(poupancaAtual(desafio), desafio.valor_base)}`"
+        >
+          Atual: {{ formatarDinheiro(poupancaAtual(desafio), desafio.sigla_da_moeda) }}
+        </small>
       </div>
       <div class="indicador">
         <span class="indicador__rotulo">Duração</span>
-        <span class="indicador__valor">
-          {{ formatarDuracao(mesesAteData(desafio.data_fim)) }}
-        </span>
+        <span class="indicador__valor">{{ formatarDuracao(desafio.duracao) }}</span>
       </div>
       <div class="indicador">
         <span class="indicador__rotulo">Valor de retorno</span>
         <span class="indicador__valor indicador__valor--ok">
-          {{ formatarDinheiro(retorno(desafio), desafio.sigla_da_moeda) }}
+          {{ formatarDinheiro(desafio.valor_retorno, desafio.sigla_da_moeda) }}
         </span>
+        <small class="fraco">Atual: {{ formatarDinheiro(0, desafio.sigla_da_moeda) }}</small>
       </div>
       <div class="indicador">
         <span class="indicador__rotulo">Total no vencimento</span>
         <span class="indicador__valor">
-          {{ formatarDinheiro(total(desafio), desafio.sigla_da_moeda) }}
+          {{ formatarDinheiro(desafio.total_vencimento, desafio.sigla_da_moeda) }}
         </span>
+        <small
+          class="fraco"
+          :style="`color: ${corComparacao(poupancaAtual(desafio), desafio.total_vencimento)}`"
+        >
+          Atual: {{ formatarDinheiro(poupancaAtual(desafio), desafio.sigla_da_moeda) }}
+        </small>
       </div>
     </div>
 

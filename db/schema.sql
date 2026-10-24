@@ -82,9 +82,10 @@ CREATE TABLE IF NOT EXISTS Rendimento (
 );
 
 -- Simulação de retorno: o utilizador define uma percentagem alvo e uma data de
--- maturidade; o valor base é lido em tempo real das contas Poupança/Investimento
--- da mesma moeda (ver server/api/valor-base.get.ts). Percentagem guardada em %
--- (ex.: 10 = 10%). Só pode existir um desafio por moeda.
+-- maturidade. No momento da criação, os valores ficam fixos (snapshot):
+-- `valor_base` (poupança), `duracao` (meses), `valor_retorno` e
+-- `total_vencimento`. Percentagem guardada em % (ex.: 10 = 10%).
+-- Só pode existir um desafio por moeda.
 CREATE TABLE IF NOT EXISTS Desafio (
   id_desafio INTEGER PRIMARY KEY AUTOINCREMENT,
   moeda TEXT NOT NULL,
@@ -94,6 +95,10 @@ CREATE TABLE IF NOT EXISTS Desafio (
     length(data_fim) = 10
     AND data_fim GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
   ),
+  valor_base INTEGER NOT NULL DEFAULT 0,
+  duracao INTEGER NOT NULL DEFAULT 0,
+  valor_retorno INTEGER NOT NULL DEFAULT 0,
+  total_vencimento INTEGER NOT NULL DEFAULT 0,
   criado_em TEXT NOT NULL DEFAULT (datetime('now'))
 );
 

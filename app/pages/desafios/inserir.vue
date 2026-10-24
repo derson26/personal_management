@@ -35,6 +35,8 @@ watch(
     form.moeda = registo.moeda
     form.percentagem = registo.percentagem
     form.data_fim = registo.data_fim
+    baseFixa.value = registo.valor_base ?? 0
+    criadoEm.value = registo.criado_em ?? ''
   },
   { immediate: true },
 )
@@ -44,12 +46,24 @@ const sigla = computed(() => siglaDe(form.moeda))
 const grupoMoeda = computed(
   () => (valorBase.value?.moedas ?? []).find((m) => m.sigla_da_moeda === sigla.value) ?? null,
 )
-const base = computed(() => grupoMoeda.value?.valor_base ?? 0)
 const contas = computed(() => grupoMoeda.value?.contas ?? [])
+
+/** Base fixa (snapshot) ao editar; ao criar usa o valor atual. */
+const baseFixa = ref(0)
+const base = computed(() => (emEdicao.value ? baseFixa.value : (grupoMoeda.value?.valor_base ?? 0)))
+
+const criadoEm = ref('')
 
 const retorno = computed(() => Math.round(base.value * (form.percentagem / 100)))
 const total = computed(() => base.value + retorno.value)
-const duracao = computed(() => mesesAteData(form.data_fim))
+
+/** Duração: ao criar é a partir de hoje; ao editar é o total entre criação e maturidade. */
+const duracao = computed(() => {
+  if (!emEdicao.value) return mesesAteData(form.data_fim)
+  const [anoI, mesI] = criadoEm.value.slice(0, 7).split('-').map(Number)
+  const [anoF, mesF] = form.data_fim.slice(0, 7).split('-').map(Number)
+  return mesesEntre(mesI, anoI, mesF, anoF)
+})
 
 async function guardar() {
   erro.value = ''
@@ -82,6 +96,10 @@ async function guardar() {
     sigla_da_moeda: sigla.value,
     percentagem: Number(form.percentagem),
     data_fim: form.data_fim,
+    valor_base: base.value,
+    duracao: duracao.value,
+    valor_retorno: retorno.value,
+    total_vencimento: total.value,
   }
 
   aProcessar.value = true
