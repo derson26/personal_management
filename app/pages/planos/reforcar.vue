@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import type { PercentagensPlano, Plano } from '~/types/dominio'
+import type { Conta, PercentagensPlano, Plano } from '~/types/dominio'
 
 const percentagens = useRecursos<PercentagensPlano>('percentagens-plano')
 
 const { data: listaPlanos } = await useFetch<Plano[]>('/api/recursos/planos')
+const { data: listaContas } = await useFetch<Conta[]>('/api/recursos/contas')
 const { data: listaPercentagens, refresh: refreshPercentagens } = await useFetch<PercentagensPlano[]>(
   '/api/recursos/percentagens-plano',
 )
@@ -14,12 +15,13 @@ const aProcessar = ref(false)
 
 const mesAlvo = ref('')
 
-/** Seleciona por omissão o plano mais recente. */
+/** Seleciona por omissão o plano ativo (não se reforça o anterior nem o arquivado). */
 watch(
   listaPlanos,
   (atual) => {
     const lista = atual ?? []
-    if (!mesAlvo.value && lista.length) mesAlvo.value = lista[0].mes_ano
+    const ativo = lista.find((plano) => plano.estado === 'Ativo')
+    if (!mesAlvo.value && ativo) mesAlvo.value = ativo.mes_ano
   },
   { immediate: true },
 )
@@ -46,6 +48,26 @@ watch(
   { immediate: true },
 )
 
+const planoAtivo = computed(
+  () => (listaPlanos.value ?? []).find((plano) => plano.estado === 'Ativo') ?? null,
+)
+const sigla = computed(() => planoAtivo.value?.sigla_da_moeda ?? MOEDA_PADRAO)
+
+/** Soma dos saldos das contas à Ordem, na moeda do plano ativo (em cêntimos). */
+const somaOrdem = computed(() =>
+  (listaContas.value ?? [])
+    .filter((conta) => conta.tipo_de_conta === 'Ordem' && conta.sigla_da_moeda === sigla.value)
+    .reduce((soma, conta) => soma + conta.valor, 0),
+)
+
+/** Total dos reforços preenchidos no formulário (em cêntimos). */
+const reforcoTotal = computed(
+  () => paraCentimos(form.necessidade) + paraCentimos(form.lazer) + paraCentimos(form.poupanca),
+)
+
+/** Disponível para reforço = saldo das contas à Ordem - reforços preenchidos. */
+const disponivel = computed(() => somaOrdem.value - reforcoTotal.value)
+
 async function guardar() {
   erro.value = ''
   sucesso.value = ''
@@ -58,6 +80,11 @@ async function guardar() {
   const atual = percentagemAtual.value
   if (!atual) {
     erro.value = 'Este plano ainda não tem percentagens definidas.'
+    return
+  }
+
+  if (disponivel.value < 0) {
+    erro.value = 'O reforço total excede o valor disponível para reforço.'
     return
   }
 
@@ -100,10 +127,19 @@ async function guardar() {
       <div class="campo">
         <label for="reforcar-plano">Plano</label>
         <select id="reforcar-plano" v-model="mesAlvo">
-          <option v-for="plano in listaPlanos" :key="plano.mes_ano" :value="plano.mes_ano">
+          <option
+            v-for="plano in listaPlanos"
+            :key="plano.mes_ano"
+            :value="plano.mes_ano"
+            :disabled="plano.estado !== 'Ativo'"
+          >
             {{ nomeDoMes(plano.mes_ano) }} ({{ plano.sigla_da_moeda }})
+            {{ plano.estado !== 'Ativo' ? `— ${plano.estado}` : '' }}
           </option>
         </select>
+        <small class="fraco" :style="disponivel < 0 ? 'color: var(--erro); font-weight: 600;' : ''">
+          Disponível para Reforço: {{ formatarDinheiro(disponivel, sigla) }}
+        </small>
       </div>
 
       <template v-if="percentagemAtual">
@@ -140,8 +176,16 @@ async function guardar() {
         <NuxtLink :to="`/planos/inserir?mes=${mesAlvo}`">Define as percentagens</NuxtLink> primeiro.
       </p>
 
+      <p v-if="disponivel < 0" class="aviso aviso--erro">
+        O reforço excede o valor disponível em {{ formatarDinheiro(-disponivel, sigla) }}.
+      </p>
+
       <div class="acoes">
-        <button class="btn btn--primario" type="submit" :disabled="aProcessar || !percentagemAtual">
+        <button
+          class="btn btn--primario"
+          type="submit"
+          :disabled="aProcessar || !percentagemAtual || disponivel < 0"
+        >
           {{ aProcessar ? 'A guardar…' : 'Guardar reforços' }}
         </button>
         <NuxtLink class="btn" to="/planos">Ver planos</NuxtLink>
