@@ -633,10 +633,6 @@ function setaVariacao(valor: number): string {
                 </span>
               </div>
             </div>
-
-            <button class="btn btn--pequeno" type="button" @click="abrirAtualizarValorAtual(conta)">
-              Atualizar valor atual
-            </button>
           </div>
         </li>
       </ul>
