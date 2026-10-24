@@ -460,6 +460,8 @@ function setaVariacao(valor: number): string {
                 </NuxtLink>
                 <button
                   v-if="ehContaInvestimento(conta)"
+                  :disabled="(conta.valor ?? 0) <= 0"
+                  :title="(conta.valor ?? 0) <= 0 ? 'Sem saldo para investir' : ''"
                   @click="abrirInvestir(conta)"
                 >
                   {{ simboloDeMoeda(conta.sigla_da_moeda) }} Investir / Reforçar Investimento
