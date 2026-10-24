@@ -524,7 +524,7 @@ optgroup {
 }
 
 /* Menu de ações (dropdown) da linha de cada conta. */
-.menu {
+.menu-acoes {
   position: relative;
   display: inline-flex;
 }

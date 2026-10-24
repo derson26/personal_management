@@ -302,7 +302,7 @@ function fecharMenu() {
 
 function aoClicarFora(evento: MouseEvent) {
   const alvo = evento.target as HTMLElement | null
-  if (alvo && !alvo.closest('.menu')) fecharMenu()
+  if (alvo && !alvo.closest('.menu-acoes')) fecharMenu()
 }
 
 onMounted(() => document.addEventListener('click', aoClicarFora))
@@ -427,7 +427,7 @@ function setaVariacao(valor: number): string {
             <button class="btn btn--pequeno" @click="alternarExtrato(conta.id_conta)">
               {{ extratoAberto === conta.id_conta ? 'Fechar' : 'Extrato' }}
             </button>
-            <div class="menu">
+            <div class="menu-acoes">
               <button
                 class="btn btn--pequeno"
                 :class="{ 'filtros__item--ativo': menuAbertoId === conta.id_conta }"
@@ -545,7 +545,7 @@ function setaVariacao(valor: number): string {
                   {{ formatarDinheiro(mov.valor, siglaDaConta(mov.id_conta)) }}
                 </span>
                 <div class="acoes">
-                  <div class="menu">
+                  <div class="menu-acoes">
                     <button
                       class="btn btn--pequeno"
                       :class="{ 'filtros__item--ativo': menuMovimentoId === mov.id_movimento }"

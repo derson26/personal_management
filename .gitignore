@@ -28,3 +28,7 @@ data/*.db
 data/*.db-*
 data/*.sqlite
 data/*.sqlite-*
+
+# Testes (Playwright)
+test-results
+playwright-report

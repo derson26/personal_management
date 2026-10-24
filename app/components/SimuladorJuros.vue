@@ -32,22 +32,7 @@ watch(anos, (novo) => {
 })
 
 /** Juros compostos: cada ano acumula sobre o valor do ano anterior. */
-const linhas = computed(() => {
-  let acumulado = props.base
-  const pctInicial = percentagem.value
-  return taxas.value.map((taxa, i) => {
-    // O primeiro ano fica bloqueado na percentagem definida no desafio.
-    const taxaEfetiva = i === 0 ? pctInicial : taxa
-    const juros = acumulado * (taxaEfetiva / 100)
-    acumulado += juros
-    return {
-      ano: i + 1,
-      taxa: taxaEfetiva,
-      juros: Math.round(juros),
-      acumulado: Math.round(acumulado),
-    }
-  })
-})
+const linhas = computed(() => simularJurosCompostos(props.base, taxas.value, percentagem.value))
 
 const totalFinal = computed(() => {
   const atual = linhas.value

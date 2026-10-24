@@ -10,7 +10,10 @@
     "postinstall": "nuxt prepare",
     "db:init": "node scripts/db-init.mjs",
     "mcp:sqlite": "node mcp/sqlite-server.mjs",
-    "icons": "node scripts/generate-icons.mjs"
+    "icons": "node scripts/generate-icons.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.1",
@@ -21,7 +24,9 @@
     "vue-router": "^5.4.0"
   },
   "devDependencies": {
-    "@types/better-sqlite3": "^7.6.13"
+    "@playwright/test": "^1.64.1",
+    "@types/better-sqlite3": "^7.6.13",
+    "vitest": "^5.0.5"
   },
   "allowScripts": {
     "better-sqlite3@13.0.3": true

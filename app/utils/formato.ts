@@ -151,8 +151,8 @@ export function formatarDuracao(meses: number): string {
   const anos = Math.floor(meses / 12)
   const resto = meses % 12
   if (anos && resto) {
-    return `${anos} ano${anos > 1 ? 's' : ''} e ${resto} mês${resto > 1 ? 'es' : ''}`
+    return `${anos} ${anos > 1 ? 'anos' : 'ano'} e ${resto} ${resto > 1 ? 'meses' : 'mês'}`
   }
-  if (anos) return `${anos} ano${anos > 1 ? 's' : ''}`
-  return `${meses} mês${meses > 1 ? 'es' : ''}`
+  if (anos) return `${anos} ${anos > 1 ? 'anos' : 'ano'}`
+  return `${meses} ${meses > 1 ? 'meses' : 'mês'}`
 }
