@@ -466,6 +466,8 @@ function setaVariacao(valor: number): string {
                 </button>
                 <button
                   v-if="ehContaInvestimento(conta)"
+                  :disabled="(conta.valor_investido ?? 0) <= 0"
+                  :title="(conta.valor_investido ?? 0) <= 0 ? 'Investe primeiro para atualizar o valor atual' : ''"
                   @click="abrirAtualizarValorAtual(conta)"
                 >
                   {{ simboloDeMoeda(conta.sigla_da_moeda) }} Atualizar valor atual
