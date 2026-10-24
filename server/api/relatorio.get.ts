@@ -3,7 +3,9 @@ import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 type LinhaConta = {
   nome: string
   tipo_de_conta: string
+  subtipo_de_conta: string | null
   valor: number
+  valor_atual: number
   sigla_da_moeda: string
 }
 
@@ -33,16 +35,25 @@ function formatarValor(centimos: number, sigla: string): string {
   return `${sinal}${valor} ${sigla}`
 }
 
+/** Conta "de investimento": tipo Investimento ou Poupança Investimento. */
+function ehInvestimento(conta: LinhaConta): boolean {
+  return (
+    conta.tipo_de_conta === 'Investimento' ||
+    (conta.tipo_de_conta === 'Poupança' && conta.subtipo_de_conta === 'Poupança Investimento')
+  )
+}
+
 /**
- * GET /api/relatorio -> relatório PDF dos saldos bancários atuais, com o saldo
- * de cada conta agrupado por tipo e o total por moeda.
+ * GET /api/relatorio -> relatório PDF dos saldos bancários atuais: o saldo de
+ * cada conta (agrupado por tipo), o valor atual das contas de investimento e o
+ * total por moeda (saldo + valor atual).
  */
 export default defineEventHandler(async (event) => {
   const db = useDatabase()
 
   const contas = db
     .prepare(
-      `SELECT nome, tipo_de_conta, valor, sigla_da_moeda
+      `SELECT nome, tipo_de_conta, subtipo_de_conta, valor, valor_atual, sigla_da_moeda
        FROM Conta
        ORDER BY CASE tipo_de_conta
          WHEN 'Ordem' THEN 1 WHEN 'Poupança' THEN 2 WHEN 'Investimento' THEN 3 WHEN 'Refeição' THEN 4 ELSE 5 END,
@@ -87,9 +98,14 @@ export default defineEventHandler(async (event) => {
     contasPorTipo.set(conta.tipo_de_conta, [...(contasPorTipo.get(conta.tipo_de_conta) ?? []), conta])
   }
 
-  const totaisPorMoeda = new Map<string, number>()
+  // Totais por moeda: saldo bancário e valor atual (só contas de investimento).
+  const saldoPorMoeda = new Map<string, number>()
+  const atualPorMoeda = new Map<string, number>()
   for (const conta of contas) {
-    totaisPorMoeda.set(conta.sigla_da_moeda, (totaisPorMoeda.get(conta.sigla_da_moeda) ?? 0) + conta.valor)
+    saldoPorMoeda.set(conta.sigla_da_moeda, (saldoPorMoeda.get(conta.sigla_da_moeda) ?? 0) + conta.valor)
+    if (ehInvestimento(conta)) {
+      atualPorMoeda.set(conta.sigla_da_moeda, (atualPorMoeda.get(conta.sigla_da_moeda) ?? 0) + conta.valor_atual)
+    }
   }
 
   for (const tipo of ORDEM_TIPOS) {
@@ -108,10 +124,18 @@ export default defineEventHandler(async (event) => {
         y -= ALTURA_LINHA
       }
 
-      const valor = formatarValor(conta.valor, conta.sigla_da_moeda)
+      const saldo = formatarValor(conta.valor, conta.sigla_da_moeda)
       pagina.drawText(conta.nome, { x: colNome + 12, y, size: 9, font: fonte })
-      pagina.drawText(valor, { x: colValor - fonte.widthOfTextAtSize(valor, 9), y, size: 9, font: fonte })
+      pagina.drawText(saldo, { x: colValor - fonte.widthOfTextAtSize(saldo, 9), y, size: 9, font: fonte })
       y -= ALTURA_LINHA
+
+      if (ehInvestimento(conta)) {
+        if (y < MARGEM + ALTURA_LINHA) novaPagina()
+        const atual = formatarValor(conta.valor_atual, conta.sigla_da_moeda)
+        pagina.drawText('Valor atual', { x: colNome + 26, y, size: 8, font: fonte })
+        pagina.drawText(atual, { x: colValor - fonte.widthOfTextAtSize(atual, 8), y, size: 8, font: fonte })
+        y -= ALTURA_LINHA
+      }
     }
 
     y -= 6
@@ -128,17 +152,48 @@ export default defineEventHandler(async (event) => {
   })
   y -= 4
 
-  for (const [sigla, total] of totaisPorMoeda) {
+  const moedas = new Set([...saldoPorMoeda.keys(), ...atualPorMoeda.keys()])
+  for (const sigla of moedas) {
     if (y < MARGEM + ALTURA_LINHA) novaPagina()
-    const valor = formatarValor(total, sigla)
-    pagina.drawText(`Total ${sigla}`, { x: MARGEM, y, size: 11, font: fonteNegrito })
-    pagina.drawText(valor, {
-      x: colValor - fonteNegrito.widthOfTextAtSize(valor, 11),
+
+    const saldo = saldoPorMoeda.get(sigla) ?? 0
+    const atual = atualPorMoeda.get(sigla) ?? 0
+    const total = saldo + atual
+
+    const textoSaldo = `Total saldo ${sigla}`
+    const valorSaldo = formatarValor(saldo, sigla)
+    pagina.drawText(textoSaldo, { x: MARGEM, y, size: 10, font: fonteNegrito })
+    pagina.drawText(valorSaldo, {
+      x: colValor - fonteNegrito.widthOfTextAtSize(valorSaldo, 10),
       y,
-      size: 11,
+      size: 10,
       font: fonteNegrito,
     })
     y -= ALTURA_LINHA
+
+    if (atual !== 0) {
+      const textoAtual = `Total valor atual ${sigla}`
+      const valorAtual = formatarValor(atual, sigla)
+      pagina.drawText(textoAtual, { x: MARGEM, y, size: 10, font: fonteNegrito })
+      pagina.drawText(valorAtual, {
+        x: colValor - fonteNegrito.widthOfTextAtSize(valorAtual, 10),
+        y,
+        size: 10,
+        font: fonteNegrito,
+      })
+      y -= ALTURA_LINHA
+
+      const textoTotal = `Total ${sigla}`
+      const valorTotal = formatarValor(total, sigla)
+      pagina.drawText(textoTotal, { x: MARGEM, y, size: 11, font: fonteNegrito })
+      pagina.drawText(valorTotal, {
+        x: colValor - fonteNegrito.widthOfTextAtSize(valorTotal, 11),
+        y,
+        size: 11,
+        font: fonteNegrito,
+      })
+      y -= ALTURA_LINHA
+    }
   }
 
   const bytes = await pdfDoc.save()
