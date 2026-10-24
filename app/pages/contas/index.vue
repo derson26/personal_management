@@ -480,12 +480,17 @@ function setaVariacao(valor: number): string {
                 >
                   {{ simboloDeMoeda(conta.sigla_da_moeda) }} Resgatar valor investido
                 </button>
-                <NuxtLink
-                  v-if="conta.tipo_de_conta !== 'Refeição'"
-                  :to="`/contas/movimentar?operacao=transferencia&origem=${conta.id_conta}`"
-                >
-                  {{ simboloDeMoeda(conta.sigla_da_moeda) }} Transferir
-                </NuxtLink>
+                <template v-if="conta.tipo_de_conta !== 'Refeição'">
+                  <NuxtLink
+                    v-if="(conta.valor ?? 0) > 0"
+                    :to="`/contas/movimentar?operacao=transferencia&origem=${conta.id_conta}`"
+                  >
+                    {{ simboloDeMoeda(conta.sigla_da_moeda) }} Transferir
+                  </NuxtLink>
+                  <span v-else class="menu__desabilitado" title="Sem saldo para transferir">
+                    {{ simboloDeMoeda(conta.sigla_da_moeda) }} Transferir
+                  </span>
+                </template>
                 <button class="menu__perigo" @click="apagar(conta)">Apagar</button>
               </div>
             </div>
