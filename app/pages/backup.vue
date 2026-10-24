@@ -51,6 +51,30 @@ async function restaurar() {
     aProcessar.value = false
   }
 }
+
+async function apagarBase() {
+  erro.value = ''
+  sucesso.value = ''
+
+  if (
+    !(await confirmar(
+      'Apagar TODOS os dados e criar uma base de dados nova e vazia? Esta operação é irreversível.',
+    ))
+  ) {
+    return
+  }
+
+  aProcessar.value = true
+  try {
+    await $fetch('/api/backup/reset', { method: 'POST' })
+    sucesso.value = 'Base de dados apagada e recriada. A recarregar…'
+    setTimeout(() => window.location.reload(), 1200)
+  } catch (e) {
+    erro.value = mensagemDeErro(e)
+  } finally {
+    aProcessar.value = false
+  }
+}
 </script>
 
 <template>
@@ -71,7 +95,10 @@ async function restaurar() {
       Descarrega um ficheiro <code>.db</code> com todos os dados: planos, contas, gastos,
       rendimentos, desafios, posições e movimentos.
     </p>
-    <a class="btn btn--primario" href="/api/backup" download>Descarregar backup</a>
+    <div class="acoes">
+      <a class="btn btn--primario" href="/api/backup" download>Descarregar backup</a>
+      <a class="btn" href="/api/relatorio" download>Relatório de saldos bancários (PDF)</a>
+    </div>
   </section>
 
   <section class="cartao">
@@ -97,6 +124,19 @@ async function restaurar() {
         @click="restaurar"
       >
         {{ aProcessar ? 'A restaurar…' : 'Restaurar backup' }}
+      </button>
+    </div>
+  </section>
+
+  <section class="cartao">
+    <h2>Apagar base de dados</h2>
+    <p class="fraco">
+      Apaga todos os dados e cria uma base de dados nova e vazia (aplicando o esquema base).
+      Esta operação é <strong>irreversível</strong>.
+    </p>
+    <div class="acoes">
+      <button class="btn btn--perigo" type="button" :disabled="aProcessar" @click="apagarBase">
+        {{ aProcessar ? 'A apagar…' : 'Apagar e criar nova base de dados' }}
       </button>
     </div>
   </section>
