@@ -133,6 +133,7 @@ async function guardarInvestir() {
       body: {
         id_conta: conta.id_conta,
         valor: paraCentimos(valorInvestirInput.value),
+        data: dataHoje(),
       },
     })
     await refresh()
@@ -243,30 +244,29 @@ const anosDisponiveis = computed(() => {
 })
 
 /**
- * Créditos (depósitos/rendimentos) "protegidos": têm um débito posterior no
- * mesmo conta, pelo que não podem ser apagados nem ter o valor reduzido.
+ * Créditos "protegidos": têm, na mesma conta, débitos posteriores que ainda não
+ * foram repostos (o "net" dos movimentos seguintes é negativo), pelo que não
+ * podem ser apagados nem reduzidos. Ex.: uma transferência para uma conta de
+ * investimento fica protegida enquanto parte do valor estiver investida; depois
+ * de resgatar (repor o saldo), o net volta a zero e a transferência pode ser
+ * apagada.
  */
 const movimentosProtegidos = computed(() => {
-  // Agrupa por plano (mês = `data` YYYY-MM), independentemente da conta bancária.
-  const porMes: Record<string, Movimento[]> = {}
+  const porConta = new Map<number, Movimento[]>()
   for (const mov of listaMovimentos.value ?? []) {
-    const mes = mov.data.slice(0, 7)
-    porMes[mes] = [...(porMes[mes] ?? []), mov]
+    porConta.set(mov.id_conta, [...(porConta.get(mov.id_conta) ?? []), mov])
   }
 
   const protegidos = new Set<number>()
-  for (const mes of Object.keys(porMes)) {
-    // Ordena pela ordem de inserção (id = ordem do timestamp `criado_em`),
-    // e não pela data do negócio, para "gasto posterior" significar "registado depois".
-    const movs = porMes[mes].sort((a, b) => a.id_movimento - b.id_movimento)
-    for (let i = 0; i < movs.length; i++) {
-      if (movs[i].valor <= 0) continue
-      for (let j = i + 1; j < movs.length; j++) {
-        if (movs[j].valor < 0) {
-          protegidos.add(movs[i].id_movimento)
-          break
-        }
-      }
+  for (const movs of porConta.values()) {
+    // Ordena pela ordem de inserção (id = ordem do registo).
+    const ordenados = [...movs].sort((a, b) => a.id_movimento - b.id_movimento)
+    // Percorre do fim para o início, acumulando o net dos movimentos seguintes.
+    let netPosterior = 0
+    for (let i = ordenados.length - 1; i >= 0; i--) {
+      const mov = ordenados[i]
+      if (mov.valor > 0 && netPosterior < 0) protegidos.add(mov.id_movimento)
+      netPosterior += mov.valor
     }
   }
   return protegidos

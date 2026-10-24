@@ -134,7 +134,10 @@ CREATE TABLE IF NOT EXISTS Movimento (
   saldo_apos INTEGER NOT NULL DEFAULT 0,
   criado_em TEXT NOT NULL DEFAULT (datetime('now')),
   origem TEXT CHECK (origem IS NULL OR origem IN ('Gasto', 'Rendimento')),
-  origem_id INTEGER
+  origem_id INTEGER,
+  -- 1 = movimento de investimento (saldo líquido -> carteira); usado pelo trigger
+  -- que reverte o `valor_investido` quando o movimento é apagado.
+  origem_investimento INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS Seguranca (
@@ -418,4 +421,12 @@ BEGIN
        WHERE s.id_movimento = Movimento.id_movimento
      )
    WHERE id_conta = NEW.id_conta AND NEW.id_conta != OLD.id_conta;
+END;
+
+-- Apagar um movimento de investimento reverte também o `valor_investido`
+-- (o saldo líquido já é revertido pelo `trg_movimento_reverter`).
+CREATE TRIGGER IF NOT EXISTS trg_movimento_investimento_reverter AFTER DELETE ON Movimento
+WHEN OLD.origem_investimento = 1
+BEGIN
+  UPDATE Conta SET valor_investido = valor_investido + OLD.valor WHERE id_conta = OLD.id_conta;
 END;

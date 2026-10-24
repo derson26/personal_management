@@ -106,6 +106,7 @@ export type Movimento = {
   criado_em: string
   origem: 'Gasto' | 'Rendimento' | null
   origem_id: number | null
+  origem_investimento: number
 }
 
 export type ResumoPorTipo = {

@@ -186,11 +186,12 @@ export const RECURSOS: Record<string, ConfigRecurso> = {
   movimentos: {
     tabela: 'Movimento',
     chave: 'id_movimento',
-    // `saldo_apos` e `criado_em` são calculados pela BD (triggers/default) e
-    // ficam fora da lista de colunas escrevíveis; continuam a ser lidos (SELECT *).
-    colunas: ['id_conta', 'tipo_operacao', 'data', 'descricao', 'valor'],
+    // `saldo_apos`, `criado_em`, `origem` e `origem_id` são calculados pela BD
+    // (triggers/default) e ficam fora da lista de colunas escrevíveis; continuam a
+    // ser lidos (SELECT *). `origem_investimento` marca os movimentos de investir.
+    colunas: ['id_conta', 'tipo_operacao', 'data', 'descricao', 'valor', 'origem_investimento'],
     obrigatorios: ['id_conta', 'tipo_operacao', 'data', 'valor'],
-    inteiros: ['id_conta', 'valor'],
+    inteiros: ['id_conta', 'valor', 'origem_investimento'],
     decimais: [],
     filtros: ['id_conta', 'tipo_operacao', 'data'],
     ordem: 'data DESC, id_movimento DESC',
