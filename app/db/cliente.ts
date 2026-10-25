@@ -18,6 +18,8 @@ type Resposta = {
   origem?: Linha
   destino?: Linha
   gasto?: Linha | null
+  bytes?: Uint8Array
+  contas?: number
 }
 
 let worker: Worker | null = null
@@ -146,4 +148,26 @@ export async function executar(sql: string, params: unknown[] = []): Promise<num
 /** Persiste a base de dados no OPFS (as mutações já persistem automaticamente). */
 export async function salvar(): Promise<void> {
   await enviar({ tipo: 'salvar' })
+}
+
+// --- Backup / reset ----------------------------------------------------------
+
+/** Devolve o conteúdo atual da BD (cópia SQLite) para descarregar como backup. */
+export async function exportar(): Promise<Uint8Array> {
+  const resposta = await enviar({ tipo: 'exportar' })
+  lancarErro(resposta)
+  return resposta.bytes!
+}
+
+/** Substitui a BD atual pelo conteúdo de um ficheiro de backup (valida antes). */
+export async function restaurar(bytes: Uint8Array): Promise<{ ok: boolean; contas: number }> {
+  const resposta = await enviar({ tipo: 'restaurar', bytes })
+  lancarErro(resposta)
+  return { ok: resposta.ok ?? true, contas: resposta.contas ?? 0 }
+}
+
+/** Apaga todos os dados e cria uma BD nova e vazia (aplica o schema base). */
+export async function apagar(): Promise<void> {
+  const resposta = await enviar({ tipo: 'apagar' })
+  lancarErro(resposta)
 }

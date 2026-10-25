@@ -10,6 +10,7 @@ import {
   obterRecurso,
   atualizarRecurso,
   removerRecurso,
+  ErroRecurso,
   type Linha,
 } from './repositorio'
 import { investir, resgatar, transferencia } from './operacoes'
@@ -99,8 +100,43 @@ async function inicializarImpl(): Promise<void> {
   db.run('PRAGMA foreign_keys = ON')
 }
 
+/** Exporta a BD e reativa a FK (o `export()` fecha/reabre a ligação, perdendo-a). */
+function exportarDb(): Uint8Array {
+  const bytes = db!.export()
+  db!.run('PRAGMA foreign_keys = ON')
+  return bytes
+}
+
 async function persistir(): Promise<void> {
-  await gravarOpfs(db!.export())
+  await gravarOpfs(exportarDb())
+}
+
+/** Cabeçalho de ficheiro SQLite: "SQLite format 3\0" (16 bytes). */
+function ehSqlite(bytes: Uint8Array): boolean {
+  const magico = 'SQLite format 3\u0000'
+  if (bytes.length < magico.length) return false
+  for (let i = 0; i < magico.length; i += 1) {
+    if (bytes[i] !== magico.charCodeAt(i)) return false
+  }
+  return true
+}
+
+/** Confirma que os bytes são uma cópia desta app (tem as tabelas esperadas). */
+function validarBackup(bytes: Uint8Array, sql: SqlJsStatic): void {
+  if (!ehSqlite(bytes)) {
+    throw new ErroRecurso('O ficheiro não é uma base de dados SQLite válida.')
+  }
+  const temporaria = new sql.Database(bytes)
+  try {
+    const tabelas = criarContextoSqlJs(temporaria)
+      .consultar("SELECT name FROM sqlite_master WHERE type = 'table'")
+      .map((linha) => linha.name)
+    if (!tabelas.includes('Conta') || !tabelas.includes('Movimento')) {
+      throw new ErroRecurso('O ficheiro não parece ser uma cópia desta app (tabelas em falta).')
+    }
+  } finally {
+    temporaria.close()
+  }
 }
 
 type Mensagem =
@@ -115,6 +151,9 @@ type Mensagem =
   | { tipo: 'investir'; corpo: Record<string, unknown>; id: number }
   | { tipo: 'resgatar'; corpo: Record<string, unknown>; id: number }
   | { tipo: 'transferencia'; corpo: Record<string, unknown>; id: number }
+  | { tipo: 'exportar'; id: number }
+  | { tipo: 'restaurar'; bytes: Uint8Array; id: number }
+  | { tipo: 'apagar'; id: number }
 
 function responder(id: number, dados: Record<string, unknown>) {
   self.postMessage({ tipo: 'resultado', id, ...dados })
@@ -190,6 +229,32 @@ async function lidar(mensagem: Mensagem): Promise<void> {
         const resultado = transferencia(ctx, mensagem.corpo)
         await persistir()
         responder(mensagem.id, resultado)
+        break
+      }
+      case 'exportar': {
+        responder(mensagem.id, { bytes: exportarDb() })
+        break
+      }
+      case 'restaurar': {
+        const sql = await obterSql()
+        validarBackup(mensagem.bytes, sql)
+        db?.close()
+        db = new sql.Database(mensagem.bytes)
+        db.run('PRAGMA foreign_keys = ON')
+        await persistir()
+        const ctxNovo = criarContextoSqlJs(db)
+        const contas = Number(ctxNovo.consultar('SELECT COUNT(*) AS n FROM Conta')[0]?.n ?? 0)
+        responder(mensagem.id, { ok: true, contas })
+        break
+      }
+      case 'apagar': {
+        const sql = await obterSql()
+        db?.close()
+        db = new sql.Database()
+        db.run(SCHEMA_SQL)
+        db.run('PRAGMA foreign_keys = ON')
+        await persistir()
+        responder(mensagem.id, { ok: true })
         break
       }
     }

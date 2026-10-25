@@ -8,6 +8,7 @@ const PAGINAS = [
   '/rendimentos',
   '/desafios',
   '/desafios/simular',
+  '/backup',
 ]
 
 test.describe('Responsividade', () => {

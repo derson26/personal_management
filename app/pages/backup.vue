@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import type { Conta } from '~/types/dominio'
+import { exportar, listar, apagar, restaurar as restaurarBackup } from '~/db/cliente'
+import { gerarRelatorio, nomeRelatorio } from '~/utils/relatorio'
+import { descarregar } from '~/utils/download'
+
 useHead({ title: 'Backup — Personal Management' })
 
 const erro = ref('')
@@ -9,6 +14,36 @@ const ficheiro = ref<File | null>(null)
 function aoEscolherFicheiro(evento: Event) {
   const alvo = evento.target as HTMLInputElement
   ficheiro.value = alvo.files?.[0] ?? null
+}
+
+async function descarregarBackup() {
+  erro.value = ''
+  sucesso.value = ''
+  aProcessar.value = true
+  try {
+    const bytes = await exportar()
+    descarregar(bytes, `backup-${new Date().toISOString().slice(0, 10)}.db`, 'application/vnd.sqlite3')
+    sucesso.value = 'Backup descarregado.'
+  } catch (e) {
+    erro.value = mensagemDeErro(e)
+  } finally {
+    aProcessar.value = false
+  }
+}
+
+async function descarregarRelatorio() {
+  erro.value = ''
+  sucesso.value = ''
+  aProcessar.value = true
+  try {
+    const contas = (await listar('contas')) as Conta[]
+    const bytes = await gerarRelatorio(contas)
+    descarregar(bytes, nomeRelatorio(), 'application/pdf')
+  } catch (e) {
+    erro.value = mensagemDeErro(e)
+  } finally {
+    aProcessar.value = false
+  }
 }
 
 async function restaurar() {
@@ -30,13 +65,8 @@ async function restaurar() {
 
   aProcessar.value = true
   try {
-    const form = new FormData()
-    form.append('ficheiro', ficheiro.value)
-
-    const resultado = await $fetch<{ ok: boolean; contas: number }>('/api/backup', {
-      method: 'POST',
-      body: form,
-    })
+    const buffer = await ficheiro.value.arrayBuffer()
+    const resultado = await restaurarBackup(new Uint8Array(buffer))
 
     sucesso.value = `Backup restaurado (${resultado.contas} conta(s)). A recarregar…`
     ficheiro.value = null
@@ -66,7 +96,7 @@ async function apagarBase() {
 
   aProcessar.value = true
   try {
-    await $fetch('/api/backup/reset', { method: 'POST' })
+    await apagar()
     sucesso.value = 'Base de dados apagada e recriada. A recarregar…'
     setTimeout(() => window.location.reload(), 1200)
   } catch (e) {
@@ -96,8 +126,12 @@ async function apagarBase() {
       rendimentos, desafios, posições e movimentos.
     </p>
     <div class="acoes">
-      <a class="btn btn--primario" href="/api/backup" download>Descarregar backup</a>
-      <a class="btn" href="/api/relatorio" download>Relatório de saldos bancários (PDF)</a>
+      <button class="btn btn--primario" type="button" :disabled="aProcessar" @click="descarregarBackup">
+        {{ aProcessar ? 'A descarregar…' : 'Descarregar backup' }}
+      </button>
+      <button class="btn" type="button" :disabled="aProcessar" @click="descarregarRelatorio">
+        Relatório de saldos bancários (PDF)
+      </button>
     </div>
   </section>
 
