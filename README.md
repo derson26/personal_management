@@ -1,7 +1,10 @@
 # personal_management
 
-PWA de gestão pessoal. **Nuxt 4** (Vue 3 + TypeScript) com **SQLite** no servidor e um
-**servidor MCP** próprio para criar/alterar o schema e os dados a partir do OpenCode.
+PWA de gestão de finanças pessoais, **offline-first**. Nuxt 4 (Vue 3 + TypeScript)
+em **SPA puro** (`ssr: false`), com a base de dados **SQLite WASM** (sql.js) no
+dispositivo, guardada no **OPFS** num Web Worker e **encriptada** (AES-GCM + PBKDF2).
+
+Não há servidor de dados: o Nitro serve apenas os assets.
 
 ## Requisitos
 
@@ -11,12 +14,9 @@ PWA de gestão pessoal. **Nuxt 4** (Vue 3 + TypeScript) com **SQLite** no servid
 ## Começar
 
 ```bash
-npm install     # instala deps e corre `nuxt prepare`
-npm run db:init # cria data/app.db (SQLite, modo WAL)
-npm run dev     # http://localhost:3000
+npm install   # instala deps e corre `nuxt prepare`
+npm run dev   # http://localhost:3000
 ```
-
-Verificação rápida: `GET /api/db/status` devolve `{ ok, file, tables }`.
 
 ## Scripts
 
@@ -25,50 +25,57 @@ Verificação rápida: `GET /api/db/status` devolve `{ ok, file, tables }`.
 | `npm run dev` | servidor de desenvolvimento |
 | `npm run build` | build de produção (`.output/`) |
 | `npm run preview` | pré-visualiza o build |
-| `npm run db:init` | cria o ficheiro SQLite se não existir |
-| `npm run mcp:sqlite` | corre o servidor MCP SQLite sobre stdio |
-| `npm run icons` | regenera os ícones PWA em `public/` |
+| `npm test` | testes unitários (vitest) |
+| `npm run test:e2e` | testes end-to-end (playwright) |
+| `npm run offline:smoke` | smoke test de offline (serve a build e verifica o service worker) |
+| `npm run icons` | regenera os ícones PWA |
 
 Produção: `node .output/server/index.mjs` a partir da raiz do repo.
 
 ## Base de dados
 
-Ficheiro local em `data/app.db` (ignorado pelo git; WAL + `foreign_keys` ligadas).
-O caminho vem da env `SQLITE_PATH` (por omissão `data/app.db`, relativo à cwd).
-Em produção define um caminho absoluto. O acesso é feito por `better-sqlite3` através
-do `useDatabase()` em `server/utils/db.ts` (auto-importado nas rotas do Nitro).
+A base de dados vive no **dispositivo** do utilizador (OPFS do browser), não no
+servidor. O esquema está em `db/schema.sql` (tabelas + triggers), aplicado pelo Web
+Worker via sql.js. As regras de negócio (saldos, percentagens, investimentos,
+transferências) são implementadas por triggers SQL, não em código.
 
-As tabelas ainda **não estão definidas** — serão criadas depois, via MCP (ver abaixo)
-ou em `server/`.
+## Segurança
 
-## MCP (OpenCode)
+A password protege a base de dados com encriptação whole-file AES-GCM 256; a chave é
+derivada via PBKDF2-SHA256 e fica **só em memória** (no worker). A password nunca é
+guardada — desbloquear deriva a chave e tenta desencriptar. Sem password, a BD fica
+guardada crua no OPFS.
 
-`opencode.json` regista um servidor MCP local `sqlite` que corre `mcp/sqlite-server.mjs`.
-No OpenCode as ferramentas aparecem como `tools.sqlite.*`:
+## Migração de dados (de versões antigas)
 
-- `list_tables`, `describe_table`
-- `read_query` (só SELECT/WITH/PRAGMA/EXPLAIN)
-- `write_query` (INSERT/UPDATE/DELETE/REPLACE)
-- `create_table` (CREATE ...)
-- `execute_sql` (DDL/scripts arbitrários: ALTER, DROP, migrações)
+As versões anteriores guardavam os dados no servidor, em `data/app.db` (SQLite). A
+app nova guarda tudo no browser (OPFS). Para migrar os dados antigos:
 
-Aponta para o mesmo `data/app.db` que a app (o modo WAL permite escrita concorrente).
+1. Localiza o ficheiro `data/app.db` antigo.
+2. Abre a app e vai a **/backup**.
+3. Em "Restaurar backup", seleciona o ficheiro `data/app.db`.
+
+O esquema não mudou, por isso o ficheiro é importado diretamente. A password antiga
+não é transportada: se a app antiga tinha password, a app nova abre sem password
+(podes definir uma nova em **/seguranca**). O hash antigo na tabela `Seguranca` é
+ignorado (dado morto, inofensivo).
 
 ## Estrutura
 
 ```
 app/            app Nuxt 4 (app.vue monta <VitePwaManifest />)
-server/         Nitro: server/utils/db.ts, server/api/db/status.get.ts
-mcp/            servidor MCP SQLite (stdio)
-scripts/        db-init.mjs, generate-icons.mjs
+  app/db/       camada de dados local (worker, cliente, cifra, repositório, operações)
+  app/pages/    rotas (painel, contas, planos, gastos, rendimentos, desafios, …)
+  app/composables/  useRecursos, useDados, useMoedas, useValorBase
+  app/utils/    formato, dominio, valor-base, moedas, relatorio, download, desbloqueio
+db/             db/schema.sql (tabelas + triggers)
+scripts/        generate-icons.mjs, offline-smoke.mjs
 public/         ícones PWA, favicon, robots
-data/           base de dados SQLite local (gitignored)
-opencode.json   config do MCP para o OpenCode
 ```
 
 ## Nota sobre o npm 12
 
 O npm 12 bloqueia install-scripts de dependências que não estejam em `allowScripts`.
-Neste projeto funciona à mesma: o `better-sqlite3` v13 usa binários pré-compilados
-(`prebuilds/`) e o `esbuild` obtém o binário via dependência opcional. Se uma nova
-dependência precisar mesmo de compilar, corre `npm install-scripts approve <pkg>`.
+É esperado e não bloqueia: o `sql.js` não precisa de build e o `esbuild` obtém o
+binário via dependência opcional. Se uma dependência precisar mesmo de compilar,
+corre `npm install-scripts approve <pkg>`.
