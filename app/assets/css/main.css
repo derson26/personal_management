@@ -484,6 +484,23 @@ optgroup {
   border-color: rgba(239, 68, 68, 0.5);
 }
 
+.btn--link {
+  background: none;
+  border-color: transparent;
+  color: var(--primaria-forte);
+  text-decoration: underline;
+}
+
+.chave-recuperacao {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85rem;
+  word-break: break-all;
+  flex: 1;
+  padding: 0.5rem;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 6px;
+}
+
 .btn--pequeno {
   padding: 0.3rem 0.55rem;
   font-size: 0.78rem;

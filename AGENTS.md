@@ -75,14 +75,19 @@ into `main`.
 
 ## Segurança (encriptação)
 
-- A BD é encriptada **whole-file** com AES-GCM 256; a chave é derivada de um **PIN
-  numérico de 6 algarismos** via PBKDF2-SHA256 (`app/db/cifra.ts`). Formato do
-  ficheiro: `versão(1) | salt(16) | nonce(12) | ciphertext+tag`.
-- O PIN **nunca é guardado**: `desbloquear` deriva a chave e tenta desencriptar;
-  se a tag GCM validar, o PIN está correto. A chave fica **só em memória** no
+- A BD é encriptada **whole-file** com AES-GCM 256. Uma **chave-mestre (MK)**
+  aleatória encripta os dados; a MK fica embrulhada com o PIN (6 algarismos,
+  PBKDF2) e com uma **chave de recuperação** (hex, 128 bits), ambas guardadas
+  localmente (`app/db/cifra.ts`, formato versão 2).
+- O PIN **nunca é guardado**: `desbloquear` deriva a chave e tenta desembrulhar a
+  MK; se a tag GCM validar, o PIN está correto. A chave fica **só em memória** no
   worker (limpa ao `bloquear`).
+- **Recuperação**: ao definir o PIN é gerada uma chave de recuperação (mostrada ao
+  utilizador e enviada por email); `recuperar` desembrulha a MK com ela e permite
+  definir um PIN novo (`definir-pin-novo`) sem perder os dados.
 - Sem PIN, a BD fica guardada crua no OPFS (`pm.db`). Com PIN, fica encriptada
-  (a primeira marca `versão=1` distingue os dois casos).
+  (a primeira marca `versão=2` distingue os dois casos). O email de recuperação é
+  guardado em claro em `pm.email` (acessível sem desbloquear).
 
 ## Commands
 

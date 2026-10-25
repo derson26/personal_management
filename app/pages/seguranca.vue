@@ -16,9 +16,19 @@ const encriptada = ref(false)
 const erro = ref('')
 const sucesso = ref('')
 const aProcessar = ref(false)
+const chaveRecuperacaoGerada = ref('')
 
 const formDefinir = reactive({ password: '', confirmar: '', passwordAtual: '', email: '' })
 const formRemover = reactive({ passwordAtual: '' })
+
+async function copiarChave() {
+  try {
+    await navigator.clipboard.writeText(chaveRecuperacaoGerada.value)
+    sucesso.value = 'Chave de recuperação copiada.'
+  } catch {
+    erro.value = 'Não foi possível copiar. Copia manualmente.'
+  }
+}
 
 async function atualizarEstado() {
   encriptada.value = (await estado()).encriptada
@@ -52,10 +62,12 @@ async function definir() {
 
   aProcessar.value = true
   try {
+    let chaveNova = ''
     if (encriptada.value) {
       await alterarPassword(formDefinir.passwordAtual, formDefinir.password)
     } else {
-      await definirPassword(formDefinir.password)
+      const resultado = await definirPassword(formDefinir.password)
+      chaveNova = resultado.chaveRecuperacao
     }
     await definirEmail(formDefinir.email.trim())
     formDefinir.password = ''
@@ -64,6 +76,9 @@ async function definir() {
     esquecerEstadoPassword()
     marcarDesbloqueada()
     await atualizarEstado()
+    if (chaveNova) {
+      chaveRecuperacaoGerada.value = chaveNova
+    }
     sucesso.value = encriptada.value ? 'PIN alterado.' : 'PIN definido.'
   } catch (e) {
     erro.value = mensagemDeErro(e)
@@ -113,6 +128,19 @@ async function bloquear() {
   </section>
 
   <Avisos :erro="erro" :sucesso="sucesso" />
+
+  <section v-if="chaveRecuperacaoGerada" class="cartao cartao--destaque">
+    <h2>Guarda a tua chave de recuperação</h2>
+    <p class="fraco">
+      Se esqueceres o PIN, precisas desta chave para recuperar o acesso aos teus dados.
+      Guarda-a num sítio seguro — não a partilhes.
+    </p>
+    <div class="linha">
+      <code class="chave-recuperacao">{{ chaveRecuperacaoGerada }}</code>
+      <button class="btn" type="button" @click="copiarChave">Copiar</button>
+    </div>
+    <button class="btn" type="button" @click="chaveRecuperacaoGerada = ''">Já guardei</button>
+  </section>
 
   <section class="cartao">
     <div class="cartao__topo">

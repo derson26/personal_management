@@ -22,6 +22,7 @@ type Resposta = {
   contas?: number
   encriptada?: boolean
   email?: string | null
+  chaveRecuperacao?: string
 }
 
 let worker: Worker | null = null
@@ -183,25 +184,38 @@ export async function estado(): Promise<{ encriptada: boolean }> {
   return { encriptada: resposta.encriptada ?? false }
 }
 
-/** Desbloqueia a BD com a password (deriva a chave e desencripta). */
+/** Desbloqueia a BD com o PIN (deriva a chave e desencripta). */
 export async function desbloquear(password: string): Promise<void> {
   const resposta = await enviar({ tipo: 'desbloquear', password })
   lancarErro(resposta)
 }
 
-/** Define a password (quando ainda não existe) e encripta a BD. */
-export async function definirPassword(password: string): Promise<void> {
-  const resposta = await enviar({ tipo: 'definir-password', password })
+/** Recupera a BD com a chave de recuperação (sem o PIN). Depois usa definirPinNovo. */
+export async function recuperar(chaveRecuperacao: string): Promise<void> {
+  const resposta = await enviar({ tipo: 'recuperar', chaveRecuperacao })
   lancarErro(resposta)
 }
 
-/** Altera a password (re-encripta com uma chave nova). */
+/** Define o PIN (quando ainda não existe), encripta a BD e devolve a chave de recuperação. */
+export async function definirPassword(password: string): Promise<{ chaveRecuperacao: string }> {
+  const resposta = await enviar({ tipo: 'definir-password', password })
+  lancarErro(resposta)
+  return { chaveRecuperacao: resposta.chaveRecuperacao ?? '' }
+}
+
+/** Altera o PIN (re-embrulha a chave-mestre). A chave de recuperação mantém-se. */
 export async function alterarPassword(passwordAtual: string, passwordNova: string): Promise<void> {
   const resposta = await enviar({ tipo: 'alterar-password', passwordAtual, passwordNova })
   lancarErro(resposta)
 }
 
-/** Remove a password (a BD volta a ficar sem encriptação). */
+/** Define um PIN novo após a recuperação (sem exigir o PIN antigo). */
+export async function definirPinNovo(password: string): Promise<void> {
+  const resposta = await enviar({ tipo: 'definir-pin-novo', password })
+  lancarErro(resposta)
+}
+
+/** Remove o PIN (a BD volta a ficar sem encriptação). */
 export async function removerPassword(passwordAtual: string): Promise<void> {
   const resposta = await enviar({ tipo: 'remover-password', passwordAtual })
   lancarErro(resposta)

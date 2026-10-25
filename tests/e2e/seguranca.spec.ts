@@ -22,7 +22,7 @@ test.describe('Segurança / encriptação (Fase 4)', () => {
         nome: 'Conta',
       })
 
-      await db.definirPassword('123456')
+      const definida = await db.definirPassword('123456')
       const aposDefinir = await db.estado()
 
       await db.bloquear()
@@ -51,14 +51,16 @@ test.describe('Segurança / encriptação (Fase 4)', () => {
         erroErrado,
         contas: contas.length,
         aposRemoverEncriptada: aposRemover.encriptada,
+        chaveRecuperacao: definida.chaveRecuperacao,
       }
     })
 
     expect(resultado.inicialEncriptada).toBe(false)
     expect(resultado.aposDefinirEncriptada).toBe(true)
-    expect(resultado.erroErrado).toBe('Password incorreta.')
+    expect(resultado.erroErrado).toBe('PIN incorreto.')
     expect(resultado.contas).toBe(1)
     expect(resultado.aposRemoverEncriptada).toBe(false)
+    expect(resultado.chaveRecuperacao).toMatch(/^[0-9a-f]{32}$/)
   })
 
   test('a encriptação persiste entre recarregamentos', async ({ page }) => {
@@ -120,5 +122,53 @@ test.describe('Segurança / encriptação (Fase 4)', () => {
 
     const depois = await page.evaluate(async () => await window.__db!.obterEmail())
     expect(depois).toBe('recuperacao@exemplo.com')
+  })
+
+  test('recupera com a chave de recuperação e define um PIN novo', async ({ page }) => {
+    await page.goto('/')
+    await page.waitForLoadState('networkidle')
+
+    const resultado = await page.evaluate(async () => {
+      const db = window.__db!
+      await db.criar('contas', {
+        moeda: 'Euro',
+        sigla_da_moeda: 'EUR',
+        tipo_de_conta: 'Ordem',
+        iban_id: 'PT50',
+        valor: 100000,
+        nome: 'Conta',
+      })
+      const { chaveRecuperacao } = await db.definirPassword('123456')
+
+      await db.bloquear()
+
+      // recupera com a chave válida e define um PIN novo
+      await db.recuperar(chaveRecuperacao)
+      await db.definirPinNovo('999999')
+
+      await db.bloquear()
+      let erroAntigo = ''
+      try {
+        await db.desbloquear('123456')
+      } catch (e) {
+        erroAntigo = (e as Error).message
+      }
+      await db.desbloquear('999999')
+      const contas = (await db.listar('contas')).length
+
+      // chave de recuperação inválida falha
+      let erroChave = ''
+      try {
+        await db.recuperar('0'.repeat(32))
+      } catch (e) {
+        erroChave = (e as Error).message
+      }
+
+      return { contas, erroAntigo, erroChave }
+    })
+
+    expect(resultado.contas).toBe(1)
+    expect(resultado.erroAntigo).toBe('PIN incorreto.')
+    expect(resultado.erroChave).toBe('Chave de recuperação inválida.')
   })
 })

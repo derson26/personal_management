@@ -1,38 +1,62 @@
 import { describe, expect, it } from 'vitest'
 import {
-  derivarChave,
-  desencriptar,
-  encriptar,
-  estaEncriptado,
-  extrairSalt,
-  gerarSalt,
   chavesIguais,
+  derivarChave,
+  desencriptarComPin,
+  desencriptarComRecuperacao,
   ehPinValido,
+  encriptarComPin,
+  estaEncriptado,
+  gerarSalt,
+  reaplicarPin,
 } from '../../app/db/cifra'
 
-describe('cifra (PBKDF2 + AES-GCM)', () => {
-  it('faz round-trip encriptar/desencriptar', async () => {
-    const salt = gerarSalt()
-    const chave = await derivarChave('segredo123', salt)
+function dados(texto = 'conteúdo sensível'): Uint8Array {
+  return new TextEncoder().encode(texto)
+}
 
-    const dados = new TextEncoder().encode('conteúdo sensível')
-    const blob = await encriptar(dados, chave, salt)
+describe('cifra (chave-mestre + PIN + chave de recuperação)', () => {
+  it('faz round-trip com o PIN', async () => {
+    const { blob, chaveRecuperacao } = await encriptarComPin(dados(), '123456')
 
     expect(estaEncriptado(blob)).toBe(true)
-    expect(extrairSalt(blob)).toEqual(salt)
+    expect(chaveRecuperacao).toMatch(/^[0-9a-f]{32}$/)
 
-    const decifrado = await desencriptar(blob, chave)
-    expect(new TextDecoder().decode(decifrado)).toBe('conteúdo sensível')
+    const { dbBytes } = await desencriptarComPin(blob, '123456')
+    expect(new TextDecoder().decode(dbBytes)).toBe('conteúdo sensível')
   })
 
-  it('falha ao desencriptar com a password errada', async () => {
-    const salt = gerarSalt()
-    const chave = await derivarChave('correta', salt)
-    const chaveErrada = await derivarChave('errada', salt)
+  it('desencripta com a chave de recuperação', async () => {
+    const { blob, chaveRecuperacao } = await encriptarComPin(dados(), '123456')
+    const { dbBytes } = await desencriptarComRecuperacao(blob, chaveRecuperacao)
+    expect(new TextDecoder().decode(dbBytes)).toBe('conteúdo sensível')
+  })
 
-    const blob = await encriptar(new TextEncoder().encode('x'), chave, salt)
+  it('falha com PIN incorreto', async () => {
+    const { blob } = await encriptarComPin(dados('x'), '123456')
+    await expect(desencriptarComPin(blob, '000000')).rejects.toThrow('PIN incorreto.')
+  })
 
-    await expect(desencriptar(blob, chaveErrada)).rejects.toThrow('Password incorreta.')
+  it('falha com chave de recuperação inválida', async () => {
+    const { blob } = await encriptarComPin(dados('x'), '123456')
+    await expect(desencriptarComRecuperacao(blob, 'f'.repeat(32))).rejects.toThrow(
+      'Chave de recuperação inválida.',
+    )
+  })
+
+  it('re-aplica o PIN mantendo a chave de recuperação', async () => {
+    const { blob, chaveRecuperacao, mk } = await encriptarComPin(dados(), '123456')
+    const novoBlob = await reaplicarPin(blob, mk, '654321')
+
+    expect(new TextDecoder().decode((await desencriptarComPin(novoBlob, '654321')).dbBytes)).toBe(
+      'conteúdo sensível',
+    )
+    expect(
+      new TextDecoder().decode(
+        (await desencriptarComRecuperacao(novoBlob, chaveRecuperacao)).dbBytes,
+      ),
+    ).toBe('conteúdo sensível')
+    await expect(desencriptarComPin(novoBlob, '123456')).rejects.toThrow('PIN incorreto.')
   })
 
   it('chaves derivadas da mesma password+salt são iguais', async () => {
@@ -45,17 +69,12 @@ describe('cifra (PBKDF2 + AES-GCM)', () => {
     expect(await chavesIguais(a, c)).toBe(false)
   })
 
-  it('deteta ficheiro encriptado pela marca de versão', () => {
-    expect(estaEncriptado(new Uint8Array([1, ...new Uint8Array(40)]))).toBe(true)
-    expect(estaEncriptado(new TextEncoder().encode('SQLite format 3\0'))).toBe(false)
-  })
-
   it('valida PIN de 6 algarismos', () => {
     expect(ehPinValido('123456')).toBe(true)
     expect(ehPinValido('000000')).toBe(true)
-    expect(ehPinValido('12345')).toBe(false) // 5 algarismos
-    expect(ehPinValido('1234567')).toBe(false) // 7 algarismos
-    expect(ehPinValido('12a456')).toBe(false) // tem letra
+    expect(ehPinValido('12345')).toBe(false)
+    expect(ehPinValido('1234567')).toBe(false)
+    expect(ehPinValido('12a456')).toBe(false)
     expect(ehPinValido('')).toBe(false)
   })
 })

@@ -15,13 +15,14 @@ import {
 } from './repositorio'
 import { investir, resgatar, transferencia } from './operacoes'
 import {
-  chavesIguais,
-  derivarChave,
-  desencriptar,
-  encriptar,
+  desencriptarComPin,
+  desencriptarComRecuperacao,
+  encriptarComChave,
+  encriptarComPin,
+  reaplicarPin,
+  verificarPin,
   estaEncriptado,
   extrairSalt,
-  gerarSalt,
   ehPinValido,
 } from './cifra'
 
@@ -30,8 +31,8 @@ const NOME_FICHEIRO_EMAIL = 'pm.email'
 
 let sqlPromise: Promise<SqlJsStatic> | null = null
 let db: Database | null = null
-let chave: CryptoKey | null = null
-let saltAtual: Uint8Array | null = null
+let chave: CryptoKey | null = null // chave-mestre (MK) depois de desbloquear
+let blobAtual: Uint8Array | null = null // blob encriptado atual (cabeçalho + ciphertext)
 let inicializarPromise: Promise<void> | null = null
 let fila: Promise<void> = Promise.resolve()
 
@@ -116,8 +117,8 @@ async function inicializarImpl(): Promise<void> {
   const sql = await obterSql()
   const blob = await lerOpfs()
   if (blob && estaEncriptado(blob)) {
-    // Ficheiro encriptado: guarda o salt e aguarda o desbloqueio (db fica null).
-    saltAtual = extrairSalt(blob)
+    // Ficheiro encriptado: guarda o blob e aguarda o desbloqueio (db fica null).
+    blobAtual = blob
   } else if (blob) {
     db = new sql.Database(blob)
     db.run('PRAGMA foreign_keys = ON')
@@ -137,8 +138,9 @@ function exportarDb(): Uint8Array {
 
 async function persistir(): Promise<void> {
   const bytes = exportarDb()
-  if (chave && saltAtual) {
-    await gravarOpfs(await encriptar(bytes, chave, saltAtual))
+  if (chave && blobAtual) {
+    blobAtual = await encriptarComChave(blobAtual, chave, bytes)
+    await gravarOpfs(blobAtual)
   } else {
     await gravarOpfs(bytes)
   }
@@ -195,6 +197,8 @@ type Mensagem =
   | { tipo: 'bloquear'; id: number }
   | { tipo: 'obter-email'; id: number }
   | { tipo: 'definir-email'; email: string; id: number }
+  | { tipo: 'recuperar'; chaveRecuperacao: string; id: number }
+  | { tipo: 'definir-pin-novo'; password: string; id: number }
 
 function responder(id: number, dados: Record<string, unknown>) {
   self.postMessage({ tipo: 'resultado', id, ...dados })
@@ -210,13 +214,9 @@ type MensagemSeguranca = Extract<
   | { tipo: 'bloquear' }
   | { tipo: 'obter-email' }
   | { tipo: 'definir-email' }
+  | { tipo: 'recuperar' }
+  | { tipo: 'definir-pin-novo' }
 >
-
-async function verificarPasswordAtual(password: string): Promise<boolean> {
-  if (!chave || !saltAtual) return true
-  const derivada = await derivarChave(password, saltAtual)
-  return chavesIguais(derivada, chave)
-}
 
 async function lidarSeguranca(mensagem: MensagemSeguranca): Promise<void> {
   switch (mensagem.tipo) {
@@ -228,21 +228,35 @@ async function lidarSeguranca(mensagem: MensagemSeguranca): Promise<void> {
     case 'desbloquear': {
       const blob = await lerOpfs()
       if (!blob || !estaEncriptado(blob)) {
-        // Sem password: garante a BD crua carregada.
+        // Sem PIN: garante a BD crua carregada.
         if (!db) await inicializar()
         responder(mensagem.id, { ok: true })
         break
       }
-      const salt = extrairSalt(blob)
-      const derivada = await derivarChave(mensagem.password, salt)
-      // Lança "Password incorreta." se a tag GCM não validar.
-      const bytes = await desencriptar(blob, derivada)
+      // Lança "PIN incorreto." se a tag GCM não validar.
+      const { dbBytes, mk } = await desencriptarComPin(blob, mensagem.password)
       const sql = await obterSql()
       db?.close()
-      db = new sql.Database(bytes)
+      db = new sql.Database(dbBytes)
       db.run('PRAGMA foreign_keys = ON')
-      chave = derivada
-      saltAtual = salt
+      chave = mk
+      blobAtual = blob
+      responder(mensagem.id, { ok: true })
+      break
+    }
+    case 'recuperar': {
+      const blob = await lerOpfs()
+      if (!blob || !estaEncriptado(blob)) {
+        throw new ErroRecurso('A base de dados não tem PIN definido.')
+      }
+      // Lança "Chave de recuperação inválida." se a tag GCM não validar.
+      const { dbBytes, mk } = await desencriptarComRecuperacao(blob, mensagem.chaveRecuperacao)
+      const sql = await obterSql()
+      db?.close()
+      db = new sql.Database(dbBytes)
+      db.run('PRAGMA foreign_keys = ON')
+      chave = mk
+      blobAtual = blob
       responder(mensagem.id, { ok: true })
       break
     }
@@ -252,42 +266,49 @@ async function lidarSeguranca(mensagem: MensagemSeguranca): Promise<void> {
       }
       if (!db) await inicializar()
       if (!db) throw new ErroRecurso('Base de dados bloqueada.')
-      if (chave) throw new ErroRecurso('Já existe password.')
+      if (chave) throw new ErroRecurso('Já existe PIN.')
 
-      const salt = gerarSalt()
-      const derivada = await derivarChave(mensagem.password, salt)
-      await gravarOpfs(await encriptar(exportarDb(), derivada, salt))
-      chave = derivada
-      saltAtual = salt
-      responder(mensagem.id, { ok: true })
+      const { blob, chaveRecuperacao, mk } = await encriptarComPin(exportarDb(), mensagem.password)
+      await gravarOpfs(blob)
+      chave = mk
+      blobAtual = blob
+      responder(mensagem.id, { ok: true, chaveRecuperacao })
       break
     }
     case 'alterar-password': {
       if (!ehPinValido(mensagem.passwordNova)) {
         throw new ErroRecurso('O PIN deve ter exatamente 6 algarismos.')
       }
-      if (!chave || !saltAtual) throw new ErroRecurso('Sem password definida.')
-      if (!(await verificarPasswordAtual(mensagem.passwordAtual))) {
-        throw new ErroRecurso('Password atual incorreta.')
+      if (!chave || !blobAtual) throw new ErroRecurso('Sem PIN definido.')
+      if (!(await verificarPin(blobAtual, mensagem.passwordAtual, chave))) {
+        throw new ErroRecurso('PIN atual incorreto.')
       }
 
-      const salt = gerarSalt()
-      const derivada = await derivarChave(mensagem.passwordNova, salt)
-      await gravarOpfs(await encriptar(exportarDb(), derivada, salt))
-      chave = derivada
-      saltAtual = salt
+      blobAtual = await reaplicarPin(blobAtual, chave, mensagem.passwordNova)
+      await gravarOpfs(blobAtual)
+      responder(mensagem.id, { ok: true })
+      break
+    }
+    case 'definir-pin-novo': {
+      if (!ehPinValido(mensagem.password)) {
+        throw new ErroRecurso('O PIN deve ter exatamente 6 algarismos.')
+      }
+      if (!chave || !blobAtual) throw new ErroRecurso('Base de dados não desbloqueada.')
+
+      blobAtual = await reaplicarPin(blobAtual, chave, mensagem.password)
+      await gravarOpfs(blobAtual)
       responder(mensagem.id, { ok: true })
       break
     }
     case 'remover-password': {
-      if (!chave || !saltAtual) throw new ErroRecurso('Sem password definida.')
-      if (!(await verificarPasswordAtual(mensagem.passwordAtual))) {
-        throw new ErroRecurso('Password atual incorreta.')
+      if (!chave || !blobAtual) throw new ErroRecurso('Sem PIN definido.')
+      if (!(await verificarPin(blobAtual, mensagem.passwordAtual, chave))) {
+        throw new ErroRecurso('PIN atual incorreto.')
       }
 
       await gravarOpfs(exportarDb()) // guarda cru (sem encriptação)
       chave = null
-      saltAtual = null
+      blobAtual = null
       responder(mensagem.id, { ok: true })
       break
     }
@@ -296,7 +317,7 @@ async function lidarSeguranca(mensagem: MensagemSeguranca): Promise<void> {
       db?.close()
       db = null
       chave = null
-      saltAtual = null
+      blobAtual = null
       inicializarPromise = null
       responder(mensagem.id, { ok: true })
       break
@@ -325,6 +346,8 @@ async function lidar(mensagem: Mensagem): Promise<void> {
       case 'bloquear':
       case 'obter-email':
       case 'definir-email':
+      case 'recuperar':
+      case 'definir-pin-novo':
         await lidarSeguranca(mensagem)
         return
       default:
@@ -424,9 +447,9 @@ async function lidar(mensagem: Mensagem): Promise<void> {
         db = new sql.Database()
         db.run(SCHEMA_SQL)
         db.run('PRAGMA foreign_keys = ON')
-        // Reset nuclear: remove também a password (a BD volta a ficar crua).
+        // Reset nuclear: remove também o PIN (a BD volta a ficar crua).
         chave = null
-        saltAtual = null
+        blobAtual = null
         await gravarOpfs(exportarDb())
         responder(mensagem.id, { ok: true })
         break
