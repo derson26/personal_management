@@ -14,7 +14,9 @@ export const VERSAO_ENCRIPTADA = 1
 const SALT_BYTES = 16
 const NONCE_BYTES = 12
 const CABECALHO = 1 + SALT_BYTES + NONCE_BYTES // 29
-const ITERACOES_PBKDF2 = 100_000
+// Iterações mais altas para compensar o espaço pequeno de um PIN de 6 algarismos
+// (10^6 combinações): torna o brute-force significativamente mais lento.
+const ITERACOES_PBKDF2 = 310_000
 
 function codificarPassword(password: string): Uint8Array {
   return new TextEncoder().encode(password)
@@ -88,4 +90,9 @@ export async function chavesIguais(a: CryptoKey, b: CryptoKey): Promise<boolean>
 /** Gera um salt aleatório novo. */
 export function gerarSalt(): Uint8Array {
   return crypto.getRandomValues(new Uint8Array(SALT_BYTES))
+}
+
+/** Valida que o PIN tem exatamente 6 algarismos. */
+export function ehPinValido(pin: string): boolean {
+  return /^\d{6}$/.test(pin)
 }

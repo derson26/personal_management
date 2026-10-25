@@ -22,6 +22,7 @@ import {
   estaEncriptado,
   extrairSalt,
   gerarSalt,
+  ehPinValido,
 } from './cifra'
 
 const NOME_FICHEIRO = 'pm.db'
@@ -229,8 +230,8 @@ async function lidarSeguranca(mensagem: MensagemSeguranca): Promise<void> {
       break
     }
     case 'definir-password': {
-      if (mensagem.password.length < 4) {
-        throw new ErroRecurso('A password deve ter pelo menos 4 caracteres.')
+      if (!ehPinValido(mensagem.password)) {
+        throw new ErroRecurso('O PIN deve ter exatamente 6 algarismos.')
       }
       if (!db) await inicializar()
       if (!db) throw new ErroRecurso('Base de dados bloqueada.')
@@ -245,8 +246,8 @@ async function lidarSeguranca(mensagem: MensagemSeguranca): Promise<void> {
       break
     }
     case 'alterar-password': {
-      if (mensagem.passwordNova.length < 4) {
-        throw new ErroRecurso('A password deve ter pelo menos 4 caracteres.')
+      if (!ehPinValido(mensagem.passwordNova)) {
+        throw new ErroRecurso('O PIN deve ter exatamente 6 algarismos.')
       }
       if (!chave || !saltAtual) throw new ErroRecurso('Sem password definida.')
       if (!(await verificarPasswordAtual(mensagem.passwordAtual))) {

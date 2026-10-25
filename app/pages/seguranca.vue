@@ -6,6 +6,7 @@ import {
   removerPassword,
   bloquear as bloquearBase,
 } from '~/db/cliente'
+import { ehPinValido } from '~/db/cifra'
 
 useHead({ title: 'Segurança — Personal Management' })
 
@@ -27,12 +28,12 @@ async function definir() {
   erro.value = ''
   sucesso.value = ''
 
-  if (formDefinir.password.length < 4) {
-    erro.value = 'A password deve ter pelo menos 4 caracteres.'
+  if (!ehPinValido(formDefinir.password)) {
+    erro.value = 'O PIN deve ter exatamente 6 algarismos.'
     return
   }
   if (formDefinir.password !== formDefinir.confirmar) {
-    erro.value = 'As passwords não coincidem.'
+    erro.value = 'Os PINs não coincidem.'
     return
   }
 
@@ -89,8 +90,8 @@ async function bloquear() {
   <section>
     <h1>Segurança</h1>
     <p class="fraco">
-      A password protege a base de dados local com encriptação <code>AES-GCM</code>
-      (chave derivada via <code>PBKDF2</code>; a password nunca é guardada).
+      O PIN protege a base de dados local com encriptação <code>AES-GCM</code>
+      (chave derivada via <code>PBKDF2</code>; o PIN nunca é guardado).
       <template v-if="encriptada">
         O desbloqueio é pedido no início de cada sessão do browser.
       </template>
@@ -101,32 +102,32 @@ async function bloquear() {
 
   <section class="cartao">
     <div class="cartao__topo">
-      <h2>{{ encriptada ? 'Alterar password' : 'Definir password' }}</h2>
+      <h2>{{ encriptada ? 'Alterar PIN' : 'Definir PIN' }}</h2>
       <span class="badge" :class="encriptada ? 'badge--ativo' : 'badge--arquivado'">
-        {{ encriptada ? 'definida' : 'sem password' }}
+        {{ encriptada ? 'definido' : 'sem PIN' }}
       </span>
     </div>
 
     <form @submit.prevent="definir">
       <div v-if="encriptada" class="campo">
-        <label for="seg-atual">Password atual</label>
-        <input id="seg-atual" v-model="formDefinir.passwordAtual" type="password" autocomplete="current-password" />
+        <label for="seg-atual">PIN atual</label>
+        <input id="seg-atual" v-model="formDefinir.passwordAtual" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" />
       </div>
 
       <div class="linha">
         <div class="campo">
-          <label for="seg-nova">Nova password</label>
-          <input id="seg-nova" v-model="formDefinir.password" type="password" autocomplete="new-password" />
+          <label for="seg-nova">Novo PIN</label>
+          <input id="seg-nova" v-model="formDefinir.password" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" />
         </div>
         <div class="campo">
           <label for="seg-confirmar">Confirmar</label>
-          <input id="seg-confirmar" v-model="formDefinir.confirmar" type="password" autocomplete="new-password" />
+          <input id="seg-confirmar" v-model="formDefinir.confirmar" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" />
         </div>
       </div>
 
       <div class="acoes">
         <button class="btn btn--primario" type="submit" :disabled="aProcessar">
-          {{ encriptada ? 'Alterar password' : 'Definir password' }}
+          {{ encriptada ? 'Alterar PIN' : 'Definir PIN' }}
         </button>
         <button v-if="encriptada" class="btn" type="button" @click="bloquear">
           Bloquear agora
@@ -136,27 +137,27 @@ async function bloquear() {
   </section>
 
   <section v-if="encriptada" class="cartao">
-    <h2>Remover password</h2>
+    <h2>Remover PIN</h2>
     <form @submit.prevent="remover">
       <div class="campo">
-        <label for="seg-remover">Password atual</label>
-        <input id="seg-remover" v-model="formRemover.passwordAtual" type="password" autocomplete="current-password" />
+        <label for="seg-remover">PIN atual</label>
+        <input id="seg-remover" v-model="formRemover.passwordAtual" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" />
       </div>
-      <button class="btn btn--perigo" type="submit" :disabled="aProcessar">Remover password</button>
+      <button class="btn btn--perigo" type="submit" :disabled="aProcessar">Remover PIN</button>
     </form>
   </section>
 
   <section class="cartao">
     <h2>Como funciona</h2>
     <ul class="fraco" style="padding-left: 1.1rem">
-      <li>Sem password definida, a base de dados é guardada sem encriptação e a app abre diretamente no painel.</li>
+      <li>Sem PIN definido, a base de dados é guardada sem encriptação e a app abre diretamente no painel.</li>
       <li>
-        Com password, a base de dados é encriptada no dispositivo e o middleware redireciona
+        Com PIN, a base de dados é encriptada no dispositivo e o middleware redireciona
         para <code>/entrar</code> até desbloqueares na sessão atual do browser.
       </li>
       <li>
-        A password nunca é guardada: para desbloquear, deriva-se a chave e tenta-se desencriptar.
-        Se a password estiver errada, a desencriptação falha.
+        O PIN nunca é guardado: para desbloquear, deriva-se a chave e tenta-se desencriptar.
+        Se o PIN estiver errado, a desencriptação falha.
       </li>
     </ul>
   </section>

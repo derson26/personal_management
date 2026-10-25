@@ -41,10 +41,10 @@ transferências) são implementadas por triggers SQL, não em código.
 
 ## Segurança
 
-A password protege a base de dados com encriptação whole-file AES-GCM 256; a chave é
-derivada via PBKDF2-SHA256 e fica **só em memória** (no worker). A password nunca é
-guardada — desbloquear deriva a chave e tenta desencriptar. Sem password, a BD fica
-guardada crua no OPFS.
+O PIN (numérico, 6 algarismos) protege a base de dados com encriptação whole-file
+AES-GCM 256; a chave é derivada via PBKDF2-SHA256 e fica **só em memória** (no
+worker). O PIN nunca é guardado — desbloquear deriva a chave e tenta desencriptar.
+Sem PIN, a BD fica guardada crua no OPFS.
 
 ## Migração de dados (de versões antigas)
 

@@ -25,17 +25,19 @@ async function entrar() {
 <template>
   <section class="cartao" style="max-width: 24rem; margin: 2rem auto">
     <h1>🔒 Desbloquear</h1>
-    <p class="fraco">Introduz a password para acederes aos teus dados.</p>
+    <p class="fraco">Introduz o PIN para acederes aos teus dados.</p>
 
     <Avisos :erro="erro" />
 
     <form @submit.prevent="entrar">
       <div class="campo">
-        <label for="entrar-password">Password</label>
+        <label for="entrar-password">PIN</label>
         <input
           id="entrar-password"
           v-model="password"
           type="password"
+          inputmode="numeric"
+          maxlength="6"
           autocomplete="current-password"
           autofocus
         />

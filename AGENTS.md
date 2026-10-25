@@ -75,14 +75,14 @@ into `main`.
 
 ## Segurança (encriptação)
 
-- A BD é encriptada **whole-file** com AES-GCM 256; a chave é derivada da password via
-  PBKDF2-SHA256 (`app/db/cifra.ts`). Formato do ficheiro:
-  `versão(1) | salt(16) | nonce(12) | ciphertext+tag`.
-- A password **nunca é guardada**: `desbloquear` deriva a chave e tenta desencriptar;
-  se a tag GCM validar, a password está correta. A chave fica **só em memória** no
+- A BD é encriptada **whole-file** com AES-GCM 256; a chave é derivada de um **PIN
+  numérico de 6 algarismos** via PBKDF2-SHA256 (`app/db/cifra.ts`). Formato do
+  ficheiro: `versão(1) | salt(16) | nonce(12) | ciphertext+tag`.
+- O PIN **nunca é guardado**: `desbloquear` deriva a chave e tenta desencriptar;
+  se a tag GCM validar, o PIN está correto. A chave fica **só em memória** no
   worker (limpa ao `bloquear`).
-- Sem password, a BD fica guardada crua no OPFS (`pm.db`). Com password, fica
-  encriptada (a primeira marca `versão=1` distingue os dois casos).
+- Sem PIN, a BD fica guardada crua no OPFS (`pm.db`). Com PIN, fica encriptada
+  (a primeira marca `versão=1` distingue os dois casos).
 
 ## Commands
 

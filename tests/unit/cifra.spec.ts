@@ -7,6 +7,7 @@ import {
   extrairSalt,
   gerarSalt,
   chavesIguais,
+  ehPinValido,
 } from '../../app/db/cifra'
 
 describe('cifra (PBKDF2 + AES-GCM)', () => {
@@ -47,5 +48,14 @@ describe('cifra (PBKDF2 + AES-GCM)', () => {
   it('deteta ficheiro encriptado pela marca de versão', () => {
     expect(estaEncriptado(new Uint8Array([1, ...new Uint8Array(40)]))).toBe(true)
     expect(estaEncriptado(new TextEncoder().encode('SQLite format 3\0'))).toBe(false)
+  })
+
+  it('valida PIN de 6 algarismos', () => {
+    expect(ehPinValido('123456')).toBe(true)
+    expect(ehPinValido('000000')).toBe(true)
+    expect(ehPinValido('12345')).toBe(false) // 5 algarismos
+    expect(ehPinValido('1234567')).toBe(false) // 7 algarismos
+    expect(ehPinValido('12a456')).toBe(false) // tem letra
+    expect(ehPinValido('')).toBe(false)
   })
 })

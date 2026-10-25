@@ -22,27 +22,27 @@ test.describe('Segurança / encriptação (Fase 4)', () => {
         nome: 'Conta',
       })
 
-      await db.definirPassword('segredo123')
+      await db.definirPassword('123456')
       const aposDefinir = await db.estado()
 
       await db.bloquear()
 
       let erroErrado = ''
       try {
-        await db.desbloquear('errada')
+        await db.desbloquear('000000')
       } catch (e) {
         erroErrado = (e as Error).message
       }
 
-      await db.desbloquear('segredo123')
+      await db.desbloquear('123456')
       const contas = await db.listar('contas')
 
-      await db.alterarPassword('segredo123', 'nova123')
+      await db.alterarPassword('123456', '654321')
 
       await db.bloquear()
-      await db.desbloquear('nova123')
+      await db.desbloquear('654321')
 
-      await db.removerPassword('nova123')
+      await db.removerPassword('654321')
       const aposRemover = await db.estado()
 
       return {
@@ -75,7 +75,7 @@ test.describe('Segurança / encriptação (Fase 4)', () => {
         valor: 100000,
         nome: 'Conta',
       })
-      await db.definirPassword('segredo123')
+      await db.definirPassword('123456')
     })
 
     await page.reload()
@@ -90,7 +90,7 @@ test.describe('Segurança / encriptação (Fase 4)', () => {
       } catch (err) {
         mensagem = (err as Error).message
       }
-      await db.desbloquear('segredo123')
+      await db.desbloquear('123456')
       const contas = (await db.listar('contas')).length
       return { encriptada: e.encriptada, mensagem, contas }
     })
