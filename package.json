@@ -11,7 +11,8 @@
     "icons": "node scripts/generate-icons.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "offline:smoke": "node scripts/offline-smoke.mjs"
   },
   "dependencies": {
     "@vite-pwa/nuxt": "^1.1.1",

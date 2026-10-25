@@ -57,7 +57,7 @@ export default defineNuxtConfig({
     },
     workbox: {
       // SPA: navegações offline servem o index.html precacheado.
-      navigateFallback: '/index.html',
+      navigateFallback: '/',
       globPatterns: ['**/*.{js,css,html,png,svg,ico,json,webmanifest,wasm}'],
     },
     devOptions: {

@@ -89,9 +89,8 @@ into `main`.
 - `npm run dev` / `npm run build` / `npm run preview`
 - `npm run icons` - regenera os ícones PWA
 - `npm test` (vitest) / `npm run test:e2e` (playwright)
-- Verificação (sem teste de offline em CI): `npm run build`, servir
-  `.output/server` e confirmar que `index.html` é pré-renderizado + precacheado no
-  `sw.js` (grep por `createHandlerBoundToURL` e `url:"/"`).
+- `npm run offline:smoke` - smoke test de offline: serve a build de produção e
+  verifica que a app abre e navega offline (service worker + navigateFallback)
 
 ## Database
 
