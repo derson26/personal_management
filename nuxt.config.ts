@@ -53,7 +53,7 @@ export default defineNuxtConfig({
       // precacheable, por isso `createHandlerBoundToURL('/')` lançava
       // "non-precached-url" no service worker. As navegações devem ir sempre ao
       // servidor (SSR); o service worker fica só a precachear os assets estáticos.
-      globPatterns: ['**/*.{js,css,png,svg,ico,json,webmanifest}'],
+      globPatterns: ['**/*.{js,css,png,svg,ico,json,webmanifest,wasm}'],
     },
     devOptions: {
       // Desativado em dev para a service worker não servir HTML/JS em cache
