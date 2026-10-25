@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agruparValorBase, type ContaValorBase } from '../../server/utils/valor-base'
+import { agruparValorBase, type ContaValorBase } from '../../app/utils/valor-base'
 
 function conta(parcial: Partial<ContaValorBase> & { id_conta: number }): ContaValorBase {
   return {

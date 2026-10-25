@@ -1,8 +1,6 @@
 import { listarMoedas } from '~/utils/moedas'
 import type { Moeda } from '~/utils/moedas'
 
-export type { Moeda }
-
 /**
  * Lista abrangente de moedas fiduciárias (ISO 4217), obtida localmente via
  * `Intl` (sem pedido ao servidor). Inclui um helper para a sigla a partir do nome.

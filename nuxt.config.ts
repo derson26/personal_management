@@ -3,14 +3,21 @@ export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
 
+  // SPA puro: os dados vivem no dispositivo (SQLite WASM + OPFS), sem servidor.
+  ssr: false,
+
+  nitro: {
+    // Pré-renderiza o index.html (app shell) para o PWA o precachear e servir
+    // offline nas navegações (navigateFallback).
+    prerender: {
+      routes: ['/'],
+      crawlLinks: false,
+    },
+  },
+
   modules: ['@vite-pwa/nuxt'],
 
   css: ['~/assets/css/main.css'],
-
-  // Server-side SQLite. Override with SQLITE_PATH (absolute path recommended in production).
-  runtimeConfig: {
-    sqlitePath: process.env.SQLITE_PATH || 'data/app.db',
-  },
 
   app: {
     head: {
@@ -49,11 +56,9 @@ export default defineNuxtConfig({
       ],
     },
     workbox: {
-      // Sem `navigateFallback`: numa app com SSR o `/` não é um ficheiro estático
-      // precacheable, por isso `createHandlerBoundToURL('/')` lançava
-      // "non-precached-url" no service worker. As navegações devem ir sempre ao
-      // servidor (SSR); o service worker fica só a precachear os assets estáticos.
-      globPatterns: ['**/*.{js,css,png,svg,ico,json,webmanifest,wasm}'],
+      // SPA: navegações offline servem o index.html precacheado.
+      navigateFallback: '/index.html',
+      globPatterns: ['**/*.{js,css,html,png,svg,ico,json,webmanifest,wasm}'],
     },
     devOptions: {
       // Desativado em dev para a service worker não servir HTML/JS em cache
