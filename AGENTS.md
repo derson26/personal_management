@@ -92,6 +92,12 @@ into `main`.
 - `npm run offline:smoke` - smoke test de offline: serve a build de produção e
   verifica que a app abre e navega offline (service worker + navigateFallback)
 
+Safari: a validação em WebKit (Playwright) não é possível neste ambiente
+(macOS 14 — browser "frozen" e incompatível, erro `Page.overrideSetting:
+PushAPIEnabled`). A validação em Safari/iOS real fica pendente. O código usa
+`createSyncAccessHandle` em worker (suportado desde o Safari 15.4+) com fallback
+assíncrono `getFile`/`createWritable` para Safari mais antigo.
+
 ## Database
 
 - `sql.js` (SQLite WASM, in-memory) corre num **Web Worker**; `db.export()` serializa
