@@ -1,4 +1,10 @@
-/** Estado de desbloqueio da sessão do browser (nível de UX, não de segurança real). */
+import { estado } from '~/db/cliente'
+
+/**
+ * Estado de desbloqueio da sessão do browser. A password deixa de ser um mero
+ * hash no servidor: agora protege a base de dados local com encriptação, e
+ * "desbloquear" deriva a chave e desencripta a BD.
+ */
 
 export const CHAVE_DESBLOQUEIO = 'pm.desbloqueado'
 
@@ -20,13 +26,14 @@ export function bloquearSessao(): void {
 }
 
 /**
- * Já existe password definida? O resultado fica em cache para o middleware não
- * repetir o pedido em cada navegação (invalidar com `esquecerEstadoPassword`).
+ * Já existe password definida (a BD está encriptada)? O resultado fica em cache
+ * para o middleware não repetir o pedido em cada navegação (invalidar com
+ * `esquecerEstadoPassword`).
  */
 export function existePassword(): Promise<boolean> {
   if (import.meta.server) return Promise.resolve(false)
-  estadoEmCache ??= $fetch<{ definida: boolean }>('/api/seguranca')
-    .then((estado) => estado.definida)
+  estadoEmCache ??= estado()
+    .then((e) => e.encriptada)
     .catch(() => false)
   return estadoEmCache
 }

@@ -20,6 +20,7 @@ type Resposta = {
   gasto?: Linha | null
   bytes?: Uint8Array
   contas?: number
+  encriptada?: boolean
 }
 
 let worker: Worker | null = null
@@ -169,5 +170,44 @@ export async function restaurar(bytes: Uint8Array): Promise<{ ok: boolean; conta
 /** Apaga todos os dados e cria uma BD nova e vazia (aplica o schema base). */
 export async function apagar(): Promise<void> {
   const resposta = await enviar({ tipo: 'apagar' })
+  lancarErro(resposta)
+}
+
+// --- Segurança (password / encriptação) --------------------------------------
+
+/** Indica se a BD tem password (está encriptada). */
+export async function estado(): Promise<{ encriptada: boolean }> {
+  const resposta = await enviar({ tipo: 'estado' })
+  lancarErro(resposta)
+  return { encriptada: resposta.encriptada ?? false }
+}
+
+/** Desbloqueia a BD com a password (deriva a chave e desencripta). */
+export async function desbloquear(password: string): Promise<void> {
+  const resposta = await enviar({ tipo: 'desbloquear', password })
+  lancarErro(resposta)
+}
+
+/** Define a password (quando ainda não existe) e encripta a BD. */
+export async function definirPassword(password: string): Promise<void> {
+  const resposta = await enviar({ tipo: 'definir-password', password })
+  lancarErro(resposta)
+}
+
+/** Altera a password (re-encripta com uma chave nova). */
+export async function alterarPassword(passwordAtual: string, passwordNova: string): Promise<void> {
+  const resposta = await enviar({ tipo: 'alterar-password', passwordAtual, passwordNova })
+  lancarErro(resposta)
+}
+
+/** Remove a password (a BD volta a ficar sem encriptação). */
+export async function removerPassword(passwordAtual: string): Promise<void> {
+  const resposta = await enviar({ tipo: 'remover-password', passwordAtual })
+  lancarErro(resposta)
+}
+
+/** Bloqueia a BD (limpa a chave da memória); o próximo acesso exige desbloquear. */
+export async function bloquear(): Promise<void> {
+  const resposta = await enviar({ tipo: 'bloquear' })
   lancarErro(resposta)
 }

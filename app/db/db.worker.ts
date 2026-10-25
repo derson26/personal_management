@@ -14,11 +14,22 @@ import {
   type Linha,
 } from './repositorio'
 import { investir, resgatar, transferencia } from './operacoes'
+import {
+  chavesIguais,
+  derivarChave,
+  desencriptar,
+  encriptar,
+  estaEncriptado,
+  extrairSalt,
+  gerarSalt,
+} from './cifra'
 
 const NOME_FICHEIRO = 'pm.db'
 
 let sqlPromise: Promise<SqlJsStatic> | null = null
 let db: Database | null = null
+let chave: CryptoKey | null = null
+let saltAtual: Uint8Array | null = null
 let inicializarPromise: Promise<void> | null = null
 let fila: Promise<void> = Promise.resolve()
 
@@ -89,15 +100,18 @@ async function inicializar(): Promise<void> {
 
 async function inicializarImpl(): Promise<void> {
   const sql = await obterSql()
-  const bytes = await lerOpfs()
-  if (bytes) {
-    db = new sql.Database(bytes)
+  const blob = await lerOpfs()
+  if (blob && estaEncriptado(blob)) {
+    // Ficheiro encriptado: guarda o salt e aguarda o desbloqueio (db fica null).
+    saltAtual = extrairSalt(blob)
+  } else if (blob) {
+    db = new sql.Database(blob)
+    db.run('PRAGMA foreign_keys = ON')
   } else {
     db = new sql.Database()
     db.run(SCHEMA_SQL)
+    db.run('PRAGMA foreign_keys = ON')
   }
-  // sql.js herda o padrão do SQLite (FK desligada); ativa-a por ligação.
-  db.run('PRAGMA foreign_keys = ON')
 }
 
 /** Exporta a BD e reativa a FK (o `export()` fecha/reabre a ligação, perdendo-a). */
@@ -108,7 +122,12 @@ function exportarDb(): Uint8Array {
 }
 
 async function persistir(): Promise<void> {
-  await gravarOpfs(exportarDb())
+  const bytes = exportarDb()
+  if (chave && saltAtual) {
+    await gravarOpfs(await encriptar(bytes, chave, saltAtual))
+  } else {
+    await gravarOpfs(bytes)
+  }
 }
 
 /** Cabeçalho de ficheiro SQLite: "SQLite format 3\0" (16 bytes). */
@@ -154,14 +173,137 @@ type Mensagem =
   | { tipo: 'exportar'; id: number }
   | { tipo: 'restaurar'; bytes: Uint8Array; id: number }
   | { tipo: 'apagar'; id: number }
+  | { tipo: 'estado'; id: number }
+  | { tipo: 'desbloquear'; password: string; id: number }
+  | { tipo: 'definir-password'; password: string; id: number }
+  | { tipo: 'alterar-password'; passwordAtual: string; passwordNova: string; id: number }
+  | { tipo: 'remover-password'; passwordAtual: string; id: number }
+  | { tipo: 'bloquear'; id: number }
 
 function responder(id: number, dados: Record<string, unknown>) {
   self.postMessage({ tipo: 'resultado', id, ...dados })
 }
 
+type MensagemSeguranca = Extract<
+  Mensagem,
+  | { tipo: 'estado' }
+  | { tipo: 'desbloquear' }
+  | { tipo: 'definir-password' }
+  | { tipo: 'alterar-password' }
+  | { tipo: 'remover-password' }
+  | { tipo: 'bloquear' }
+>
+
+async function verificarPasswordAtual(password: string): Promise<boolean> {
+  if (!chave || !saltAtual) return true
+  const derivada = await derivarChave(password, saltAtual)
+  return chavesIguais(derivada, chave)
+}
+
+async function lidarSeguranca(mensagem: MensagemSeguranca): Promise<void> {
+  switch (mensagem.tipo) {
+    case 'estado': {
+      const blob = await lerOpfs()
+      responder(mensagem.id, { encriptada: blob ? estaEncriptado(blob) : false })
+      break
+    }
+    case 'desbloquear': {
+      const blob = await lerOpfs()
+      if (!blob || !estaEncriptado(blob)) {
+        // Sem password: garante a BD crua carregada.
+        if (!db) await inicializar()
+        responder(mensagem.id, { ok: true })
+        break
+      }
+      const salt = extrairSalt(blob)
+      const derivada = await derivarChave(mensagem.password, salt)
+      // Lança "Password incorreta." se a tag GCM não validar.
+      const bytes = await desencriptar(blob, derivada)
+      const sql = await obterSql()
+      db?.close()
+      db = new sql.Database(bytes)
+      db.run('PRAGMA foreign_keys = ON')
+      chave = derivada
+      saltAtual = salt
+      responder(mensagem.id, { ok: true })
+      break
+    }
+    case 'definir-password': {
+      if (mensagem.password.length < 4) {
+        throw new ErroRecurso('A password deve ter pelo menos 4 caracteres.')
+      }
+      if (!db) await inicializar()
+      if (!db) throw new ErroRecurso('Base de dados bloqueada.')
+      if (chave) throw new ErroRecurso('Já existe password.')
+
+      const salt = gerarSalt()
+      const derivada = await derivarChave(mensagem.password, salt)
+      await gravarOpfs(await encriptar(exportarDb(), derivada, salt))
+      chave = derivada
+      saltAtual = salt
+      responder(mensagem.id, { ok: true })
+      break
+    }
+    case 'alterar-password': {
+      if (mensagem.passwordNova.length < 4) {
+        throw new ErroRecurso('A password deve ter pelo menos 4 caracteres.')
+      }
+      if (!chave || !saltAtual) throw new ErroRecurso('Sem password definida.')
+      if (!(await verificarPasswordAtual(mensagem.passwordAtual))) {
+        throw new ErroRecurso('Password atual incorreta.')
+      }
+
+      const salt = gerarSalt()
+      const derivada = await derivarChave(mensagem.passwordNova, salt)
+      await gravarOpfs(await encriptar(exportarDb(), derivada, salt))
+      chave = derivada
+      saltAtual = salt
+      responder(mensagem.id, { ok: true })
+      break
+    }
+    case 'remover-password': {
+      if (!chave || !saltAtual) throw new ErroRecurso('Sem password definida.')
+      if (!(await verificarPasswordAtual(mensagem.passwordAtual))) {
+        throw new ErroRecurso('Password atual incorreta.')
+      }
+
+      await gravarOpfs(exportarDb()) // guarda cru (sem encriptação)
+      chave = null
+      saltAtual = null
+      responder(mensagem.id, { ok: true })
+      break
+    }
+    case 'bloquear': {
+      // Limpa a chave e a BD da memória; o próximo acesso exige desbloquear.
+      db?.close()
+      db = null
+      chave = null
+      saltAtual = null
+      inicializarPromise = null
+      responder(mensagem.id, { ok: true })
+      break
+    }
+  }
+}
+
 async function lidar(mensagem: Mensagem): Promise<void> {
   try {
+    // Mensagens de estado/desbloqueio/gestão de password não exigem a BD aberta.
+    switch (mensagem.tipo) {
+      case 'estado':
+      case 'desbloquear':
+      case 'definir-password':
+      case 'alterar-password':
+      case 'remover-password':
+      case 'bloquear':
+        await lidarSeguranca(mensagem)
+        return
+      default:
+        break
+    }
+
     if (!db) await inicializar()
+    if (!db) throw new ErroRecurso('Base de dados bloqueada. Desbloqueia primeiro.')
     const ctx = criarContextoSqlJs(db)
 
     switch (mensagem.tipo) {
@@ -253,7 +395,10 @@ async function lidar(mensagem: Mensagem): Promise<void> {
         db = new sql.Database()
         db.run(SCHEMA_SQL)
         db.run('PRAGMA foreign_keys = ON')
-        await persistir()
+        // Reset nuclear: remove também a password (a BD volta a ficar crua).
+        chave = null
+        saltAtual = null
+        await gravarOpfs(exportarDb())
         responder(mensagem.id, { ok: true })
         break
       }

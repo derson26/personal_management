@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { desbloquear } from '~/db/cliente'
+
 useHead({ title: 'Entrar — Personal Management' })
 
 const password = ref('')
@@ -9,14 +11,7 @@ async function entrar() {
   erro.value = ''
   aProcessar.value = true
   try {
-    const resultado = await $fetch<{ ok: boolean }>('/api/seguranca/verificar', {
-      method: 'POST',
-      body: { password: password.value },
-    })
-    if (!resultado.ok) {
-      erro.value = 'Password incorreta.'
-      return
-    }
+    await desbloquear(password.value)
     marcarDesbloqueada()
     await navigateTo('/')
   } catch (e) {

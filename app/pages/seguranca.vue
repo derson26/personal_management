@@ -1,14 +1,27 @@
 <script setup lang="ts">
+import {
+  estado,
+  definirPassword,
+  alterarPassword,
+  removerPassword,
+  bloquear as bloquearBase,
+} from '~/db/cliente'
+
 useHead({ title: 'Segurança — Personal Management' })
 
-const { data: estado, refresh } = await useFetch<{ definida: boolean }>('/api/seguranca')
-
+const encriptada = ref(false)
 const erro = ref('')
 const sucesso = ref('')
 const aProcessar = ref(false)
 
 const formDefinir = reactive({ password: '', confirmar: '', passwordAtual: '' })
 const formRemover = reactive({ passwordAtual: '' })
+
+async function atualizarEstado() {
+  encriptada.value = (await estado()).encriptada
+}
+
+onMounted(atualizarEstado)
 
 async function definir() {
   erro.value = ''
@@ -25,17 +38,18 @@ async function definir() {
 
   aProcessar.value = true
   try {
-    await $fetch('/api/seguranca', {
-      method: 'POST',
-      body: { password: formDefinir.password, passwordAtual: formDefinir.passwordAtual },
-    })
+    if (encriptada.value) {
+      await alterarPassword(formDefinir.passwordAtual, formDefinir.password)
+    } else {
+      await definirPassword(formDefinir.password)
+    }
     formDefinir.password = ''
     formDefinir.confirmar = ''
     formDefinir.passwordAtual = ''
     esquecerEstadoPassword()
     marcarDesbloqueada()
-    await refresh()
-    sucesso.value = estado.value?.definida ? 'Password alterada.' : 'Password definida.'
+    await atualizarEstado()
+    sucesso.value = encriptada.value ? 'Password alterada.' : 'Password definida.'
   } catch (e) {
     erro.value = mensagemDeErro(e)
   } finally {
@@ -51,14 +65,11 @@ async function remover() {
 
   aProcessar.value = true
   try {
-    await $fetch('/api/seguranca', {
-      method: 'DELETE',
-      body: { passwordAtual: formRemover.passwordAtual },
-    })
+    await removerPassword(formRemover.passwordAtual)
     formRemover.passwordAtual = ''
     esquecerEstadoPassword()
     bloquearSessao()
-    await refresh()
+    await atualizarEstado()
     sucesso.value = 'Password removida.'
   } catch (e) {
     erro.value = mensagemDeErro(e)
@@ -67,8 +78,9 @@ async function remover() {
   }
 }
 
-function bloquear() {
+async function bloquear() {
   bloquearSessao()
+  await bloquearBase()
   return navigateTo('/entrar')
 }
 </script>
@@ -77,8 +89,9 @@ function bloquear() {
   <section>
     <h1>Segurança</h1>
     <p class="fraco">
-      A password é guardada na base de dados como hash <code>scrypt</code> (nunca em claro).
-      <template v-if="estado?.definida">
+      A password protege a base de dados local com encriptação <code>AES-GCM</code>
+      (chave derivada via <code>PBKDF2</code>; a password nunca é guardada).
+      <template v-if="encriptada">
         O desbloqueio é pedido no início de cada sessão do browser.
       </template>
     </p>
@@ -88,14 +101,14 @@ function bloquear() {
 
   <section class="cartao">
     <div class="cartao__topo">
-      <h2>{{ estado?.definida ? 'Alterar password' : 'Definir password' }}</h2>
-      <span class="badge" :class="estado?.definida ? 'badge--ativo' : 'badge--arquivado'">
-        {{ estado?.definida ? 'definida' : 'sem password' }}
+      <h2>{{ encriptada ? 'Alterar password' : 'Definir password' }}</h2>
+      <span class="badge" :class="encriptada ? 'badge--ativo' : 'badge--arquivado'">
+        {{ encriptada ? 'definida' : 'sem password' }}
       </span>
     </div>
 
     <form @submit.prevent="definir">
-      <div v-if="estado?.definida" class="campo">
+      <div v-if="encriptada" class="campo">
         <label for="seg-atual">Password atual</label>
         <input id="seg-atual" v-model="formDefinir.passwordAtual" type="password" autocomplete="current-password" />
       </div>
@@ -113,16 +126,16 @@ function bloquear() {
 
       <div class="acoes">
         <button class="btn btn--primario" type="submit" :disabled="aProcessar">
-          {{ estado?.definida ? 'Alterar password' : 'Definir password' }}
+          {{ encriptada ? 'Alterar password' : 'Definir password' }}
         </button>
-        <button v-if="estado?.definida" class="btn" type="button" @click="bloquear">
+        <button v-if="encriptada" class="btn" type="button" @click="bloquear">
           Bloquear agora
         </button>
       </div>
     </form>
   </section>
 
-  <section v-if="estado?.definida" class="cartao">
+  <section v-if="encriptada" class="cartao">
     <h2>Remover password</h2>
     <form @submit.prevent="remover">
       <div class="campo">
@@ -136,14 +149,14 @@ function bloquear() {
   <section class="cartao">
     <h2>Como funciona</h2>
     <ul class="fraco" style="padding-left: 1.1rem">
-      <li>Sem password definida, a app abre diretamente no painel.</li>
+      <li>Sem password definida, a base de dados é guardada sem encriptação e a app abre diretamente no painel.</li>
       <li>
-        Com password, o middleware redireciona para <code>/entrar</code> até desbloqueares na sessão
-        atual do browser.
+        Com password, a base de dados é encriptada no dispositivo e o middleware redireciona
+        para <code>/entrar</code> até desbloqueares na sessão atual do browser.
       </li>
       <li>
-        Este bloqueio é uma proteção de <strong>UX</strong> (marca a sessão no browser); não substitui
-        autenticação real do servidor.
+        A password nunca é guardada: para desbloquear, deriva-se a chave e tenta-se desencriptar.
+        Se a password estiver errada, a desencriptação falha.
       </li>
     </ul>
   </section>
