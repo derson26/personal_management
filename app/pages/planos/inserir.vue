@@ -6,10 +6,8 @@ const route = useRoute()
 const planos = useRecursos<Plano>('planos')
 const percentagens = useRecursos<PercentagensPlano>('percentagens-plano')
 
-const { data: listaPlanos } = await useFetch<Plano[]>('/api/recursos/planos')
-const { data: listaPercentagens } = await useFetch<PercentagensPlano[]>(
-  '/api/recursos/percentagens-plano',
-)
+const { data: listaPlanos } = useDados<Plano>('planos')
+const { data: listaPercentagens } = useDados<PercentagensPlano>('percentagens-plano')
 const { moedas, siglaDe } = useMoedas()
 
 const erro = ref('')

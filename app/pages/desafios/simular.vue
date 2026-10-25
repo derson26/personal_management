@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Desafio, ValorBasePorMoeda } from '~/types/dominio'
 
-const { data: lista } = await useFetch<Desafio[]>('/api/recursos/desafios')
+const { data: lista } = useDados<Desafio>('desafios')
 const { data: valorBase } = await useFetch<{ moedas: ValorBasePorMoeda[] }>('/api/valor-base')
 
 const moedas = computed(() => valorBase.value?.moedas ?? [])

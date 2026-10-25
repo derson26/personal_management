@@ -7,10 +7,8 @@ const route = useRoute()
 
 const posicoes = useRecursos<PosicaoInvestimento>('posicoes-investimento')
 
-const { data: contas } = await useFetch<Conta[]>('/api/recursos/contas')
-const { data: listaPosicoes } = await useFetch<PosicaoInvestimento[]>(
-  '/api/recursos/posicoes-investimento',
-)
+const { data: contas } = useDados<Conta>('contas')
+const { data: listaPosicoes } = useDados<PosicaoInvestimento>('posicoes-investimento')
 
 const erro = ref('')
 const sucesso = ref('')

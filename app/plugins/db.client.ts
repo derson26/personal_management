@@ -1,19 +1,15 @@
-import { consultar, executar, salvar } from '~/db/cliente'
+import * as db from '~/db/cliente'
 
 declare global {
   interface Window {
-    __db?: {
-      consultar: typeof consultar
-      executar: typeof executar
-      salvar: typeof salvar
-    }
+    __db?: typeof db
   }
 }
 
 // Exposição apenas em desenvolvimento (tree-shaken na produção) para validação
-// da camada local (Fase 0). Será removida quando `useRecursos` passar a usar o worker.
+// da camada local. Será removida quando a migração estiver completa.
 export default defineNuxtPlugin(() => {
   if (import.meta.dev) {
-    window.__db = { consultar, executar, salvar }
+    window.__db = db
   }
 })

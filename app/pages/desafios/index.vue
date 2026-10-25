@@ -3,7 +3,7 @@ import type { Desafio, ValorBasePorMoeda } from '~/types/dominio'
 
 const desafios = useRecursos<Desafio>('desafios')
 
-const { data: lista, refresh } = await useFetch<Desafio[]>('/api/recursos/desafios')
+const { data: lista, refresh } = useDados<Desafio>('desafios')
 const { data: valorBase } = await useFetch<{ moedas: ValorBasePorMoeda[] }>('/api/valor-base')
 
 const erro = ref('')

@@ -3,10 +3,10 @@ import type { Gasto, PercentagensPlano, Plano, Rendimento } from '~/types/domini
 
 const planos = useRecursos<Plano>('planos')
 
-const { data: lista, refresh } = await useFetch<Plano[]>('/api/recursos/planos')
-const { data: listaPercentagens } = await useFetch<PercentagensPlano[]>('/api/recursos/percentagens-plano')
-const { data: listaRendimentos } = await useFetch<Rendimento[]>('/api/recursos/rendimentos')
-const { data: listaGastos } = await useFetch<Gasto[]>('/api/recursos/gastos')
+const { data: lista, refresh } = useDados<Plano>('planos')
+const { data: listaPercentagens } = useDados<PercentagensPlano>('percentagens-plano')
+const { data: listaRendimentos } = useDados<Rendimento>('rendimentos')
+const { data: listaGastos } = useDados<Gasto>('gastos')
 
 const erro = ref('')
 const sucesso = ref('')

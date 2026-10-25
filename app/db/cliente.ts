@@ -1,10 +1,17 @@
 import DbWorker from './db.worker?worker'
+import type { Linha } from './repositorio'
+
+export type Filtros = Record<string, unknown>
+export type Corpo = Record<string, unknown>
+export type { Linha }
 
 type Resposta = {
   tipo: 'resultado'
   id: number
-  linhas?: unknown[]
+  linhas?: Linha[]
+  linha?: Linha
   mudancas?: number
+  ok?: boolean
   erro?: string
 }
 
@@ -29,7 +36,7 @@ function obterWorker(): Worker {
   return worker
 }
 
-function enviar(mensagem: { tipo: string; sql?: string; params?: unknown[] }): Promise<Resposta> {
+function enviar(mensagem: Record<string, unknown>): Promise<Resposta> {
   const id = ++proximoId
   return new Promise((resolver) => {
     pendentes.set(id, resolver)
@@ -37,21 +44,64 @@ function enviar(mensagem: { tipo: string; sql?: string; params?: unknown[] }): P
   })
 }
 
-/** Executa uma query (SELECT) e devolve as linhas. */
-export async function consultar(sql: string, params: unknown[] = []): Promise<unknown[]> {
-  const resposta = await enviar({ tipo: 'query', sql, params })
+function lancarErro(resposta: Resposta): void {
   if (resposta.erro) throw new Error(resposta.erro)
+}
+
+// --- CRUD de alto nível (fonte de dados local via worker) --------------------
+
+/** Lista linhas de um recurso (filtros permitidos pela whitelist do repositório). */
+export async function listar(recurso: string, filtros: Filtros = {}): Promise<Linha[]> {
+  const resposta = await enviar({ tipo: 'listar', recurso, filtros })
+  lancarErro(resposta)
+  return resposta.linhas ?? []
+}
+
+/** Obtém uma linha por chave. */
+export async function obter(recurso: string, chave: string | number): Promise<Linha> {
+  const resposta = await enviar({ tipo: 'obter', recurso, chave })
+  lancarErro(resposta)
+  return resposta.linha!
+}
+
+/** Cria e devolve o registo criado. */
+export async function criar(recurso: string, corpo: Corpo): Promise<Linha> {
+  const resposta = await enviar({ tipo: 'criar', recurso, corpo })
+  lancarErro(resposta)
+  return resposta.linha!
+}
+
+/** Atualiza campos enviados e devolve o registo. */
+export async function atualizar(recurso: string, chave: string | number, corpo: Corpo): Promise<Linha> {
+  const resposta = await enviar({ tipo: 'atualizar', recurso, chave, corpo })
+  lancarErro(resposta)
+  return resposta.linha!
+}
+
+/** Remove um registo (a BD recusa se houver dependências). */
+export async function remover(recurso: string, chave: string | number): Promise<{ ok: boolean }> {
+  const resposta = await enviar({ tipo: 'remover', recurso, chave })
+  lancarErro(resposta)
+  return { ok: resposta.ok ?? true }
+}
+
+// --- Acesso SQL de baixo nível ----------------------------------------------
+
+/** Executa uma query (SELECT) e devolve as linhas. */
+export async function consultar(sql: string, params: unknown[] = []): Promise<Linha[]> {
+  const resposta = await enviar({ tipo: 'query', sql, params })
+  lancarErro(resposta)
   return resposta.linhas ?? []
 }
 
 /** Executa um statement (INSERT/UPDATE/DELETE) e devolve o nº de linhas afetadas. */
 export async function executar(sql: string, params: unknown[] = []): Promise<number> {
   const resposta = await enviar({ tipo: 'exec', sql, params })
-  if (resposta.erro) throw new Error(resposta.erro)
+  lancarErro(resposta)
   return resposta.mudancas ?? 0
 }
 
-/** Persiste a base de dados no OPFS. */
+/** Persiste a base de dados no OPFS (as mutações já persistem automaticamente). */
 export async function salvar(): Promise<void> {
   await enviar({ tipo: 'salvar' })
 }

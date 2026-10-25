@@ -5,9 +5,9 @@ const route = useRoute()
 
 const gastos = useRecursos<Gasto>('gastos')
 
-const { data: planos } = await useFetch<Plano[]>('/api/recursos/planos')
-const { data: contas } = await useFetch<Conta[]>('/api/recursos/contas')
-const { data: listaGastos } = await useFetch<Gasto[]>('/api/recursos/gastos')
+const { data: planos } = useDados<Plano>('planos')
+const { data: contas } = useDados<Conta>('contas')
+const { data: listaGastos } = useDados<Gasto>('gastos')
 
 const erro = ref('')
 const sucesso = ref('')

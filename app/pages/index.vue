@@ -9,11 +9,11 @@ import type {
 
 useHead({ title: 'Painel — Personal Management' })
 
-const { data: planos } = await useFetch<Plano[]>('/api/recursos/planos')
-const { data: percentagens } = await useFetch<PercentagensPlano[]>('/api/recursos/percentagens-plano')
-const { data: gastos } = await useFetch<Gasto[]>('/api/recursos/gastos')
-const { data: rendimentos } = await useFetch<Rendimento[]>('/api/recursos/rendimentos')
-const { data: contas } = await useFetch<Conta[]>('/api/recursos/contas')
+const { data: planos } = useDados<Plano>('planos')
+const { data: percentagens } = useDados<PercentagensPlano>('percentagens-plano')
+const { data: gastos } = useDados<Gasto>('gastos')
+const { data: rendimentos } = useDados<Rendimento>('rendimentos')
+const { data: contas } = useDados<Conta>('contas')
 
 // --- Seleção (relatório) ----------------------------------------------------
 const filtroMesAno = ref('')

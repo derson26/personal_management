@@ -6,7 +6,7 @@ useHead({ title: 'Depósito e transferência — Personal Management' })
 const route = useRoute()
 
 const movimentos = useRecursos<Movimento>('movimentos')
-const { data: contas, refresh: refreshContas } = await useFetch<Conta[]>('/api/recursos/contas')
+const { data: contas, refresh: refreshContas } = useDados<Conta>('contas')
 
 const erro = ref('')
 const sucesso = ref('')

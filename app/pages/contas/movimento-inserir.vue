@@ -7,8 +7,8 @@ const route = useRoute()
 
 const movimentos = useRecursos<Movimento>('movimentos')
 
-const { data: contas } = await useFetch<Conta[]>('/api/recursos/contas')
-const { data: listaMovimentos } = await useFetch<Movimento[]>('/api/recursos/movimentos')
+const { data: contas } = useDados<Conta>('contas')
+const { data: listaMovimentos } = useDados<Movimento>('movimentos')
 
 const erro = ref('')
 const sucesso = ref('')

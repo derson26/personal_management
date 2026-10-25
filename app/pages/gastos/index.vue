@@ -3,19 +3,17 @@ import type { Conta, Gasto, Plano } from '~/types/dominio'
 
 const gastos = useRecursos<Gasto>('gastos')
 
-const { data: planos } = await useFetch<Plano[]>('/api/recursos/planos')
-const { data: contas } = await useFetch<Conta[]>('/api/recursos/contas')
+const { data: planos } = useDados<Plano>('planos')
+const { data: contas } = useDados<Conta>('contas')
 
 const filtroMes = ref('')
 const filtroConta = ref('')
 const filtroTipo = ref('')
 
-const { data: lista, refresh } = await useFetch<Gasto[]>('/api/recursos/gastos', {
-  query: {
-    mes_ano: filtroMes,
-    id_conta: filtroConta,
-    tipo_de_gasto: filtroTipo,
-  },
+const { data: lista, refresh } = useDados<Gasto>('gastos', {
+  mes_ano: filtroMes,
+  id_conta: filtroConta,
+  tipo_de_gasto: filtroTipo,
 })
 
 const erro = ref('')

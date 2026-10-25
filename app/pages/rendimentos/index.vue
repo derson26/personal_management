@@ -3,23 +3,19 @@ import type { Conta, Movimento, PercentagensPlano, Plano, Rendimento } from '~/t
 
 const rendimentos = useRecursos<Rendimento>('rendimentos')
 
-const { data: planos } = await useFetch<Plano[]>('/api/recursos/planos')
-const { data: contas } = await useFetch<Conta[]>('/api/recursos/contas')
-const { data: listaPercentagens } = await useFetch<PercentagensPlano[]>(
-  '/api/recursos/percentagens-plano',
-)
-const { data: listaMovimentos } = await useFetch<Movimento[]>('/api/recursos/movimentos')
+const { data: planos } = useDados<Plano>('planos')
+const { data: contas } = useDados<Conta>('contas')
+const { data: listaPercentagens } = useDados<PercentagensPlano>('percentagens-plano')
+const { data: listaMovimentos } = useDados<Movimento>('movimentos')
 
 const filtroMes = ref('')
 const filtroConta = ref('')
 const filtroTipo = ref('')
 
-const { data: lista, refresh } = await useFetch<Rendimento[]>('/api/recursos/rendimentos', {
-  query: {
-    mes_ano: filtroMes,
-    id_conta: filtroConta,
-    tipo_de_rendimento: filtroTipo,
-  },
+const { data: lista, refresh } = useDados<Rendimento>('rendimentos', {
+  mes_ano: filtroMes,
+  id_conta: filtroConta,
+  tipo_de_rendimento: filtroTipo,
 })
 
 const erro = ref('')

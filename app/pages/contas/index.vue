@@ -7,13 +7,11 @@ const movimentos = useRecursos<Movimento>('movimentos')
 const gastos = useRecursos<Gasto>('gastos')
 const rendimentos = useRecursos<Rendimento>('rendimentos')
 
-const { data: lista, refresh } = await useFetch<Conta[]>('/api/recursos/contas')
-const { data: listaPosicoes, refresh: refreshPosicoes } = await useFetch<PosicaoInvestimento[]>(
-  '/api/recursos/posicoes-investimento',
+const { data: lista, refresh } = useDados<Conta>('contas')
+const { data: listaPosicoes, refresh: refreshPosicoes } = useDados<PosicaoInvestimento>(
+  'posicoes-investimento',
 )
-const { data: listaMovimentos, refresh: refreshMovimentos } = await useFetch<Movimento[]>(
-  '/api/recursos/movimentos',
-)
+const { data: listaMovimentos, refresh: refreshMovimentos } = useDados<Movimento>('movimentos')
 
 const erro = ref('')
 const sucesso = ref('')

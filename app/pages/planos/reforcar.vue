@@ -3,10 +3,10 @@ import type { Conta, PercentagensPlano, Plano } from '~/types/dominio'
 
 const percentagens = useRecursos<PercentagensPlano>('percentagens-plano')
 
-const { data: listaPlanos } = await useFetch<Plano[]>('/api/recursos/planos')
-const { data: listaContas } = await useFetch<Conta[]>('/api/recursos/contas')
-const { data: listaPercentagens, refresh: refreshPercentagens } = await useFetch<PercentagensPlano[]>(
-  '/api/recursos/percentagens-plano',
+const { data: listaPlanos } = useDados<Plano>('planos')
+const { data: listaContas } = useDados<Conta>('contas')
+const { data: listaPercentagens, refresh: refreshPercentagens } = useDados<PercentagensPlano>(
+  'percentagens-plano',
 )
 
 const erro = ref('')

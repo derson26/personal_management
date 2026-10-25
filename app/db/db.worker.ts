@@ -2,17 +2,28 @@ import initSqlJs from 'sql.js'
 import type { Database, SqlJsStatic } from 'sql.js'
 import wasmUrl from 'sql.js/dist/sql-wasm.wasm?url'
 import { SCHEMA_SQL } from './schema'
+import { criarContextoSqlJs } from './contexto-sqljs'
+import {
+  configRecurso,
+  criarRecurso,
+  listarRecurso,
+  obterRecurso,
+  atualizarRecurso,
+  removerRecurso,
+  type Linha,
+} from './repositorio'
 
 const NOME_FICHEIRO = 'pm.db'
 
-let SQL: SqlJsStatic | null = null
+let sqlPromise: Promise<SqlJsStatic> | null = null
 let db: Database | null = null
+let inicializarPromise: Promise<void> | null = null
+let fila: Promise<void> = Promise.resolve()
 
-async function obterSql(): Promise<SqlJsStatic> {
-  if (!SQL) {
-    SQL = await initSqlJs({ locateFile: () => wasmUrl })
-  }
-  return SQL
+/** Inicializa o sql.js exatamente uma vez (partilha a promise para evitar race). */
+function obterSql(): Promise<SqlJsStatic> {
+  sqlPromise ??= initSqlJs({ locateFile: () => wasmUrl })
+  return sqlPromise
 }
 
 /** Lê o ficheiro da BD do OPFS (ou null se ainda não existir). */
@@ -68,8 +79,13 @@ async function gravarOpfs(bytes: Uint8Array): Promise<void> {
   }
 }
 
-/** Inicializa a BD: carrega do OPFS ou cria uma nova com o schema. */
+/** Inicializa a BD: carrega do OPFS ou cria uma nova com o schema (uma única vez). */
 async function inicializar(): Promise<void> {
+  inicializarPromise ??= inicializarImpl()
+  await inicializarPromise
+}
+
+async function inicializarImpl(): Promise<void> {
   const sql = await obterSql()
   const bytes = await lerOpfs()
   if (bytes) {
@@ -78,52 +94,85 @@ async function inicializar(): Promise<void> {
     db = new sql.Database()
     db.run(SCHEMA_SQL)
   }
+  // sql.js herda o padrão do SQLite (FK desligada); ativa-a por ligação.
+  db.run('PRAGMA foreign_keys = ON')
 }
 
-function consultar(sql: string, params: unknown[]): unknown[] {
-  const stmt = db!.prepare(sql)
-  try {
-    stmt.bind(params)
-    const linhas: unknown[] = []
-    while (stmt.step()) {
-      linhas.push(stmt.getAsObject())
-    }
-    return linhas
-  } finally {
-    stmt.free()
-  }
-}
-
-function executar(sql: string, params: unknown[]): number {
-  const stmt = db!.prepare(sql)
-  try {
-    stmt.run(params)
-    return db!.getRowsModified()
-  } finally {
-    stmt.free()
-  }
+async function persistir(): Promise<void> {
+  await gravarOpfs(db!.export())
 }
 
 type Mensagem =
+  | { tipo: 'listar'; recurso: string; filtros?: Record<string, unknown>; id: number }
+  | { tipo: 'obter'; recurso: string; chave: string | number; id: number }
+  | { tipo: 'criar'; recurso: string; corpo: Record<string, unknown>; id: number }
+  | { tipo: 'atualizar'; recurso: string; chave: string | number; corpo: Record<string, unknown>; id: number }
+  | { tipo: 'remover'; recurso: string; chave: string | number; id: number }
   | { tipo: 'query'; sql: string; params?: unknown[]; id: number }
   | { tipo: 'exec'; sql: string; params?: unknown[]; id: number }
   | { tipo: 'salvar'; id: number }
 
-function responder(id: number, dados: { linhas?: unknown[]; mudancas?: number; erro?: string }) {
+function responder(
+  id: number,
+  dados: { linhas?: Linha[]; linha?: Linha; mudancas?: number; ok?: boolean; erro?: string },
+) {
   self.postMessage({ tipo: 'resultado', id, ...dados })
 }
 
 async function lidar(mensagem: Mensagem): Promise<void> {
   try {
     if (!db) await inicializar()
+    const ctx = criarContextoSqlJs(db)
 
-    if (mensagem.tipo === 'query') {
-      responder(mensagem.id, { linhas: consultar(mensagem.sql, mensagem.params ?? []) })
-    } else if (mensagem.tipo === 'exec') {
-      responder(mensagem.id, { mudancas: executar(mensagem.sql, mensagem.params ?? []) })
-    } else if (mensagem.tipo === 'salvar') {
-      await gravarOpfs(db!.export())
-      responder(mensagem.id, {})
+    switch (mensagem.tipo) {
+      case 'listar': {
+        const config = configRecurso(mensagem.recurso)
+        responder(mensagem.id, { linhas: listarRecurso(ctx, config, mensagem.filtros ?? {}) })
+        break
+      }
+      case 'obter': {
+        const config = configRecurso(mensagem.recurso)
+        responder(mensagem.id, { linha: obterRecurso(ctx, config, mensagem.chave) })
+        break
+      }
+      case 'criar': {
+        const config = configRecurso(mensagem.recurso)
+        const linha = criarRecurso(ctx, config, mensagem.corpo)
+        // Persiste antes de responder para o cliente só considerar a operação
+        // concluída quando já estiver gravada no OPFS (sem race com reload).
+        await persistir()
+        responder(mensagem.id, { linha })
+        break
+      }
+      case 'atualizar': {
+        const config = configRecurso(mensagem.recurso)
+        const linha = atualizarRecurso(ctx, config, mensagem.chave, mensagem.corpo)
+        await persistir()
+        responder(mensagem.id, { linha })
+        break
+      }
+      case 'remover': {
+        const config = configRecurso(mensagem.recurso)
+        const resultado = removerRecurso(ctx, config, mensagem.chave)
+        await persistir()
+        responder(mensagem.id, resultado)
+        break
+      }
+      case 'query': {
+        responder(mensagem.id, { linhas: ctx.consultar(mensagem.sql, mensagem.params ?? []) })
+        break
+      }
+      case 'exec': {
+        const resultado = ctx.executar(mensagem.sql, mensagem.params ?? [])
+        await persistir()
+        responder(mensagem.id, { mudancas: resultado.mudancas })
+        break
+      }
+      case 'salvar': {
+        await persistir()
+        responder(mensagem.id, {})
+        break
+      }
     }
   } catch (erro) {
     responder(mensagem.id, { erro: erro instanceof Error ? erro.message : String(erro) })
@@ -131,5 +180,9 @@ async function lidar(mensagem: Mensagem): Promise<void> {
 }
 
 self.onmessage = (evento: MessageEvent<Mensagem>) => {
-  lidar(evento.data)
+  // Processa as mensagens em fila para evitar corridas entre operações
+  // (em particular o `db.export()` em persistir fecha/reabre a ligação).
+  fila = fila
+    .then(() => lidar(evento.data))
+    .catch(() => {})
 }

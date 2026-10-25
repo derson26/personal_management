@@ -5,7 +5,7 @@ const route = useRoute()
 
 const desafios = useRecursos<Desafio>('desafios')
 
-const { data: lista } = await useFetch<Desafio[]>('/api/recursos/desafios')
+const { data: lista } = useDados<Desafio>('desafios')
 const { data: valorBase } = await useFetch<{ moedas: ValorBasePorMoeda[] }>('/api/valor-base')
 const { moedas, siglaDe } = useMoedas()
 
