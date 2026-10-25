@@ -1,16 +1,14 @@
-/** Moeda fiduciária (ISO 4217) com sigla e nome. */
-export type Moeda = {
-  sigla: string
-  moeda: string
-}
+import { listarMoedas } from '~/utils/moedas'
+import type { Moeda } from '~/utils/moedas'
+
+export type { Moeda }
 
 /**
- * Lista abrangente de moedas, obtida do endpoint interno `/api/moedas`.
- * Inclui um helper para obter a sigla a partir do nome.
+ * Lista abrangente de moedas fiduciárias (ISO 4217), obtida localmente via
+ * `Intl` (sem pedido ao servidor). Inclui um helper para a sigla a partir do nome.
  */
 export function useMoedas() {
-  const { data } = useFetch<Moeda[]>('/api/moedas')
-  const moedas = computed(() => data.value ?? [])
+  const moedas = ref<Moeda[]>(listarMoedas())
 
   function siglaDe(nome: string): string {
     return moedas.value.find((item) => item.moeda === nome)?.sigla ?? nome

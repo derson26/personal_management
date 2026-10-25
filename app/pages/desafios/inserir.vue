@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import type { Desafio, ValorBasePorMoeda } from '~/types/dominio'
+import type { Desafio } from '~/types/dominio'
 
 const route = useRoute()
 
 const desafios = useRecursos<Desafio>('desafios')
 
 const { data: lista } = useDados<Desafio>('desafios')
-const { data: valorBase } = await useFetch<{ moedas: ValorBasePorMoeda[] }>('/api/valor-base')
+const { moedas: valorBaseMoedas } = useValorBase()
 const { moedas, siglaDe } = useMoedas()
 
 const erro = ref('')
@@ -48,7 +48,7 @@ watch(
 // --- valores calculados em tempo real --------------------------------------
 const sigla = computed(() => siglaDe(form.moeda))
 const grupoMoeda = computed(
-  () => (valorBase.value?.moedas ?? []).find((m) => m.sigla_da_moeda === sigla.value) ?? null,
+  () => (valorBaseMoedas.value ?? []).find((m) => m.sigla_da_moeda === sigla.value) ?? null,
 )
 const contas = computed(() => grupoMoeda.value?.contas ?? [])
 

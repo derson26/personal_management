@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Conta, Movimento } from '~/types/dominio'
+import { transferencia as transferir } from '~/db/cliente'
 
 useHead({ title: 'Depósito e transferência — Personal Management' })
 
@@ -205,16 +206,13 @@ async function guardarTransferencia() {
 
   aProcessar.value = true
   try {
-    await $fetch('/api/transferencia', {
-      method: 'POST',
-      body: {
-        id_conta_origem: Number(transferencia.id_conta_origem),
-        id_conta_destino: Number(transferencia.id_conta_destino),
-        data: transferencia.data,
-        descricao: transferencia.descricao.trim(),
-        valor: paraCentimos(transferencia.valor),
-        taxa: paraCentimos(transferencia.taxa),
-      },
+    await transferir({
+      id_conta_origem: Number(transferencia.id_conta_origem),
+      id_conta_destino: Number(transferencia.id_conta_destino),
+      data: transferencia.data,
+      descricao: transferencia.descricao.trim(),
+      valor: paraCentimos(transferencia.valor),
+      taxa: paraCentimos(transferencia.taxa),
     })
     sucesso.value = 'Transferência registada.'
     transferencia.valor = 0

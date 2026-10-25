@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Conta, Gasto, Movimento, PosicaoInvestimento, Rendimento } from '~/types/dominio'
+import { investir, resgatar } from '~/db/cliente'
 
 const contas = useRecursos<Conta>('contas')
 const posicoes = useRecursos<PosicaoInvestimento>('posicoes-investimento')
@@ -129,13 +130,10 @@ async function guardarInvestir() {
   erroInvestir.value = ''
   aProcessar.value = true
   try {
-    await $fetch('/api/investir', {
-      method: 'POST',
-      body: {
-        id_conta: conta.id_conta,
-        valor: paraCentimos(valorInvestirInput.value),
-        data: dataHoje(),
-      },
+    await investir({
+      id_conta: conta.id_conta,
+      valor: paraCentimos(valorInvestirInput.value),
+      data: dataHoje(),
     })
     await refresh()
     sucesso.value = 'Investimento registado.'
@@ -176,13 +174,10 @@ async function guardarResgate() {
 
   aProcessar.value = true
   try {
-    await $fetch('/api/resgatar', {
-      method: 'POST',
-      body: {
-        id_conta: conta.id_conta,
-        data: dataHoje(),
-        valor,
-      },
+    await resgatar({
+      id_conta: conta.id_conta,
+      data: dataHoje(),
+      valor,
     })
     await refresh()
     sucesso.value = 'Valor investido resgatado.'

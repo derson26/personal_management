@@ -4,13 +4,13 @@ import type { Desafio, ValorBasePorMoeda } from '~/types/dominio'
 const desafios = useRecursos<Desafio>('desafios')
 
 const { data: lista, refresh } = useDados<Desafio>('desafios')
-const { data: valorBase } = await useFetch<{ moedas: ValorBasePorMoeda[] }>('/api/valor-base')
+const { moedas } = useValorBase()
 
 const erro = ref('')
 const sucesso = ref('')
 
 function grupoDe(desafio: Desafio): ValorBasePorMoeda | undefined {
-  return (valorBase.value?.moedas ?? []).find(
+  return (moedas.value ?? []).find(
     (grupo) => grupo.sigla_da_moeda === desafio.sigla_da_moeda,
   )
 }

@@ -13,6 +13,11 @@ type Resposta = {
   mudancas?: number
   ok?: boolean
   erro?: string
+  resgatado?: number
+  movimento?: Linha
+  origem?: Linha
+  destino?: Linha
+  gasto?: Linha | null
 }
 
 let worker: Worker | null = null
@@ -83,6 +88,43 @@ export async function remover(recurso: string, chave: string | number): Promise<
   const resposta = await enviar({ tipo: 'remover', recurso, chave })
   lancarErro(resposta)
   return { ok: resposta.ok ?? true }
+}
+
+// --- Operações financeiras de alto nível --------------------------------------
+
+export type ResultadoInvestir = { ok: boolean }
+export type ResultadoResgatar = { ok: boolean; resgatado: number; movimento: Linha }
+export type ResultadoTransferencia = {
+  ok: boolean
+  origem: Linha
+  destino: Linha
+  gasto: Linha | null
+}
+
+/** Investe em ações numa conta de investimento (decrementa saldo, incrementa investido). */
+export async function investir(corpo: Corpo): Promise<ResultadoInvestir> {
+  const resposta = await enviar({ tipo: 'investir', corpo })
+  lancarErro(resposta)
+  return { ok: resposta.ok ?? true }
+}
+
+/** Resgata (total ou parcialmente) o valor investido de uma conta de investimento. */
+export async function resgatar(corpo: Corpo): Promise<ResultadoResgatar> {
+  const resposta = await enviar({ tipo: 'resgatar', corpo })
+  lancarErro(resposta)
+  return { ok: true, resgatado: resposta.resgatado ?? 0, movimento: resposta.movimento! }
+}
+
+/** Transfere dinheiro entre duas contas (dois movimentos atómicos + taxa opcional). */
+export async function transferencia(corpo: Corpo): Promise<ResultadoTransferencia> {
+  const resposta = await enviar({ tipo: 'transferencia', corpo })
+  lancarErro(resposta)
+  return {
+    ok: true,
+    origem: resposta.origem!,
+    destino: resposta.destino!,
+    gasto: resposta.gasto ?? null,
+  }
 }
 
 // --- Acesso SQL de baixo nível ----------------------------------------------

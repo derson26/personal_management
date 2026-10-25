@@ -1,0 +1,189 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import initSqlJs from 'sql.js'
+import type { SqlJsStatic } from 'sql.js'
+import { SCHEMA_SQL } from '../../app/db/schema'
+import { criarContextoSqlJs } from '../../app/db/contexto-sqljs'
+import { configRecurso, criarRecurso, obterRecurso, type ContextoBD } from '../../app/db/repositorio'
+import { investir, resgatar, transferencia } from '../../app/db/operacoes'
+
+let SQL: SqlJsStatic
+let ctx: ContextoBD
+
+beforeEach(async () => {
+  SQL = await initSqlJs()
+  const db = new SQL.Database()
+  db.run(SCHEMA_SQL)
+  db.run('PRAGMA foreign_keys = ON')
+  ctx = criarContextoSqlJs(db)
+})
+
+function criarConta(campos: Record<string, unknown> = {}) {
+  return criarRecurso(ctx, configRecurso('contas'), {
+    moeda: 'Euro',
+    sigla_da_moeda: 'EUR',
+    tipo_de_conta: 'Ordem',
+    iban_id: 'PT50',
+    nome: 'Conta',
+    ...campos,
+  }) as { id_conta: number; valor: number; valor_investido: number; valor_atual: number }
+}
+
+function criarContaInvestimento(valorLiquido = 100000) {
+  return criarConta({
+    tipo_de_conta: 'Investimento',
+    iban_id: 'PT51',
+    nome: 'Corretora',
+    valor: valorLiquido,
+  })
+}
+
+describe('operações financeiras (investir / resgatar / transferência)', () => {
+  it('investir debita o saldo líquido e incrementa o valor investido', () => {
+    const conta = criarContaInvestimento(100000)
+
+    investir(ctx, { id_conta: conta.id_conta, valor: 50000, data: '2026-10-01' })
+
+    const depois = obterRecurso(ctx, configRecurso('contas'), conta.id_conta)
+    expect(depois.valor).toBe(50000)
+    expect(depois.valor_investido).toBe(50000)
+
+    // Regista um movimento (débito) no livro-razão.
+    const movimentos = ctx.consultar('SELECT * FROM Movimento')
+    expect(movimentos).toHaveLength(1)
+    expect(movimentos[0].valor).toBe(-50000)
+    expect(movimentos[0].origem_investimento).toBe(1)
+  })
+
+  it('investir recusa saldo líquido insuficiente', () => {
+    const conta = criarContaInvestimento(100)
+    expect(() => investir(ctx, { id_conta: conta.id_conta, valor: 200, data: '2026-10-01' })).toThrow(
+      'Valor líquido insuficiente.',
+    )
+  })
+
+  it('resgatar credita o valor líquido e reduz investido/atual proporcionalmente', () => {
+    const conta = criarConta({
+      tipo_de_conta: 'Investimento',
+      iban_id: 'PT51',
+      nome: 'Corretora',
+      valor: 10000,
+      valor_investido: 50000,
+      valor_atual: 60000,
+    })
+
+    resgatar(ctx, { id_conta: conta.id_conta, data: '2026-10-01', valor: 30000 })
+
+    const depois = obterRecurso(ctx, configRecurso('contas'), conta.id_conta)
+    // investido resgatado = 50000 * 30000 / 60000 = 25000
+    expect(depois.valor_investido).toBe(25000)
+    expect(depois.valor_atual).toBe(30000)
+    expect(depois.valor).toBe(40000) // 10000 + 30000 (movimento de crédito)
+  })
+
+  it('resgatar recusa valor acima do valor atual', () => {
+    const conta = criarConta({
+      tipo_de_conta: 'Investimento',
+      iban_id: 'PT51',
+      nome: 'Corretora',
+      valor_investido: 50000,
+      valor_atual: 10000,
+    })
+    expect(() => resgatar(ctx, { id_conta: conta.id_conta, data: '2026-10-01', valor: 20000 })).toThrow(
+      'O valor a resgatar não pode exceder o valor atual.',
+    )
+  })
+
+  it('transferência cria dois movimentos atómicos e atualiza os saldos', () => {
+    const origem = criarConta({ nome: 'Origem', valor: 100000 })
+    const destino = criarConta({ nome: 'Destino', valor: 0 })
+
+    transferencia(ctx, {
+      id_conta_origem: origem.id_conta,
+      id_conta_destino: destino.id_conta,
+      data: '2026-10-01',
+      valor: 30000,
+    })
+
+    expect(obterRecurso(ctx, configRecurso('contas'), origem.id_conta).valor).toBe(70000)
+    expect(obterRecurso(ctx, configRecurso('contas'), destino.id_conta).valor).toBe(30000)
+
+    const movimentos = ctx.consultar('SELECT * FROM Movimento ORDER BY id_movimento')
+    expect(movimentos).toHaveLength(2)
+    expect(movimentos[0].valor).toBe(-30000)
+    expect(movimentos[1].valor).toBe(30000)
+  })
+
+  it('transferência recusa conta de origem igual à de destino', () => {
+    const conta = criarConta({ nome: 'Única', valor: 100000 })
+    expect(() =>
+      transferencia(ctx, {
+        id_conta_origem: conta.id_conta,
+        id_conta_destino: conta.id_conta,
+        data: '2026-10-01',
+        valor: 1000,
+      }),
+    ).toThrow('A conta de origem e a de destino têm de ser diferentes.')
+  })
+
+  it('transferência de Poupança só para a sua conta à Ordem associada', () => {
+    const ordem = criarConta({ nome: 'Ordem', valor: 100000 })
+    const poupanca = criarConta({
+      tipo_de_conta: 'Poupança',
+      subtipo_de_conta: 'Poupança Normal',
+      iban_id: 'PT52',
+      nome: 'Poupança',
+      id_conta_mae: ordem.id_conta,
+      valor: 10000,
+    })
+    const outraOrdem = criarConta({ nome: 'Outra Ordem', valor: 0 })
+
+    expect(() =>
+      transferencia(ctx, {
+        id_conta_origem: poupanca.id_conta,
+        id_conta_destino: outraOrdem.id_conta,
+        data: '2026-10-01',
+        valor: 1000,
+      }),
+    ).toThrow('Uma conta Poupança só pode transferir para a sua conta à Ordem associada.')
+  })
+
+  it('transferência com taxa regista um gasto de Necessidade', () => {
+    const origem = criarConta({ nome: 'Origem', valor: 100000 })
+    const destino = criarConta({ nome: 'Destino', valor: 0 })
+
+    // Plano + percentagens para validar o orçamento da taxa.
+    criarRecurso(ctx, configRecurso('planos'), {
+      mes_ano: '10-2026',
+      moeda: 'Euro',
+      sigla_da_moeda: 'EUR',
+    })
+    criarRecurso(ctx, configRecurso('percentagens-plano'), {
+      mes_ano: '10-2026',
+      percentagem_necessidade: 100,
+      percentagem_lazer: 0,
+      percentagem_poupanca: 0,
+    })
+    criarRecurso(ctx, configRecurso('rendimentos'), {
+      mes_ano: '10-2026',
+      id_conta: origem.id_conta,
+      moeda: 'Euro',
+      sigla_da_moeda: 'EUR',
+      tipo_de_rendimento: 'Salario',
+      valor: 100000,
+      descricao: 'Salário',
+      data: '2026-10-01',
+    })
+
+    transferencia(ctx, {
+      id_conta_origem: origem.id_conta,
+      id_conta_destino: destino.id_conta,
+      data: '2026-10-01',
+      valor: 30000,
+      taxa: 1000,
+    })
+
+    const gastos = ctx.consultar("SELECT * FROM Gasto WHERE subtipo = 'Financeiros / Obrigações'")
+    expect(gastos).toHaveLength(1)
+    expect(gastos[0].valor).toBe(1000)
+  })
+})

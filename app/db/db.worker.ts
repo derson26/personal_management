@@ -12,6 +12,7 @@ import {
   removerRecurso,
   type Linha,
 } from './repositorio'
+import { investir, resgatar, transferencia } from './operacoes'
 
 const NOME_FICHEIRO = 'pm.db'
 
@@ -111,11 +112,11 @@ type Mensagem =
   | { tipo: 'query'; sql: string; params?: unknown[]; id: number }
   | { tipo: 'exec'; sql: string; params?: unknown[]; id: number }
   | { tipo: 'salvar'; id: number }
+  | { tipo: 'investir'; corpo: Record<string, unknown>; id: number }
+  | { tipo: 'resgatar'; corpo: Record<string, unknown>; id: number }
+  | { tipo: 'transferencia'; corpo: Record<string, unknown>; id: number }
 
-function responder(
-  id: number,
-  dados: { linhas?: Linha[]; linha?: Linha; mudancas?: number; ok?: boolean; erro?: string },
-) {
+function responder(id: number, dados: Record<string, unknown>) {
   self.postMessage({ tipo: 'resultado', id, ...dados })
 }
 
@@ -171,6 +172,24 @@ async function lidar(mensagem: Mensagem): Promise<void> {
       case 'salvar': {
         await persistir()
         responder(mensagem.id, {})
+        break
+      }
+      case 'investir': {
+        const resultado = investir(ctx, mensagem.corpo)
+        await persistir()
+        responder(mensagem.id, resultado)
+        break
+      }
+      case 'resgatar': {
+        const resultado = resgatar(ctx, mensagem.corpo)
+        await persistir()
+        responder(mensagem.id, resultado)
+        break
+      }
+      case 'transferencia': {
+        const resultado = transferencia(ctx, mensagem.corpo)
+        await persistir()
+        responder(mensagem.id, resultado)
         break
       }
     }
