@@ -32,15 +32,7 @@ async function entrar() {
     <form @submit.prevent="entrar">
       <div class="campo">
         <label for="entrar-password">PIN</label>
-        <input
-          id="entrar-password"
-          v-model="password"
-          type="password"
-          inputmode="numeric"
-          maxlength="6"
-          autocomplete="current-password"
-          autofocus
-        />
+        <PinInput id="entrar-password" v-model="password" autocomplete="current-password" autofocus />
       </div>
       <button class="btn btn--primario" type="submit" :disabled="aProcessar">
         {{ aProcessar ? 'A verificar…' : 'Entrar' }}

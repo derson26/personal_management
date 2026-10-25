@@ -21,6 +21,7 @@ type Resposta = {
   bytes?: Uint8Array
   contas?: number
   encriptada?: boolean
+  email?: string | null
 }
 
 let worker: Worker | null = null
@@ -209,5 +210,18 @@ export async function removerPassword(passwordAtual: string): Promise<void> {
 /** Bloqueia a BD (limpa a chave da memória); o próximo acesso exige desbloquear. */
 export async function bloquear(): Promise<void> {
   const resposta = await enviar({ tipo: 'bloquear' })
+  lancarErro(resposta)
+}
+
+/** Lê o email de recuperação guardado (ou null). */
+export async function obterEmail(): Promise<string | null> {
+  const resposta = await enviar({ tipo: 'obter-email' })
+  lancarErro(resposta)
+  return resposta.email ?? null
+}
+
+/** Guarda o email de recuperação. */
+export async function definirEmail(email: string): Promise<void> {
+  const resposta = await enviar({ tipo: 'definir-email', email })
   lancarErro(resposta)
 }

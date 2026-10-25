@@ -26,6 +26,7 @@ import {
 } from './cifra'
 
 const NOME_FICHEIRO = 'pm.db'
+const NOME_FICHEIRO_EMAIL = 'pm.email'
 
 let sqlPromise: Promise<SqlJsStatic> | null = null
 let db: Database | null = null
@@ -40,11 +41,11 @@ function obterSql(): Promise<SqlJsStatic> {
   return sqlPromise
 }
 
-/** Lê o ficheiro da BD do OPFS (ou null se ainda não existir). */
-async function lerOpfs(): Promise<Uint8Array | null> {
+/** Lê um ficheiro do OPFS (ou null se ainda não existir). */
+async function lerOpfs(nome: string = NOME_FICHEIRO): Promise<Uint8Array | null> {
   try {
     const root = await navigator.storage.getDirectory()
-    const handle = await root.getFileHandle(NOME_FICHEIRO)
+    const handle = await root.getFileHandle(nome)
 
     // Acesso síncrono (mais rápido) quando disponível em workers modernos;
     // caso contrário cai no `getFile()` assíncrono (cobre Safari mais antigo).
@@ -68,10 +69,10 @@ async function lerOpfs(): Promise<Uint8Array | null> {
   }
 }
 
-/** Grava o ficheiro da BD no OPFS. */
-async function gravarOpfs(bytes: Uint8Array): Promise<void> {
+/** Grava um ficheiro no OPFS. */
+async function gravarOpfs(bytes: Uint8Array, nome: string = NOME_FICHEIRO): Promise<void> {
   const root = await navigator.storage.getDirectory()
-  const handle = await root.getFileHandle(NOME_FICHEIRO, { create: true })
+  const handle = await root.getFileHandle(nome, { create: true })
 
   if (typeof handle.createSyncAccessHandle === 'function') {
     const access = await handle.createSyncAccessHandle()
@@ -91,6 +92,18 @@ async function gravarOpfs(bytes: Uint8Array): Promise<void> {
   } finally {
     await gravador.close()
   }
+}
+
+/** Lê o email de recuperação (guardado em claro, acessível sem desbloquear). */
+async function lerEmail(): Promise<string | null> {
+  const bytes = await lerOpfs(NOME_FICHEIRO_EMAIL)
+  if (!bytes) return null
+  return new TextDecoder().decode(bytes)
+}
+
+/** Grava o email de recuperação. */
+async function gravarEmail(email: string): Promise<void> {
+  await gravarOpfs(new TextEncoder().encode(email), NOME_FICHEIRO_EMAIL)
 }
 
 /** Inicializa a BD: carrega do OPFS ou cria uma nova com o schema (uma única vez). */
@@ -180,6 +193,8 @@ type Mensagem =
   | { tipo: 'alterar-password'; passwordAtual: string; passwordNova: string; id: number }
   | { tipo: 'remover-password'; passwordAtual: string; id: number }
   | { tipo: 'bloquear'; id: number }
+  | { tipo: 'obter-email'; id: number }
+  | { tipo: 'definir-email'; email: string; id: number }
 
 function responder(id: number, dados: Record<string, unknown>) {
   self.postMessage({ tipo: 'resultado', id, ...dados })
@@ -193,6 +208,8 @@ type MensagemSeguranca = Extract<
   | { tipo: 'alterar-password' }
   | { tipo: 'remover-password' }
   | { tipo: 'bloquear' }
+  | { tipo: 'obter-email' }
+  | { tipo: 'definir-email' }
 >
 
 async function verificarPasswordAtual(password: string): Promise<boolean> {
@@ -284,6 +301,15 @@ async function lidarSeguranca(mensagem: MensagemSeguranca): Promise<void> {
       responder(mensagem.id, { ok: true })
       break
     }
+    case 'obter-email': {
+      responder(mensagem.id, { email: await lerEmail() })
+      break
+    }
+    case 'definir-email': {
+      await gravarEmail(mensagem.email)
+      responder(mensagem.id, { ok: true })
+      break
+    }
   }
 }
 
@@ -297,6 +323,8 @@ async function lidar(mensagem: Mensagem): Promise<void> {
       case 'alterar-password':
       case 'remover-password':
       case 'bloquear':
+      case 'obter-email':
+      case 'definir-email':
         await lidarSeguranca(mensagem)
         return
       default:

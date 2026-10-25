@@ -5,6 +5,8 @@ import {
   alterarPassword,
   removerPassword,
   bloquear as bloquearBase,
+  obterEmail,
+  definirEmail,
 } from '~/db/cliente'
 import { ehPinValido } from '~/db/cifra'
 
@@ -15,14 +17,21 @@ const erro = ref('')
 const sucesso = ref('')
 const aProcessar = ref(false)
 
-const formDefinir = reactive({ password: '', confirmar: '', passwordAtual: '' })
+const formDefinir = reactive({ password: '', confirmar: '', passwordAtual: '', email: '' })
 const formRemover = reactive({ passwordAtual: '' })
 
 async function atualizarEstado() {
   encriptada.value = (await estado()).encriptada
 }
 
-onMounted(atualizarEstado)
+onMounted(async () => {
+  await atualizarEstado()
+  formDefinir.email = (await obterEmail()) ?? ''
+})
+
+function emailValido(email: string): boolean {
+  return /^\S+@\S+\.\S+$/.test(email)
+}
 
 async function definir() {
   erro.value = ''
@@ -36,6 +45,10 @@ async function definir() {
     erro.value = 'Os PINs não coincidem.'
     return
   }
+  if (formDefinir.email && !emailValido(formDefinir.email)) {
+    erro.value = 'Indica um email de recuperação válido.'
+    return
+  }
 
   aProcessar.value = true
   try {
@@ -44,13 +57,14 @@ async function definir() {
     } else {
       await definirPassword(formDefinir.password)
     }
+    await definirEmail(formDefinir.email.trim())
     formDefinir.password = ''
     formDefinir.confirmar = ''
     formDefinir.passwordAtual = ''
     esquecerEstadoPassword()
     marcarDesbloqueada()
     await atualizarEstado()
-    sucesso.value = encriptada.value ? 'Password alterada.' : 'Password definida.'
+    sucesso.value = encriptada.value ? 'PIN alterado.' : 'PIN definido.'
   } catch (e) {
     erro.value = mensagemDeErro(e)
   } finally {
@@ -62,7 +76,7 @@ async function remover() {
   erro.value = ''
   sucesso.value = ''
 
-  if (!(await confirmar('Remover a password? A app deixa de pedir desbloqueio.'))) return
+  if (!(await confirmar('Remover o PIN? A app deixa de pedir desbloqueio.'))) return
 
   aProcessar.value = true
   try {
@@ -71,7 +85,7 @@ async function remover() {
     esquecerEstadoPassword()
     bloquearSessao()
     await atualizarEstado()
-    sucesso.value = 'Password removida.'
+    sucesso.value = 'PIN removido.'
   } catch (e) {
     erro.value = mensagemDeErro(e)
   } finally {
@@ -111,18 +125,33 @@ async function bloquear() {
     <form @submit.prevent="definir">
       <div v-if="encriptada" class="campo">
         <label for="seg-atual">PIN atual</label>
-        <input id="seg-atual" v-model="formDefinir.passwordAtual" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" />
+        <PinInput id="seg-atual" v-model="formDefinir.passwordAtual" autocomplete="current-password" />
       </div>
 
       <div class="linha">
         <div class="campo">
           <label for="seg-nova">Novo PIN</label>
-          <input id="seg-nova" v-model="formDefinir.password" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" />
+          <PinInput id="seg-nova" v-model="formDefinir.password" autocomplete="new-password" />
         </div>
         <div class="campo">
           <label for="seg-confirmar">Confirmar</label>
-          <input id="seg-confirmar" v-model="formDefinir.confirmar" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" />
+          <PinInput id="seg-confirmar" v-model="formDefinir.confirmar" autocomplete="new-password" />
         </div>
+      </div>
+
+      <div class="campo">
+        <label for="seg-email">Email de recuperação (opcional)</label>
+        <input
+          id="seg-email"
+          v-model="formDefinir.email"
+          type="email"
+          inputmode="email"
+          placeholder="ex.: o-seu-email@exemplo.com"
+          autocomplete="email"
+        />
+        <small class="fraco">
+          Se esqueceres o PIN, poderás recuperar o acesso através deste email.
+        </small>
       </div>
 
       <div class="acoes">
@@ -141,7 +170,7 @@ async function bloquear() {
     <form @submit.prevent="remover">
       <div class="campo">
         <label for="seg-remover">PIN atual</label>
-        <input id="seg-remover" v-model="formRemover.passwordAtual" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" />
+        <PinInput id="seg-remover" v-model="formRemover.passwordAtual" autocomplete="current-password" />
       </div>
       <button class="btn btn--perigo" type="submit" :disabled="aProcessar">Remover PIN</button>
     </form>
