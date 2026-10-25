@@ -24,9 +24,20 @@ function poupancaAtual(desafio: Desafio): number {
   return grupoDe(desafio)?.valor_base ?? 0
 }
 
-/** Verde se o valor atual já atingiu/ultrapassou o objetivo, vermelho se está abaixo. */
-function corComparacao(atual: number, fixo: number): string {
-  return atual >= fixo ? 'var(--ok)' : 'var(--erro)'
+/** Retorno ganho até agora = poupança atual - poupança inicial. */
+function retornoAtual(desafio: Desafio): number {
+  return poupancaAtual(desafio) - desafio.valor_base
+}
+
+/** Progresso da meta de retorno (0-100%), baseado no retorno atual vs alvo. */
+function progressoMeta(desafio: Desafio): number {
+  if (desafio.valor_retorno <= 0) return 0
+  return Math.max(0, Math.min(100, (retornoAtual(desafio) / desafio.valor_retorno) * 100))
+}
+
+/** A meta de retorno já foi alcançada (retorno atual >= alvo). */
+function metaAlcancada(desafio: Desafio): boolean {
+  return desafio.valor_retorno > 0 && retornoAtual(desafio) >= desafio.valor_retorno
 }
 
 async function apagar(desafio: Desafio) {
@@ -47,44 +58,59 @@ async function apagar(desafio: Desafio) {
   <Avisos :erro="erro" :sucesso="sucesso" />
 
   <section v-for="desafio in lista" :key="desafio.id_desafio" class="cartao">
-    <h2>
-      {{ formatarNumero(desafio.percentagem, 2) }}% até {{ formatarData(desafio.data_fim) }}
-      <span class="badge">{{ desafio.sigla_da_moeda }}</span>
-    </h2>
+    <div class="cartao__topo">
+      <h2>
+        {{ formatarNumero(desafio.percentagem, 2) }}% até {{ formatarData(desafio.data_fim) }}
+        <span class="badge">{{ desafio.sigla_da_moeda }}</span>
+      </h2>
+
+      <div
+        class="desafio-progresso"
+        :title="`${formatarNumero(progressoMeta(desafio), 0)}% da meta de retorno`"
+      >
+        <div class="progresso">
+          <span :style="{ width: `${progressoMeta(desafio)}%` }" />
+        </div>
+        <span class="fraco">{{ formatarNumero(progressoMeta(desafio), 0) }}%</span>
+        <span
+          v-if="metaAlcancada(desafio)"
+          class="fraco"
+          style="color: var(--ok); font-weight: 600"
+        >
+          Meta alcançada
+        </span>
+      </div>
+    </div>
 
     <div class="grelha" style="margin-top: 0.75rem">
-      <div class="indicador">
+      <div class="indicador indicador--desafio">
         <span class="indicador__rotulo">Poupança</span>
         <span class="indicador__valor">
           {{ formatarDinheiro(desafio.valor_base, desafio.sigla_da_moeda) }}
         </span>
-        <small
-          class="fraco"
-          :style="`color: ${corComparacao(poupancaAtual(desafio), desafio.valor_base)}`"
-        >
+        <small class="fraco">
           Atual: {{ formatarDinheiro(poupancaAtual(desafio), desafio.sigla_da_moeda) }}
         </small>
       </div>
-      <div class="indicador">
+      <div class="indicador indicador--desafio">
         <span class="indicador__rotulo">Duração</span>
         <span class="indicador__valor">{{ formatarDuracao(desafio.duracao) }}</span>
       </div>
-      <div class="indicador">
+      <div class="indicador indicador--desafio">
         <span class="indicador__rotulo">Valor de retorno</span>
         <span class="indicador__valor indicador__valor--ok">
           {{ formatarDinheiro(desafio.valor_retorno, desafio.sigla_da_moeda) }}
         </span>
-        <small class="fraco">Atual: {{ formatarDinheiro(0, desafio.sigla_da_moeda) }}</small>
+        <small class="fraco">
+          Atual: {{ formatarDinheiro(retornoAtual(desafio), desafio.sigla_da_moeda) }}
+        </small>
       </div>
-      <div class="indicador">
+      <div class="indicador indicador--desafio">
         <span class="indicador__rotulo">Total no vencimento</span>
         <span class="indicador__valor">
           {{ formatarDinheiro(desafio.total_vencimento, desafio.sigla_da_moeda) }}
         </span>
-        <small
-          class="fraco"
-          :style="`color: ${corComparacao(poupancaAtual(desafio), desafio.total_vencimento)}`"
-        >
+        <small class="fraco">
           Atual: {{ formatarDinheiro(poupancaAtual(desafio), desafio.sigla_da_moeda) }}
         </small>
       </div>

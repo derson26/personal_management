@@ -25,6 +25,10 @@ const form = reactive({
   data_fim: '',
 })
 
+/** Base fixa (snapshot) ao editar; ao criar usa o valor atual. */
+const baseFixa = ref(0)
+const criadoEm = ref('')
+
 /** Preenche o formulário quando se edita (?id=). */
 watch(
   [id, lista],
@@ -48,11 +52,7 @@ const grupoMoeda = computed(
 )
 const contas = computed(() => grupoMoeda.value?.contas ?? [])
 
-/** Base fixa (snapshot) ao editar; ao criar usa o valor atual. */
-const baseFixa = ref(0)
 const base = computed(() => (emEdicao.value ? baseFixa.value : (grupoMoeda.value?.valor_base ?? 0)))
-
-const criadoEm = ref('')
 
 const retorno = computed(() => Math.round(base.value * (form.percentagem / 100)))
 const total = computed(() => base.value + retorno.value)
@@ -60,6 +60,7 @@ const total = computed(() => base.value + retorno.value)
 /** Duração: ao criar é a partir de hoje; ao editar é o total entre criação e maturidade. */
 const duracao = computed(() => {
   if (!emEdicao.value) return mesesAteData(form.data_fim)
+  if (!criadoEm.value || !form.data_fim) return 0
   const [anoI, mesI] = criadoEm.value.slice(0, 7).split('-').map(Number)
   const [anoF, mesF] = form.data_fim.slice(0, 7).split('-').map(Number)
   return mesesEntre(mesI, anoI, mesF, anoF)
