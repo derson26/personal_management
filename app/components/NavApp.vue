@@ -16,8 +16,9 @@ const seccoes: Seccao[] = [
 ]
 
 const aberto = ref(false)
+const topoRef = ref<HTMLElement | null>(null)
 
-// Fechar o painel mobile sempre que muda de página.
+// Fechar o painel sempre que muda de página.
 watch(
   () => route.fullPath,
   () => {
@@ -25,13 +26,28 @@ watch(
   },
 )
 
+// Fechar ao clicar fora do cabeçalho (menu hambúrguer).
+function aoClicarFora(evento: MouseEvent) {
+  if (aberto.value && topoRef.value && !topoRef.value.contains(evento.target as Node)) {
+    aberto.value = false
+  }
+}
+
+onMounted(() => {
+  document.addEventListener('click', aoClicarFora)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('click', aoClicarFora)
+})
+
 function estaAtiva(to: string): boolean {
   return to === '/' ? route.path === '/' : route.path === to || route.path.startsWith(`${to}/`)
 }
 </script>
 
 <template>
-  <header class="topo">
+  <header ref="topoRef" class="topo">
     <div class="topo__linha">
       <NuxtLink to="/" class="topo__marca">
         <strong>Personal Management</strong>
