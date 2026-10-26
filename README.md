@@ -52,6 +52,24 @@ Para distribuir fora do teu Mac, é preciso **assinar e notarizar** o `.app`
 (Apple Developer ID + `notarytool`); sem isso, o macOS bloqueia a app noutros
 computadores.
 
+### Mobile (Android / iOS)
+
+A mesma app corre também como app móvel. Requisitos:
+
+- **Android**: JDK 17, Android SDK + NDK (em `~/Library/Android/sdk`) e
+  `ANDROID_HOME`/`JAVA_HOME` definidos.
+- **iOS**: Xcode completo (não só as Command Line Tools).
+
+```bash
+npx tauri android init   # gera src-tauri/gen/android/ (uma vez)
+npx tauri android build  # compila o APK
+
+npx tauri ios init       # gera src-tauri/gen/ios/ (uma vez)
+npx tauri ios build      # compila o .ipa (requer Xcode)
+```
+
+O diretório `src-tauri/gen/` é gerado e está no `.gitignore`.
+
 ## Base de dados
 
 A base de dados vive no **dispositivo** do utilizador — no OPFS do browser (PWA) ou
