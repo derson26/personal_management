@@ -39,9 +39,27 @@ useHead({ title: 'Informação — Personal Management' })
   <section class="cartao">
     <h2>Privacidade</h2>
     <p>
-      A tua informação é tua. Nada é enviado para fora do teu dispositivo: não há contas, nem
-      rastreio, nem servidor a recolher os teus dados. É uma ferramenta simples e transparente,
-      feita para devolver o controlo a quem a usa.
+      <strong>Esta aplicação não utiliza cookies nem recolhe dados pessoais.</strong>
+    </p>
+    <p>
+      Não há contas, rastreio, publicidade ou servidor: toda a tua informação fica guardada
+      exclusivamente <strong>no teu dispositivo</strong>, protegida por encriptação
+      <code>AES-GCM</code>. Nada é enviado para fora, e podes apagar tudo a qualquer momento
+      através da página de Backup.
+    </p>
+  </section>
+
+  <section class="cartao">
+    <h2>Termos de utilização</h2>
+    <p>
+      A <strong>Personal Management</strong> é fornecida «tal como está», sem garantias. É
+      uma ferramenta de apoio à gestão das tuas finanças pessoais — não é um serviço de
+      aconselhamento financeiro.
+    </p>
+    <p>
+      És responsável por guardar a tua chave mestre e por manter o acesso aos teus dados.
+      Como a informação fica apenas no teu dispositivo, recomendamos que faças cópias de
+      segurança regulares através da página de Backup.
     </p>
   </section>
 </template>
