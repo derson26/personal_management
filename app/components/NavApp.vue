@@ -12,6 +12,7 @@ const seccoes: Seccao[] = [
   { rotulo: 'Desafios', to: '/desafios', icone: '🎯' },
   { rotulo: 'Segurança', to: '/seguranca', icone: '🔒' },
   { rotulo: 'Backup', to: '/backup', icone: '💾' },
+  { rotulo: 'Informação', to: '/informacao', icone: 'ℹ️' },
 ]
 
 const aberto = ref(false)
