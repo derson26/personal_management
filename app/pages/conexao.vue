@@ -14,6 +14,7 @@ const codigo = ref('')
 const erro = ref('')
 const sucesso = ref('')
 const aProcessar = ref(false)
+const intervalo = ref<number | null>(null)
 
 const { estado: estadoSync, erro: erroSync, sincronizar, parar } = useSync()
 
@@ -47,6 +48,22 @@ onMounted(async () => {
   } catch (e) {
     erro.value = mensagemDeErro(e)
   }
+
+  // Verifica periodicamente se o outro dispositivo já emparelhou (para este lado
+  // ver o par sem precisar de recarregar).
+  intervalo.value = window.setInterval(async () => {
+    if (dispositivo.value && !par.value) {
+      try {
+        await atualizarEstado()
+      } catch {
+        // silencioso
+      }
+    }
+  }, 5000)
+})
+
+onUnmounted(() => {
+  if (intervalo.value) window.clearInterval(intervalo.value)
 })
 
 async function atualizarEstado() {
