@@ -15,6 +15,13 @@ export default defineNuxtConfig({
     },
   },
 
+  // Dev server acessível por IPv4. O `adb reverse` (Tauri mobile) liga a
+  // 127.0.0.1, mas o Nuxt/Vite por omissão só escuta em ::1 no macOS, o que
+  // deixava a WebView Android em branco.
+  devServer: {
+    host: '0.0.0.0',
+  },
+
   modules: ['@vite-pwa/nuxt'],
 
   css: ['~/assets/css/main.css'],
