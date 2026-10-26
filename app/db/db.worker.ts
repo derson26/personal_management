@@ -116,6 +116,41 @@ function garantirSchemaEventos(db: Database): void {
   `)
 }
 
+/** Aplica eventos recebidos de outro dispositivo (fusão), sem os re-registar. */
+function aplicarEventos(ctx: ContextoBD, eventos: Linha[]): void {
+  for (const evento of eventos) {
+    const tipo = String(evento.tipo)
+    const recurso = String(evento.recurso)
+    const dados = JSON.parse(String(evento.dados)) as Record<string, unknown>
+
+    if (tipo === 'criar') {
+      const config = configRecurso(recurso)
+      // Insere as colunas escrevíveis + a chave (com o valor original), para
+      // preservar o ID no outro dispositivo.
+      const colunas = config.colunas.includes(config.chave)
+        ? config.colunas
+        : [...config.colunas, config.chave]
+      const valores = colunas.map((c) => dados[c])
+      const marcadores = colunas.map(() => '?').join(', ')
+      ctx.executar(
+        `INSERT INTO ${config.tabela} (${colunas.join(', ')}) VALUES (${marcadores})`,
+        valores,
+      )
+      config.aposMudanca?.(ctx)
+    } else if (tipo === 'atualizar') {
+      atualizarRecurso(ctx, configRecurso(recurso), String(evento.chave), dados)
+    } else if (tipo === 'remover') {
+      removerRecurso(ctx, configRecurso(recurso), String(evento.chave))
+    } else if (tipo === 'investir') {
+      investir(ctx, dados)
+    } else if (tipo === 'resgatar') {
+      resgatar(ctx, dados)
+    } else if (tipo === 'transferencia') {
+      transferencia(ctx, dados)
+    }
+  }
+}
+
 /** Cabeçalho de ficheiro SQLite: "SQLite format 3\0" (16 bytes). */
 function ehSqlite(bytes: Uint8Array): boolean {
   const magico = 'SQLite format 3\u0000'
@@ -168,6 +203,7 @@ type Mensagem =
   | { tipo: 'recuperar'; chaveRecuperacao: string; id: number }
   | { tipo: 'definir-pin-novo'; password: string; id: number }
   | { tipo: 'listar-eventos'; depoisDe: number; id: number }
+  | { tipo: 'aplicar-eventos'; eventos: Linha[]; id: number }
 
 function responder(id: number, dados: Record<string, unknown>) {
   self.postMessage({ tipo: 'resultado', id, ...dados })
@@ -374,6 +410,12 @@ async function lidar(mensagem: Mensagem): Promise<void> {
           [mensagem.depoisDe],
         )
         responder(mensagem.id, { eventos })
+        break
+      }
+      case 'aplicar-eventos': {
+        aplicarEventos(ctx, mensagem.eventos)
+        await persistir()
+        responder(mensagem.id, { ok: true })
         break
       }
       case 'investir': {

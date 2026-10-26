@@ -161,6 +161,12 @@ export async function listarEventos(depoisDe: number): Promise<Linha[]> {
   return resposta.eventos ?? []
 }
 
+/** Aplica eventos recebidos de outro dispositivo (fusão local). */
+export async function aplicarEventos(eventos: Linha[]): Promise<void> {
+  const resposta = await enviar({ tipo: 'aplicar-eventos', eventos })
+  lancarErro(resposta)
+}
+
 // --- Backup / reset ----------------------------------------------------------
 
 /** Devolve o conteúdo atual da BD (cópia SQLite) para descarregar como backup. */

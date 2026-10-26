@@ -15,6 +15,31 @@ const erro = ref('')
 const sucesso = ref('')
 const aProcessar = ref(false)
 
+const { estado: estadoSync, erro: erroSync, sincronizar, parar } = useSync()
+
+const sala = computed(() => {
+  if (!dispositivo.value || !par.value) return ''
+  return [dispositivo.value.id, par.value.id].sort().join(':')
+})
+
+const souIniciador = computed(() => {
+  if (!dispositivo.value || !par.value) return false
+  return dispositivo.value.id < par.value.id
+})
+
+const rotuloEstadoSync = computed(() => {
+  switch (estadoSync.value) {
+    case 'a-ligar':
+      return 'A ligar…'
+    case 'ligado':
+      return 'Ligado'
+    case 'erro':
+      return 'Erro'
+    default:
+      return 'Desligado'
+  }
+})
+
 onMounted(async () => {
   try {
     dispositivo.value = await obterOuRegistarDispositivo('Dispositivo')
@@ -52,6 +77,11 @@ async function emparelhar() {
   } finally {
     aProcessar.value = false
   }
+}
+
+function sincronizarAgora() {
+  if (!sala.value) return
+  sincronizar(sala.value, souIniciador.value)
 }
 </script>
 
@@ -102,6 +132,38 @@ async function emparelhar() {
       <span class="fraco">({{ par.id }})</span>.
     </p>
     <p v-else class="fraco">Ainda não tens nenhum dispositivo emparelhado.</p>
+  </section>
+
+  <section v-if="par" class="cartao">
+    <div class="cartao__topo">
+      <h2>Sincronizar</h2>
+      <span class="badge" :class="estadoSync === 'ligado' ? 'badge--ativo' : 'badge--arquivado'">
+        {{ rotuloEstadoSync }}
+      </span>
+    </div>
+    <p class="fraco">
+      Ambos os dispositivos devem estar nesta página e premir «Sincronizar». Os
+      dados são transferidos diretamente entre os dois (P2P).
+    </p>
+    <Avisos :erro="erroSync" />
+    <div class="acoes">
+      <button
+        class="btn btn--primario"
+        type="button"
+        :disabled="estadoSync === 'a-ligar' || estadoSync === 'ligado'"
+        @click="sincronizarAgora"
+      >
+        {{ estadoSync === 'ligado' ? 'Ligado' : 'Sincronizar' }}
+      </button>
+      <button
+        v-if="estadoSync === 'ligado' || estadoSync === 'a-ligar'"
+        class="btn"
+        type="button"
+        @click="parar"
+      >
+        Parar
+      </button>
+    </div>
   </section>
 </template>
 
