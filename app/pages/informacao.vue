@@ -28,10 +28,11 @@ useHead({ title: 'Informação — Personal Management' })
 
   <section class="cartao">
     <h2>Contactos</h2>
-    <p>
-      Email:
-      <a href="mailto:derson.ussuale@exemplo.com">derson.ussuale@exemplo.com</a>
-    </p>
+    <ul class="fraco" style="padding-left: 1.1rem; margin: 0">
+      <li>Email: <a href="mailto:ussuale26@gmail.com">ussuale26@gmail.com</a></li>
+      <li>Facebook: Derson Aly Ussuale</li>
+      <li>Instagram: Derson Aly Ussuale</li>
+    </ul>
   </section>
 
   <section class="cartao">
