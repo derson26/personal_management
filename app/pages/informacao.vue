@@ -27,6 +27,14 @@ useHead({ title: 'Informação — Personal Management' })
   </section>
 
   <section class="cartao">
+    <h2>Contactos</h2>
+    <p>
+      Email:
+      <a href="mailto:derson.ussuale@exemplo.com">derson.ussuale@exemplo.com</a>
+    </p>
+  </section>
+
+  <section class="cartao">
     <h2>Objetivo</h2>
     <p>
       Nasceu de uma necessidade pessoal: ajudar-me a mim próprio a organizar e a ter maior
@@ -62,4 +70,8 @@ useHead({ title: 'Informação — Personal Management' })
       segurança regulares através da página de Backup.
     </p>
   </section>
+
+  <footer class="fraco" style="margin-top: 1.5rem; text-align: center; font-size: 0.9rem">
+    © 2026 Derson Ussuale · Personal Management v0.1.0
+  </footer>
 </template>
