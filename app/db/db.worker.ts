@@ -25,9 +25,12 @@ import {
   extrairSalt,
   ehPinValido,
 } from './cifra'
+import { OpfsStorage, type Storage } from './storage'
 
 const NOME_FICHEIRO = 'pm.db'
 const NOME_FICHEIRO_EMAIL = 'pm.email'
+
+const storage: Storage = new OpfsStorage()
 
 let sqlPromise: Promise<SqlJsStatic> | null = null
 let db: Database | null = null
@@ -42,69 +45,16 @@ function obterSql(): Promise<SqlJsStatic> {
   return sqlPromise
 }
 
-/** Lê um ficheiro do OPFS (ou null se ainda não existir). */
-async function lerOpfs(nome: string = NOME_FICHEIRO): Promise<Uint8Array | null> {
-  try {
-    const root = await navigator.storage.getDirectory()
-    const handle = await root.getFileHandle(nome)
-
-    // Acesso síncrono (mais rápido) quando disponível em workers modernos;
-    // caso contrário cai no `getFile()` assíncrono (cobre Safari mais antigo).
-    if (typeof handle.createSyncAccessHandle === 'function') {
-      const access = await handle.createSyncAccessHandle()
-      try {
-        const tamanho = access.getSize()
-        if (tamanho === 0) return null
-        const buffer = new Uint8Array(tamanho)
-        access.read(buffer, { at: 0 })
-        return buffer
-      } finally {
-        access.close()
-      }
-    }
-
-    const ficheiro = await handle.getFile()
-    return new Uint8Array(await ficheiro.arrayBuffer())
-  } catch {
-    return null
-  }
-}
-
-/** Grava um ficheiro no OPFS. */
-async function gravarOpfs(bytes: Uint8Array, nome: string = NOME_FICHEIRO): Promise<void> {
-  const root = await navigator.storage.getDirectory()
-  const handle = await root.getFileHandle(nome, { create: true })
-
-  if (typeof handle.createSyncAccessHandle === 'function') {
-    const access = await handle.createSyncAccessHandle()
-    try {
-      access.truncate(0)
-      access.write(bytes, { at: 0 })
-      access.flush()
-    } finally {
-      access.close()
-    }
-    return
-  }
-
-  const gravador = await handle.createWritable()
-  try {
-    await gravador.write(bytes)
-  } finally {
-    await gravador.close()
-  }
-}
-
 /** Lê o email de recuperação (guardado em claro, acessível sem desbloquear). */
 async function lerEmail(): Promise<string | null> {
-  const bytes = await lerOpfs(NOME_FICHEIRO_EMAIL)
+  const bytes = await storage.ler(NOME_FICHEIRO_EMAIL)
   if (!bytes) return null
   return new TextDecoder().decode(bytes)
 }
 
 /** Grava o email de recuperação. */
 async function gravarEmail(email: string): Promise<void> {
-  await gravarOpfs(new TextEncoder().encode(email), NOME_FICHEIRO_EMAIL)
+  await storage.gravar(NOME_FICHEIRO_EMAIL, new TextEncoder().encode(email))
 }
 
 /** Inicializa a BD: carrega do OPFS ou cria uma nova com o schema (uma única vez). */
@@ -115,7 +65,7 @@ async function inicializar(): Promise<void> {
 
 async function inicializarImpl(): Promise<void> {
   const sql = await obterSql()
-  const blob = await lerOpfs()
+  const blob = await storage.ler(NOME_FICHEIRO)
   if (blob && estaEncriptado(blob)) {
     // Ficheiro encriptado: guarda o blob e aguarda o desbloqueio (db fica null).
     blobAtual = blob
@@ -140,9 +90,9 @@ async function persistir(): Promise<void> {
   const bytes = exportarDb()
   if (chave && blobAtual) {
     blobAtual = await encriptarComChave(blobAtual, chave, bytes)
-    await gravarOpfs(blobAtual)
+    await storage.gravar(NOME_FICHEIRO, blobAtual)
   } else {
-    await gravarOpfs(bytes)
+    await storage.gravar(NOME_FICHEIRO, bytes)
   }
 }
 
@@ -221,12 +171,12 @@ type MensagemSeguranca = Extract<
 async function lidarSeguranca(mensagem: MensagemSeguranca): Promise<void> {
   switch (mensagem.tipo) {
     case 'estado': {
-      const blob = await lerOpfs()
+      const blob = await storage.ler(NOME_FICHEIRO)
       responder(mensagem.id, { encriptada: blob ? estaEncriptado(blob) : false })
       break
     }
     case 'desbloquear': {
-      const blob = await lerOpfs()
+      const blob = await storage.ler(NOME_FICHEIRO)
       if (!blob || !estaEncriptado(blob)) {
         // Sem PIN: garante a BD crua carregada.
         if (!db) await inicializar()
@@ -245,7 +195,7 @@ async function lidarSeguranca(mensagem: MensagemSeguranca): Promise<void> {
       break
     }
     case 'recuperar': {
-      const blob = await lerOpfs()
+      const blob = await storage.ler(NOME_FICHEIRO)
       if (!blob || !estaEncriptado(blob)) {
         throw new ErroRecurso('A base de dados não tem PIN definido.')
       }
@@ -269,7 +219,7 @@ async function lidarSeguranca(mensagem: MensagemSeguranca): Promise<void> {
       if (chave) throw new ErroRecurso('Já existe PIN.')
 
       const { blob, chaveRecuperacao, mk } = await encriptarComPin(exportarDb(), mensagem.password)
-      await gravarOpfs(blob)
+      await storage.gravar(NOME_FICHEIRO, blob)
       chave = mk
       blobAtual = blob
       responder(mensagem.id, { ok: true, chaveRecuperacao })
@@ -285,7 +235,7 @@ async function lidarSeguranca(mensagem: MensagemSeguranca): Promise<void> {
       }
 
       blobAtual = await reaplicarPin(blobAtual, chave, mensagem.passwordNova)
-      await gravarOpfs(blobAtual)
+      await storage.gravar(NOME_FICHEIRO, blobAtual)
       responder(mensagem.id, { ok: true })
       break
     }
@@ -296,7 +246,7 @@ async function lidarSeguranca(mensagem: MensagemSeguranca): Promise<void> {
       if (!chave || !blobAtual) throw new ErroRecurso('Base de dados não desbloqueada.')
 
       blobAtual = await reaplicarPin(blobAtual, chave, mensagem.password)
-      await gravarOpfs(blobAtual)
+      await storage.gravar(NOME_FICHEIRO, blobAtual)
       responder(mensagem.id, { ok: true })
       break
     }
@@ -306,7 +256,7 @@ async function lidarSeguranca(mensagem: MensagemSeguranca): Promise<void> {
         throw new ErroRecurso('PIN atual incorreto.')
       }
 
-      await gravarOpfs(exportarDb()) // guarda cru (sem encriptação)
+      await storage.gravar(NOME_FICHEIRO, exportarDb()) // guarda cru (sem encriptação)
       chave = null
       blobAtual = null
       responder(mensagem.id, { ok: true })
@@ -450,7 +400,7 @@ async function lidar(mensagem: Mensagem): Promise<void> {
         // Reset nuclear: remove também o PIN (a BD volta a ficar crua).
         chave = null
         blobAtual = null
-        await gravarOpfs(exportarDb())
+        await storage.gravar(NOME_FICHEIRO, exportarDb())
         responder(mensagem.id, { ok: true })
         break
       }

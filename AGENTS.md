@@ -36,7 +36,9 @@ into `main`.
     - `repositorio.ts` - CRUD genérico (whitelist de recursos/colunas), desacoplado da
       BD via `ContextoBD` (testável em Node com sql.js).
     - `operacoes.ts` - investir/resgatar/transferência (regras nos triggers).
-    - `cifra.ts` - PBKDF2-SHA256 + AES-GCM (whole-file).
+    - `cifra.ts` - PBKDF2-SHA256 + AES-GCM (whole-file, chave-mestre + chave de recuperação).
+    - `storage.ts` - interface `Storage` + `OpfsStorage` (PWA); a app nativa (Tauri) usará
+      `NativeStorage` sobre o sistema de ficheiros, sem tocar no resto.
     - `contexto-sqljs.ts` - adaptador `ContextoBD` -> sql.js.
   - `app/middleware/entrar.global.ts` - bloqueio de sessão (verifica se a BD está
     encriptada via o worker).
