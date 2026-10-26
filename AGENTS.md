@@ -45,6 +45,9 @@ into `main`.
   - `app/assets/css/main.css` - tema escuro (registado em `nuxt.config.ts` `css`).
 - `db/schema.sql` - tabelas + triggers (9 tabelas). Aplicado pelo worker.
 - `scripts/generate-icons.mjs` - regenera os ícones PWA (Node puro).
+- `src-tauri/` - shell nativo **Tauri 2.x** (Rust). Serve o build estático do Nuxt
+  (`.output/public`); a app nativa troca o `OpfsStorage` pelo sistema de ficheiros
+  nativo (`NativeStorage`, Fase 3). Comandos: `npm run tauri dev` / `npm run tauri build`.
 
 ## Convenções de dados (frontend <-> BD)
 
