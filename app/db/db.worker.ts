@@ -28,7 +28,6 @@ import {
 import { OpfsStorage, type Storage } from './storage'
 
 const NOME_FICHEIRO = 'pm.db'
-const NOME_FICHEIRO_EMAIL = 'pm.email'
 
 // Armazenamento direto no OPFS do browser (o worker usa `createSyncAccessHandle`).
 const storage: Storage = new OpfsStorage()
@@ -44,18 +43,6 @@ let fila: Promise<void> = Promise.resolve()
 function obterSql(): Promise<SqlJsStatic> {
   sqlPromise ??= initSqlJs({ locateFile: () => wasmUrl })
   return sqlPromise
-}
-
-/** Lê o email de recuperação (guardado em claro, acessível sem desbloquear). */
-async function lerEmail(): Promise<string | null> {
-  const bytes = await storage.ler(NOME_FICHEIRO_EMAIL)
-  if (!bytes) return null
-  return new TextDecoder().decode(bytes)
-}
-
-/** Grava o email de recuperação. */
-async function gravarEmail(email: string): Promise<void> {
-  await storage.gravar(NOME_FICHEIRO_EMAIL, new TextEncoder().encode(email))
 }
 
 /** Inicializa a BD: carrega do OPFS ou cria uma nova com o schema (uma única vez). */
@@ -146,8 +133,6 @@ type Mensagem =
   | { tipo: 'alterar-password'; passwordAtual: string; passwordNova: string; id: number }
   | { tipo: 'remover-password'; passwordAtual: string; id: number }
   | { tipo: 'bloquear'; id: number }
-  | { tipo: 'obter-email'; id: number }
-  | { tipo: 'definir-email'; email: string; id: number }
   | { tipo: 'recuperar'; chaveRecuperacao: string; id: number }
   | { tipo: 'definir-pin-novo'; password: string; id: number }
 
@@ -163,8 +148,6 @@ type MensagemSeguranca = Extract<
   | { tipo: 'alterar-password' }
   | { tipo: 'remover-password' }
   | { tipo: 'bloquear' }
-  | { tipo: 'obter-email' }
-  | { tipo: 'definir-email' }
   | { tipo: 'recuperar' }
   | { tipo: 'definir-pin-novo' }
 >
@@ -200,7 +183,7 @@ async function lidarSeguranca(mensagem: MensagemSeguranca): Promise<void> {
       if (!blob || !estaEncriptado(blob)) {
         throw new ErroRecurso('A base de dados não tem PIN definido.')
       }
-      // Lança "Chave de recuperação inválida." se a tag GCM não validar.
+      // Lança "Chave mestre inválida." se a tag GCM não validar.
       const { dbBytes, mk } = await desencriptarComRecuperacao(blob, mensagem.chaveRecuperacao)
       const sql = await obterSql()
       db?.close()
@@ -273,15 +256,6 @@ async function lidarSeguranca(mensagem: MensagemSeguranca): Promise<void> {
       responder(mensagem.id, { ok: true })
       break
     }
-    case 'obter-email': {
-      responder(mensagem.id, { email: await lerEmail() })
-      break
-    }
-    case 'definir-email': {
-      await gravarEmail(mensagem.email)
-      responder(mensagem.id, { ok: true })
-      break
-    }
   }
 }
 
@@ -295,8 +269,6 @@ async function lidar(mensagem: Mensagem): Promise<void> {
       case 'alterar-password':
       case 'remover-password':
       case 'bloquear':
-      case 'obter-email':
-      case 'definir-email':
       case 'recuperar':
       case 'definir-pin-novo':
         await lidarSeguranca(mensagem)

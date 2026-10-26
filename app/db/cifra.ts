@@ -220,7 +220,7 @@ export async function desencriptarComPin(
   }
 }
 
-/** Desencripta a BD com a chave de recuperação. Lança "Chave de recuperação inválida." se falhar. */
+/** Desencripta a BD com a chave mestre. Lança "Chave mestre inválida." se falhar. */
 export async function desencriptarComRecuperacao(
   blob: Uint8Array,
   chaveRecuperacao: string,
@@ -230,7 +230,7 @@ export async function desencriptarComRecuperacao(
   try {
     return await desencriptarComChave(blob, keyRk, OFF_NONCE_RK, OFF_WRAPPED_RK)
   } catch {
-    throw new Error('Chave de recuperação inválida.')
+    throw new Error('Chave mestre inválida.')
   }
 }
 

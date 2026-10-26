@@ -5,8 +5,6 @@ import {
   alterarPassword,
   removerPassword,
   bloquear as bloquearBase,
-  obterEmail,
-  definirEmail,
 } from '~/db/cliente'
 import { ehPinValido } from '~/db/cifra'
 
@@ -18,13 +16,13 @@ const sucesso = ref('')
 const aProcessar = ref(false)
 const chaveRecuperacaoGerada = ref('')
 
-const formDefinir = reactive({ password: '', confirmar: '', passwordAtual: '', email: '' })
+const formDefinir = reactive({ password: '', confirmar: '', passwordAtual: '' })
 const formRemover = reactive({ passwordAtual: '' })
 
 async function copiarChave() {
   try {
     await navigator.clipboard.writeText(chaveRecuperacaoGerada.value)
-    sucesso.value = 'Chave de recuperação copiada.'
+    sucesso.value = 'Chave mestre copiada.'
   } catch {
     erro.value = 'Não foi possível copiar. Copia manualmente.'
   }
@@ -36,12 +34,7 @@ async function atualizarEstado() {
 
 onMounted(async () => {
   await atualizarEstado()
-  formDefinir.email = (await obterEmail()) ?? ''
 })
-
-function emailValido(email: string): boolean {
-  return /^\S+@\S+\.\S+$/.test(email)
-}
 
 async function definir() {
   erro.value = ''
@@ -55,10 +48,6 @@ async function definir() {
     erro.value = 'Os PINs não coincidem.'
     return
   }
-  if (formDefinir.email && !emailValido(formDefinir.email)) {
-    erro.value = 'Indica um email de recuperação válido.'
-    return
-  }
 
   aProcessar.value = true
   try {
@@ -69,7 +58,6 @@ async function definir() {
       const resultado = await definirPassword(formDefinir.password)
       chaveNova = resultado.chaveRecuperacao
     }
-    await definirEmail(formDefinir.email.trim())
     formDefinir.password = ''
     formDefinir.confirmar = ''
     formDefinir.passwordAtual = ''
@@ -130,7 +118,7 @@ async function bloquear() {
   <Avisos :erro="erro" :sucesso="sucesso" />
 
   <section v-if="chaveRecuperacaoGerada" class="cartao cartao--destaque">
-    <h2>Guarda a tua chave de recuperação</h2>
+    <h2>Guarda a tua chave mestre</h2>
     <p class="fraco">
       Se esqueceres o PIN, precisas desta chave para recuperar o acesso aos teus dados.
       Guarda-a num sítio seguro — não a partilhes.
@@ -165,21 +153,6 @@ async function bloquear() {
           <label for="seg-confirmar">Confirmar</label>
           <PinInput id="seg-confirmar" v-model="formDefinir.confirmar" autocomplete="new-password" />
         </div>
-      </div>
-
-      <div class="campo">
-        <label for="seg-email">Email de recuperação (opcional)</label>
-        <input
-          id="seg-email"
-          v-model="formDefinir.email"
-          type="email"
-          inputmode="email"
-          placeholder="ex.: o-seu-email@exemplo.com"
-          autocomplete="email"
-        />
-        <small class="fraco">
-          Se esqueceres o PIN, poderás recuperar o acesso através deste email.
-        </small>
       </div>
 
       <div class="acoes">

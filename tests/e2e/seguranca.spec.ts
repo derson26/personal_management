@@ -102,29 +102,7 @@ test.describe('Segurança / encriptação (Fase 4)', () => {
     expect(depois.contas).toBe(1)
   })
 
-  test('guarda e lê o email de recuperação (persiste entre recarregamentos)', async ({ page }) => {
-    await page.goto('/')
-    await page.waitForLoadState('networkidle')
-
-    const antes = await page.evaluate(async () => {
-      const db = window.__db!
-      const vazio = await db.obterEmail()
-      await db.definirEmail('recuperacao@exemplo.com')
-      const guardado = await db.obterEmail()
-      return { vazio, guardado }
-    })
-
-    expect(antes.vazio).toBeNull()
-    expect(antes.guardado).toBe('recuperacao@exemplo.com')
-
-    await page.reload()
-    await page.waitForLoadState('networkidle')
-
-    const depois = await page.evaluate(async () => await window.__db!.obterEmail())
-    expect(depois).toBe('recuperacao@exemplo.com')
-  })
-
-  test('recupera com a chave de recuperação e define um PIN novo', async ({ page }) => {
+  test('recupera com a chave mestre e define um PIN novo', async ({ page }) => {
     await page.goto('/')
     await page.waitForLoadState('networkidle')
 
@@ -156,7 +134,7 @@ test.describe('Segurança / encriptação (Fase 4)', () => {
       await db.desbloquear('999999')
       const contas = (await db.listar('contas')).length
 
-      // chave de recuperação inválida falha
+      // chave mestre inválida falha
       let erroChave = ''
       try {
         await db.recuperar('0'.repeat(32))
@@ -169,6 +147,6 @@ test.describe('Segurança / encriptação (Fase 4)', () => {
 
     expect(resultado.contas).toBe(1)
     expect(resultado.erroAntigo).toBe('PIN incorreto.')
-    expect(resultado.erroChave).toBe('Chave de recuperação inválida.')
+    expect(resultado.erroChave).toBe('Chave mestre inválida.')
   })
 })

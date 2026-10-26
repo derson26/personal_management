@@ -68,7 +68,7 @@ async function definirNovoPin() {
     <h1>🔒 Desbloquear</h1>
     <p v-if="modo === 'entrar'" class="fraco">Introduz o PIN para acederes aos teus dados.</p>
     <p v-else-if="modo === 'recuperar'" class="fraco">
-      Introduz a chave de recuperação que guardaste ao definir o PIN.
+      Introduz a chave mestre que guardaste ao definir o PIN.
     </p>
     <p v-else class="fraco">Define um PIN novo para voltar a aceder.</p>
 
@@ -89,7 +89,7 @@ async function definirNovoPin() {
 
     <form v-else-if="modo === 'recuperar'" @submit.prevent="recuperar">
       <div class="campo">
-        <label for="entrar-chave">Chave de recuperação</label>
+        <label for="entrar-chave">Chave mestre</label>
         <input
           id="entrar-chave"
           v-model="chaveRecuperacao"

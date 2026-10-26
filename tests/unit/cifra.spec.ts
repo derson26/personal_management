@@ -40,7 +40,7 @@ describe('cifra (chave-mestre + PIN + chave de recuperação)', () => {
   it('falha com chave de recuperação inválida', async () => {
     const { blob } = await encriptarComPin(dados('x'), '123456')
     await expect(desencriptarComRecuperacao(blob, 'f'.repeat(32))).rejects.toThrow(
-      'Chave de recuperação inválida.',
+      'Chave mestre inválida.',
     )
   })
 
