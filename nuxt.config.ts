@@ -7,6 +7,10 @@ export default defineNuxtConfig({
   ssr: false,
 
   nitro: {
+    // WebSocket para a sinalização P2P (página Conexão).
+    experimental: {
+      websocket: true,
+    },
     // Pré-renderiza o index.html (app shell) para o PWA o precachear e servir
     // offline nas navegações (navigateFallback).
     prerender: {
