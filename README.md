@@ -65,6 +65,15 @@ Dois dispositivos podem partilhar a mesma base de dados, **diretamente entre ele
 3. **Fusão**: cada dispositivo pede os eventos novos do outro (`SYNC_REQUEST` com o
    último ID conhecido) e aplica-os localmente — ambos ficam iguais.
 
+### Modo offline (só-leitura)
+
+- **Sem par emparelhado**: tudo funciona offline, sem restrições.
+- **Emparelhado + sem internet**: a escrita fica **desativada** (só consulta) e
+  aparece um aviso. As mudanças do outro dispositivo ficam no log e sincronizam
+  quando voltares a ter internet.
+- **Sincronização automática**: a primeira ligação é manual (página Conexão);
+  depois, ao abrir a app ou ao reconectar, a sincronização acontece sozinha.
+
 ### Notas
 
 - Requer **dois dispositivos/browsers** para testar (o WebRTC precisa de duas pontas).
