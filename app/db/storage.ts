@@ -1,13 +1,6 @@
 /**
- * Abstração do armazenamento local da base de dados.
- *
- * A PWA usa o OPFS do browser (`OpfsStorage`); a app nativa (Tauri) usa o
- * sistema de ficheiros nativo (`NativeStorage`). A seleção é feita por
- * `criarStorage()` no main thread, e o worker delega-lhe o armazenamento via
- * mensagens (o `invoke` do Tauri não está disponível dentro do Web Worker).
+ * Armazenamento local da base de dados: OPFS do browser (PWA).
  */
-import { invoke } from '@tauri-apps/api/core'
-
 export interface Storage {
   /** Lê um ficheiro (ou null se não existir). */
   ler(nome: string): Promise<Uint8Array | null>
@@ -67,35 +60,4 @@ export class OpfsStorage implements Storage {
       await gravador.close()
     }
   }
-}
-
-/** Implementação sobre o sistema de ficheiros nativo (Tauri). */
-export class NativeStorage implements Storage {
-  async ler(nome: string): Promise<Uint8Array | null> {
-    const bytes = await invoke<number[] | null>('ler_ficheiro', { nome })
-    return bytes ? new Uint8Array(bytes) : null
-  }
-
-  async gravar(nome: string, bytes: Uint8Array): Promise<void> {
-    await invoke('gravar_ficheiro', { nome, bytes: Array.from(bytes) })
-  }
-}
-
-/** Seleciona o armazenamento: nativo (Tauri) ou OPFS (browser/PWA). */
-export function criarStorage(): Storage {
-  const global = globalThis as { __TAURI_INTERNALS__?: unknown }
-  return global.__TAURI_INTERNALS__ ? new NativeStorage() : new OpfsStorage()
-}
-
-/** Pedido de armazenamento enviado pelo worker ao main thread. */
-export type PedidoStorage =
-  | { tipo: 'storage-ler'; nome: string; id: number }
-  | { tipo: 'storage-gravar'; nome: string; bytes: Uint8Array; id: number }
-
-/** Resposta de armazenamento enviada pelo main thread ao worker. */
-export type RespostaStorage = {
-  tipo: 'storage-resposta'
-  id: number
-  bytes: Uint8Array | null
-  erro?: string
 }

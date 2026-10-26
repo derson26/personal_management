@@ -1,7 +1,5 @@
 import DbWorker from './db.worker?worker'
 import type { Linha } from './repositorio'
-import { criarStorage } from './storage'
-import type { PedidoStorage } from './storage'
 
 export type Filtros = Record<string, unknown>
 export type Corpo = Record<string, unknown>
@@ -31,20 +29,11 @@ let worker: Worker | null = null
 let proximoId = 0
 const pendentes = new Map<number, (resposta: Resposta) => void>()
 
-// Armazenamento concreto no main thread (o worker delega-lhe via mensagens).
-const storage = criarStorage()
-
 function obterWorker(): Worker {
   if (!worker) {
     worker = new DbWorker()
-    worker.onmessage = (evento: MessageEvent<Resposta | PedidoStorage>) => {
+    worker.onmessage = (evento: MessageEvent<Resposta>) => {
       const mensagem = evento.data
-
-      // Pedidos de armazenamento vindos do worker: responde com o resultado.
-      if (mensagem.tipo === 'storage-ler' || mensagem.tipo === 'storage-gravar') {
-        responderStorage(mensagem)
-        return
-      }
 
       if (mensagem.tipo === 'resultado') {
         const resolver = pendentes.get(mensagem.id)
@@ -56,21 +45,6 @@ function obterWorker(): Worker {
     }
   }
   return worker
-}
-
-async function responderStorage(mensagem: PedidoStorage) {
-  try {
-    const bytes =
-      mensagem.tipo === 'storage-ler' ? await storage.ler(mensagem.nome) : await storage.gravar(mensagem.nome, mensagem.bytes).then(() => null)
-    worker?.postMessage({ tipo: 'storage-resposta', id: mensagem.id, bytes })
-  } catch (erro) {
-    worker?.postMessage({
-      tipo: 'storage-resposta',
-      id: mensagem.id,
-      bytes: null,
-      erro: erro instanceof Error ? erro.message : String(erro),
-    })
-  }
 }
 
 function enviar(mensagem: Record<string, unknown>): Promise<Resposta> {

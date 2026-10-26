@@ -37,19 +37,13 @@ into `main`.
       BD via `ContextoBD` (testável em Node com sql.js).
     - `operacoes.ts` - investir/resgatar/transferência (regras nos triggers).
     - `cifra.ts` - PBKDF2-SHA256 + AES-GCM (whole-file, chave-mestre + chave de recuperação).
-    - `storage.ts` - interface `Storage` + `OpfsStorage` (PWA) e `NativeStorage` (Tauri,
-      via `invoke` -> comandos Rust `ler_ficheiro`/`gravar_ficheiro`). O armazenamento
-      vive no **main thread** (o worker delega-lhe via mensagens, pois o `invoke` não
-      está disponível no Web Worker); a seleção é feita por `criarStorage()`.
+    - `storage.ts` - interface `Storage` + `OpfsStorage` (persistência no OPFS do browser).
     - `contexto-sqljs.ts` - adaptador `ContextoBD` -> sql.js.
   - `app/middleware/entrar.global.ts` - bloqueio de sessão (verifica se a BD está
     encriptada via o worker).
   - `app/assets/css/main.css` - tema escuro (registado em `nuxt.config.ts` `css`).
 - `db/schema.sql` - tabelas + triggers (9 tabelas). Aplicado pelo worker.
 - `scripts/generate-icons.mjs` - regenera os ícones PWA (Node puro).
-- `src-tauri/` - shell nativo **Tauri 2.x** (Rust). Serve o build estático do Nuxt
-  (`.output/public`); a app nativa troca o `OpfsStorage` pelo sistema de ficheiros
-  nativo (`NativeStorage`, Fase 3). Comandos: `npm run tauri dev` / `npm run tauri build`.
 
 ## Convenções de dados (frontend <-> BD)
 

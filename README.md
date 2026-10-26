@@ -2,8 +2,7 @@
 
 App de gestão de finanças pessoais, **offline-first**. Nuxt 4 (Vue 3 + TypeScript)
 em **SPA puro** (`ssr: false`), com a base de dados **SQLite WASM** (sql.js) no
-dispositivo, **encriptada** (AES-GCM + PBKDF2). Corre como **PWA** (dados no OPFS)
-ou como **app nativa** (Tauri 2.x, dados no sistema de ficheiros).
+dispositivo, **encriptada** (AES-GCM + PBKDF2). Corre como **PWA** (dados no OPFS).
 
 Não há servidor de dados: o Nitro serve apenas os assets.
 
@@ -11,7 +10,6 @@ Não há servidor de dados: o Nitro serve apenas os assets.
 
 - Node.js 22+ (desenvolvido com 22.23)
 - npm (usa `package-lock.json`)
-- Rust (para a app nativa Tauri; instala com `curl https://sh.rustup.rs -sSf | sh`)
 
 ## Começar
 
@@ -30,50 +28,14 @@ npm run dev   # http://localhost:3000
 | `npm test` | testes unitários (vitest) |
 | `npm run test:e2e` | testes end-to-end (playwright) |
 | `npm run offline:smoke` | smoke test de offline (serve a build e verifica o service worker) |
-| `npm run icons` | regenera os ícones PWA + o `app-icon.png` (fonte dos ícones nativos) |
-| `npm run tauri dev` | corre a app nativa (Tauri) em modo de desenvolvimento |
-| `npm run tauri build` | compila a app nativa (`.app` em `src-tauri/target/release/bundle/`) |
+| `npm run icons` | regenera os ícones PWA |
 
 Produção (PWA): `node .output/server/index.mjs` a partir da raiz do repo.
 
-## App nativa (Tauri)
-
-A mesma app corre como aplicação de desktop nativa (macOS, Windows, Linux) via
-Tauri 2.x. A base de dados passa a ser guardada no **sistema de ficheiros**
-(diretório de dados da app) em vez do OPFS — a seleção é automática
-(`criarStorage()` em `app/db/storage.ts`).
-
-```bash
-npm run tauri dev    # desenvolvimento (janela nativa + dev server do Nuxt)
-npm run tauri build  # build de produção (Personal Management.app)
-```
-
-Para distribuir fora do teu Mac, é preciso **assinar e notarizar** o `.app`
-(Apple Developer ID + `notarytool`); sem isso, o macOS bloqueia a app noutros
-computadores.
-
-### Mobile (Android / iOS)
-
-A mesma app corre também como app móvel. Requisitos:
-
-- **Android**: JDK 17, Android SDK + NDK (em `~/Library/Android/sdk`) e
-  `ANDROID_HOME`/`JAVA_HOME` definidos.
-- **iOS**: Xcode completo (não só as Command Line Tools).
-
-```bash
-npx tauri android init   # gera src-tauri/gen/android/ (uma vez)
-npx tauri android build  # compila o APK
-
-npx tauri ios init       # gera src-tauri/gen/ios/ (uma vez)
-npx tauri ios build      # compila o .ipa (requer Xcode)
-```
-
-O diretório `src-tauri/gen/` é gerado e está no `.gitignore`.
-
 ## Base de dados
 
-A base de dados vive no **dispositivo** do utilizador — no OPFS do browser (PWA) ou
-no sistema de ficheiros (app nativa Tauri) — nunca no servidor. O esquema está em
+A base de dados vive no **dispositivo** do utilizador — no OPFS do browser — nunca
+no servidor. O esquema está em
 `db/schema.sql` (tabelas + triggers), aplicado pelo Web Worker via sql.js. As regras
 de negócio (saldos, percentagens, investimentos, transferências) são implementadas
 por triggers SQL, não em código.
@@ -110,7 +72,6 @@ app/            app Nuxt 4 (app.vue monta <VitePwaManifest />)
 db/             db/schema.sql (tabelas + triggers)
 scripts/        generate-icons.mjs, offline-smoke.mjs
 public/         ícones PWA, favicon, robots
-src-tauri/      shell nativo Tauri 2.x (Rust)
 ```
 
 ## Nota sobre o npm 12

@@ -25,40 +25,13 @@ import {
   extrairSalt,
   ehPinValido,
 } from './cifra'
-import type { RespostaStorage, Storage } from './storage'
+import { OpfsStorage, type Storage } from './storage'
 
 const NOME_FICHEIRO = 'pm.db'
 const NOME_FICHEIRO_EMAIL = 'pm.email'
 
-// Proxy de armazenamento: delega para o main thread, que tem o armazenamento
-// concreto (OpfsStorage na PWA ou NativeStorage no Tauri). O worker não pode
-// chamar o `invoke` do Tauri diretamente, por isso usa mensagens.
-let proximoIdStorage = 0
-const pendentesStorage = new Map<
-  number,
-  (resposta: { bytes: Uint8Array | null; erro?: string }) => void
->()
-
-const storage: Storage = {
-  ler(nome) {
-    return new Promise((resolver, rejeitar) => {
-      const id = ++proximoIdStorage
-      pendentesStorage.set(id, (resposta) =>
-        resposta.erro ? rejeitar(new Error(resposta.erro)) : resolver(resposta.bytes),
-      )
-      self.postMessage({ tipo: 'storage-ler', nome, id })
-    })
-  },
-  gravar(nome, bytes) {
-    return new Promise((resolver, rejeitar) => {
-      const id = ++proximoIdStorage
-      pendentesStorage.set(id, (resposta) =>
-        resposta.erro ? rejeitar(new Error(resposta.erro)) : resolver(undefined),
-      )
-      self.postMessage({ tipo: 'storage-gravar', nome, bytes, id })
-    })
-  },
-}
+// Armazenamento direto no OPFS do browser (o worker usa `createSyncAccessHandle`).
+const storage: Storage = new OpfsStorage()
 
 let sqlPromise: Promise<SqlJsStatic> | null = null
 let db: Database | null = null
@@ -438,19 +411,8 @@ async function lidar(mensagem: Mensagem): Promise<void> {
   }
 }
 
-self.onmessage = (evento: MessageEvent<Mensagem | RespostaStorage>) => {
+self.onmessage = (evento: MessageEvent<Mensagem>) => {
   const mensagem = evento.data
-
-  // Respostas de armazenamento são resolvidas imediatamente (não passam pela
-  // fila, para evitar deadlock entre a fila e o round-trip ao main thread).
-  if (mensagem.tipo === 'storage-resposta') {
-    const pendente = pendentesStorage.get(mensagem.id)
-    if (pendente) {
-      pendentesStorage.delete(mensagem.id)
-      pendente({ bytes: mensagem.bytes, erro: mensagem.erro })
-    }
-    return
-  }
 
   // Processa as mensagens em fila para evitar corridas entre operações
   // (em particular o `db.export()` em persistir fecha/reabre a ligação).

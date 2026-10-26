@@ -85,7 +85,3 @@ for (const [name, size] of [
   console.log(`wrote public/${name}`)
 }
 
-// Ícone-fonte de alta resolução para gerar os ícones nativos do Tauri
-// (npx tauri icon app-icon.png).
-writeFileSync(resolve(root, 'app-icon.png'), png(1024, icon))
-console.log('wrote app-icon.png')
