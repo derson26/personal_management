@@ -37,8 +37,10 @@ into `main`.
       BD via `ContextoBD` (testável em Node com sql.js).
     - `operacoes.ts` - investir/resgatar/transferência (regras nos triggers).
     - `cifra.ts` - PBKDF2-SHA256 + AES-GCM (whole-file, chave-mestre + chave de recuperação).
-    - `storage.ts` - interface `Storage` + `OpfsStorage` (PWA); a app nativa (Tauri) usará
-      `NativeStorage` sobre o sistema de ficheiros, sem tocar no resto.
+    - `storage.ts` - interface `Storage` + `OpfsStorage` (PWA) e `NativeStorage` (Tauri,
+      via `invoke` -> comandos Rust `ler_ficheiro`/`gravar_ficheiro`). O armazenamento
+      vive no **main thread** (o worker delega-lhe via mensagens, pois o `invoke` não
+      está disponível no Web Worker); a seleção é feita por `criarStorage()`.
     - `contexto-sqljs.ts` - adaptador `ContextoBD` -> sql.js.
   - `app/middleware/entrar.global.ts` - bloqueio de sessão (verifica se a BD está
     encriptada via o worker).
