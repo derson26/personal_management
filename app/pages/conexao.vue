@@ -17,6 +17,7 @@ const aProcessar = ref(false)
 const intervalo = ref<number | null>(null)
 
 const { estado: estadoSync, erro: erroSync, sincronizar, parar } = useSync()
+const { emparelhado: emparelhadoGlobal } = useEstadoConexao()
 
 const sala = computed(() => {
   if (!dispositivo.value || !par.value) return ''
@@ -69,6 +70,7 @@ onUnmounted(() => {
 async function atualizarEstado() {
   if (!dispositivo.value) return
   par.value = (await obterEstado(dispositivo.value.id)).par
+  emparelhadoGlobal.value = !!par.value
 }
 
 function copiarCodigo() {

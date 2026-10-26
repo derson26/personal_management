@@ -1,10 +1,10 @@
 /**
  * Sincronização P2P via WebRTC DataChannel + sinalização WebSocket.
  *
- * Fluxo: os dois dispositivos entram na mesma "sala" no WebSocket de
- * sinalização, trocam o SDP (oferta/resposta/ICE), abrem o DataChannel e trocam
- * os eventos (SYNC_REQUEST / SYNC_EVENTOS) para ficarem com os mesmos dados.
+ * É um singleton: o plugin (sincronização automática ao abrir/reconectar) e a
+ * página Conexão partilham a mesma ligação.
  */
+import { ref } from 'vue'
 import { listarEventos, aplicarEventos } from '~/db/cliente'
 import type { Linha } from '~/db/repositorio'
 
@@ -12,6 +12,7 @@ export type EstadoSync = 'desligado' | 'a-ligar' | 'ligado' | 'erro'
 
 const STUN = 'stun:stun.l.google.com:19302'
 const CHAVE_ULTIMO = 'pm.sync.ultimo'
+export const CHAVE_JA_SINCRONIZOU = 'pm.sync.jaFeita'
 
 type MensagemP2P =
   | { tipo: 'sync-request'; lastEventId: number }
@@ -24,27 +25,28 @@ type MensagemSinalizacao =
   | { tipo: 'resposta'; sdp: RTCSessionDescriptionInit }
   | { tipo: 'ice'; candidato: RTCIceCandidateInit }
 
+// Estado partilhado (singleton).
+const estado = ref<EstadoSync>('desligado')
+const erro = ref('')
+
+let pc: RTCPeerConnection | null = null
+let canal: RTCDataChannel | null = null
+let ws: WebSocket | null = null
+let parado = false
+let sala = ''
+let ofertaCriada = false
+
+function definirErro(msg: string) {
+  erro.value = msg
+  estado.value = 'erro'
+}
+
+function criarWebSocket(): WebSocket {
+  const protocolo = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+  return new WebSocket(`${protocolo}//${window.location.host}/api/ws`)
+}
+
 export function useSync() {
-  const estado = ref<EstadoSync>('desligado')
-  const erro = ref('')
-
-  let pc: RTCPeerConnection | null = null
-  let canal: RTCDataChannel | null = null
-  let ws: WebSocket | null = null
-  let parado = false
-  let sala = ''
-  let ofertaCriada = false
-
-  function definirErro(msg: string) {
-    erro.value = msg
-    estado.value = 'erro'
-  }
-
-  function criarWebSocket(): WebSocket {
-    const protocolo = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-    return new WebSocket(`${protocolo}//${window.location.host}/api/ws`)
-  }
-
   async function sincronizar(salaAlvo: string, souIniciador: boolean) {
     parado = false
     ofertaCriada = false
@@ -91,6 +93,7 @@ export function useSync() {
     canal = c
     c.onopen = () => {
       estado.value = 'ligado'
+      localStorage.setItem(CHAVE_JA_SINCRONIZOU, 'sim')
       iniciarSync()
     }
     c.onmessage = (e) => lidarMensagemP2P(e.data)

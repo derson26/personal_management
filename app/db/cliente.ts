@@ -59,6 +59,15 @@ function lancarErro(resposta: Resposta): void {
   if (resposta.erro) throw new Error(resposta.erro)
 }
 
+/** Bloqueia operações de escrita quando o dispositivo está emparelhado e offline. */
+function garantirEscrita(): void {
+  const online = useState<boolean>('pm.online', () => true)
+  const emparelhado = useState<boolean>('pm.emparelhado', () => false)
+  if (emparelhado.value && !online.value) {
+    throw new Error('Sem internet — modo só-leitura. A escrita está desativada.')
+  }
+}
+
 // --- CRUD de alto nível (fonte de dados local via worker) --------------------
 
 /** Lista linhas de um recurso (filtros permitidos pela whitelist do repositório). */
@@ -77,6 +86,7 @@ export async function obter(recurso: string, chave: string | number): Promise<Li
 
 /** Cria e devolve o registo criado. */
 export async function criar(recurso: string, corpo: Corpo): Promise<Linha> {
+  garantirEscrita()
   const resposta = await enviar({ tipo: 'criar', recurso, corpo })
   lancarErro(resposta)
   return resposta.linha!
@@ -84,6 +94,7 @@ export async function criar(recurso: string, corpo: Corpo): Promise<Linha> {
 
 /** Atualiza campos enviados e devolve o registo. */
 export async function atualizar(recurso: string, chave: string | number, corpo: Corpo): Promise<Linha> {
+  garantirEscrita()
   const resposta = await enviar({ tipo: 'atualizar', recurso, chave, corpo })
   lancarErro(resposta)
   return resposta.linha!
@@ -91,6 +102,7 @@ export async function atualizar(recurso: string, chave: string | number, corpo: 
 
 /** Remove um registo (a BD recusa se houver dependências). */
 export async function remover(recurso: string, chave: string | number): Promise<{ ok: boolean }> {
+  garantirEscrita()
   const resposta = await enviar({ tipo: 'remover', recurso, chave })
   lancarErro(resposta)
   return { ok: resposta.ok ?? true }
@@ -109,6 +121,7 @@ export type ResultadoTransferencia = {
 
 /** Investe em ações numa conta de investimento (decrementa saldo, incrementa investido). */
 export async function investir(corpo: Corpo): Promise<ResultadoInvestir> {
+  garantirEscrita()
   const resposta = await enviar({ tipo: 'investir', corpo })
   lancarErro(resposta)
   return { ok: resposta.ok ?? true }
@@ -116,6 +129,7 @@ export async function investir(corpo: Corpo): Promise<ResultadoInvestir> {
 
 /** Resgata (total ou parcialmente) o valor investido de uma conta de investimento. */
 export async function resgatar(corpo: Corpo): Promise<ResultadoResgatar> {
+  garantirEscrita()
   const resposta = await enviar({ tipo: 'resgatar', corpo })
   lancarErro(resposta)
   return { ok: true, resgatado: resposta.resgatado ?? 0, movimento: resposta.movimento! }
@@ -123,6 +137,7 @@ export async function resgatar(corpo: Corpo): Promise<ResultadoResgatar> {
 
 /** Transfere dinheiro entre duas contas (dois movimentos atómicos + taxa opcional). */
 export async function transferencia(corpo: Corpo): Promise<ResultadoTransferencia> {
+  garantirEscrita()
   const resposta = await enviar({ tipo: 'transferencia', corpo })
   lancarErro(resposta)
   return {
@@ -144,6 +159,7 @@ export async function consultar(sql: string, params: unknown[] = []): Promise<Li
 
 /** Executa um statement (INSERT/UPDATE/DELETE) e devolve o nº de linhas afetadas. */
 export async function executar(sql: string, params: unknown[] = []): Promise<number> {
+  garantirEscrita()
   const resposta = await enviar({ tipo: 'exec', sql, params })
   lancarErro(resposta)
   return resposta.mudancas ?? 0
