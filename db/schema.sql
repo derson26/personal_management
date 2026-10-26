@@ -150,6 +150,19 @@ CREATE TABLE IF NOT EXISTS Seguranca (
   password TEXT NOT NULL
 );
 
+-- Registo de eventos (log de mutações) para sincronização P2P.
+-- Cada mutação (criar/atualizar/remover) ou operação financeira (investir/resgatar/
+-- transferência) gera um evento com ID monotónico. A sincronização troca apenas os
+-- eventos com ID superior ao último conhecido pelo outro dispositivo.
+CREATE TABLE IF NOT EXISTS Evento (
+  id_evento INTEGER PRIMARY KEY AUTOINCREMENT,
+  tipo TEXT NOT NULL CHECK (tipo IN ('criar', 'atualizar', 'remover', 'investir', 'resgatar', 'transferencia')),
+  recurso TEXT NOT NULL,
+  chave TEXT,
+  dados TEXT NOT NULL DEFAULT '{}',
+  criado_em TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE INDEX IF NOT EXISTS idx_percentagem_plano_mes_ano ON Percentagem_Plano(mes_ano);
 CREATE INDEX IF NOT EXISTS idx_gasto_mes_ano ON Gasto(mes_ano);
 CREATE INDEX IF NOT EXISTS idx_gasto_id_conta ON Gasto(id_conta);

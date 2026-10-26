@@ -9,6 +9,7 @@ type Resposta = {
   tipo: 'resultado'
   id: number
   linhas?: Linha[]
+  eventos?: Linha[]
   linha?: Linha
   mudancas?: number
   ok?: boolean
@@ -151,6 +152,13 @@ export async function executar(sql: string, params: unknown[] = []): Promise<num
 /** Persiste a base de dados no OPFS (as mutações já persistem automaticamente). */
 export async function salvar(): Promise<void> {
   await enviar({ tipo: 'salvar' })
+}
+
+/** Lista eventos de sincronização com ID superior a `depoisDe` (ordem crescente). */
+export async function listarEventos(depoisDe: number): Promise<Linha[]> {
+  const resposta = await enviar({ tipo: 'listar-eventos', depoisDe })
+  lancarErro(resposta)
+  return resposta.eventos ?? []
 }
 
 // --- Backup / reset ----------------------------------------------------------

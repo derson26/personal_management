@@ -11,6 +11,7 @@ import {
   atualizarRecurso,
   removerRecurso,
   ErroRecurso,
+  type ContextoBD,
   type Linha,
 } from './repositorio'
 import { investir, resgatar, transferencia } from './operacoes'
@@ -59,6 +60,7 @@ async function inicializarImpl(): Promise<void> {
     blobAtual = blob
   } else if (blob) {
     db = new sql.Database(blob)
+    garantirSchemaEventos(db)
     db.run('PRAGMA foreign_keys = ON')
   } else {
     db = new sql.Database()
@@ -82,6 +84,36 @@ async function persistir(): Promise<void> {
   } else {
     await storage.gravar(NOME_FICHEIRO, bytes)
   }
+}
+
+/** Regista um evento de mutação na tabela `Evento` (para sincronização P2P). */
+function registarEvento(
+  ctx: ContextoBD,
+  tipo: string,
+  recurso: string,
+  chave: string | null,
+  dados: Record<string, unknown>,
+): void {
+  ctx.executar('INSERT INTO Evento (tipo, recurso, chave, dados) VALUES (?, ?, ?, ?)', [
+    tipo,
+    recurso,
+    chave,
+    JSON.stringify(dados),
+  ])
+}
+
+/** Migração: garante que a tabela `Evento` existe em bases de dados antigas. */
+function garantirSchemaEventos(db: Database): void {
+  db.run(`
+    CREATE TABLE IF NOT EXISTS Evento (
+      id_evento INTEGER PRIMARY KEY AUTOINCREMENT,
+      tipo TEXT NOT NULL CHECK (tipo IN ('criar', 'atualizar', 'remover', 'investir', 'resgatar', 'transferencia')),
+      recurso TEXT NOT NULL,
+      chave TEXT,
+      dados TEXT NOT NULL DEFAULT '{}',
+      criado_em TEXT NOT NULL DEFAULT (datetime('now'))
+    )
+  `)
 }
 
 /** Cabeçalho de ficheiro SQLite: "SQLite format 3\0" (16 bytes). */
@@ -135,6 +167,7 @@ type Mensagem =
   | { tipo: 'bloquear'; id: number }
   | { tipo: 'recuperar'; chaveRecuperacao: string; id: number }
   | { tipo: 'definir-pin-novo'; password: string; id: number }
+  | { tipo: 'listar-eventos'; depoisDe: number; id: number }
 
 function responder(id: number, dados: Record<string, unknown>) {
   self.postMessage({ tipo: 'resultado', id, ...dados })
@@ -172,6 +205,7 @@ async function lidarSeguranca(mensagem: MensagemSeguranca): Promise<void> {
       const sql = await obterSql()
       db?.close()
       db = new sql.Database(dbBytes)
+      garantirSchemaEventos(db)
       db.run('PRAGMA foreign_keys = ON')
       chave = mk
       blobAtual = blob
@@ -188,6 +222,7 @@ async function lidarSeguranca(mensagem: MensagemSeguranca): Promise<void> {
       const sql = await obterSql()
       db?.close()
       db = new sql.Database(dbBytes)
+      garantirSchemaEventos(db)
       db.run('PRAGMA foreign_keys = ON')
       chave = mk
       blobAtual = blob
@@ -295,6 +330,7 @@ async function lidar(mensagem: Mensagem): Promise<void> {
       case 'criar': {
         const config = configRecurso(mensagem.recurso)
         const linha = criarRecurso(ctx, config, mensagem.corpo)
+        registarEvento(ctx, 'criar', mensagem.recurso, String(linha[config.chave]), linha)
         // Persiste antes de responder para o cliente só considerar a operação
         // concluída quando já estiver gravada no OPFS (sem race com reload).
         await persistir()
@@ -304,6 +340,7 @@ async function lidar(mensagem: Mensagem): Promise<void> {
       case 'atualizar': {
         const config = configRecurso(mensagem.recurso)
         const linha = atualizarRecurso(ctx, config, mensagem.chave, mensagem.corpo)
+        registarEvento(ctx, 'atualizar', mensagem.recurso, String(mensagem.chave), mensagem.corpo)
         await persistir()
         responder(mensagem.id, { linha })
         break
@@ -311,6 +348,7 @@ async function lidar(mensagem: Mensagem): Promise<void> {
       case 'remover': {
         const config = configRecurso(mensagem.recurso)
         const resultado = removerRecurso(ctx, config, mensagem.chave)
+        registarEvento(ctx, 'remover', mensagem.recurso, String(mensagem.chave), {})
         await persistir()
         responder(mensagem.id, resultado)
         break
@@ -330,20 +368,31 @@ async function lidar(mensagem: Mensagem): Promise<void> {
         responder(mensagem.id, {})
         break
       }
+      case 'listar-eventos': {
+        const eventos = ctx.consultar(
+          'SELECT id_evento, tipo, recurso, chave, dados, criado_em FROM Evento WHERE id_evento > ? ORDER BY id_evento',
+          [mensagem.depoisDe],
+        )
+        responder(mensagem.id, { eventos })
+        break
+      }
       case 'investir': {
         const resultado = investir(ctx, mensagem.corpo)
+        registarEvento(ctx, 'investir', 'movimentos', null, mensagem.corpo)
         await persistir()
         responder(mensagem.id, resultado)
         break
       }
       case 'resgatar': {
         const resultado = resgatar(ctx, mensagem.corpo)
+        registarEvento(ctx, 'resgatar', 'movimentos', null, mensagem.corpo)
         await persistir()
         responder(mensagem.id, resultado)
         break
       }
       case 'transferencia': {
         const resultado = transferencia(ctx, mensagem.corpo)
+        registarEvento(ctx, 'transferencia', 'movimentos', null, mensagem.corpo)
         await persistir()
         responder(mensagem.id, resultado)
         break
@@ -357,6 +406,7 @@ async function lidar(mensagem: Mensagem): Promise<void> {
         validarBackup(mensagem.bytes, sql)
         db?.close()
         db = new sql.Database(mensagem.bytes)
+        garantirSchemaEventos(db)
         db.run('PRAGMA foreign_keys = ON')
         await persistir()
         const ctxNovo = criarContextoSqlJs(db)
