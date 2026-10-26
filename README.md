@@ -4,7 +4,9 @@ App de gestão de finanças pessoais, **offline-first**. Nuxt 4 (Vue 3 + TypeScr
 em **SPA puro** (`ssr: false`), com a base de dados **SQLite WASM** (sql.js) no
 dispositivo, **encriptada** (AES-GCM + PBKDF2). Corre como **PWA** (dados no OPFS).
 
-Não há servidor de dados: o Nitro serve apenas os assets.
+Não há servidor de dados: os dados financeiros ficam só no dispositivo. O Nitro
+serve os assets e, para a sincronização P2P, apenas faz o aperto de mão (ver
+«Sincronização entre dispositivos»).
 
 ## Requisitos
 
@@ -47,6 +49,31 @@ AES-GCM 256; a chave é derivada via PBKDF2-SHA256 e fica **só em memória** (n
 worker). O PIN nunca é guardado — desbloquear deriva a chave e tenta desencriptar.
 Sem PIN, a BD fica guardada crua no OPFS.
 
+## Sincronização entre dispositivos (P2P)
+
+Dois dispositivos podem partilhar a mesma base de dados, **diretamente entre eles**
+(peer-to-peer), sem que os dados financeiros passem por um servidor.
+
+### Como funciona
+
+1. **Emparelhar** (página **Conexão**): cada dispositivo tem um código único (6
+   caracteres); partilhas o teu código com a outra pessoa, que o regista. O
+   emparelhamento é guardado num ficheiro JSON no servidor (`.data/conexoes.json`).
+2. **Sincronizar**: ambos premem «Sincronizar» na página Conexão. O servidor faz o
+   *aperto de mão* (troca de SDP via WebSocket `/api/ws`) e a ligação passa a ser
+   **direta (WebRTC DataChannel)** — o servidor deixa de ser necessário.
+3. **Fusão**: cada dispositivo pede os eventos novos do outro (`SYNC_REQUEST` com o
+   último ID conhecido) e aplica-os localmente — ambos ficam iguais.
+
+### Notas
+
+- Requer **dois dispositivos/browsers** para testar (o WebRTC precisa de duas pontas).
+- Usa um **STUN** público (Google) para furar o NAT; redes com NAT simétrica rara
+  podem precisar de um TURN próprio.
+- **Conflitos**: por agora o último evento ganha (sem resolução manual).
+- A app deixa de ser 100% estática: o Nitro corre como **servidor** (JSON +
+  WebSocket). Os dados financeiros continuam **só nos dispositivos**.
+
 ## Migração de dados (de versões antigas)
 
 As versões anteriores guardavam os dados no servidor, em `data/app.db` (SQLite). A
@@ -65,11 +92,12 @@ ignorado (dado morto, inofensivo).
 
 ```
 app/            app Nuxt 4 (app.vue monta <VitePwaManifest />)
-  app/db/       camada de dados local (worker, cliente, cifra, repositório, operações)
-  app/pages/    rotas (painel, contas, planos, gastos, rendimentos, desafios, …)
-  app/composables/  useRecursos, useDados, useMoedas, useValorBase
+  app/db/       camada de dados local (worker, cliente, cifra, repositório, operações, sincronização)
+  app/pages/    rotas (painel, contas, planos, gastos, rendimentos, desafios, conexão, …)
+  app/composables/  useRecursos, useDados, useMoedas, useValorBase, useSync
   app/utils/    formato, dominio, valor-base, moedas, relatorio, download, desbloqueio
 db/             db/schema.sql (tabelas + triggers)
+server/         Nitro: API de emparelhamento (JSON) + WebSocket de sinalização
 scripts/        generate-icons.mjs, offline-smoke.mjs
 public/         ícones PWA, favicon, robots
 ```
