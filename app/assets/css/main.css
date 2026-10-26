@@ -96,6 +96,7 @@ code {
 }
 
 .topo__linha {
+  position: relative;
   max-width: 68rem;
   margin: 0 auto;
   display: flex;
@@ -135,7 +136,7 @@ code {
   cursor: pointer;
 }
 
-/* Menu principal: por omissão (mobile) é um painel recolhido. */
+/* Menu principal: por omissão é um painel recolhido (hambúrguer). */
 .menu {
   display: none;
   position: absolute;
@@ -169,26 +170,15 @@ code {
   color: var(--texto);
 }
 
-/* Desktop: menu em linha. */
+/* Desktop: mantém o hambúrguer; o painel alinha à direita. */
 @media (min-width: 768px) {
-  .topo__botao {
-    display: none;
-  }
-
   .menu {
-    display: flex;
-    position: static;
-    max-height: none;
-    overflow: visible;
-    background: none;
-    border: 0;
-    padding: 0;
-    gap: 0.15rem;
-  }
-
-  .menu__link {
-    font-size: 0.88rem;
-    white-space: nowrap;
+    left: auto;
+    right: 0;
+    width: 16rem;
+    border: 1px solid var(--borda);
+    border-radius: 12px;
+    box-shadow: var(--sombra);
   }
 }
 
