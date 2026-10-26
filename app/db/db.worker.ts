@@ -16,6 +16,7 @@ import {
 } from './repositorio'
 import { investir, resgatar, transferencia } from './operacoes'
 import { aplicarEventos } from './sincronizacao'
+import { definirBaseIds } from './ids'
 import {
   desencriptarComPin,
   desencriptarComRecuperacao,
@@ -40,6 +41,7 @@ let chave: CryptoKey | null = null // chave-mestre (MK) depois de desbloquear
 let blobAtual: Uint8Array | null = null // blob encriptado atual (cabeçalho + ciphertext)
 let inicializarPromise: Promise<void> | null = null
 let fila: Promise<void> = Promise.resolve()
+let offsetIds = 0 // offset de IDs deste dispositivo (evita colisões entre dispositivos)
 
 /** Inicializa o sql.js exatamente uma vez (partilha a promise para evitar race). */
 function obterSql(): Promise<SqlJsStatic> {
@@ -61,11 +63,12 @@ async function inicializarImpl(): Promise<void> {
     blobAtual = blob
   } else if (blob) {
     db = new sql.Database(blob)
-    garantirSchemaEventos(db)
+    garantirSchemaSync(db)
     db.run('PRAGMA foreign_keys = ON')
   } else {
     db = new sql.Database()
     db.run(SCHEMA_SQL)
+    definirBaseIds(criarContextoSqlJs(db), offsetIds)
     db.run('PRAGMA foreign_keys = ON')
   }
 }
@@ -103,8 +106,8 @@ function registarEvento(
   ])
 }
 
-/** Migração: garante que a tabela `Evento` existe em bases de dados antigas. */
-function garantirSchemaEventos(db: Database): void {
+/** Migração: garante que as tabelas de sincronização existem em bases de dados antigas. */
+function garantirSchemaSync(db: Database): void {
   db.run(`
     CREATE TABLE IF NOT EXISTS Evento (
       id_evento INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -113,7 +116,14 @@ function garantirSchemaEventos(db: Database): void {
       chave TEXT,
       dados TEXT NOT NULL DEFAULT '{}',
       criado_em TEXT NOT NULL DEFAULT (datetime('now'))
-    )
+    );
+
+    CREATE TABLE IF NOT EXISTS Sincronizacao (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      ultimo_id_evento INTEGER NOT NULL DEFAULT 0
+    );
+
+    INSERT OR IGNORE INTO Sincronizacao (id, ultimo_id_evento) VALUES (1, 0);
   `)
 }
 
@@ -170,6 +180,8 @@ type Mensagem =
   | { tipo: 'definir-pin-novo'; password: string; id: number }
   | { tipo: 'listar-eventos'; depoisDe: number; id: number }
   | { tipo: 'aplicar-eventos'; eventos: Linha[]; id: number }
+  | { tipo: 'definir-base'; offset: number; id: number }
+  | { tipo: 'ultimo-sincronizado'; id: number }
 
 function responder(id: number, dados: Record<string, unknown>) {
   self.postMessage({ tipo: 'resultado', id, ...dados })
@@ -207,7 +219,7 @@ async function lidarSeguranca(mensagem: MensagemSeguranca): Promise<void> {
       const sql = await obterSql()
       db?.close()
       db = new sql.Database(dbBytes)
-      garantirSchemaEventos(db)
+      garantirSchemaSync(db)
       db.run('PRAGMA foreign_keys = ON')
       chave = mk
       blobAtual = blob
@@ -224,7 +236,7 @@ async function lidarSeguranca(mensagem: MensagemSeguranca): Promise<void> {
       const sql = await obterSql()
       db?.close()
       db = new sql.Database(dbBytes)
-      garantirSchemaEventos(db)
+      garantirSchemaSync(db)
       db.run('PRAGMA foreign_keys = ON')
       chave = mk
       blobAtual = blob
@@ -300,6 +312,11 @@ async function lidar(mensagem: Mensagem): Promise<void> {
   try {
     // Mensagens de estado/desbloqueio/gestão de password não exigem a BD aberta.
     switch (mensagem.tipo) {
+      case 'definir-base': {
+        offsetIds = mensagem.offset
+        responder(mensagem.id, { ok: true })
+        return
+      }
       case 'estado':
       case 'desbloquear':
       case 'definir-password':
@@ -384,6 +401,13 @@ async function lidar(mensagem: Mensagem): Promise<void> {
         responder(mensagem.id, { ok: true })
         break
       }
+      case 'ultimo-sincronizado': {
+        const ultimo = Number(
+          ctx.consultar('SELECT ultimo_id_evento FROM Sincronizacao WHERE id = 1')[0]?.ultimo_id_evento ?? 0,
+        )
+        responder(mensagem.id, { ultimo })
+        break
+      }
       case 'investir': {
         const resultado = investir(ctx, mensagem.corpo)
         registarEvento(ctx, 'investir', 'movimentos', null, mensagem.corpo)
@@ -414,7 +438,7 @@ async function lidar(mensagem: Mensagem): Promise<void> {
         validarBackup(mensagem.bytes, sql)
         db?.close()
         db = new sql.Database(mensagem.bytes)
-        garantirSchemaEventos(db)
+        garantirSchemaSync(db)
         db.run('PRAGMA foreign_keys = ON')
         await persistir()
         const ctxNovo = criarContextoSqlJs(db)
@@ -427,6 +451,7 @@ async function lidar(mensagem: Mensagem): Promise<void> {
         db?.close()
         db = new sql.Database()
         db.run(SCHEMA_SQL)
+        definirBaseIds(criarContextoSqlJs(db), offsetIds)
         db.run('PRAGMA foreign_keys = ON')
         // Reset nuclear: remove também o PIN (a BD volta a ficar crua).
         chave = null

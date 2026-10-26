@@ -5,13 +5,12 @@
  * página Conexão partilham a mesma ligação.
  */
 import { ref } from 'vue'
-import { listarEventos, aplicarEventos } from '~/db/cliente'
+import { listarEventos, aplicarEventos, obterUltimoSincronizado } from '~/db/cliente'
 import type { Linha } from '~/db/repositorio'
 
 export type EstadoSync = 'desligado' | 'a-ligar' | 'ligado' | 'erro'
 
 const STUN = 'stun:stun.l.google.com:19302'
-const CHAVE_ULTIMO = 'pm.sync.ultimo'
 export const CHAVE_JA_SINCRONIZOU = 'pm.sync.jaFeita'
 
 type MensagemP2P =
@@ -118,7 +117,7 @@ export function useSync() {
   }
 
   async function iniciarSync() {
-    const ultimo = Number(localStorage.getItem(CHAVE_ULTIMO) ?? 0)
+    const ultimo = await obterUltimoSincronizado()
     canal?.send(JSON.stringify({ tipo: 'sync-request', lastEventId: ultimo }))
   }
 
@@ -129,10 +128,10 @@ export function useSync() {
         const eventos = await listarEventos(msg.lastEventId)
         canal?.send(JSON.stringify({ tipo: 'sync-eventos', eventos }))
       } else if (msg.tipo === 'sync-eventos') {
+        // A marca de água é gerida no worker (tabela `Sincronizacao`), de forma
+        // atómica com a aplicação — re-envios são ignorados automaticamente.
         if (msg.eventos.length) {
           await aplicarEventos(msg.eventos)
-          const novoUltimo = Math.max(...msg.eventos.map((e) => Number(e.id_evento)))
-          localStorage.setItem(CHAVE_ULTIMO, String(novoUltimo))
         }
       }
     } catch (e) {

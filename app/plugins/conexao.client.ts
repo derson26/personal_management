@@ -1,5 +1,7 @@
 import { obterEstado } from '~/composables/useConexao'
 import { useSync, CHAVE_JA_SINCRONIZOU } from '~/composables/useSync'
+import { definirBase } from '~/db/cliente'
+import { obterOffsetIds } from '~/utils/base'
 
 /**
  * Estado global da ligação + sincronização automática.
@@ -13,6 +15,10 @@ export default defineNuxtPlugin(async () => {
   const { sincronizar } = useSync()
 
   online.value = navigator.onLine
+
+  // Offset de IDs: define antes de qualquer escrita para os IDs serem únicos
+  // entre dispositivos (evita colisões na sincronização P2P).
+  await definirBase(obterOffsetIds())
 
   let dispositivoId: string | null = null
   let parId: string | null = null

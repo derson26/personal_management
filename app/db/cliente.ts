@@ -23,6 +23,7 @@ type Resposta = {
   contas?: number
   encriptada?: boolean
   chaveRecuperacao?: string
+  ultimo?: number
 }
 
 let worker: Worker | null = null
@@ -170,6 +171,12 @@ export async function salvar(): Promise<void> {
   await enviar({ tipo: 'salvar' })
 }
 
+/** Define o offset de IDs deste dispositivo (evita colisões na sincronização P2P). */
+export async function definirBase(offset: number): Promise<void> {
+  const resposta = await enviar({ tipo: 'definir-base', offset })
+  lancarErro(resposta)
+}
+
 /** Lista eventos de sincronização com ID superior a `depoisDe` (ordem crescente). */
 export async function listarEventos(depoisDe: number): Promise<Linha[]> {
   const resposta = await enviar({ tipo: 'listar-eventos', depoisDe })
@@ -181,6 +188,13 @@ export async function listarEventos(depoisDe: number): Promise<Linha[]> {
 export async function aplicarEventos(eventos: Linha[]): Promise<void> {
   const resposta = await enviar({ tipo: 'aplicar-eventos', eventos })
   lancarErro(resposta)
+}
+
+/** Devolve a marca de água da sincronização (maior `id_evento` já aplicado). */
+export async function obterUltimoSincronizado(): Promise<number> {
+  const resposta = await enviar({ tipo: 'ultimo-sincronizado' })
+  lancarErro(resposta)
+  return resposta.ultimo ?? 0
 }
 
 // --- Backup / reset ----------------------------------------------------------

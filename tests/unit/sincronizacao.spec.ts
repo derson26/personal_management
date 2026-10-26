@@ -87,4 +87,57 @@ describe('sincronização (fusão de eventos)', () => {
     const eventos = ctx.consultar('SELECT COUNT(*) AS n FROM Evento')
     expect(Number(eventos[0].n)).toBe(0)
   })
+
+  it('ignora duplicados no "criar" (INSERT OR IGNORE)', () => {
+    const evento = {
+      tipo: 'criar',
+      recurso: 'contas',
+      chave: '5',
+      dados: JSON.stringify({ id_conta: 5, ...contaBase() }),
+    } as never
+
+    aplicarEventos(ctx, [evento])
+    aplicarEventos(ctx, [evento])
+
+    expect(listarRecurso(ctx, configRecurso('contas'), {})).toHaveLength(1)
+  })
+
+  it('não falha ao atualizar/remover registos inexistentes', () => {
+    expect(() =>
+      aplicarEventos(ctx, [
+        { tipo: 'atualizar', recurso: 'contas', chave: '999', dados: JSON.stringify({ nome: 'X' }) } as never,
+        { tipo: 'remover', recurso: 'contas', chave: '999', dados: '{}' } as never,
+      ]),
+    ).not.toThrow()
+  })
+
+  it('salta eventos já aplicados (marca de água)', () => {
+    const eventos = [
+      {
+        id_evento: 1,
+        tipo: 'criar',
+        recurso: 'contas',
+        chave: '5',
+        dados: JSON.stringify({ id_conta: 5, ...contaBase() }),
+      } as never,
+      {
+        id_evento: 2,
+        tipo: 'criar',
+        recurso: 'contas',
+        chave: '6',
+        dados: JSON.stringify({ id_conta: 6, ...contaBase('Segunda') }),
+      } as never,
+    ]
+
+    aplicarEventos(ctx, eventos)
+    expect(listarRecurso(ctx, configRecurso('contas'), {})).toHaveLength(2)
+
+    // Reaplicar os mesmos eventos não duplica nem falha.
+    aplicarEventos(ctx, eventos)
+    expect(listarRecurso(ctx, configRecurso('contas'), {})).toHaveLength(2)
+
+    // A marca de água ficou no maior id_evento.
+    const marca = ctx.consultar('SELECT ultimo_id_evento FROM Sincronizacao WHERE id = 1')
+    expect(Number(marca[0].ultimo_id_evento)).toBe(2)
+  })
 })

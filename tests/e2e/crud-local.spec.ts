@@ -20,18 +20,20 @@ test.describe('CRUD local (Fase 1)', () => {
         nome: 'Conta E2E',
       }),
     )
-    expect(criada.id_conta).toBe(1)
+    const id = Number(criada.id_conta)
+    expect(Number.isInteger(id) && id > 0).toBe(true)
     expect(criada.nome).toBe('Conta E2E')
 
     const listadas = await page.evaluate(async () => window.__db!.listar('contas'))
     expect(listadas).toHaveLength(1)
 
-    const atualizada = await page.evaluate(async () =>
-      window.__db!.atualizar('contas', 1, { nome: 'Renomeada' }),
+    const atualizada = await page.evaluate(
+      async (chave) => window.__db!.atualizar('contas', chave, { nome: 'Renomeada' }),
+      id,
     )
     expect(atualizada.nome).toBe('Renomeada')
 
-    await page.evaluate(async () => window.__db!.remover('contas', 1))
+    await page.evaluate(async (chave) => window.__db!.remover('contas', chave), id)
     const aposRemover = await page.evaluate(async () => window.__db!.listar('contas'))
     expect(aposRemover).toHaveLength(0)
   })
