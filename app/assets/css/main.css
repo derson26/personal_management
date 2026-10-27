@@ -442,6 +442,21 @@ textarea:disabled {
   cursor: not-allowed;
 }
 
+/* Em ecrãs pequenos, normaliza os inputs de data/mês — o iOS dá-lhes uma
+   aparência nativa (com largura própria) que estoura a borda. */
+@media (max-width: 479px) {
+  input[type='date'],
+  input[type='month'],
+  input[type='datetime-local'],
+  input[type='week'],
+  input[type='time'] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
 optgroup {
   color: var(--texto-fraco);
   font-weight: 600;
