@@ -5,7 +5,9 @@
  * próprio dispositivo); os emparelhamentos vivem no servidor (ficheiro JSON).
  */
 
-export type DispositivoConexao = { id: string; nome: string; criado_em: string }
+import { obterChavePublica } from '~/utils/cifra-sync'
+
+export type DispositivoConexao = { id: string; nome: string; criado_em: string; chave_publica?: string }
 
 export type EstadoConexao = {
   dispositivo: DispositivoConexao | null
@@ -25,17 +27,33 @@ function guardarIdLocal(id: string): void {
 
 /** Devolve o dispositivo deste browser, registando-o no servidor se for novo. */
 export async function obterOuRegistarDispositivo(nome: string): Promise<DispositivoConexao> {
+  let dispositivo: DispositivoConexao | null = null
   const existente = obterIdLocal()
   if (existente) {
     const estado = await obterEstado(existente)
-    if (estado.dispositivo) return estado.dispositivo
+    dispositivo = estado.dispositivo
   }
 
-  const dispositivo = await $fetch<DispositivoConexao>('/api/conexao/registar', {
-    method: 'POST',
-    body: { nome },
-  })
-  guardarIdLocal(dispositivo.id)
+  if (!dispositivo) {
+    dispositivo = await $fetch<DispositivoConexao>('/api/conexao/registar', {
+      method: 'POST',
+      body: { nome },
+    })
+    guardarIdLocal(dispositivo.id)
+  }
+
+  // Guarda a chave pública ECDH no servidor (idempotente) para o par derivar a
+  // chave partilhada da sincronização.
+  try {
+    const chave = await obterChavePublica()
+    await $fetch('/api/conexao/chave-publica', {
+      method: 'POST',
+      body: { id: dispositivo.id, chavePublica: chave },
+    })
+  } catch {
+    // silencioso: o par ainda pode sincronizar quando a chave for guardada no sync
+  }
+
   return dispositivo
 }
 

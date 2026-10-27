@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('sincroniza dados entre dois dispositivos (relay + E2E)', async ({ browser }) => {
+test('sincroniza dados entre dois dispositivos (base central + E2E)', async ({ browser }) => {
   const ctxA = await browser.newContext()
   const ctxB = await browser.newContext()
   const pageA = await ctxA.newPage()

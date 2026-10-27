@@ -5,8 +5,8 @@ em **SPA puro** (`ssr: false`), com a base de dados **SQLite WASM** (sql.js) no
 dispositivo, **encriptada** (AES-GCM + PBKDF2). Corre como **PWA** (dados no OPFS).
 
 Não há servidor de dados: os dados financeiros ficam só no dispositivo. O Nitro
-serve os assets e, para a sincronização, retransmite as mensagens (encriptadas
-ponta-a-ponta) entre os dispositivos — ver «Sincronização entre dispositivos».
+serve os assets e, para a sincronização, guarda os eventos **cifrados
+ponta-a-ponta** (ver «Sincronização entre dispositivos»).
 
 ## Requisitos
 
@@ -51,21 +51,23 @@ Sem PIN, a BD fica guardada crua no OPFS.
 
 ## Sincronização entre dispositivos
 
-Dois dispositivos podem partilhar a mesma base de dados. A sincronização é
-**retransmitida pelo servidor** (WebSocket) e **encriptada ponta-a-ponta**
-(ECDH P-256 + AES-GCM) — o servidor só retransmite chaves públicas e blobs
-cifrados, não lê nem guarda os dados financeiros.
+Dois dispositivos podem partilhar a mesma base de dados. A sincronização usa uma
+**base central no servidor** (ficheiro JSON) com os eventos **encriptados
+ponta-a-ponta** (ECDH P-256 + AES-GCM). O servidor guarda apenas o `id_evento` e
+o `payload` cifrado — não lê o conteúdo dos eventos financeiros.
 
 ### Como funciona
 
 1. **Emparelhar** (página **Conexão**): cada dispositivo tem um código único (6
    caracteres); partilhas o teu código com a outra pessoa, que o regista. O
-   emparelhamento é guardado num ficheiro JSON no servidor (`.data/conexoes.json`).
-2. **Sincronizar**: premes «Sincronizar» na página Conexão. Os dois dispositivos
-   trocam uma chave pública ECDH (retransmitida pelo WebSocket `/api/ws`), derivam
-   uma chave AES-GCM partilhada e trocam os eventos de mutação **encriptados**.
+   emparelhamento é guardado num ficheiro JSON no servidor (`.data/conexoes.json`),
+   juntamente com a chave pública ECDH de cada dispositivo.
+2. **Sincronizar**: premes «Sincronizar» na página Conexão. O dispositivo deriva a
+   chave AES-GCM partilhada (ECDH), envia os seus eventos **cifrados** para o
+   servidor e lê de volta todos os eventos da sala.
 3. **Fusão**: cada dispositivo aplica os eventos do outro (com deduplicação por
-   `id_evento`) — ambos ficam iguais.
+   `id_evento`) — ambos ficam iguais. A sincronização é **assíncrona**: não é
+   preciso os dois dispositivos estarem online ao mesmo tempo.
 
 ### Modo offline (só-leitura)
 
@@ -80,9 +82,9 @@ cifrados, não lê nem guarda os dados financeiros.
 
 - Requer **dois dispositivos/browsers** para testar.
 - **Conflitos**: por agora o último evento ganha (sem resolução manual).
-- A app deixa de ser 100% estática: o Nitro corre como **servidor** (JSON +
-  WebSocket). Os dados financeiros continuam **só nos dispositivos** (no servidor
-  passam apenas cifrados e nunca são guardados em disco).
+- A app deixa de ser 100% estática: o Nitro corre como **servidor** (JSON). Os
+  dados financeiros ficam **só nos dispositivos**; no servidor ficam apenas os
+  eventos **cifrados** (o servidor não os consegue ler).
 
 ## Migração de dados (de versões antigas)
 
@@ -107,7 +109,7 @@ app/            app Nuxt 4 (app.vue monta <VitePwaManifest />)
   app/composables/  useRecursos, useDados, useMoedas, useValorBase, useSync
   app/utils/    formato, dominio, valor-base, moedas, relatorio, download, desbloqueio
 db/             db/schema.sql (tabelas + triggers)
-server/         Nitro: API de emparelhamento (JSON) + WebSocket de retransmissão
+server/         Nitro: API de emparelhamento (JSON) + sincronização central (eventos cifrados)
 scripts/        generate-icons.mjs, offline-smoke.mjs
 public/         ícones PWA, favicon, robots
 ```

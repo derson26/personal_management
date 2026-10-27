@@ -1,19 +1,19 @@
 /**
- * Sincronização via retransmissão WebSocket + encriptação ponta-a-ponta.
+ * Sincronização central encriptada (base de dados central).
  *
- * Em vez de WebRTC (lento por causa do aperto de mão + travessia de NAT/ICE),
- * os dados de sincronização são retransmitidos pelo WebSocket de presença (que
- * já está ligado). Para o servidor não conseguir ler os dados, os dois
- * dispositivos trocam uma chave pública ECDH e derivam uma chave AES-GCM
- * partilhada — o servidor só retransmite chaves públicas e blobs cifrados.
+ * Em vez de WebRTC/WebSocket P2P, cada dispositivo envia os seus eventos para
+ * uma base central no servidor (via HTTP) e lê de volta todos os eventos da
+ * sala. Os eventos vão cifrados ponta-a-ponta (ECDH + AES-GCM): o servidor só
+ * vê o `id_evento` e o `payload` cifrado.
  *
- * Topologia em estrela: cada par mantém uma presença persistente (WebSocket na
- * sala); o `sincronizar()` pede e envia os eventos nessa sala.
+ * A sincronização passa a ser assíncrona — um dispositivo envia e o outro lê
+ * quando estiver online (não é preciso os dois online ao mesmo tempo).
  */
 import { ref } from 'vue'
 import { listarEventos, aplicarEventos } from '~/db/cliente'
 import type { Linha } from '~/db/repositorio'
 import { registarBloqueio, marcarParAEscrever } from './useBloqueioEscrita'
+import { obterEstado } from './useConexao'
 import {
   obterChavePublica,
   derivarChaveAes,
@@ -25,32 +25,11 @@ export type EstadoSync = 'desligado' | 'a-ligar' | 'ligado' | 'erro'
 
 export const CHAVE_JA_SINCRONIZOU = 'pm.sync.jaFeita'
 
-type Mensagem =
-  | { tipo: 'par-encontrado' }
-  | { tipo: 'par-saiu' }
-  | { tipo: 'chave-publica'; chave: string }
-  | { tipo: 'sync-request'; lastEventId: number }
-  | { tipo: 'sync-eventos'; dados: string }
-  | { tipo: 'sync-agora' }
-  | { tipo: 'bloqueio-escrita' }
-  | { tipo: 'desbloqueio-escrita' }
-
-type ConexaoInterna = {
-  sala: string
-  ws: WebSocket | null
-  souIniciador: boolean
-  encontrouPar: boolean
-  parado: boolean
-  chaveAes: CryptoKey | null
-  promessaChave: Promise<CryptoKey> | null
-  resolverChave: ((chave: CryptoKey) => void) | null
-}
-
 // Estado reativo por sala (para a UI).
 const conexoes = ref<Record<string, { estado: EstadoSync; erro: string }>>({})
 
-// Ligações internas (presença WebSocket + chave partilhada) por sala.
-const internas = new Map<string, ConexaoInterna>()
+// Salas conhecidas (pares emparelhados).
+const salas = new Set<string>()
 
 function definirEstado(sala: string, estado: EstadoSync, erro = '') {
   conexoes.value = { ...conexoes.value, [sala]: { estado, erro } }
@@ -69,205 +48,122 @@ function notificarSincronizacao(mensagem: string) {
   aviso.value = { mensagem, id: aviso.value.id + 1 }
 }
 
-function criarWebSocket(): WebSocket {
-  const protocolo = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-  return new WebSocket(`${protocolo}//${window.location.host}/api/ws`)
+function garantirSala(sala: string) {
+  if (!salas.has(sala)) {
+    salas.add(sala)
+    definirEstado(sala, 'desligado')
+  }
 }
 
-/** Envia uma mensagem a todas as ligações abertas (bloqueio/sync pós-escrita). */
-function enviarATodos(mensagem: Record<string, unknown>) {
-  for (const conn of internas.values()) {
-    if (conn.ws?.readyState === WebSocket.OPEN) {
-      conn.ws.send(JSON.stringify(mensagem))
+/** Devolve o ID do par a partir da sala (`a:b` ordenado). */
+function idDoPar(sala: string): string {
+  const meuId = localStorage.getItem('pm.dispositivo') ?? ''
+  const [a, b] = sala.split(':')
+  return a === meuId ? b : a
+}
+
+/** Guarda a minha chave pública e devolve a chave AES partilhada com o par. */
+async function garantirChave(sala: string): Promise<CryptoKey> {
+  const meuId = localStorage.getItem('pm.dispositivo') ?? ''
+  const parId = idDoPar(sala)
+
+  // Guarda a minha chave pública (para o par conseguir derivar a chave).
+  const minhaChave = await obterChavePublica()
+  await $fetch('/api/conexao/chave-publica', {
+    method: 'POST',
+    body: { id: meuId, chavePublica: minhaChave },
+  })
+
+  // Lê a chave pública do par e deriva a chave partilhada.
+  const estado = await obterEstado(parId)
+  const chavePublicaPar = estado.dispositivo?.chave_publica
+  if (!chavePublicaPar) {
+    throw new Error('O outro dispositivo ainda não partilhou a chave de sincronização.')
+  }
+  return derivarChaveAes(chavePublicaPar)
+}
+
+type RespostaSync = { eventos: { id_evento: number; payload: string }[] }
+
+/** Sincroniza (push + pull) com um par. */
+async function sincronizar(sala: string, _souIniciador: boolean) {
+  garantirSala(sala)
+  const meuId = localStorage.getItem('pm.dispositivo') ?? ''
+  if (!meuId) return
+
+  definirEstado(sala, 'a-ligar')
+  try {
+    const chaveAes = await garantirChave(sala)
+
+    // Cifra os meus eventos locais.
+    const eventosLocais = await listarEventos(0)
+    const paraEnviar = []
+    for (const e of eventosLocais) {
+      paraEnviar.push({
+        id_evento: Number(e.id_evento),
+        payload: await encriptarSync(
+          JSON.stringify({ tipo: e.tipo, recurso: e.recurso, chave: e.chave, dados: e.dados }),
+          chaveAes,
+        ),
+      })
     }
+
+    // Push + pull (o servidor devolve todos os eventos da sala).
+    const resposta = await $fetch<RespostaSync>('/api/sync', {
+      method: 'POST',
+      body: { id: meuId, sala, eventos: paraEnviar },
+    })
+
+    // Desencripta e aplica os eventos recebidos (dedup por id_evento).
+    const paraAplicar: Linha[] = []
+    for (const r of resposta.eventos) {
+      const evento = JSON.parse(await desencriptarSync(r.payload, chaveAes)) as Linha
+      paraAplicar.push({ id_evento: r.id_evento, ...evento })
+    }
+    if (paraAplicar.length) {
+      await aplicarEventos(paraAplicar)
+      notificarSincronizacao(
+        `Reposição de dados concluída — ${paraAplicar.length} evento(s) sincronizado(s).`,
+      )
+    }
+
+    definirEstado(sala, 'ligado')
+    localStorage.setItem(CHAVE_JA_SINCRONIZOU, 'sim')
+  } catch (err) {
+    definirErro(sala, err instanceof Error ? err.message : String(err))
   }
 }
 
+/** Após uma escrita: envia os meus eventos a todos os pares (fire-and-forget). */
 async function sincronizarAposEscrita() {
-  enviarATodos({ tipo: 'sync-agora' })
+  for (const sala of salas) {
+    await sincronizar(sala, true).catch(() => {})
+  }
 }
 
-// Regista o broadcast e o gatilho de sincronização no módulo de bloqueio.
-registarBloqueio(enviarATodos, sincronizarAposEscrita)
+// Regista o gatilho de sincronização pós-escrita (o bloqueio P2P deixou de ser
+// necessário com a base central).
+registarBloqueio(() => {}, sincronizarAposEscrita)
 
-/** Remove tudo (presença + chave) de uma sala. */
-function removerConexao(sala: string) {
-  const conn = internas.get(sala)
-  if (conn) {
-    conn.parado = true
-    conn.ws?.close()
-    internas.delete(sala)
-  }
+/** Reseta o estado da UI. */
+function parar(sala?: string) {
+  const alvos = sala ? [sala] : [...salas]
+  for (const s of alvos) definirEstado(s, 'desligado')
+}
+
+function remover(sala: string) {
+  salas.delete(sala)
   marcarParAEscrever(false)
   const novo = { ...conexoes.value }
   delete novo[sala]
   conexoes.value = novo
 }
 
-/** Garante a presença (WebSocket na sala) de um par. Persistente. */
-function garantirPresenca(sala: string, souIniciador: boolean): ConexaoInterna {
-  const existente = internas.get(sala)
-  if (existente) return existente
-
-  const conn: ConexaoInterna = {
-    sala,
-    ws: null,
-    souIniciador,
-    encontrouPar: false,
-    parado: false,
-    chaveAes: null,
-    promessaChave: null,
-    resolverChave: null,
-  }
-
-  const ws = criarWebSocket()
-  conn.ws = ws
-  ws.onopen = () =>
-    ws.send(
-      JSON.stringify({
-        tipo: 'entrar',
-        sala,
-        dispositivo: localStorage.getItem('pm.dispositivo') ?? '',
-      }),
-    )
-  ws.onmessage = async (e) => {
-    if (conn.parado) return
-    try {
-      await lidarMensagem(conn, JSON.parse(e.data))
-    } catch (err) {
-      definirErro(sala, err instanceof Error ? err.message : String(err))
-    }
-  }
-  ws.onclose = () => {
-    if (!conn.parado) removerConexao(sala)
-  }
-
-  internas.set(sala, conn)
-  definirEstado(sala, 'desligado')
-  return conn
-}
-
-/** Garante a chave AES partilhada: envia a minha chave pública e espera a do par. */
-function garantirChave(conn: ConexaoInterna): Promise<CryptoKey> {
-  if (conn.chaveAes) return Promise.resolve(conn.chaveAes)
-  // Partilha a mesma promise entre chamadas concorrentes (evita overwrite do resolver).
-  if (conn.promessaChave) return conn.promessaChave
-  conn.promessaChave = new Promise((resolver, rejeitar) => {
-    conn.resolverChave = resolver
-    obterChavePublica()
-      .then((chave) => conn.ws?.send(JSON.stringify({ tipo: 'chave-publica', chave })))
-      .catch(rejeitar)
-    // Timeout de segurança: se o par não responder, liberta a espera.
-    setTimeout(() => {
-      if (conn.resolverChave) {
-        conn.resolverChave = null
-        rejeitar(new Error('Não foi possível estabelecer a chave de sincronização.'))
-      }
-    }, 10_000)
-  })
-  return conn.promessaChave
-}
-
-/** Envia os meus eventos (encriptados) ao par. */
-async function enviarEventos(conn: ConexaoInterna) {
-  if (!conn.chaveAes) throw new Error('Chave de sincronização indisponível.')
-  const eventos = await listarEventos(0)
-  const dados = await encriptarSync(JSON.stringify(eventos), conn.chaveAes)
-  conn.ws?.send(JSON.stringify({ tipo: 'sync-eventos', dados }))
-}
-
-async function lidarMensagem(conn: ConexaoInterna, msg: Mensagem) {
-  switch (msg.tipo) {
-    case 'par-encontrado':
-      conn.encontrouPar = true
-      // Ambos os lados recebem `par-encontrado` e disparam a troca de chaves.
-      obterChavePublica()
-        .then((chave) => conn.ws?.send(JSON.stringify({ tipo: 'chave-publica', chave })))
-        .catch(() => {})
-      break
-
-    case 'par-saiu':
-      conn.encontrouPar = false
-      break
-
-    case 'chave-publica': {
-      const chaveAes = await derivarChaveAes(msg.chave)
-      conn.chaveAes = chaveAes
-      conn.promessaChave = null
-      conn.resolverChave?.(chaveAes)
-      conn.resolverChave = null
-      break
-    }
-
-    case 'sync-request': {
-      // O par pediu os meus eventos: garante a chave e responde (encriptado).
-      await garantirChave(conn)
-      await enviarEventos(conn)
-      break
-    }
-
-    case 'sync-eventos': {
-      await garantirChave(conn)
-      const texto = await desencriptarSync(msg.dados, conn.chaveAes!)
-      const eventos = JSON.parse(texto) as Linha[]
-      if (eventos.length) {
-        await aplicarEventos(eventos)
-        notificarSincronizacao(
-          `Reposição de dados concluída — ${eventos.length} registo(s) sincronizado(s).`,
-        )
-      }
-      definirEstado(conn.sala, 'ligado')
-      localStorage.setItem(CHAVE_JA_SINCRONIZOU, 'sim')
-      break
-    }
-
-    case 'sync-agora':
-      // O par escreveu: faz uma sincronização completa com ele.
-      await sincronizar(conn.sala, conn.souIniciador)
-      break
-
-    case 'bloqueio-escrita':
-      marcarParAEscrever(true)
-      break
-
-    case 'desbloqueio-escrita':
-      marcarParAEscrever(false)
-      break
-  }
-}
-
-/** Dispara a sincronização (envia os meus eventos e pede os do par). */
-async function sincronizar(salaAlvo: string, souIniciador: boolean) {
-  const conn = garantirPresenca(salaAlvo, souIniciador)
-  if (!conn.encontrouPar) {
-    definirErro(salaAlvo, 'O outro dispositivo não está online.')
-    return
-  }
-  definirEstado(salaAlvo, 'a-ligar')
-  try {
-    await garantirChave(conn)
-    // Envia os meus eventos (push) e pede os do par (pull).
-    await enviarEventos(conn)
-    conn.ws?.send(JSON.stringify({ tipo: 'sync-request', lastEventId: 0 }))
-  } catch (err) {
-    definirErro(salaAlvo, err instanceof Error ? err.message : String(err))
-  }
-}
-
-/** Reseta o estado (não há ligação P2P para fechar; a presença mantém-se). */
-function parar(sala?: string) {
-  const salas = sala ? [sala] : [...internas.keys()]
-  for (const s of salas) {
-    marcarParAEscrever(false)
-    definirEstado(s, 'desligado')
-  }
-}
-
 export function useSync() {
-  /** Ativa a presença de um par (para receber sincronizações automáticas). */
-  function presenca(sala: string, souIniciador: boolean) {
-    garantirPresenca(sala, souIniciador)
+  /** Regista um par (para o gatilho pós-escrita saber as salas). */
+  function presenca(sala: string, _souIniciador: boolean) {
+    garantirSala(sala)
   }
 
-  return { conexoes, presenca, sincronizar, parar, remover: removerConexao }
+  return { conexoes, presenca, sincronizar, parar, remover }
 }

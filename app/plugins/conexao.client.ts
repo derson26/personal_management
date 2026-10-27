@@ -4,11 +4,11 @@ import { definirBase, fazerBackup } from '~/db/cliente'
 import { obterOffsetIds } from '~/utils/base'
 
 /**
- * Estado global da ligação + presença + sincronização automática.
+ * Estado global da ligação + sincronização automática.
  *
- * Cada par mantém uma "presença" persistente (WebSocket na sala), para que
- * quando um dispositivo clica "Sincronizar", os outros (online) entrem em
- * sincronização automaticamente. A primeira sincronização continua manual.
+ * A sincronização é central (base de dados no servidor, encriptada ponta-a-ponta):
+ * cada dispositivo envia os seus eventos e lê os do par. A primeira sincronização
+ * continua manual; depois é automática ao abrir a app / reconectar.
  */
 export default defineNuxtPlugin(async () => {
   const { online, pares } = useEstadoConexao()
