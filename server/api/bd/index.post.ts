@@ -1,4 +1,4 @@
-import { obterCtx, persistir } from '../../utils/bd-central'
+import { obterCtx, persistir, exportar } from '../../utils/bd-central'
 import {
   configRecurso,
   listarRecurso,
@@ -69,6 +69,11 @@ export default defineEventHandler(async (evento) => {
       case 'transferencia': {
         const r = transferencia(ctx, corpo.corpo)
         resposta = { ok: r.ok, origem: r.origem, destino: r.destino, gasto: r.gasto }
+        break
+      }
+      case 'exportar': {
+        const bytes = exportar(codigo)
+        resposta = { bytes: bytes ? Buffer.from(bytes).toString('base64') : null }
         break
       }
       default:

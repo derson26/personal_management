@@ -4,9 +4,10 @@ App de gestão de finanças pessoais, **offline-first**. Nuxt 4 (Vue 3 + TypeScr
 em **SPA puro** (`ssr: false`), com a base de dados **SQLite WASM** (sql.js) no
 dispositivo, **encriptada** (AES-GCM + PBKDF2). Corre como **PWA** (dados no OPFS).
 
-Não há servidor de dados: os dados financeiros ficam só no dispositivo. O Nitro
-serve os assets e, para a sincronização, guarda os eventos **cifrados
-ponta-a-ponta** (ver «Sincronização entre dispositivos»).
+Não há servidor de dados por omissão: sem emparelhamento, os dados ficam só no
+dispositivo. Ao partilhar, o Nitro guarda uma **base central** (SQLite) por
+código de partilha e os dispositivos têm uma réplica (ver «Sincronização entre
+dispositivos»).
 
 ## Requisitos
 
@@ -51,40 +52,36 @@ Sem PIN, a BD fica guardada crua no OPFS.
 
 ## Sincronização entre dispositivos
 
-Dois dispositivos podem partilhar a mesma base de dados. A sincronização usa uma
-**base central no servidor** (ficheiro JSON) com os eventos **encriptados
-ponta-a-ponta** (ECDH P-256 + AES-GCM). O servidor guarda apenas o `id_evento` e
-o `payload` cifrado — não lê o conteúdo dos eventos financeiros.
+Dois (ou mais) dispositivos podem partilhar a mesma base de dados. A sincronização
+usa uma **base central no servidor** (SQLite, um ficheiro por código de partilha
+em `.data/`). O servidor é a **fonte de verdade**; cada dispositivo emparelhado
+tem uma **réplica** no browser para consulta offline.
 
 ### Como funciona
 
 1. **Emparelhar** (página **Conexão**): cada dispositivo tem um código único (6
    caracteres); partilhas o teu código com a outra pessoa, que o regista. O
-   emparelhamento é guardado num ficheiro JSON no servidor (`.data/conexoes.json`),
-   juntamente com a chave pública ECDH de cada dispositivo.
-2. **Sincronizar**: premes «Sincronizar» na página Conexão. O dispositivo deriva a
-   chave AES-GCM partilhada (ECDH), envia os seus eventos **cifrados** para o
-   servidor e lê de volta todos os eventos da sala.
-3. **Fusão**: cada dispositivo aplica os eventos do outro (com deduplicação por
-   `id_evento`) — ambos ficam iguais. A sincronização é **assíncrona**: não é
-   preciso os dois dispositivos estarem online ao mesmo tempo.
+   emparelhamento é guardado num ficheiro JSON no servidor (`.data/conexoes.json`).
+2. **Sincronizar**: premes «Sincronizar». O dispositivo descarrega a BD central
+   e carrega-a na réplica local (consulta offline).
+3. **Escrever** (emparelhado + online): a escrita vai diretamente para a base
+   central (o servidor executa o CRUD com o mesmo `schema.sql` + triggers) e a
+   réplica local é refrescada.
 
-### Modo offline (só-leitura)
+### Modo offline / restrições
 
-- **Sem par emparelhado**: tudo funciona offline, sem restrições.
-- **Emparelhado + sem internet**: a escrita fica **desativada** (só consulta) e
-  aparece um aviso. As mudanças do outro dispositivo ficam no log e sincronizam
-  quando voltares a ter internet.
-- **Sincronização automática**: a primeira ligação é manual (página Conexão);
-  depois, ao abrir a app ou ao reconectar, a sincronização acontece sozinha.
+- **Sem par emparelhado**: tudo funciona no browser (consulta/inserção/delete sem
+  restrições), offline-first.
+- **Emparelhado + online**: escreve na base central (e mantém a réplica).
+- **Emparelhado + offline**: só consulta (a réplica local), a escrita fica
+  desativada.
 
 ### Notas
 
-- Requer **dois dispositivos/browsers** para testar.
-- **Conflitos**: por agora o último evento ganha (sem resolução manual).
-- A app deixa de ser 100% estática: o Nitro corre como **servidor** (JSON). Os
-  dados financeiros ficam **só nos dispositivos**; no servidor ficam apenas os
-  eventos **cifrados** (o servidor não os consegue ler).
+- O servidor lê os dados (está em claro, protegido pelo código de partilha +
+  HTTPS). É a troca feita pela fiabilidade; se quiseres, a encriptação pode ser
+  re-adicionada.
+- A app deixa de ser 100% estática: o Nitro corre como **servidor** (SQLite + JSON).
 
 ## Migração de dados (de versões antigas)
 

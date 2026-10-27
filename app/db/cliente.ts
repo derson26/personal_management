@@ -49,12 +49,77 @@ function obterWorker(): Worker {
   return worker
 }
 
-function enviar(mensagem: Record<string, unknown>): Promise<Resposta> {
+function enviarWorker(mensagem: Record<string, unknown>): Promise<Resposta> {
   const id = ++proximoId
   return new Promise((resolver) => {
     pendentes.set(id, resolver)
     obterWorker().postMessage({ ...mensagem, id })
   })
+}
+
+// Operações de escrita que vão para a base central quando emparelhado.
+const ESCRITAS_SERVIDOR = new Set([
+  'criar',
+  'atualizar',
+  'remover',
+  'investir',
+  'resgatar',
+  'transferencia',
+])
+function ehEscritaServidor(tipo: unknown): boolean {
+  return typeof tipo === 'string' && ESCRITAS_SERVIDOR.has(tipo)
+}
+
+function obterParesEstado(): { id: string }[] {
+  return useState<{ id: string }[]>('pm.pares', () => []).value
+}
+
+function obterOnline(): boolean {
+  return useState<boolean>('pm.online', () => true).value
+}
+
+/** Código de partilha (sala do primeiro par) para a base central. */
+function obterCodigoPartilha(): string {
+  const meuId = localStorage.getItem('pm.dispositivo') ?? ''
+  const par = obterParesEstado()[0]
+  if (!par) return ''
+  return [meuId, par.id].sort().join(':')
+}
+
+/** Descarrega a BD central completa e carrega-a na réplica local. */
+export async function sincronizarReplica(codigo: string): Promise<void> {
+  const resposta = await $fetch<{ bytes: string | null }>('/api/bd', {
+    method: 'POST',
+    body: { codigo, tipo: 'exportar' },
+  })
+  if (!resposta.bytes) return
+  const bytes = Uint8Array.from(atob(resposta.bytes), (c) => c.charCodeAt(0))
+  await enviarWorker({ tipo: 'restaurar', bytes })
+}
+
+/** Envia uma operação à base central e refresca a réplica local. */
+async function enviarServidor(mensagem: Record<string, unknown>): Promise<Resposta> {
+  const codigo = obterCodigoPartilha()
+  const resposta = await $fetch<Resposta>('/api/bd', {
+    method: 'POST',
+    body: { codigo, ...mensagem },
+  })
+  // Após uma escrita, refresca a réplica local (para a consulta offline).
+  if (ehEscritaServidor(mensagem.tipo)) {
+    await sincronizarReplica(codigo)
+  }
+  return resposta
+}
+
+/** Encaminha uma mensagem: escrita emparelhada vai ao servidor; leitura à réplica. */
+async function enviar(mensagem: Record<string, unknown>): Promise<Resposta> {
+  if (obterParesEstado().length > 0 && ehEscritaServidor(mensagem.tipo)) {
+    if (!obterOnline()) {
+      throw new Error('Sem internet — modo só-leitura. A escrita está desativada.')
+    }
+    return enviarServidor(mensagem)
+  }
+  return enviarWorker(mensagem)
 }
 
 function lancarErro(resposta: Resposta): void {

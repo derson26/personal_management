@@ -1,11 +1,9 @@
 /**
- * Identidade/emparelhamento de dispositivos para sincronização P2P.
+ * Identidade/emparelhamento de dispositivos para sincronização.
  *
  * O código (ID) do dispositivo é guardado no `localStorage` (a identidade do
  * próprio dispositivo); os emparelhamentos vivem no servidor (ficheiro JSON).
  */
-
-import { obterChavePublica } from '~/utils/cifra-sync'
 
 export type DispositivoConexao = { id: string; nome: string; criado_em: string; chave_publica?: string }
 
@@ -40,18 +38,6 @@ export async function obterOuRegistarDispositivo(nome: string): Promise<Disposit
       body: { nome },
     })
     guardarIdLocal(dispositivo.id)
-  }
-
-  // Guarda a chave pública ECDH no servidor (idempotente) para o par derivar a
-  // chave partilhada da sincronização.
-  try {
-    const chave = await obterChavePublica()
-    await $fetch('/api/conexao/chave-publica', {
-      method: 'POST',
-      body: { id: dispositivo.id, chavePublica: chave },
-    })
-  } catch {
-    // silencioso: o par ainda pode sincronizar quando a chave for guardada no sync
   }
 
   return dispositivo
