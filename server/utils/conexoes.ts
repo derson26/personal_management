@@ -2,8 +2,8 @@
  * Armazenamento central de identidade/emparelhamento (ficheiro JSON no servidor).
  *
  * Guarda apenas metadados: o código (ID) de cada dispositivo, um nome legível e
- * os emparelhamentos entre dispositivos. Os dados financeiros NUNCA passam por
- * aqui — continuam nos dispositivos (P2P).
+ * os emparelhamentos entre dispositivos. Os dados financeiros NUNCA são lidos nem
+ * guardados aqui — na sincronização passam só encriptados ponta-a-ponta (efémero).
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'

@@ -17,7 +17,7 @@ const sucesso = ref('')
 const aProcessar = ref(false)
 const intervalo = ref<number | null>(null)
 
-const { conexoes, presenca, sincronizar, parar, remover: removerSala } = useSync()
+const { conexoes, presenca, sincronizar, remover: removerSala } = useSync()
 const { pares: paresGlobais } = useEstadoConexao()
 
 function salaDe(par: DispositivoConexao): string {
@@ -35,8 +35,8 @@ function estadoDe(par: DispositivoConexao): 'desligado' | 'a-ligar' | 'ligado' |
 }
 
 const ROTULO_ESTADO: Record<string, string> = {
-  'a-ligar': 'A estabelecer ligação…',
-  ligado: 'Ligado (a sincronizar)',
+  'a-ligar': 'A sincronizar…',
+  ligado: 'Sincronizado',
   erro: 'Erro',
   desligado: 'Desligado',
 }
@@ -123,13 +123,7 @@ async function remover(par: DispositivoConexao) {
 
 function sincronizarCom(par: DispositivoConexao) {
   const sala = salaDe(par)
-  if (!sala) return
-  const estado = conexoes.value[sala]?.estado
-  if (estado === 'ligado' || estado === 'a-ligar') {
-    parar(sala)
-  } else {
-    sincronizar(sala, souIniciadorDe(par))
-  }
+  if (sala) sincronizar(sala, souIniciadorDe(par))
 }
 
 function sincronizarTodos() {
@@ -144,8 +138,9 @@ function sincronizarTodos() {
   <section>
     <h1>Conexão</h1>
     <p class="fraco">
-      Sincroniza os teus dados com outros dispositivos, diretamente entre eles (P2P).
-      O servidor só faz o aperto de mão inicial.
+      Sincroniza os teus dados com outros dispositivos. A sincronização é
+      retransmitida pelo servidor e encriptada ponta-a-ponta (o servidor não lê
+      nem guarda os dados).
     </p>
     <p class="fraco">
       A correr em <strong>{{ dominio }}</strong>
@@ -198,7 +193,7 @@ function sincronizarTodos() {
         </div>
         <div class="acoes">
           <button class="btn btn--primario" type="button" @click="sincronizarCom(par)">
-            {{ estadoDe(par) === 'ligado' || estadoDe(par) === 'a-ligar' ? 'Parar' : 'Sincronizar' }}
+            Sincronizar
           </button>
           <button class="btn btn--perigo" type="button" @click="remover(par)">Remover</button>
         </div>

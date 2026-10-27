@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('sincroniza dados entre dois dispositivos (P2P)', async ({ browser }) => {
+test('sincroniza dados entre dois dispositivos (relay + E2E)', async ({ browser }) => {
   const ctxA = await browser.newContext()
   const ctxB = await browser.newContext()
   const pageA = await ctxA.newPage()
@@ -46,9 +46,9 @@ test('sincroniza dados entre dois dispositivos (P2P)', async ({ browser }) => {
   await pageA.locator('.conexao-par button.btn--primario').click()
   await pageB.locator('.conexao-par button.btn--primario').click()
 
-  // Espera a ligação P2P em ambos.
-  await expect(pageA.locator('span.badge', { hasText: 'Ligado' })).toBeVisible({ timeout: 60_000 })
-  await expect(pageB.locator('span.badge', { hasText: 'Ligado' })).toBeVisible({ timeout: 60_000 })
+  // Espera a sincronização em ambos.
+  await expect(pageA.locator('span.badge', { hasText: 'Sincronizado' })).toBeVisible({ timeout: 60_000 })
+  await expect(pageB.locator('span.badge', { hasText: 'Sincronizado' })).toBeVisible({ timeout: 60_000 })
 
   // Espera a fusão: B passa a ter a conta criada por A.
   await expect

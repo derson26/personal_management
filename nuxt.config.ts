@@ -7,7 +7,7 @@ export default defineNuxtConfig({
   ssr: false,
 
   nitro: {
-    // WebSocket para a sinalização P2P (página Conexão).
+    // WebSocket para a retransmissão da sincronização (página Conexão).
     experimental: {
       websocket: true,
     },

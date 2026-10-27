@@ -1,18 +1,17 @@
 /**
- * Sinalização P2P (aperto de mão WebRTC).
+ * Retransmissão da sincronização (chave pública ECDH + eventos cifrados).
  *
  * Dois dispositivos emparelhados entram na mesma "sala" (o código do par) e
- * trocam as credenciais WebRTC (SDP + ICE) através deste canal efémero. Depois
- * do aperto de mão, a ligação passa a ser direta (P2P) e o WebSocket fecha.
+ * trocam mensagens através deste canal efémero. O servidor apenas retransmite
+ * as mensagens ao outro par da sala — os dados de sincronização vão encriptados
+ * ponta-a-ponta (AES-GCM) e o servidor não os lê nem guarda.
  */
 
 import { estaoEmparelhados } from '../../utils/conexoes'
 
 type MensagemSinalizacao =
   | { tipo: 'entrar'; sala: string; dispositivo?: string }
-  | { tipo: 'oferta'; sdp: unknown }
-  | { tipo: 'resposta'; sdp: unknown }
-  | { tipo: 'ice'; candidato: unknown }
+  | { tipo: string; [chave: string]: unknown }
 
 // sala -> peers ligados; peer -> sala (para limpar no `close`).
 const peersPorSala = new Map<string, Set<object>>()
@@ -61,8 +60,9 @@ export default defineWebSocketHandler({
       return
     }
 
-    // Mensagens de sinalização (oferta/resposta/ICE): reencaminha para o par.
-    if (dados.tipo === 'oferta' || dados.tipo === 'resposta' || dados.tipo === 'ice') {
+    // Qualquer mensagem que não seja 'entrar' é retransmitida ao par na sala
+    // (chave pública ECDH, eventos cifrados, bloqueio de escrita, sync…).
+    if (dados.tipo !== 'entrar') {
       const sala = salaPorPeer.get(peer)
       if (!sala) return
       const conjunto = peersPorSala.get(sala)

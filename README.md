@@ -5,8 +5,8 @@ em **SPA puro** (`ssr: false`), com a base de dados **SQLite WASM** (sql.js) no
 dispositivo, **encriptada** (AES-GCM + PBKDF2). Corre como **PWA** (dados no OPFS).
 
 Não há servidor de dados: os dados financeiros ficam só no dispositivo. O Nitro
-serve os assets e, para a sincronização P2P, apenas faz o aperto de mão (ver
-«Sincronização entre dispositivos»).
+serve os assets e, para a sincronização, retransmite as mensagens (encriptadas
+ponta-a-ponta) entre os dispositivos — ver «Sincronização entre dispositivos».
 
 ## Requisitos
 
@@ -49,21 +49,23 @@ AES-GCM 256; a chave é derivada via PBKDF2-SHA256 e fica **só em memória** (n
 worker). O PIN nunca é guardado — desbloquear deriva a chave e tenta desencriptar.
 Sem PIN, a BD fica guardada crua no OPFS.
 
-## Sincronização entre dispositivos (P2P)
+## Sincronização entre dispositivos
 
-Dois dispositivos podem partilhar a mesma base de dados, **diretamente entre eles**
-(peer-to-peer), sem que os dados financeiros passem por um servidor.
+Dois dispositivos podem partilhar a mesma base de dados. A sincronização é
+**retransmitida pelo servidor** (WebSocket) e **encriptada ponta-a-ponta**
+(ECDH P-256 + AES-GCM) — o servidor só retransmite chaves públicas e blobs
+cifrados, não lê nem guarda os dados financeiros.
 
 ### Como funciona
 
 1. **Emparelhar** (página **Conexão**): cada dispositivo tem um código único (6
    caracteres); partilhas o teu código com a outra pessoa, que o regista. O
    emparelhamento é guardado num ficheiro JSON no servidor (`.data/conexoes.json`).
-2. **Sincronizar**: ambos premem «Sincronizar» na página Conexão. O servidor faz o
-   *aperto de mão* (troca de SDP via WebSocket `/api/ws`) e a ligação passa a ser
-   **direta (WebRTC DataChannel)** — o servidor deixa de ser necessário.
-3. **Fusão**: cada dispositivo pede os eventos novos do outro (`SYNC_REQUEST` com o
-   último ID conhecido) e aplica-os localmente — ambos ficam iguais.
+2. **Sincronizar**: premes «Sincronizar» na página Conexão. Os dois dispositivos
+   trocam uma chave pública ECDH (retransmitida pelo WebSocket `/api/ws`), derivam
+   uma chave AES-GCM partilhada e trocam os eventos de mutação **encriptados**.
+3. **Fusão**: cada dispositivo aplica os eventos do outro (com deduplicação por
+   `id_evento`) — ambos ficam iguais.
 
 ### Modo offline (só-leitura)
 
@@ -76,12 +78,11 @@ Dois dispositivos podem partilhar a mesma base de dados, **diretamente entre ele
 
 ### Notas
 
-- Requer **dois dispositivos/browsers** para testar (o WebRTC precisa de duas pontas).
-- Usa um **STUN** público (Google) para furar o NAT; redes com NAT simétrica rara
-  podem precisar de um TURN próprio.
+- Requer **dois dispositivos/browsers** para testar.
 - **Conflitos**: por agora o último evento ganha (sem resolução manual).
 - A app deixa de ser 100% estática: o Nitro corre como **servidor** (JSON +
-  WebSocket). Os dados financeiros continuam **só nos dispositivos**.
+  WebSocket). Os dados financeiros continuam **só nos dispositivos** (no servidor
+  passam apenas cifrados e nunca são guardados em disco).
 
 ## Migração de dados (de versões antigas)
 
@@ -106,7 +107,7 @@ app/            app Nuxt 4 (app.vue monta <VitePwaManifest />)
   app/composables/  useRecursos, useDados, useMoedas, useValorBase, useSync
   app/utils/    formato, dominio, valor-base, moedas, relatorio, download, desbloqueio
 db/             db/schema.sql (tabelas + triggers)
-server/         Nitro: API de emparelhamento (JSON) + WebSocket de sinalização
+server/         Nitro: API de emparelhamento (JSON) + WebSocket de retransmissão
 scripts/        generate-icons.mjs, offline-smoke.mjs
 public/         ícones PWA, favicon, robots
 ```
