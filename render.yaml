@@ -3,7 +3,7 @@ services:
     name: personal-management
     runtime: node
     plan: free
-    buildCommand: npm ci && npm run build
+    buildCommand: npm install && npm run build
     startCommand: node .output/server/index.mjs
     envVars:
       - key: NODE_VERSION
