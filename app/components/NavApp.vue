@@ -45,6 +45,11 @@ onUnmounted(() => {
 function estaAtiva(to: string): boolean {
   return to === '/' ? route.path === '/' : route.path === to || route.path.startsWith(`${to}/`)
 }
+
+/** Recarrega a app (as PWAs não têm botão nativo de refresh). */
+function atualizar() {
+  window.location.reload()
+}
 </script>
 
 <template>
@@ -82,6 +87,11 @@ function estaAtiva(to: string): boolean {
           <span aria-hidden="true">{{ seccao.icone }}</span>
           <span>{{ seccao.rotulo }}</span>
         </NuxtLink>
+
+        <button class="menu__link menu__link--botao" type="button" @click="atualizar">
+          <span aria-hidden="true">🔄</span>
+          <span>Atualizar</span>
+        </button>
       </nav>
     </div>
   </header>

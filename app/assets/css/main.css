@@ -171,6 +171,20 @@ code {
   color: var(--texto);
 }
 
+.menu__link--botao {
+  width: 100%;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.menu__link--botao:hover {
+  background: var(--fundo-3);
+  color: var(--texto);
+}
+
 /* Desktop: mantém o hambúrguer; o painel alinha à direita. */
 @media (min-width: 768px) {
   .menu {

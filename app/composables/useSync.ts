@@ -56,6 +56,15 @@ function definirErro(sala: string, msg: string) {
   definirEstado(sala, 'erro', msg)
 }
 
+/** Notifica a UI de uma sincronização/reposição de dados concluída. */
+function notificarSincronizacao(mensagem: string) {
+  const aviso = useState<{ mensagem: string; id: number }>('pm.aviso-sincronizacao', () => ({
+    mensagem: '',
+    id: 0,
+  }))
+  aviso.value = { mensagem, id: aviso.value.id + 1 }
+}
+
 function criarWebSocket(): WebSocket {
   const protocolo = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
   return new WebSocket(`${protocolo}//${window.location.host}/api/ws`)
@@ -221,6 +230,9 @@ async function lidarMensagemP2P(conn: ConexaoInterna, dados: string) {
     } else if (msg.tipo === 'sync-eventos') {
       if (msg.eventos.length) {
         await aplicarEventos(msg.eventos)
+        notificarSincronizacao(
+          `Reposição de dados concluída — ${msg.eventos.length} registo(s) sincronizado(s).`,
+        )
       }
     } else if (msg.tipo === 'sync-agora') {
       await iniciarSync(conn)
