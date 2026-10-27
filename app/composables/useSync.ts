@@ -83,7 +83,7 @@ async function garantirChave(sala: string): Promise<CryptoKey> {
   return derivarChaveAes(chavePublicaPar)
 }
 
-type RespostaSync = { eventos: { id_evento: number; payload: string }[] }
+type RespostaSync = { eventos: { id_evento: number; seq: number; payload: string }[] }
 
 /** Sincroniza (push + pull) com um par. */
 async function sincronizar(sala: string, _souIniciador: boolean) {
