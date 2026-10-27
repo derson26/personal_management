@@ -180,6 +180,12 @@ export async function definirBase(offset: number): Promise<void> {
   lancarErro(resposta)
 }
 
+/** Faz um snapshot (backup) da base de dados atual para o ficheiro de backup. */
+export async function fazerBackup(): Promise<void> {
+  const resposta = await enviar({ tipo: 'fazer-backup' })
+  lancarErro(resposta)
+}
+
 /** Lista eventos de sincronização com ID superior a `depoisDe` (ordem crescente). */
 export async function listarEventos(depoisDe: number): Promise<Linha[]> {
   const resposta = await enviar({ tipo: 'listar-eventos', depoisDe })

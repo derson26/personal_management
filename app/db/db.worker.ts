@@ -31,6 +31,7 @@ import {
 import { OpfsStorage, type Storage } from './storage'
 
 const NOME_FICHEIRO = 'pm.db'
+const NOME_BACKUP = 'pm.backup.db'
 
 // Armazenamento direto no OPFS do browser (o worker usa `createSyncAccessHandle`).
 const storage: Storage = new OpfsStorage()
@@ -62,15 +63,37 @@ async function inicializarImpl(): Promise<void> {
     // Ficheiro encriptado: guarda o blob e aguarda o desbloqueio (db fica null).
     blobAtual = blob
   } else if (blob) {
+    if (!carregarBlob(sql, blob)) {
+      // BD principal corrompida: tenta restaurar do backup automático.
+      const backup = await storage.ler(NOME_BACKUP)
+      if (!(backup && carregarBlob(sql, backup))) {
+        criarNovaBase(sql)
+      }
+    }
+  } else {
+    criarNovaBase(sql)
+  }
+}
+
+/** Carrega um blob SQLite; devolve false se estiver corrompido. */
+function carregarBlob(sql: SqlJsStatic, blob: Uint8Array): boolean {
+  try {
     db = new sql.Database(blob)
     garantirSchemaSync(db)
     db.run('PRAGMA foreign_keys = ON')
-  } else {
-    db = new sql.Database()
-    db.run(SCHEMA_SQL)
-    definirBaseIds(criarContextoSqlJs(db), offsetIds)
-    db.run('PRAGMA foreign_keys = ON')
+    return true
+  } catch {
+    db = null
+    return false
   }
+}
+
+/** Cria uma base de dados nova e vazia (com o offset de IDs). */
+function criarNovaBase(sql: SqlJsStatic): void {
+  db = new sql.Database()
+  db.run(SCHEMA_SQL)
+  definirBaseIds(criarContextoSqlJs(db), offsetIds)
+  db.run('PRAGMA foreign_keys = ON')
 }
 
 /** Exporta a BD e reativa a FK (o `export()` fecha/reabre a ligação, perdendo-a). */
@@ -185,6 +208,7 @@ type Mensagem =
   | { tipo: 'listar-eventos'; depoisDe: number; id: number }
   | { tipo: 'aplicar-eventos'; eventos: Linha[]; id: number }
   | { tipo: 'definir-base'; offset: number; id: number }
+  | { tipo: 'fazer-backup'; id: number }
 
 function responder(id: number, dados: Record<string, unknown>) {
   self.postMessage({ tipo: 'resultado', id, ...dados })
@@ -317,6 +341,15 @@ async function lidar(mensagem: Mensagem): Promise<void> {
     switch (mensagem.tipo) {
       case 'definir-base': {
         offsetIds = mensagem.offset
+        responder(mensagem.id, { ok: true })
+        return
+      }
+      case 'fazer-backup': {
+        // Copia a BD persistida para o ficheiro de backup (snapshot leve).
+        const blob = await storage.ler(NOME_FICHEIRO)
+        if (blob) {
+          await storage.gravar(NOME_BACKUP, blob)
+        }
         responder(mensagem.id, { ok: true })
         return
       }

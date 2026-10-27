@@ -1,6 +1,6 @@
 import { obterEstado } from '~/composables/useConexao'
 import { useSync, CHAVE_JA_SINCRONIZOU } from '~/composables/useSync'
-import { definirBase } from '~/db/cliente'
+import { definirBase, fazerBackup } from '~/db/cliente'
 import { obterOffsetIds } from '~/utils/base'
 
 /**
@@ -74,4 +74,13 @@ export default defineNuxtPlugin(async () => {
   await verificarEmparelhamento()
   ativarPresenca()
   sincronizarAutomaticamente()
+
+  // Backup automático em segundo plano: snapshot periódico da BD para o OPFS
+  // (cópia leve do ficheiro já persistido; sem intervenção do utilizador).
+  // Primeiro snapshot passado 10s, depois a cada 5 minutos.
+  const agendar = () => fazerBackup().catch(() => {})
+  setTimeout(() => {
+    agendar()
+    setInterval(agendar, 5 * 60 * 1000)
+  }, 10_000)
 })
