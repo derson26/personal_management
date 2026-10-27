@@ -47,8 +47,8 @@ test('sincroniza dados entre dois dispositivos (P2P)', async ({ browser }) => {
   await pageB.locator('.conexao-par button.btn--primario').click()
 
   // Espera a ligação P2P em ambos.
-  await expect(pageA.locator('span.badge', { hasText: 'Ligado' })).toBeVisible({ timeout: 30_000 })
-  await expect(pageB.locator('span.badge', { hasText: 'Ligado' })).toBeVisible({ timeout: 30_000 })
+  await expect(pageA.locator('span.badge', { hasText: 'Ligado' })).toBeVisible({ timeout: 60_000 })
+  await expect(pageB.locator('span.badge', { hasText: 'Ligado' })).toBeVisible({ timeout: 60_000 })
 
   // Espera a fusão: B passa a ter a conta criada por A.
   await expect

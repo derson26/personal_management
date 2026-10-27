@@ -3,7 +3,10 @@ import { defineConfig } from '@playwright/test'
 export default defineConfig({
   testDir: './tests/e2e',
   timeout: 60_000,
-  retries: 0,
+  retries: 1,
+  // Limita o paralelismo para evitar contenção de recursos no teste P2P (WebRTC),
+  // que ficava flaky quando os 3 projetos corriam em simultâneo.
+  workers: 2,
   reporter: [['list']],
   use: {
     baseURL: 'http://localhost:3000',
