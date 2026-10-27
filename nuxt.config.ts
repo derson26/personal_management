@@ -33,6 +33,9 @@ export default defineNuxtConfig({
       link: [
         { rel: 'icon', href: '/favicon.ico' },
         { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+        // No HTML inicial para o browser detetar a app como instalável de imediato
+        // (o `beforeinstallprompt` depende disto).
+        { rel: 'manifest', href: '/manifest.webmanifest' },
       ],
     },
   },

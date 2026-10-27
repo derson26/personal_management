@@ -1,11 +1,11 @@
 <script setup lang="ts">
-// Guarda o link do manifest do PWA: e injetado apenas por este componente.
+// O link do manifest é injetado estaticamente no `nuxt.config.ts` (app.head.link)
+// para o browser o detetar no HTML inicial (necessário ao `beforeinstallprompt`).
 </script>
 
 <template>
   <div>
     <NuxtRouteAnnouncer />
-    <VitePwaManifest />
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>
