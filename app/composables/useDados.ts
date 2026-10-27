@@ -36,7 +36,10 @@ export function useDados<T>(recurso: string, filtros: Filtros = {}) {
   }
 
   if (import.meta.client) {
+    const versaoDados = useState<number>('pm.dados-versao', () => 0)
     watch(filtrosResolvidos, refresh, { immediate: true })
+    // Re-lê quando a sincronização substitui a BD local.
+    watch(versaoDados, refresh)
   }
 
   return { data, refresh, pending, error }

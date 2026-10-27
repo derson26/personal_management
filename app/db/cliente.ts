@@ -110,12 +110,28 @@ export async function sincronizarReplica(codigo: string): Promise<void> {
   if (!resposta.bytes) return
   const bytes = Uint8Array.from(atob(resposta.bytes), (c) => c.charCodeAt(0))
   await enviarWorker({ tipo: 'restaurar', bytes })
+  notificarDadosAlterados()
+}
+
+/** Incrementa a versão global de dados (os componentes re-leem após a sync). */
+function notificarDadosAlterados() {
+  const versao = useState<number>('pm.dados-versao', () => 0)
+  versao.value += 1
 }
 
 function bytesParaBase64(bytes: Uint8Array): string {
   let binario = ''
   for (let i = 0; i < bytes.length; i++) binario += String.fromCharCode(bytes[i])
   return btoa(binario)
+}
+
+/** Versão (mtime) da BD central — para o polling da sincronização automática. */
+export async function obterVersao(codigo: string): Promise<number> {
+  const resposta = await $fetch<{ versao: number }>('/api/bd', {
+    method: 'POST',
+    body: { codigo, tipo: 'versao' },
+  })
+  return resposta.versao ?? 0
 }
 
 /** Envia uma operação à base central e refresca a réplica local. */

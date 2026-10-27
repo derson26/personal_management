@@ -83,3 +83,53 @@ test('sincroniza dados entre dois dispositivos (base central + E2E)', async ({ b
   await ctxA.close()
   await ctxB.close()
 })
+
+test('sincroniza automaticamente (polling) sem refresh manual', async ({ browser }) => {
+  const ctxA = await browser.newContext()
+  const ctxB = await browser.newContext()
+  const pageA = await ctxA.newPage()
+  const pageB = await ctxB.newPage()
+
+  await pageA.goto('/conexao')
+  await pageB.goto('/conexao')
+
+  let codigoA = ''
+  await expect
+    .poll(async () => (codigoA = (await pageA.locator('.codigo-conexao').textContent())!.trim()), {
+      timeout: 15_000,
+    })
+    .toMatch(/^[A-Z2-9]{6}$/)
+
+  await pageB.fill('#conexao-codigo', codigoA)
+  await pageB.click('button:has-text("Emparelhar")')
+  await expect(pageB.locator('.conexao-par')).toHaveCount(1)
+
+  await pageA.reload()
+  await pageA.waitForLoadState('networkidle')
+  await expect(pageA.locator('.conexao-par')).toHaveCount(1)
+
+  // A cria uma conta (vai para a base central).
+  await pageA.evaluate(async () => {
+    await window.__db!.criar('contas', {
+      moeda: 'Euro',
+      sigla_da_moeda: 'EUR',
+      tipo_de_conta: 'Ordem',
+      iban_id: 'PT50',
+      valor: 100000,
+      nome: 'Conta Automática',
+    })
+  })
+
+  // B deve receber automaticamente (sem clicar em Sincronizar), via polling.
+  await expect
+    .poll(async () => pageB.evaluate(async () => (await window.__db!.listar('contas')).length), {
+      timeout: 25_000,
+    })
+    .toBe(1)
+
+  const contasB = await pageB.evaluate(async () => window.__db!.listar('contas'))
+  expect(contasB[0].nome).toBe('Conta Automática')
+
+  await ctxA.close()
+  await ctxB.close()
+})

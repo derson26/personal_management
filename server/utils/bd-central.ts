@@ -9,7 +9,7 @@
  * Usa o `sql.js` (mesma engine do browser) e reaproveita a camada
  * `repositorio.ts`/`operacoes.ts` (testável em Node) sobre o `ContextoBD`.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import initSqlJs, { type Database, type SqlJsStatic } from 'sql.js'
 import { criarContextoSqlJs } from '../../app/db/contexto-sqljs'
@@ -80,6 +80,13 @@ export function exportar(codigo: string): Uint8Array | null {
   const existente = cache.get(codigo)
   if (!existente) return null
   return existente.db.export()
+}
+
+/** Versão (mtime do ficheiro) da BD central — para o polling da sincronização. */
+export function obterVersao(codigo: string): number {
+  const caminho = caminhoDb(codigo)
+  if (!existsSync(caminho)) return 0
+  return Math.round(statSync(caminho).mtimeMs)
 }
 
 /** Substitui a BD central pelo conteúdo indicado (usado ao criar a partilha). */

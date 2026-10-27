@@ -1,4 +1,4 @@
-import { obterCtx, persistir, exportar, importar } from '../../utils/bd-central'
+import { obterCtx, persistir, exportar, importar, obterVersao } from '../../utils/bd-central'
 import {
   configRecurso,
   listarRecurso,
@@ -28,6 +28,9 @@ export default defineEventHandler(async (evento) => {
 
   // `exportar`/`importar` não criam a BD: devolvem null/importam só se existir.
   // Assim a primeira sincronização consegue detetar que a BD ainda não existe.
+  if (tipo === 'versao') {
+    return { versao: obterVersao(codigo) }
+  }
   if (tipo === 'exportar') {
     const bytes = exportar(codigo)
     return { bytes: bytes ? Buffer.from(bytes).toString('base64') : null }
