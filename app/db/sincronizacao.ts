@@ -1,13 +1,13 @@
 /**
  * Fusão de eventos de sincronização P2P.
  *
- * Recebe eventos vindos de outro dispositivo e re-executa-os localmente, sem os
- * re-registar (para não entrar em loop). Testável em Node via `ContextoBD`.
+ * Recebe eventos vindos de outro dispositivo e re-executa-os localmente. Cada
+ * evento tem um `id_evento` globalmente único (offset por dispositivo), por isso:
+ * - eventos já aplicados são ignorados (idempotência);
+ * - eventos recebidos são re-registados no `Evento` local para serem
+ *   **encaminhados** aos outros pares (topologia em estrela / multi-dispositivo).
  *
- * Idempotência: os eventos podem ser re-enviados se a ligação cair a meio. Por
- * isso a fusão (a) salta eventos já aplicados (marca de água em `Sincronizacao`),
- * (b) usa `INSERT OR IGNORE` no `criar` e (c) ignora "não encontrado" no
- * `atualizar`/`remover`, para que reaplicar seja sempre inofensivo.
+ * Testável em Node via `ContextoBD`.
  */
 import {
   configRecurso,
@@ -19,7 +19,7 @@ import {
 } from './repositorio'
 import { investir, resgatar, transferencia } from './operacoes'
 
-/** Aplica um único evento (sem registar novo evento). */
+/** Aplica a mutação de um único evento. */
 function aplicarEvento(ctx: ContextoBD, evento: Linha): void {
   const tipo = String(evento.tipo)
   const recurso = String(evento.recurso)
@@ -61,23 +61,34 @@ function aplicarEvento(ctx: ContextoBD, evento: Linha): void {
   }
 }
 
-/** Aplica eventos recebidos de outro dispositivo (fusão), sem os re-registar. */
+/** Aplica eventos recebidos de outro dispositivo e encaminha-os (fusão). */
 export function aplicarEventos(ctx: ContextoBD, eventos: Linha[]): void {
-  const aplicadoAte = Number(
-    ctx.consultar('SELECT ultimo_id_evento FROM Sincronizacao WHERE id = 1')[0]?.ultimo_id_evento ?? 0,
-  )
-
-  let maxAplicado = 0
   for (const evento of eventos) {
     const idEvento = Number(evento.id_evento)
-    // Sem `id_evento` (ex.: fusão manual/testes) aplica sempre; com `id_evento`,
-    // salta os já aplicados (idempotência em re-envios).
-    if (Number.isFinite(idEvento) && idEvento <= aplicadoAte) continue
-    aplicarEvento(ctx, evento)
-    if (Number.isFinite(idEvento)) maxAplicado = Math.max(maxAplicado, idEvento)
-  }
 
-  if (maxAplicado > aplicadoAte) {
-    ctx.executar('UPDATE Sincronizacao SET ultimo_id_evento = ? WHERE id = 1', [maxAplicado])
+    // Sem `id_evento` (fusão manual/testes): aplica sem dedup nem registo.
+    if (!Number.isFinite(idEvento)) {
+      aplicarEvento(ctx, evento)
+      continue
+    }
+
+    // Idempotência: se já temos este evento, salta (já foi aplicado).
+    const jaExiste =
+      ctx.consultar('SELECT 1 AS x FROM Evento WHERE id_evento = ?', [idEvento]).length > 0
+    if (jaExiste) continue
+
+    aplicarEvento(ctx, evento)
+
+    // Regista o evento localmente para o encaminhar aos restantes pares.
+    ctx.executar(
+      'INSERT INTO Evento (id_evento, tipo, recurso, chave, dados) VALUES (?, ?, ?, ?, ?)',
+      [
+        idEvento,
+        String(evento.tipo),
+        String(evento.recurso),
+        evento.chave != null ? String(evento.chave) : null,
+        String(evento.dados ?? '{}'),
+      ],
+    )
   }
 }

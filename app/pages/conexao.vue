@@ -3,44 +3,43 @@ import {
   obterOuRegistarDispositivo,
   obterEstado,
   emparelharCom,
+  desemparelharDe,
   type DispositivoConexao,
 } from '~/composables/useConexao'
 
 useHead({ title: 'Conexão — Personal Management' })
 
 const dispositivo = ref<DispositivoConexao | null>(null)
-const par = ref<DispositivoConexao | null>(null)
+const pares = ref<DispositivoConexao[]>([])
 const codigo = ref('')
 const erro = ref('')
 const sucesso = ref('')
 const aProcessar = ref(false)
 const intervalo = ref<number | null>(null)
 
-const { estado: estadoSync, erro: erroSync, sincronizar, parar } = useSync()
-const { emparelhado: emparelhadoGlobal } = useEstadoConexao()
+const { conexoes, sincronizar, parar } = useSync()
+const { pares: paresGlobais } = useEstadoConexao()
 
-const sala = computed(() => {
-  if (!dispositivo.value || !par.value) return ''
-  return [dispositivo.value.id, par.value.id].sort().join(':')
-})
+function salaDe(par: DispositivoConexao): string {
+  if (!dispositivo.value) return ''
+  return [dispositivo.value.id, par.id].sort().join(':')
+}
 
-const souIniciador = computed(() => {
-  if (!dispositivo.value || !par.value) return false
-  return dispositivo.value.id < par.value.id
-})
+function souIniciadorDe(par: DispositivoConexao): boolean {
+  if (!dispositivo.value) return false
+  return dispositivo.value.id < par.id
+}
 
-const rotuloEstadoSync = computed(() => {
-  switch (estadoSync.value) {
-    case 'a-ligar':
-      return 'A ligar…'
-    case 'ligado':
-      return 'Ligado'
-    case 'erro':
-      return 'Erro'
-    default:
-      return 'Desligado'
-  }
-})
+function estadoDe(par: DispositivoConexao): 'desligado' | 'a-ligar' | 'ligado' | 'erro' {
+  return conexoes.value[salaDe(par)]?.estado ?? 'desligado'
+}
+
+const ROTULO_ESTADO: Record<string, string> = {
+  'a-ligar': 'A ligar…',
+  ligado: 'Ligado',
+  erro: 'Erro',
+  desligado: 'Desligado',
+}
 
 onMounted(async () => {
   try {
@@ -50,10 +49,9 @@ onMounted(async () => {
     erro.value = mensagemDeErro(e)
   }
 
-  // Verifica periodicamente se o outro dispositivo já emparelhou (para este lado
-  // ver o par sem precisar de recarregar).
+  // Verifica periodicamente novos emparelhamentos (o outro lado pode emparelhar).
   intervalo.value = window.setInterval(async () => {
-    if (dispositivo.value && !par.value) {
+    if (dispositivo.value) {
       try {
         await atualizarEstado()
       } catch {
@@ -69,8 +67,9 @@ onUnmounted(() => {
 
 async function atualizarEstado() {
   if (!dispositivo.value) return
-  par.value = (await obterEstado(dispositivo.value.id)).par
-  emparelhadoGlobal.value = !!par.value
+  const estado = await obterEstado(dispositivo.value.id)
+  pares.value = estado.pares ?? []
+  paresGlobais.value = pares.value
 }
 
 function copiarCodigo() {
@@ -98,9 +97,38 @@ async function emparelhar() {
   }
 }
 
-function sincronizarAgora() {
-  if (!sala.value) return
-  sincronizar(sala.value, souIniciador.value)
+async function remover(par: DispositivoConexao) {
+  if (!dispositivo.value) return
+  if (!(await confirmar(`Deixar de partilhar dados com ${par.nome} (${par.id})?`))) return
+
+  erro.value = ''
+  sucesso.value = ''
+  try {
+    await desemparelharDe(dispositivo.value.id, par.id)
+    parar(salaDe(par))
+    await atualizarEstado()
+    sucesso.value = 'Emparelhamento removido.'
+  } catch (e) {
+    erro.value = mensagemDeErro(e)
+  }
+}
+
+function sincronizarCom(par: DispositivoConexao) {
+  const sala = salaDe(par)
+  if (!sala) return
+  const estado = conexoes.value[sala]?.estado
+  if (estado === 'ligado' || estado === 'a-ligar') {
+    parar(sala)
+  } else {
+    sincronizar(sala, souIniciadorDe(par))
+  }
+}
+
+function sincronizarTodos() {
+  for (const par of pares.value) {
+    const sala = salaDe(par)
+    if (sala) sincronizar(sala, souIniciadorDe(par))
+  }
 }
 </script>
 
@@ -108,8 +136,8 @@ function sincronizarAgora() {
   <section>
     <h1>Conexão</h1>
     <p class="fraco">
-      Sincroniza os teus dados com outro dispositivo, diretamente entre os dois
-      (P2P). O servidor só faz o aperto de mão inicial.
+      Sincroniza os teus dados com outros dispositivos, diretamente entre eles (P2P).
+      O servidor só faz o aperto de mão inicial.
     </p>
   </section>
 
@@ -117,7 +145,7 @@ function sincronizarAgora() {
 
   <section class="cartao">
     <h2>O teu código</h2>
-    <p class="fraco">Partilha este código com a pessoa com quem queres sincronizar.</p>
+    <p class="fraco">Partilha este código com quem queres sincronizar.</p>
     <div class="linha">
       <code class="codigo-conexao">{{ dispositivo?.id ?? '…' }}</code>
       <button class="btn" type="button" :disabled="!dispositivo" @click="copiarCodigo">Copiar</button>
@@ -145,43 +173,29 @@ function sincronizarAgora() {
   </section>
 
   <section class="cartao">
-    <h2>Dispositivo ligado</h2>
-    <p v-if="par">
-      Estás emparelhado com <strong>{{ par.nome }}</strong>
-      <span class="fraco">({{ par.id }})</span>.
-    </p>
-    <p v-else class="fraco">Ainda não tens nenhum dispositivo emparelhado.</p>
-  </section>
+    <h2>Dispositivos ligados</h2>
+    <p v-if="!pares.length" class="fraco">Ainda não tens nenhum dispositivo emparelhado.</p>
 
-  <section v-if="par" class="cartao">
-    <div class="cartao__topo">
-      <h2>Sincronizar</h2>
-      <span class="badge" :class="estadoSync === 'ligado' ? 'badge--ativo' : 'badge--arquivado'">
-        {{ rotuloEstadoSync }}
-      </span>
-    </div>
-    <p class="fraco">
-      Ambos os dispositivos devem estar nesta página e premir «Sincronizar». Os
-      dados são transferidos diretamente entre os dois (P2P).
-    </p>
-    <Avisos :erro="erroSync" />
-    <div class="acoes">
-      <button
-        class="btn btn--primario"
-        type="button"
-        :disabled="estadoSync === 'a-ligar' || estadoSync === 'ligado'"
-        @click="sincronizarAgora"
-      >
-        {{ estadoSync === 'ligado' ? 'Ligado' : 'Sincronizar' }}
-      </button>
-      <button
-        v-if="estadoSync === 'ligado' || estadoSync === 'a-ligar'"
-        class="btn"
-        type="button"
-        @click="parar"
-      >
-        Parar
-      </button>
+    <ul v-else class="lista-base">
+      <li v-for="par in pares" :key="par.id" class="conexao-par">
+        <div class="conexao-par__info">
+          <strong>{{ par.nome }}</strong>
+          <span class="fraco">({{ par.id }})</span>
+          <span class="badge" :class="estadoDe(par) === 'ligado' ? 'badge--ativo' : 'badge--arquivado'">
+            {{ ROTULO_ESTADO[estadoDe(par)] }}
+          </span>
+        </div>
+        <div class="acoes">
+          <button class="btn btn--primario" type="button" @click="sincronizarCom(par)">
+            {{ estadoDe(par) === 'ligado' || estadoDe(par) === 'a-ligar' ? 'Parar' : 'Sincronizar' }}
+          </button>
+          <button class="btn btn--perigo" type="button" @click="remover(par)">Remover</button>
+        </div>
+      </li>
+    </ul>
+
+    <div v-if="pares.length" class="acoes" style="margin-top: 1rem">
+      <button class="btn" type="button" @click="sincronizarTodos">Sincronizar todos</button>
     </div>
   </section>
 </template>
@@ -191,5 +205,28 @@ function sincronizarAgora() {
   font-size: 1.4rem;
   letter-spacing: 0.15em;
   padding: 0.3rem 0.6rem;
+}
+
+/* Em ecrãs pequenos o código e o botão "Copiar" empilham — dá espaço entre eles. */
+.linha {
+  gap: 0.6rem;
+}
+
+.conexao-par {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.75rem 0;
+}
+
+.conexao-par + .conexao-par {
+  border-top: 1px solid var(--borda);
+}
+
+.conexao-par__info {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
 }
 </style>

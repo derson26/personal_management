@@ -155,22 +155,13 @@ CREATE TABLE IF NOT EXISTS Seguranca (
 -- transferência) gera um evento com ID monotónico. A sincronização troca apenas os
 -- eventos com ID superior ao último conhecido pelo outro dispositivo.
 CREATE TABLE IF NOT EXISTS Evento (
-  id_evento INTEGER PRIMARY KEY AUTOINCREMENT,
+  id_evento INTEGER PRIMARY KEY,
   tipo TEXT NOT NULL CHECK (tipo IN ('criar', 'atualizar', 'remover', 'investir', 'resgatar', 'transferencia')),
   recurso TEXT NOT NULL,
   chave TEXT,
   dados TEXT NOT NULL DEFAULT '{}',
   criado_em TEXT NOT NULL DEFAULT (datetime('now'))
 );
-
--- Marca de água da sincronização: o maior `id_evento` já aplicado de outros
--- dispositivos. Linha única (id = 1); torna a fusão idempotente em re-envios.
-CREATE TABLE IF NOT EXISTS Sincronizacao (
-  id INTEGER PRIMARY KEY CHECK (id = 1),
-  ultimo_id_evento INTEGER NOT NULL DEFAULT 0
-);
-
-INSERT OR IGNORE INTO Sincronizacao (id, ultimo_id_evento) VALUES (1, 0);
 
 CREATE INDEX IF NOT EXISTS idx_percentagem_plano_mes_ano ON Percentagem_Plano(mes_ano);
 CREATE INDEX IF NOT EXISTS idx_gasto_mes_ano ON Gasto(mes_ano);

@@ -7,11 +7,11 @@ import { obterOffsetIds } from '~/utils/base'
  * Estado global da ligação + sincronização automática.
  *
  * A primeira ligação é manual (página Conexão). Depois, ao abrir a app ou ao
- * voltar a ter internet, a sincronização acontece sozinha (se já tiver
- * sincronizado antes).
+ * voltar a ter internet, a sincronização acontece sozinha com **cada** par
+ * (se já tiver sincronizado antes).
  */
 export default defineNuxtPlugin(async () => {
-  const { online, emparelhado } = useEstadoConexao()
+  const { online, pares } = useEstadoConexao()
   const { sincronizar } = useSync()
 
   online.value = navigator.onLine
@@ -21,34 +21,32 @@ export default defineNuxtPlugin(async () => {
   await definirBase(obterOffsetIds())
 
   let dispositivoId: string | null = null
-  let parId: string | null = null
 
   async function verificarEmparelhamento() {
     const id = localStorage.getItem('pm.dispositivo')
     if (!id) {
-      emparelhado.value = false
+      pares.value = []
       dispositivoId = null
-      parId = null
       return
     }
     dispositivoId = id
     try {
       const estado = await obterEstado(id)
-      emparelhado.value = !!estado.par
-      parId = estado.par?.id ?? null
+      pares.value = estado.pares ?? []
     } catch {
-      emparelhado.value = false
-      parId = null
+      pares.value = []
     }
   }
 
-  async function sincronizarAutomaticamente() {
+  function sincronizarAutomaticamente() {
     const jaFeita = localStorage.getItem(CHAVE_JA_SINCRONIZOU) === 'sim'
-    if (!jaFeita || !emparelhado.value || !dispositivoId || !parId) return
-    const [a, b] = [dispositivoId, parId].sort()
-    const sala = `${a}:${b}`
-    const souIniciador = dispositivoId < parId
-    sincronizar(sala, souIniciador)
+    if (!jaFeita || !dispositivoId) return
+    for (const par of pares.value) {
+      const [a, b] = [dispositivoId, par.id].sort()
+      const sala = `${a}:${b}`
+      const souIniciador = dispositivoId < par.id
+      sincronizar(sala, souIniciador)
+    }
   }
 
   window.addEventListener('online', () => {
@@ -60,5 +58,5 @@ export default defineNuxtPlugin(async () => {
   })
 
   await verificarEmparelhamento()
-  await sincronizarAutomaticamente()
+  sincronizarAutomaticamente()
 })

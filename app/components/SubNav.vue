@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Submenu de secção (Ver / Inserir). */
 defineProps<{
-  itens: { rotulo: string; to: string }[]
+  itens: { rotulo: string; to: string; disabled?: boolean }[]
 }>()
 
 const route = useRoute()
@@ -18,7 +18,12 @@ function estaAtivo(to: string): boolean {
       :key="item.to"
       :to="item.to"
       class="subnav__item"
-      :class="{ 'subnav__item--ativo': estaAtivo(item.to) }"
+      :class="{
+        'subnav__item--ativo': estaAtivo(item.to),
+        'subnav__item--desativado': item.disabled,
+      }"
+      :aria-disabled="item.disabled || undefined"
+      @click="item.disabled && $event.preventDefault()"
     >
       {{ item.rotulo }}
     </NuxtLink>

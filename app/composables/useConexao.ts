@@ -9,7 +9,7 @@ export type DispositivoConexao = { id: string; nome: string; criado_em: string }
 
 export type EstadoConexao = {
   dispositivo: DispositivoConexao | null
-  par: DispositivoConexao | null
+  pares: DispositivoConexao[]
 }
 
 const CHAVE_ID = 'pm.dispositivo'
@@ -50,4 +50,9 @@ export async function emparelharCom(id: string, codigo: string): Promise<Disposi
     body: { id, codigo },
   })
   return resposta.par
+}
+
+/** Remove o emparelhamento com o dispositivo indicado (deixa de partilhar dados). */
+export async function desemparelharDe(id: string, codigo: string): Promise<void> {
+  await $fetch('/api/conexao/desemparelhar', { method: 'POST', body: { id, codigo } })
 }

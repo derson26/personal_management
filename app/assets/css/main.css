@@ -233,6 +233,11 @@ code {
   font-weight: 600;
 }
 
+.subnav__item--desativado {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 /* ---------- Cartões ---------- */
 
 .cartao {

@@ -16,7 +16,7 @@ import {
 } from './repositorio'
 import { investir, resgatar, transferencia } from './operacoes'
 import { aplicarEventos } from './sincronizacao'
-import { definirBaseIds } from './ids'
+import { definirBaseIds, ESPACAMENTO } from './ids'
 import {
   desencriptarComPin,
   desencriptarComRecuperacao,
@@ -98,7 +98,18 @@ function registarEvento(
   chave: string | null,
   dados: Record<string, unknown>,
 ): void {
-  ctx.executar('INSERT INTO Evento (tipo, recurso, chave, dados) VALUES (?, ?, ?, ?)', [
+  // IDs globais únicos: offset deste dispositivo + sequência local. Não usa
+  // AUTOINCREMENT para permitir guardar também eventos encaminhados de outros
+  // dispositivos (com o respetivo id_evento original).
+  const maxProprio = Number(
+    ctx.consultar(
+      'SELECT COALESCE(MAX(id_evento), ?) AS m FROM Evento WHERE id_evento > ? AND id_evento <= ?',
+      [offsetIds, offsetIds, offsetIds + ESPACAMENTO],
+    )[0]?.m ?? offsetIds,
+  )
+  const idEvento = maxProprio + 1
+  ctx.executar('INSERT INTO Evento (id_evento, tipo, recurso, chave, dados) VALUES (?, ?, ?, ?, ?)', [
+    idEvento,
     tipo,
     recurso,
     chave,
@@ -106,24 +117,17 @@ function registarEvento(
   ])
 }
 
-/** Migração: garante que as tabelas de sincronização existem em bases de dados antigas. */
+/** Migração: garante que a tabela de eventos existe em bases de dados antigas. */
 function garantirSchemaSync(db: Database): void {
   db.run(`
     CREATE TABLE IF NOT EXISTS Evento (
-      id_evento INTEGER PRIMARY KEY AUTOINCREMENT,
+      id_evento INTEGER PRIMARY KEY,
       tipo TEXT NOT NULL CHECK (tipo IN ('criar', 'atualizar', 'remover', 'investir', 'resgatar', 'transferencia')),
       recurso TEXT NOT NULL,
       chave TEXT,
       dados TEXT NOT NULL DEFAULT '{}',
       criado_em TEXT NOT NULL DEFAULT (datetime('now'))
-    );
-
-    CREATE TABLE IF NOT EXISTS Sincronizacao (
-      id INTEGER PRIMARY KEY CHECK (id = 1),
-      ultimo_id_evento INTEGER NOT NULL DEFAULT 0
-    );
-
-    INSERT OR IGNORE INTO Sincronizacao (id, ultimo_id_evento) VALUES (1, 0);
+    )
   `)
 }
 
@@ -181,7 +185,6 @@ type Mensagem =
   | { tipo: 'listar-eventos'; depoisDe: number; id: number }
   | { tipo: 'aplicar-eventos'; eventos: Linha[]; id: number }
   | { tipo: 'definir-base'; offset: number; id: number }
-  | { tipo: 'ultimo-sincronizado'; id: number }
 
 function responder(id: number, dados: Record<string, unknown>) {
   self.postMessage({ tipo: 'resultado', id, ...dados })
@@ -399,13 +402,6 @@ async function lidar(mensagem: Mensagem): Promise<void> {
         aplicarEventos(ctx, mensagem.eventos)
         await persistir()
         responder(mensagem.id, { ok: true })
-        break
-      }
-      case 'ultimo-sincronizado': {
-        const ultimo = Number(
-          ctx.consultar('SELECT ultimo_id_evento FROM Sincronizacao WHERE id = 1')[0]?.ultimo_id_evento ?? 0,
-        )
-        responder(mensagem.id, { ultimo })
         break
       }
       case 'investir': {

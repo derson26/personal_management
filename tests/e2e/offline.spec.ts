@@ -19,12 +19,12 @@ test('bloqueia a escrita quando emparelhado e sem internet', async ({ browser })
   // B emparelha com A.
   await pageB.fill('#conexao-codigo', codigoA)
   await pageB.click('button:has-text("Emparelhar")')
-  await expect(pageB.locator('text=Estás emparelhado')).toBeVisible({ timeout: 15_000 })
+  await expect(pageB.locator('.conexao-par')).toHaveCount(1)
 
   // Recarrega A para o emparelhamento ficar ativo (emparelhado = true).
   await pageA.reload()
   await pageA.waitForLoadState('networkidle')
-  await expect(pageA.locator('text=Estás emparelhado')).toBeVisible({ timeout: 15_000 })
+  await expect(pageA.locator('.conexao-par')).toHaveCount(1)
 
   // Simula ficar sem internet.
   await pageA.evaluate(() => window.dispatchEvent(new Event('offline')))

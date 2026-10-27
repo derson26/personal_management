@@ -58,12 +58,32 @@ export function obterDispositivo(id: string): Dispositivo | null {
   return ler().dispositivos.find((d) => d.id === id) ?? null
 }
 
-export function obterPar(id: string): Dispositivo | null {
+/** Devolve todos os dispositivos emparelhados com `id` (um ou mais). */
+export function obterPares(id: string): Dispositivo[] {
   const dados = ler()
-  const emparelhamento = dados.emparelhamentos.find((e) => e.a === id || e.b === id)
-  if (!emparelhamento) return null
-  const outro = emparelhamento.a === id ? emparelhamento.b : emparelhamento.a
-  return dados.dispositivos.find((d) => d.id === outro) ?? null
+  const idsPar = dados.emparelhamentos
+    .filter((e) => e.a === id || e.b === id)
+    .map((e) => (e.a === id ? e.b : e.a))
+  return idsPar
+    .map((pid) => dados.dispositivos.find((d) => d.id === pid))
+    .filter((d): d is Dispositivo => d != null)
+}
+
+/** Remove o emparelhamento entre `id` e `codigo` (deixa de partilhar dados). */
+export function desemparelhar(id: string, codigo: string): void {
+  const dados = ler()
+  dados.emparelhamentos = dados.emparelhamentos.filter(
+    (e) => !((e.a === id && e.b === codigo) || (e.a === codigo && e.b === id)),
+  )
+  gravar(dados)
+}
+
+/** Indica se dois dispositivos estão emparelhados entre si. */
+export function estaoEmparelhados(a: string, b: string): boolean {
+  const dados = ler()
+  return dados.emparelhamentos.some(
+    (e) => (e.a === a && e.b === b) || (e.a === b && e.b === a),
+  )
 }
 
 /** Emparelha dois dispositivos pelo código do par. Devolve o dispositivo par. */

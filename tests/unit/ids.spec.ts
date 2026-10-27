@@ -53,14 +53,6 @@ describe('ids (offset por dispositivo)', () => {
     expect(contaA.id_conta).not.toBe(contaB.id_conta)
   })
 
-  it('também compensa o ID dos eventos (id_evento)', () => {
-    const a = novaBase(baseParaIds(7))
-    const info = a.executar(
-      "INSERT INTO Evento (tipo, recurso, chave, dados) VALUES ('criar', 'contas', '1', '{}')",
-    )
-    expect(info.ultimoId).toBe(baseParaIds(7) + 1)
-  })
-
   it('cobre todas as tabelas AUTOINCREMENT do schema', () => {
     const db = new SQL.Database()
     db.run(SCHEMA_SQL)

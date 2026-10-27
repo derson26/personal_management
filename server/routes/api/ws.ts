@@ -6,8 +6,10 @@
  * do aperto de mão, a ligação passa a ser direta (P2P) e o WebSocket fecha.
  */
 
+import { estaoEmparelhados } from '../../utils/conexoes'
+
 type MensagemSinalizacao =
-  | { tipo: 'entrar'; sala: string }
+  | { tipo: 'entrar'; sala: string; dispositivo?: string }
   | { tipo: 'oferta'; sdp: unknown }
   | { tipo: 'resposta'; sdp: unknown }
   | { tipo: 'ice'; candidato: unknown }
@@ -32,6 +34,15 @@ export default defineWebSocketHandler({
     if (dados.tipo === 'entrar') {
       const sala = dados.sala
       if (!sala) return
+
+      // Segurança: só permite entrar se o dispositivo fizer parte da sala e os
+      // dois dispositivos estiverem realmente emparelhados (evita que um terceiro
+      // entre numa sala só por conhecer os códigos).
+      const [a, b] = sala.split(':')
+      const dispositivo = dados.dispositivo ?? ''
+      if (!a || !b || a === b) return
+      if (dispositivo !== a && dispositivo !== b) return
+      if (!estaoEmparelhados(a, b)) return
 
       salaPorPeer.set(peer, sala)
       let conjunto = peersPorSala.get(sala)

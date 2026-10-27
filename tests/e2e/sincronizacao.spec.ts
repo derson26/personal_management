@@ -20,12 +20,12 @@ test('sincroniza dados entre dois dispositivos (P2P)', async ({ browser }) => {
   // B emparelha com A.
   await pageB.fill('#conexao-codigo', codigoA)
   await pageB.click('button:has-text("Emparelhar")')
-  await expect(pageB.locator('text=Estás emparelhado')).toBeVisible({ timeout: 15_000 })
+  await expect(pageB.locator('.conexao-par')).toHaveCount(1)
 
   // A recarrega para ver o emparelhamento (o estado não é empurrado em tempo real).
   await pageA.reload()
   await pageA.waitForLoadState('networkidle')
-  await expect(pageA.locator('text=Estás emparelhado')).toBeVisible({ timeout: 15_000 })
+  await expect(pageA.locator('.conexao-par')).toHaveCount(1)
 
   // A cria uma conta (gera um evento de sincronização).
   await pageA.evaluate(async () => {
@@ -43,8 +43,8 @@ test('sincroniza dados entre dois dispositivos (P2P)', async ({ browser }) => {
   expect(await pageB.evaluate(async () => (await window.__db!.listar('contas')).length)).toBe(0)
 
   // Ambos sincronizam.
-  await pageA.click('button:has-text("Sincronizar")')
-  await pageB.click('button:has-text("Sincronizar")')
+  await pageA.locator('.conexao-par button.btn--primario').click()
+  await pageB.locator('.conexao-par button.btn--primario').click()
 
   // Espera a ligação P2P em ambos.
   await expect(pageA.locator('span.badge', { hasText: 'Ligado' })).toBeVisible({ timeout: 30_000 })

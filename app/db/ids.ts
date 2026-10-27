@@ -22,7 +22,6 @@ export const TABELAS_AUTOINCREMENT = [
   'Posicao_Investimento',
   'Movimento',
   'Seguranca',
-  'Evento',
 ]
 
 /** O offset (primeiro ID) deste dispositivo, dado a base persistida. */

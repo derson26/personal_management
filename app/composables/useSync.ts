@@ -1,12 +1,14 @@
 /**
  * Sincronização P2P via WebRTC DataChannel + sinalização WebSocket.
  *
- * É um singleton: o plugin (sincronização automática ao abrir/reconectar) e a
- * página Conexão partilham a mesma ligação.
+ * Suporta vários pares em simultâneo (topologia em estrela): mantém uma ligação
+ * por sala (`a:b`), partilhada entre o plugin (sincronização automática) e a
+ * página Conexão.
  */
 import { ref } from 'vue'
-import { listarEventos, aplicarEventos, obterUltimoSincronizado } from '~/db/cliente'
+import { listarEventos, aplicarEventos } from '~/db/cliente'
 import type { Linha } from '~/db/repositorio'
+import { registarBloqueio, marcarParAEscrever } from './useBloqueioEscrita'
 
 export type EstadoSync = 'desligado' | 'a-ligar' | 'ligado' | 'erro'
 
@@ -16,6 +18,9 @@ export const CHAVE_JA_SINCRONIZOU = 'pm.sync.jaFeita'
 type MensagemP2P =
   | { tipo: 'sync-request'; lastEventId: number }
   | { tipo: 'sync-eventos'; eventos: Linha[] }
+  | { tipo: 'sync-agora' }
+  | { tipo: 'bloqueio-escrita' }
+  | { tipo: 'desbloqueio-escrita' }
 
 type MensagemSinalizacao =
   | { tipo: 'par-encontrado' }
@@ -24,20 +29,28 @@ type MensagemSinalizacao =
   | { tipo: 'resposta'; sdp: RTCSessionDescriptionInit }
   | { tipo: 'ice'; candidato: RTCIceCandidateInit }
 
-// Estado partilhado (singleton).
-const estado = ref<EstadoSync>('desligado')
-const erro = ref('')
+type ConexaoInterna = {
+  sala: string
+  pc: RTCPeerConnection
+  canal: RTCDataChannel | null
+  ws: WebSocket
+  souIniciador: boolean
+  ofertaCriada: boolean
+  parado: boolean
+}
 
-let pc: RTCPeerConnection | null = null
-let canal: RTCDataChannel | null = null
-let ws: WebSocket | null = null
-let parado = false
-let sala = ''
-let ofertaCriada = false
+// Estado reativo por sala (para a UI).
+const conexoes = ref<Record<string, { estado: EstadoSync; erro: string }>>({})
 
-function definirErro(msg: string) {
-  erro.value = msg
-  estado.value = 'erro'
+// Ligações internas (pc/canal/ws) por sala.
+const internas = new Map<string, ConexaoInterna>()
+
+function definirEstado(sala: string, estado: EstadoSync, erro = '') {
+  conexoes.value = { ...conexoes.value, [sala]: { estado, erro } }
+}
+
+function definirErro(sala: string, msg: string) {
+  definirEstado(sala, 'erro', msg)
 }
 
 function criarWebSocket(): WebSocket {
@@ -45,110 +58,165 @@ function criarWebSocket(): WebSocket {
   return new WebSocket(`${protocolo}//${window.location.host}/api/ws`)
 }
 
+/** Envia uma mensagem a todas as ligações abertas (bloqueio/sync pós-escrita). */
+function enviarATodos(mensagem: Record<string, unknown>) {
+  for (const conn of internas.values()) {
+    if (conn.canal?.readyState === 'open') {
+      conn.canal.send(JSON.stringify(mensagem))
+    }
+  }
+}
+
+async function sincronizarAposEscrita() {
+  enviarATodos({ tipo: 'sync-agora' })
+}
+
+// Regista o broadcast e o gatilho de sincronização no módulo de bloqueio.
+registarBloqueio(enviarATodos, sincronizarAposEscrita)
+
+function removerConexao(sala: string) {
+  const conn = internas.get(sala)
+  if (conn) {
+    conn.parado = true
+    conn.canal?.close()
+    conn.pc?.close()
+    conn.ws?.close()
+    internas.delete(sala)
+  }
+  marcarParAEscrever(false)
+  const novo = { ...conexoes.value }
+  delete novo[sala]
+  conexoes.value = novo
+}
+
 export function useSync() {
-  async function sincronizar(salaAlvo: string, souIniciador: boolean) {
-    parado = false
-    ofertaCriada = false
-    sala = salaAlvo
-    estado.value = 'a-ligar'
-    erro.value = ''
+  function sincronizar(salaAlvo: string, souIniciador: boolean) {
+    removerConexao(salaAlvo)
+    definirEstado(salaAlvo, 'a-ligar')
+
+    const conn: ConexaoInterna = {
+      sala: salaAlvo,
+      pc: null as unknown as RTCPeerConnection,
+      canal: null,
+      ws: null as unknown as WebSocket,
+      souIniciador,
+      ofertaCriada: false,
+      parado: false,
+    }
 
     try {
-      pc = new RTCPeerConnection({ iceServers: [{ urls: STUN }] })
+      const pc = new RTCPeerConnection({ iceServers: [{ urls: STUN }] })
+      conn.pc = pc
 
       if (souIniciador) {
-        canal = pc.createDataChannel('sync')
-        configurarCanal(canal)
+        conn.canal = pc.createDataChannel('sync')
+        configurarCanal(conn, conn.canal)
       } else {
-        pc.ondatachannel = (e) => configurarCanal(e.channel)
+        pc.ondatachannel = (e) => configurarCanal(conn, e.channel)
       }
 
       pc.onicecandidate = (e) => {
-        if (e.candidate && ws?.readyState === WebSocket.OPEN) {
-          ws.send(JSON.stringify({ tipo: 'ice', candidato: e.candidate }))
+        if (e.candidate && conn.ws?.readyState === WebSocket.OPEN) {
+          conn.ws.send(JSON.stringify({ tipo: 'ice', candidato: e.candidate }))
         }
       }
 
-      ws = criarWebSocket()
-      ws.onopen = () => ws?.send(JSON.stringify({ tipo: 'entrar', sala }))
+      const ws = criarWebSocket()
+      conn.ws = ws
+      ws.onopen = () =>
+        ws.send(
+          JSON.stringify({
+            tipo: 'entrar',
+            sala: salaAlvo,
+            dispositivo: localStorage.getItem('pm.dispositivo') ?? '',
+          }),
+        )
       ws.onmessage = (e) => {
-        if (parado) return
+        if (conn.parado) return
         try {
-          lidarSinalizacao(JSON.parse(e.data), souIniciador)
+          lidarSinalizacao(conn, JSON.parse(e.data))
         } catch (err) {
-          definirErro(err instanceof Error ? err.message : String(err))
+          definirErro(salaAlvo, err instanceof Error ? err.message : String(err))
         }
       }
       ws.onclose = () => {
-        if (!parado && estado.value !== 'ligado') definirErro('Sinalização fechada.')
+        if (!conn.parado) removerConexao(salaAlvo)
       }
+
+      internas.set(salaAlvo, conn)
     } catch (e) {
-      definirErro(e instanceof Error ? e.message : String(e))
-      parar()
+      definirErro(salaAlvo, e instanceof Error ? e.message : String(e))
+      removerConexao(salaAlvo)
     }
   }
 
-  function configurarCanal(c: RTCDataChannel) {
-    canal = c
+  function configurarCanal(conn: ConexaoInterna, c: RTCDataChannel) {
+    conn.canal = c
     c.onopen = () => {
-      estado.value = 'ligado'
+      definirEstado(conn.sala, 'ligado')
       localStorage.setItem(CHAVE_JA_SINCRONIZOU, 'sim')
-      iniciarSync()
+      iniciarSync(conn)
     }
-    c.onmessage = (e) => lidarMensagemP2P(e.data)
+    c.onmessage = (e) => lidarMensagemP2P(conn, e.data)
+    c.onclose = () => {
+      marcarParAEscrever(false)
+      if (conn.canal === c) conn.canal = null
+    }
   }
 
-  async function lidarSinalizacao(dados: MensagemSinalizacao, souIniciador: boolean) {
-    if (dados.tipo === 'par-encontrado' && souIniciador && !ofertaCriada) {
-      ofertaCriada = true
-      const oferta = await pc!.createOffer()
-      await pc!.setLocalDescription(oferta)
-      ws?.send(JSON.stringify({ tipo: 'oferta', sdp: pc!.localDescription }))
-    } else if (dados.tipo === 'oferta' && !souIniciador) {
-      await pc!.setRemoteDescription(dados.sdp)
-      const resposta = await pc!.createAnswer()
-      await pc!.setLocalDescription(resposta)
-      ws?.send(JSON.stringify({ tipo: 'resposta', sdp: pc!.localDescription }))
-    } else if (dados.tipo === 'resposta' && souIniciador) {
-      await pc!.setRemoteDescription(dados.sdp)
+  async function lidarSinalizacao(conn: ConexaoInterna, dados: MensagemSinalizacao) {
+    if (dados.tipo === 'par-encontrado' && conn.souIniciador && !conn.ofertaCriada) {
+      conn.ofertaCriada = true
+      const oferta = await conn.pc.createOffer()
+      await conn.pc.setLocalDescription(oferta)
+      conn.ws.send(JSON.stringify({ tipo: 'oferta', sdp: conn.pc.localDescription }))
+    } else if (dados.tipo === 'oferta' && !conn.souIniciador) {
+      await conn.pc.setRemoteDescription(dados.sdp)
+      const resposta = await conn.pc.createAnswer()
+      await conn.pc.setLocalDescription(resposta)
+      conn.ws.send(JSON.stringify({ tipo: 'resposta', sdp: conn.pc.localDescription }))
+    } else if (dados.tipo === 'resposta' && conn.souIniciador) {
+      await conn.pc.setRemoteDescription(dados.sdp)
     } else if (dados.tipo === 'ice') {
-      await pc!.addIceCandidate(dados.candidato)
+      await conn.pc.addIceCandidate(dados.candidato)
     }
   }
 
-  async function iniciarSync() {
-    const ultimo = await obterUltimoSincronizado()
-    canal?.send(JSON.stringify({ tipo: 'sync-request', lastEventId: ultimo }))
+  async function iniciarSync(conn: ConexaoInterna) {
+    // Sync completa: pede todos os eventos (a dedup por `id_evento` no destino
+    // evita re-aplicações e permite o encaminhamento entre pares).
+    conn.canal?.send(JSON.stringify({ tipo: 'sync-request', lastEventId: 0 }))
   }
 
-  async function lidarMensagemP2P(dados: string) {
+  async function lidarMensagemP2P(conn: ConexaoInterna, dados: string) {
     try {
       const msg = JSON.parse(dados) as MensagemP2P
       if (msg.tipo === 'sync-request') {
         const eventos = await listarEventos(msg.lastEventId)
-        canal?.send(JSON.stringify({ tipo: 'sync-eventos', eventos }))
+        conn.canal?.send(JSON.stringify({ tipo: 'sync-eventos', eventos }))
       } else if (msg.tipo === 'sync-eventos') {
-        // A marca de água é gerida no worker (tabela `Sincronizacao`), de forma
-        // atómica com a aplicação — re-envios são ignorados automaticamente.
         if (msg.eventos.length) {
           await aplicarEventos(msg.eventos)
         }
+      } else if (msg.tipo === 'sync-agora') {
+        await iniciarSync(conn)
+      } else if (msg.tipo === 'bloqueio-escrita') {
+        marcarParAEscrever(true)
+      } else if (msg.tipo === 'desbloqueio-escrita') {
+        marcarParAEscrever(false)
       }
     } catch (e) {
-      definirErro(e instanceof Error ? e.message : String(e))
+      definirErro(conn.sala, e instanceof Error ? e.message : String(e))
     }
   }
 
-  function parar() {
-    parado = true
-    canal?.close()
-    pc?.close()
-    ws?.close()
-    canal = null
-    pc = null
-    ws = null
-    estado.value = 'desligado'
+  function parar(sala?: string) {
+    if (sala) {
+      removerConexao(sala)
+    } else {
+      for (const s of [...internas.keys()]) removerConexao(s)
+    }
   }
 
-  return { estado, erro, sincronizar, parar }
+  return { conexoes, sincronizar, parar }
 }

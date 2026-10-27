@@ -111,7 +111,7 @@ describe('sincronização (fusão de eventos)', () => {
     ).not.toThrow()
   })
 
-  it('salta eventos já aplicados (marca de água)', () => {
+  it('salta eventos já aplicados (dedup por id_evento)', () => {
     const eventos = [
       {
         id_evento: 1,
@@ -132,12 +132,29 @@ describe('sincronização (fusão de eventos)', () => {
     aplicarEventos(ctx, eventos)
     expect(listarRecurso(ctx, configRecurso('contas'), {})).toHaveLength(2)
 
+    // Os eventos ficaram registados para encaminhamento.
+    expect(Number(ctx.consultar('SELECT COUNT(*) AS n FROM Evento')[0].n)).toBe(2)
+
     // Reaplicar os mesmos eventos não duplica nem falha.
     aplicarEventos(ctx, eventos)
     expect(listarRecurso(ctx, configRecurso('contas'), {})).toHaveLength(2)
+    expect(Number(ctx.consultar('SELECT COUNT(*) AS n FROM Evento')[0].n)).toBe(2)
+  })
 
-    // A marca de água ficou no maior id_evento.
-    const marca = ctx.consultar('SELECT ultimo_id_evento FROM Sincronizacao WHERE id = 1')
-    expect(Number(marca[0].ultimo_id_evento)).toBe(2)
+  it('regista eventos recebidos para encaminhar a outros pares', () => {
+    aplicarEventos(ctx, [
+      {
+        id_evento: 9_000_001,
+        tipo: 'criar',
+        recurso: 'contas',
+        chave: '9',
+        dados: JSON.stringify({ id_conta: 9, ...contaBase('De outro dispositivo') }),
+      } as never,
+    ])
+
+    // O evento recebido fica no log local para ser encaminhado aos restantes pares.
+    const registados = ctx.consultar('SELECT id_evento, tipo, recurso FROM Evento ORDER BY id_evento')
+    expect(registados).toHaveLength(1)
+    expect(Number(registados[0].id_evento)).toBe(9_000_001)
   })
 })

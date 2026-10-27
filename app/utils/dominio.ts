@@ -25,6 +25,11 @@ export function ehContaInvestimento(conta: {
   )
 }
 
+/** Conta que contribui para a base poupada/investida: Poupança (qualquer subtipo) ou Investimento. */
+export function ehContaPoupancaOuInvestimento(conta: { tipo_de_conta: string }): boolean {
+  return conta.tipo_de_conta === 'Poupança' || conta.tipo_de_conta === 'Investimento'
+}
+
 export const TIPOS_DE_GASTO = ['Necessidade', 'Lazer', 'Poupanca'] as const
 
 export const SUBTIPOS_DE_GASTO = [

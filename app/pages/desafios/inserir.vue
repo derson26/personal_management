@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { Desafio } from '~/types/dominio'
+import { ehContaPoupancaOuInvestimento } from '~/utils/dominio'
+import type { Conta, Desafio } from '~/types/dominio'
 
 const route = useRoute()
 
@@ -8,6 +9,12 @@ const desafios = useRecursos<Desafio>('desafios')
 const { data: lista } = useDados<Desafio>('desafios')
 const { moedas: valorBaseMoedas } = useValorBase()
 const { moedas, siglaDe } = useMoedas()
+
+// Sem contas Poupança/Investimento não há base para simular.
+const { data: contasDoDispositivo } = useDados<Conta>('contas')
+const temPoupancas = computed(() =>
+  (contasDoDispositivo.value ?? []).some(ehContaPoupancaOuInvestimento),
+)
 
 const erro = ref('')
 const sucesso = ref('')
@@ -120,7 +127,12 @@ async function guardar() {
 </script>
 
 <template>
-  <section class="cartao">
+  <p v-if="!temPoupancas" class="aviso aviso--info">
+    Cria primeiro uma conta Poupança ou de investimento para criar uma simulação.
+    <NuxtLink to="/contas/inserir">Criar conta</NuxtLink>.
+  </p>
+
+  <section v-else class="cartao">
     <h2>{{ emEdicao ? 'Editar simulação' : 'Nova simulação' }}</h2>
 
     <Avisos :erro="erro" :sucesso="sucesso" />
