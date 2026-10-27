@@ -141,6 +141,35 @@ describe('sincronização (fusão de eventos)', () => {
     expect(Number(ctx.consultar('SELECT COUNT(*) AS n FROM Evento')[0].n)).toBe(2)
   })
 
+  it('não reconverte as percentagens do plano ao aplicar "criar" (valores chegam em %)', () => {
+    // A Percentagem_Plano referencia o Plano pelo mes_ano, por isso cria-o primeiro.
+    criarRecurso(ctx, configRecurso('planos'), { mes_ano: '10-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' })
+
+    aplicarEventos(ctx, [
+      {
+        tipo: 'criar',
+        recurso: 'percentagens-plano',
+        chave: '7',
+        dados: JSON.stringify({
+          id_percentagem_plano: 7,
+          mes_ano: '10-2026',
+          percentagem_lazer: 50,
+          percentagem_poupanca: 30,
+          percentagem_necessidade: 20,
+          reforco_lazer: 0,
+          reforco_poupanca: 0,
+          reforco_necessidade: 0,
+        }),
+      } as never,
+    ])
+
+    // O trigger converte % → decimal apenas uma vez.
+    const linha = ctx.consultar('SELECT * FROM Percentagem_Plano WHERE id_percentagem_plano = 7')[0]
+    expect(Number(linha.percentagem_lazer)).toBeCloseTo(0.5)
+    expect(Number(linha.percentagem_poupanca)).toBeCloseTo(0.3)
+    expect(Number(linha.percentagem_necessidade)).toBeCloseTo(0.2)
+  })
+
   it('regista eventos recebidos para encaminhar a outros pares', () => {
     aplicarEventos(ctx, [
       {

@@ -417,7 +417,10 @@ async function lidar(mensagem: Mensagem): Promise<void> {
       case 'criar': {
         const config = configRecurso(mensagem.recurso)
         const linha = criarRecurso(ctx, config, mensagem.corpo)
-        registarEvento(ctx, 'criar', mensagem.recurso, String(linha[config.chave]), linha)
+        // Guarda os valores de entrada (em bruto) sobre os valores convertidos,
+        // para a sincronização não reaplicar as conversões (ex.: % → decimal).
+        const dados = { ...linha, ...mensagem.corpo }
+        registarEvento(ctx, 'criar', mensagem.recurso, String(linha[config.chave]), dados)
         // Persiste antes de responder para o cliente só considerar a operação
         // concluída quando já estiver gravada no OPFS (sem race com reload).
         await persistir()
