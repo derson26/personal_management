@@ -4,15 +4,15 @@ import { definirBase } from '~/db/cliente'
 import { obterOffsetIds } from '~/utils/base'
 
 /**
- * Estado global da ligação + sincronização automática.
+ * Estado global da ligação + presença + sincronização automática.
  *
- * A primeira ligação é manual (página Conexão). Depois, ao abrir a app ou ao
- * voltar a ter internet, a sincronização acontece sozinha com **cada** par
- * (se já tiver sincronizado antes).
+ * Cada par mantém uma "presença" persistente (WebSocket na sala), para que
+ * quando um dispositivo clica "Sincronizar", os outros (online) entrem em
+ * sincronização automaticamente. A primeira sincronização continua manual.
  */
 export default defineNuxtPlugin(async () => {
   const { online, pares } = useEstadoConexao()
-  const { sincronizar } = useSync()
+  const { presenca, sincronizar } = useSync()
 
   online.value = navigator.onLine
 
@@ -38,6 +38,17 @@ export default defineNuxtPlugin(async () => {
     }
   }
 
+  /** Ativa a presença de cada par (para receber sincronizações automáticas). */
+  function ativarPresenca() {
+    if (!dispositivoId) return
+    for (const par of pares.value) {
+      const [a, b] = [dispositivoId, par.id].sort()
+      const sala = `${a}:${b}`
+      const souIniciador = dispositivoId < par.id
+      presenca(sala, souIniciador)
+    }
+  }
+
   function sincronizarAutomaticamente() {
     const jaFeita = localStorage.getItem(CHAVE_JA_SINCRONIZOU) === 'sim'
     if (!jaFeita || !dispositivoId) return
@@ -51,12 +62,16 @@ export default defineNuxtPlugin(async () => {
 
   window.addEventListener('online', () => {
     online.value = true
-    verificarEmparelhamento().then(sincronizarAutomaticamente)
+    verificarEmparelhamento().then(() => {
+      ativarPresenca()
+      sincronizarAutomaticamente()
+    })
   })
   window.addEventListener('offline', () => {
     online.value = false
   })
 
   await verificarEmparelhamento()
+  ativarPresenca()
   sincronizarAutomaticamente()
 })

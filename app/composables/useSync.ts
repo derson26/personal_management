@@ -1,9 +1,11 @@
 /**
  * Sincronização P2P via WebRTC DataChannel + sinalização WebSocket.
  *
- * Suporta vários pares em simultâneo (topologia em estrela): mantém uma ligação
- * por sala (`a:b`), partilhada entre o plugin (sincronização automática) e a
- * página Conexão.
+ * Suporta vários pares (topologia em estrela). Cada par mantém uma "presença"
+ * persistente (WebSocket na sala); o `sincronizar()` dispara o aperto de mão
+ * WebRTC nessa sala. Assim, quando um dispositivo clica "Sincronizar", os outros
+ * dispositivos que estão online (com presença ativa) entram em sincronização
+ * automaticamente.
  */
 import { ref } from 'vue'
 import { listarEventos, aplicarEventos } from '~/db/cliente'
@@ -31,18 +33,19 @@ type MensagemSinalizacao =
 
 type ConexaoInterna = {
   sala: string
-  pc: RTCPeerConnection
+  ws: WebSocket | null
+  pc: RTCPeerConnection | null
   canal: RTCDataChannel | null
-  ws: WebSocket
   souIniciador: boolean
   ofertaCriada: boolean
+  encontrouPar: boolean
   parado: boolean
 }
 
 // Estado reativo por sala (para a UI).
 const conexoes = ref<Record<string, { estado: EstadoSync; erro: string }>>({})
 
-// Ligações internas (pc/canal/ws) por sala.
+// Ligações internas (presença WebSocket + WebRTC) por sala.
 const internas = new Map<string, ConexaoInterna>()
 
 function definirEstado(sala: string, estado: EstadoSync, erro = '') {
@@ -74,6 +77,7 @@ async function sincronizarAposEscrita() {
 // Regista o broadcast e o gatilho de sincronização no módulo de bloqueio.
 registarBloqueio(enviarATodos, sincronizarAposEscrita)
 
+/** Remove tudo (presença + sync) de uma sala. */
 function removerConexao(sala: string) {
   const conn = internas.get(sala)
   if (conn) {
@@ -89,134 +93,183 @@ function removerConexao(sala: string) {
   conexoes.value = novo
 }
 
-export function useSync() {
-  function sincronizar(salaAlvo: string, souIniciador: boolean) {
-    removerConexao(salaAlvo)
-    definirEstado(salaAlvo, 'a-ligar')
+/** Garante a presença (WebSocket na sala) de um par. Persistente. */
+function garantirPresenca(sala: string, souIniciador: boolean): ConexaoInterna {
+  const existente = internas.get(sala)
+  if (existente) return existente
 
-    const conn: ConexaoInterna = {
-      sala: salaAlvo,
-      pc: null as unknown as RTCPeerConnection,
-      canal: null,
-      ws: null as unknown as WebSocket,
-      souIniciador,
-      ofertaCriada: false,
-      parado: false,
-    }
+  const conn: ConexaoInterna = {
+    sala,
+    ws: null,
+    pc: null,
+    canal: null,
+    souIniciador,
+    ofertaCriada: false,
+    encontrouPar: false,
+    parado: false,
+  }
 
+  const ws = criarWebSocket()
+  conn.ws = ws
+  ws.onopen = () =>
+    ws.send(
+      JSON.stringify({
+        tipo: 'entrar',
+        sala,
+        dispositivo: localStorage.getItem('pm.dispositivo') ?? '',
+      }),
+    )
+  ws.onmessage = async (e) => {
+    if (conn.parado) return
     try {
-      const pc = new RTCPeerConnection({ iceServers: [{ urls: STUN }] })
-      conn.pc = pc
-
-      if (souIniciador) {
-        conn.canal = pc.createDataChannel('sync')
-        configurarCanal(conn, conn.canal)
-      } else {
-        pc.ondatachannel = (e) => configurarCanal(conn, e.channel)
-      }
-
-      pc.onicecandidate = (e) => {
-        if (e.candidate && conn.ws?.readyState === WebSocket.OPEN) {
-          conn.ws.send(JSON.stringify({ tipo: 'ice', candidato: e.candidate }))
-        }
-      }
-
-      const ws = criarWebSocket()
-      conn.ws = ws
-      ws.onopen = () =>
-        ws.send(
-          JSON.stringify({
-            tipo: 'entrar',
-            sala: salaAlvo,
-            dispositivo: localStorage.getItem('pm.dispositivo') ?? '',
-          }),
-        )
-      ws.onmessage = (e) => {
-        if (conn.parado) return
-        try {
-          lidarSinalizacao(conn, JSON.parse(e.data))
-        } catch (err) {
-          definirErro(salaAlvo, err instanceof Error ? err.message : String(err))
-        }
-      }
-      ws.onclose = () => {
-        if (!conn.parado) removerConexao(salaAlvo)
-      }
-
-      internas.set(salaAlvo, conn)
-    } catch (e) {
-      definirErro(salaAlvo, e instanceof Error ? e.message : String(e))
-      removerConexao(salaAlvo)
+      await lidarSinalizacao(conn, JSON.parse(e.data))
+    } catch (err) {
+      definirErro(sala, err instanceof Error ? err.message : String(err))
     }
   }
-
-  function configurarCanal(conn: ConexaoInterna, c: RTCDataChannel) {
-    conn.canal = c
-    c.onopen = () => {
-      definirEstado(conn.sala, 'ligado')
-      localStorage.setItem(CHAVE_JA_SINCRONIZOU, 'sim')
-      iniciarSync(conn)
-    }
-    c.onmessage = (e) => lidarMensagemP2P(conn, e.data)
-    c.onclose = () => {
-      marcarParAEscrever(false)
-      if (conn.canal === c) conn.canal = null
-    }
+  ws.onclose = () => {
+    if (!conn.parado) removerConexao(sala)
   }
 
-  async function lidarSinalizacao(conn: ConexaoInterna, dados: MensagemSinalizacao) {
-    if (dados.tipo === 'par-encontrado' && conn.souIniciador && !conn.ofertaCriada) {
-      conn.ofertaCriada = true
-      const oferta = await conn.pc.createOffer()
-      await conn.pc.setLocalDescription(oferta)
-      conn.ws.send(JSON.stringify({ tipo: 'oferta', sdp: conn.pc.localDescription }))
-    } else if (dados.tipo === 'oferta' && !conn.souIniciador) {
+  internas.set(sala, conn)
+  definirEstado(sala, 'desligado')
+  return conn
+}
+
+/** Garante o RTCPeerConnection + DataChannel (criado ao sincronizar). */
+function garantirPc(conn: ConexaoInterna) {
+  if (conn.pc) return
+
+  const pc = new RTCPeerConnection({ iceServers: [{ urls: STUN }] })
+  conn.pc = pc
+
+  if (conn.souIniciador) {
+    conn.canal = pc.createDataChannel('sync')
+    configurarCanal(conn, conn.canal)
+  } else {
+    pc.ondatachannel = (e) => configurarCanal(conn, e.channel)
+  }
+
+  pc.onicecandidate = (e) => {
+    if (e.candidate && conn.ws?.readyState === WebSocket.OPEN) {
+      conn.ws.send(JSON.stringify({ tipo: 'ice', candidato: e.candidate }))
+    }
+  }
+}
+
+function configurarCanal(conn: ConexaoInterna, c: RTCDataChannel) {
+  conn.canal = c
+  c.onopen = () => {
+    definirEstado(conn.sala, 'ligado')
+    localStorage.setItem(CHAVE_JA_SINCRONIZOU, 'sim')
+    iniciarSync(conn)
+  }
+  c.onmessage = (e) => lidarMensagemP2P(conn, e.data)
+  c.onclose = () => {
+    marcarParAEscrever(false)
+    if (conn.canal === c) conn.canal = null
+  }
+}
+
+async function criarOferta(conn: ConexaoInterna) {
+  conn.ofertaCriada = true
+  const oferta = await conn.pc!.createOffer()
+  await conn.pc!.setLocalDescription(oferta)
+  conn.ws?.send(JSON.stringify({ tipo: 'oferta', sdp: conn.pc!.localDescription }))
+}
+
+async function lidarSinalizacao(conn: ConexaoInterna, dados: MensagemSinalizacao) {
+  if (dados.tipo === 'par-encontrado') {
+    conn.encontrouPar = true
+    // Se este lado já ativou o sync e é o iniciador, cria a oferta.
+    if (conn.pc && conn.souIniciador && !conn.ofertaCriada) {
+      await criarOferta(conn)
+    }
+  } else if (dados.tipo === 'oferta') {
+    if (!conn.souIniciador) {
+      // O outro lado pediu sincronização: responde automaticamente.
+      garantirPc(conn)
+      definirEstado(conn.sala, 'a-ligar')
+      await conn.pc!.setRemoteDescription(dados.sdp)
+      const resposta = await conn.pc!.createAnswer()
+      await conn.pc!.setLocalDescription(resposta)
+      conn.ws?.send(JSON.stringify({ tipo: 'resposta', sdp: conn.pc!.localDescription }))
+    }
+  } else if (dados.tipo === 'resposta') {
+    if (conn.souIniciador && conn.pc) {
       await conn.pc.setRemoteDescription(dados.sdp)
-      const resposta = await conn.pc.createAnswer()
-      await conn.pc.setLocalDescription(resposta)
-      conn.ws.send(JSON.stringify({ tipo: 'resposta', sdp: conn.pc.localDescription }))
-    } else if (dados.tipo === 'resposta' && conn.souIniciador) {
-      await conn.pc.setRemoteDescription(dados.sdp)
-    } else if (dados.tipo === 'ice') {
+    }
+  } else if (dados.tipo === 'ice') {
+    if (conn.pc) {
       await conn.pc.addIceCandidate(dados.candidato)
     }
   }
+}
 
-  async function iniciarSync(conn: ConexaoInterna) {
-    // Sync completa: pede todos os eventos (a dedup por `id_evento` no destino
-    // evita re-aplicações e permite o encaminhamento entre pares).
-    conn.canal?.send(JSON.stringify({ tipo: 'sync-request', lastEventId: 0 }))
-  }
+async function iniciarSync(conn: ConexaoInterna) {
+  // Sync completa: pede todos os eventos (a dedup por `id_evento` no destino
+  // evita re-aplicações e permite o encaminhamento entre pares).
+  conn.canal?.send(JSON.stringify({ tipo: 'sync-request', lastEventId: 0 }))
+}
 
-  async function lidarMensagemP2P(conn: ConexaoInterna, dados: string) {
-    try {
-      const msg = JSON.parse(dados) as MensagemP2P
-      if (msg.tipo === 'sync-request') {
-        const eventos = await listarEventos(msg.lastEventId)
-        conn.canal?.send(JSON.stringify({ tipo: 'sync-eventos', eventos }))
-      } else if (msg.tipo === 'sync-eventos') {
-        if (msg.eventos.length) {
-          await aplicarEventos(msg.eventos)
-        }
-      } else if (msg.tipo === 'sync-agora') {
-        await iniciarSync(conn)
-      } else if (msg.tipo === 'bloqueio-escrita') {
-        marcarParAEscrever(true)
-      } else if (msg.tipo === 'desbloqueio-escrita') {
-        marcarParAEscrever(false)
+async function lidarMensagemP2P(conn: ConexaoInterna, dados: string) {
+  try {
+    const msg = JSON.parse(dados) as MensagemP2P
+    if (msg.tipo === 'sync-request') {
+      const eventos = await listarEventos(msg.lastEventId)
+      conn.canal?.send(JSON.stringify({ tipo: 'sync-eventos', eventos }))
+    } else if (msg.tipo === 'sync-eventos') {
+      if (msg.eventos.length) {
+        await aplicarEventos(msg.eventos)
       }
-    } catch (e) {
-      definirErro(conn.sala, e instanceof Error ? e.message : String(e))
+    } else if (msg.tipo === 'sync-agora') {
+      await iniciarSync(conn)
+    } else if (msg.tipo === 'bloqueio-escrita') {
+      marcarParAEscrever(true)
+    } else if (msg.tipo === 'desbloqueio-escrita') {
+      marcarParAEscrever(false)
+    }
+  } catch (e) {
+    definirErro(conn.sala, e instanceof Error ? e.message : String(e))
+  }
+}
+
+/** Para a sincronização (WebRTC), mantendo a presença. */
+function parar(sala?: string) {
+  const salas = sala ? [sala] : [...internas.keys()]
+  for (const s of salas) {
+    const conn = internas.get(s)
+    if (!conn) continue
+    conn.canal?.close()
+    conn.pc?.close()
+    conn.canal = null
+    conn.pc = null
+    conn.ofertaCriada = false
+    conn.encontrouPar = false
+    marcarParAEscrever(false)
+    definirEstado(s, 'desligado')
+  }
+}
+
+/** Dispara a sincronização (cria o WebRTC e o aperto de mão). */
+async function sincronizar(salaAlvo: string, souIniciador: boolean) {
+  const conn = garantirPresenca(salaAlvo, souIniciador)
+  garantirPc(conn)
+  definirEstado(salaAlvo, 'a-ligar')
+  if (conn.encontrouPar && conn.souIniciador && !conn.ofertaCriada) {
+    try {
+      await criarOferta(conn)
+    } catch (err) {
+      definirErro(salaAlvo, err instanceof Error ? err.message : String(err))
     }
   }
+}
 
-  function parar(sala?: string) {
-    if (sala) {
-      removerConexao(sala)
-    } else {
-      for (const s of [...internas.keys()]) removerConexao(s)
-    }
+export function useSync() {
+  /** Ativa a presença de um par (para receber sincronizações automáticas). */
+  function presenca(sala: string, souIniciador: boolean) {
+    garantirPresenca(sala, souIniciador)
   }
 
-  return { conexoes, sincronizar, parar }
+  return { conexoes, presenca, sincronizar, parar, remover: removerConexao }
 }

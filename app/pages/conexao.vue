@@ -17,7 +17,7 @@ const sucesso = ref('')
 const aProcessar = ref(false)
 const intervalo = ref<number | null>(null)
 
-const { conexoes, sincronizar, parar } = useSync()
+const { conexoes, presenca, sincronizar, parar, remover: removerSala } = useSync()
 const { pares: paresGlobais } = useEstadoConexao()
 
 function salaDe(par: DispositivoConexao): string {
@@ -70,6 +70,11 @@ async function atualizarEstado() {
   const estado = await obterEstado(dispositivo.value.id)
   pares.value = estado.pares ?? []
   paresGlobais.value = pares.value
+
+  // Ativa a presença de cada par (para receber sincronizações automáticas).
+  for (const par of pares.value) {
+    presenca(salaDe(par), souIniciadorDe(par))
+  }
 }
 
 function copiarCodigo() {
@@ -105,7 +110,7 @@ async function remover(par: DispositivoConexao) {
   sucesso.value = ''
   try {
     await desemparelharDe(dispositivo.value.id, par.id)
-    parar(salaDe(par))
+    removerSala(salaDe(par))
     await atualizarEstado()
     sucesso.value = 'Emparelhamento removido.'
   } catch (e) {
