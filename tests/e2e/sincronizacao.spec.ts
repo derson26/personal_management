@@ -37,6 +37,17 @@ test('sincroniza dados entre dois dispositivos (relay + E2E)', async ({ browser 
       valor: 100000,
       nome: 'Conta Sincronizada',
     })
+    // A cria também um plano + percentagens (dois eventos com FK entre si).
+    await window.__db!.criar('planos', { mes_ano: '10-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' })
+    await window.__db!.criar('percentagens-plano', {
+      mes_ano: '10-2026',
+      percentagem_lazer: 50,
+      percentagem_poupanca: 30,
+      percentagem_necessidade: 20,
+      reforco_lazer: 0,
+      reforco_poupanca: 0,
+      reforco_necessidade: 0,
+    })
   })
 
   // B ainda não tem a conta (BDs separadas).
@@ -59,6 +70,15 @@ test('sincroniza dados entre dois dispositivos (relay + E2E)', async ({ browser 
 
   const contasB = await pageB.evaluate(async () => window.__db!.listar('contas'))
   expect(contasB[0].nome).toBe('Conta Sincronizada')
+
+  // O plano deve chegar a B com as percentagens (valores convertidos para decimal).
+  const percentagensB = await pageB.evaluate(async () =>
+    window.__db!.listar('percentagens-plano', { mes_ano: '10-2026' }),
+  )
+  expect(percentagensB).toHaveLength(1)
+  expect(Number(percentagensB[0].percentagem_lazer)).toBeCloseTo(0.5)
+  expect(Number(percentagensB[0].percentagem_poupanca)).toBeCloseTo(0.3)
+  expect(Number(percentagensB[0].percentagem_necessidade)).toBeCloseTo(0.2)
 
   await ctxA.close()
   await ctxB.close()

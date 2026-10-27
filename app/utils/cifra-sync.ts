@@ -25,45 +25,54 @@ function bytesParaB64(bytes: ArrayBuffer | Uint8Array): string {
   return btoa(binario)
 }
 
+// Cache da geração/carregamento do par de chaves. Evita que chamadas
+// concorrentes gerem pares diferentes (race), o que quebrava a ECDH.
+let parCache: Promise<CryptoKeyPair> | null = null
+
 /** Obtém (ou gera) o par de chaves ECDH P-256 deste dispositivo. */
-async function obterParChaves(): Promise<CryptoKeyPair> {
-  const privada = localStorage.getItem(CHAVE_PRIVADA)
-  const publica = localStorage.getItem(CHAVE_PUBLICA)
+function obterParChaves(): Promise<CryptoKeyPair> {
+  if (!parCache) {
+    parCache = (async () => {
+      const privada = localStorage.getItem(CHAVE_PRIVADA)
+      const publica = localStorage.getItem(CHAVE_PUBLICA)
 
-  if (privada && publica) {
-    const privateKey = await crypto.subtle.importKey(
-      'pkcs8',
-      b64paraBytes(privada),
-      { name: 'ECDH', namedCurve: 'P-256' },
-      false,
-      ['deriveKey', 'deriveBits'],
-    )
-    const publicKey = await crypto.subtle.importKey(
-      'raw',
-      b64paraBytes(publica),
-      { name: 'ECDH', namedCurve: 'P-256' },
-      false,
-      [],
-    )
-    return { privateKey, publicKey }
+      if (privada && publica) {
+        const privateKey = await crypto.subtle.importKey(
+          'pkcs8',
+          b64paraBytes(privada),
+          { name: 'ECDH', namedCurve: 'P-256' },
+          false,
+          ['deriveKey', 'deriveBits'],
+        )
+        const publicKey = await crypto.subtle.importKey(
+          'raw',
+          b64paraBytes(publica),
+          { name: 'ECDH', namedCurve: 'P-256' },
+          false,
+          [],
+        )
+        return { privateKey, publicKey }
+      }
+
+      const par = await crypto.subtle.generateKey(
+        { name: 'ECDH', namedCurve: 'P-256' },
+        true,
+        ['deriveKey', 'deriveBits'],
+      )
+      // A chave privada usa PKCS#8 (o formato 'raw' não é suportado para chaves
+      // privadas ECDH); a pública usa 'raw' (o ponto EC não comprimido).
+      localStorage.setItem(CHAVE_PRIVADA, bytesParaB64(await crypto.subtle.exportKey('pkcs8', par.privateKey)))
+      localStorage.setItem(CHAVE_PUBLICA, bytesParaB64(await crypto.subtle.exportKey('raw', par.publicKey)))
+      return par
+    })()
   }
-
-  const par = await crypto.subtle.generateKey(
-    { name: 'ECDH', namedCurve: 'P-256' },
-    true,
-    ['deriveKey', 'deriveBits'],
-  )
-  // A chave privada usa PKCS#8 (o formato 'raw' não é suportado para chaves
-  // privadas ECDH); a pública usa 'raw' (o ponto EC não comprimido).
-  localStorage.setItem(CHAVE_PRIVADA, bytesParaB64(await crypto.subtle.exportKey('pkcs8', par.privateKey)))
-  localStorage.setItem(CHAVE_PUBLICA, bytesParaB64(await crypto.subtle.exportKey('raw', par.publicKey)))
-  return par
+  return parCache
 }
 
 /** Chave pública deste dispositivo (base64) para partilhar com o par. */
 export async function obterChavePublica(): Promise<string> {
-  const par = await obterParChaves()
-  return bytesParaB64(await crypto.subtle.exportKey('raw', par.publicKey))
+  await obterParChaves()
+  return localStorage.getItem(CHAVE_PUBLICA)!
 }
 
 /** Deriva a chave AES-GCM partilhada a partir da chave pública do par. */

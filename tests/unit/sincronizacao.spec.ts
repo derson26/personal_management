@@ -170,6 +170,43 @@ describe('sincronização (fusão de eventos)', () => {
     expect(Number(linha.percentagem_necessidade)).toBeCloseTo(0.2)
   })
 
+  it('aplica "criar" do plano e das percentagens na ordem certa (FK satisfeita)', () => {
+    aplicarEventos(ctx, [
+      {
+        id_evento: 1_000_001,
+        tipo: 'criar',
+        recurso: 'planos',
+        chave: '10-2026',
+        dados: JSON.stringify({ mes_ano: '10-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' }),
+      } as never,
+      {
+        id_evento: 1_000_002,
+        tipo: 'criar',
+        recurso: 'percentagens-plano',
+        chave: '2',
+        dados: JSON.stringify({
+          id_percentagem_plano: 2,
+          mes_ano: '10-2026',
+          percentagem_lazer: 50,
+          percentagem_poupanca: 30,
+          percentagem_necessidade: 20,
+          reforco_lazer: 0,
+          reforco_poupanca: 0,
+          reforco_necessidade: 0,
+        }),
+      } as never,
+    ])
+
+    const planos = listarRecurso(ctx, configRecurso('planos'), {})
+    expect(planos).toHaveLength(1)
+
+    const pp = ctx.consultar('SELECT * FROM Percentagem_Plano WHERE mes_ano = ?', ['10-2026'])
+    expect(pp).toHaveLength(1)
+    expect(Number(pp[0].percentagem_lazer)).toBeCloseTo(0.5)
+    expect(Number(pp[0].percentagem_poupanca)).toBeCloseTo(0.3)
+    expect(Number(pp[0].percentagem_necessidade)).toBeCloseTo(0.2)
+  })
+
   it('regista eventos recebidos para encaminhar a outros pares', () => {
     aplicarEventos(ctx, [
       {
