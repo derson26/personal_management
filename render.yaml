@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: personal-management
+    name: personal-management-fire
     runtime: node
     plan: free
     buildCommand: npm install && npm run build
