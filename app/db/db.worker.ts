@@ -522,20 +522,36 @@ async function lidar(mensagem: Mensagem): Promise<void> {
         break
       }
       case 'apagar-mantendo-contas': {
-        // Apaga tudo exceto as contas bancárias (e, opcionalmente, o extrato).
+        // Apaga tudo exceto as contas bancárias e regista eventos de remoção
+        // para a sincronização propagar a eliminação ao par.
         ctx.transacao(() => {
+          const gastos = ctx.consultar('SELECT id_gasto FROM Gasto')
+          const rendimentos = ctx.consultar('SELECT id_rendimento FROM Rendimento')
+          const posicoes = ctx.consultar('SELECT id_posicao FROM Posicao_Investimento')
+          const desafios = ctx.consultar('SELECT id_desafio FROM Desafio')
+          const percentagens = ctx.consultar('SELECT id_percentagem_plano FROM Percentagem_Plano')
+          const planos = ctx.consultar('SELECT mes_ano FROM Plano')
+          const movimentos = mensagem.zerar ? ctx.consultar('SELECT id_movimento FROM Movimento') : []
+
           ctx.executar('DELETE FROM Gasto')
           ctx.executar('DELETE FROM Rendimento')
           ctx.executar('DELETE FROM Posicao_Investimento')
           ctx.executar('DELETE FROM Desafio')
           ctx.executar('DELETE FROM Percentagem_Plano')
           ctx.executar('DELETE FROM Plano')
-          ctx.executar('DELETE FROM Evento')
           if (mensagem.zerar) {
-            // Remove o extrato e zera os saldos das contas.
             ctx.executar('DELETE FROM Movimento')
             ctx.executar('UPDATE Conta SET valor = 0, valor_investido = 0, valor_atual = 0')
           }
+
+          for (const g of gastos) registarEvento(ctx, 'remover', 'gastos', String(g.id_gasto), {})
+          for (const r of rendimentos) registarEvento(ctx, 'remover', 'rendimentos', String(r.id_rendimento), {})
+          for (const p of posicoes) registarEvento(ctx, 'remover', 'posicoes-investimento', String(p.id_posicao), {})
+          for (const d of desafios) registarEvento(ctx, 'remover', 'desafios', String(d.id_desafio), {})
+          for (const pp of percentagens)
+            registarEvento(ctx, 'remover', 'percentagens-plano', String(pp.id_percentagem_plano), {})
+          for (const pl of planos) registarEvento(ctx, 'remover', 'planos', String(pl.mes_ano), {})
+          for (const m of movimentos) registarEvento(ctx, 'remover', 'movimentos', String(m.id_movimento), {})
         })
         await persistir()
         responder(mensagem.id, { ok: true })
