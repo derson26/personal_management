@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import type { Conta } from '~/types/dominio'
-import { exportar, listar, apagar, restaurar as restaurarBackup } from '~/db/cliente'
+import {
+  exportar,
+  listar,
+  apagar,
+  apagarMantendoContas,
+  restaurar as restaurarBackup,
+  listarHistorico,
+} from '~/db/cliente'
 import { gerarRelatorio, nomeRelatorio } from '~/utils/relatorio'
 import { descarregar } from '~/utils/download'
 
@@ -10,6 +17,18 @@ const erro = ref('')
 const sucesso = ref('')
 const aProcessar = ref(false)
 const ficheiro = ref<File | null>(null)
+const historico = ref<{ tipo: string; data: string }[]>([])
+const mostrarOpcoesContas = ref(false)
+
+async function carregarHistorico() {
+  try {
+    historico.value = await listarHistorico()
+  } catch {
+    // silencioso
+  }
+}
+
+onMounted(carregarHistorico)
 
 function aoEscolherFicheiro(evento: Event) {
   const alvo = evento.target as HTMLInputElement
@@ -105,6 +124,35 @@ async function apagarBase() {
     aProcessar.value = false
   }
 }
+
+async function apagarMantendo(zerar: boolean) {
+  erro.value = ''
+  sucesso.value = ''
+
+  const acao = zerar
+    ? 'Apagar tudo e ZERAR as contas bancárias (mantendo apenas nome/IBAN)?'
+    : 'Apagar tudo, mantendo as contas bancárias com saldo e extrato?'
+  if (!(await confirmar(`${acao} Esta operação é irreversível.`))) return
+
+  aProcessar.value = true
+  try {
+    await apagarMantendoContas(zerar)
+    sucesso.value = 'Dados apagados mantendo as contas bancárias. A recarregar…'
+    setTimeout(() => window.location.reload(), 1200)
+  } catch (e) {
+    erro.value = mensagemDeErro(e)
+  } finally {
+    aProcessar.value = false
+  }
+}
+
+function rotuloHistorico(tipo: string): string {
+  return tipo === 'restauro' ? 'Restauro automático' : 'Backup automático'
+}
+
+function dataHistorico(data: string): string {
+  return new Date(data).toLocaleString('pt-PT')
+}
 </script>
 
 <template>
@@ -133,6 +181,21 @@ async function apagarBase() {
         Relatório de saldos bancários (PDF)
       </button>
     </div>
+  </section>
+
+  <section class="cartao">
+    <h2>Histórico de backups automáticos</h2>
+    <p class="fraco">
+      A app faz um snapshot automático em segundo plano. Aqui fica o registo das últimas
+      operações.
+    </p>
+    <p v-if="!historico.length" class="fraco">Ainda não há backups automáticos registados.</p>
+    <ul v-else class="lista-base">
+      <li v-for="(evento, indice) in historico" :key="indice">
+        <strong>{{ rotuloHistorico(evento.tipo) }}</strong>
+        <span class="fraco"> — {{ dataHistorico(evento.data) }}</span>
+      </li>
+    </ul>
   </section>
 
   <section class="cartao">
@@ -172,6 +235,29 @@ async function apagarBase() {
       <button class="btn btn--perigo" type="button" :disabled="aProcessar" @click="apagarBase">
         {{ aProcessar ? 'A apagar…' : 'Apagar e criar nova base de dados' }}
       </button>
+      <button
+        class="btn btn--perigo"
+        type="button"
+        :disabled="aProcessar"
+        @click="mostrarOpcoesContas = !mostrarOpcoesContas"
+      >
+        Apagar mas manter dados da conta bancária…
+      </button>
+    </div>
+
+    <div v-if="mostrarOpcoesContas" class="campo" style="margin-top: 0.75rem">
+      <p class="fraco" style="margin-bottom: 0.5rem">
+        Mantém o <strong>nome, IBAN e tipo</strong> das contas. Escolhe o que fazer com o saldo
+        e o extrato:
+      </p>
+      <div class="acoes">
+        <button class="btn" type="button" :disabled="aProcessar" @click="apagarMantendo(false)">
+          Manter saldo e extrato
+        </button>
+        <button class="btn btn--perigo" type="button" :disabled="aProcessar" @click="apagarMantendo(true)">
+          Zerar as contas (só nome/IBAN)
+        </button>
+      </div>
     </div>
   </section>
 </template>

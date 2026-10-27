@@ -24,6 +24,7 @@ type Resposta = {
   contas?: number
   encriptada?: boolean
   chaveRecuperacao?: string
+  historico?: { tipo: string; data: string }[]
 }
 
 let worker: Worker | null = null
@@ -186,6 +187,13 @@ export async function fazerBackup(): Promise<void> {
   lancarErro(resposta)
 }
 
+/** Devolve o histórico de backups/restauros automáticos. */
+export async function listarHistorico(): Promise<{ tipo: string; data: string }[]> {
+  const resposta = await enviar({ tipo: 'listar-historico' })
+  lancarErro(resposta)
+  return resposta.historico ?? []
+}
+
 /** Lista eventos de sincronização com ID superior a `depoisDe` (ordem crescente). */
 export async function listarEventos(depoisDe: number): Promise<Linha[]> {
   const resposta = await enviar({ tipo: 'listar-eventos', depoisDe })
@@ -218,6 +226,13 @@ export async function restaurar(bytes: Uint8Array): Promise<{ ok: boolean; conta
 /** Apaga todos os dados e cria uma BD nova e vazia (aplica o schema base). */
 export async function apagar(): Promise<void> {
   const resposta = await enviar({ tipo: 'apagar' })
+  lancarErro(resposta)
+}
+
+/** Apaga tudo exceto as contas bancárias; se `zerar`, remove também saldo/extrato. */
+export async function apagarMantendoContas(zerar: boolean): Promise<void> {
+  garantirEscrita()
+  const resposta = await enviar({ tipo: 'apagar-mantendo-contas', zerar })
   lancarErro(resposta)
 }
 

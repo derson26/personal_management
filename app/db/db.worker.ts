@@ -32,9 +32,32 @@ import { OpfsStorage, type Storage } from './storage'
 
 const NOME_FICHEIRO = 'pm.db'
 const NOME_BACKUP = 'pm.backup.db'
+const NOME_HISTORICO = 'pm.historico.json'
 
 // Armazenamento direto no OPFS do browser (o worker usa `createSyncAccessHandle`).
 const storage: Storage = new OpfsStorage()
+
+/** Registo de um evento de backup/restauro automático. */
+type EventoHistorico = { tipo: 'backup' | 'restauro'; data: string }
+
+async function lerHistorico(): Promise<EventoHistorico[]> {
+  const blob = await storage.ler(NOME_HISTORICO)
+  if (!blob) return []
+  try {
+    const dados = JSON.parse(new TextDecoder().decode(blob))
+    return Array.isArray(dados) ? (dados as EventoHistorico[]) : []
+  } catch {
+    return []
+  }
+}
+
+async function registarHistorico(tipo: EventoHistorico['tipo']): Promise<void> {
+  const historico = await lerHistorico()
+  historico.push({ tipo, data: new Date().toISOString() })
+  // Mantém apenas os últimos 50 eventos.
+  const texto = JSON.stringify(historico.slice(-50))
+  await storage.gravar(NOME_HISTORICO, new TextEncoder().encode(texto))
+}
 
 let sqlPromise: Promise<SqlJsStatic> | null = null
 let db: Database | null = null
@@ -66,7 +89,9 @@ async function inicializarImpl(): Promise<void> {
     if (!carregarBlob(sql, blob)) {
       // BD principal corrompida: tenta restaurar do backup automático.
       const backup = await storage.ler(NOME_BACKUP)
-      if (!(backup && carregarBlob(sql, backup))) {
+      if (backup && carregarBlob(sql, backup)) {
+        registarHistorico('restauro').catch(() => {})
+      } else {
         criarNovaBase(sql)
       }
     }
@@ -209,6 +234,8 @@ type Mensagem =
   | { tipo: 'aplicar-eventos'; eventos: Linha[]; id: number }
   | { tipo: 'definir-base'; offset: number; id: number }
   | { tipo: 'fazer-backup'; id: number }
+  | { tipo: 'listar-historico'; id: number }
+  | { tipo: 'apagar-mantendo-contas'; zerar: boolean; id: number }
 
 function responder(id: number, dados: Record<string, unknown>) {
   self.postMessage({ tipo: 'resultado', id, ...dados })
@@ -349,8 +376,13 @@ async function lidar(mensagem: Mensagem): Promise<void> {
         const blob = await storage.ler(NOME_FICHEIRO)
         if (blob) {
           await storage.gravar(NOME_BACKUP, blob)
+          await registarHistorico('backup')
         }
         responder(mensagem.id, { ok: true })
+        return
+      }
+      case 'listar-historico': {
+        responder(mensagem.id, { historico: await lerHistorico() })
         return
       }
       case 'estado':
@@ -486,6 +518,26 @@ async function lidar(mensagem: Mensagem): Promise<void> {
         chave = null
         blobAtual = null
         await storage.gravar(NOME_FICHEIRO, exportarDb())
+        responder(mensagem.id, { ok: true })
+        break
+      }
+      case 'apagar-mantendo-contas': {
+        // Apaga tudo exceto as contas bancárias (e, opcionalmente, o extrato).
+        ctx.transacao(() => {
+          ctx.executar('DELETE FROM Gasto')
+          ctx.executar('DELETE FROM Rendimento')
+          ctx.executar('DELETE FROM Posicao_Investimento')
+          ctx.executar('DELETE FROM Desafio')
+          ctx.executar('DELETE FROM Percentagem_Plano')
+          ctx.executar('DELETE FROM Plano')
+          ctx.executar('DELETE FROM Evento')
+          if (mensagem.zerar) {
+            // Remove o extrato e zera os saldos das contas.
+            ctx.executar('DELETE FROM Movimento')
+            ctx.executar('UPDATE Conta SET valor = 0, valor_investido = 0, valor_atual = 0')
+          }
+        })
+        await persistir()
         responder(mensagem.id, { ok: true })
         break
       }
