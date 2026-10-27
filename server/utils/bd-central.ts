@@ -28,7 +28,14 @@ function caminhoDb(codigo: string): string {
 
 let SQL: SqlJsStatic | null = null
 async function obterSql(): Promise<SqlJsStatic> {
-  if (!SQL) SQL = await initSqlJs()
+  if (!SQL) {
+    // O bundle do Nitro não inclui o ficheiro WASM do sql.js (só o JS); lê-se o
+    // WASM diretamente do node_modules (presente no runtime do Render/Node).
+    const wasmBinary = readFileSync(
+      join(process.cwd(), 'node_modules', 'sql.js', 'dist', 'sql-wasm.wasm'),
+    )
+    SQL = await initSqlJs({ wasmBinary })
+  }
   return SQL
 }
 

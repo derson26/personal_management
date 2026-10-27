@@ -26,6 +26,20 @@ export default defineEventHandler(async (evento) => {
     throw createError({ statusCode: 400, statusMessage: 'Indica o código de partilha.' })
   }
 
+  // `exportar`/`importar` não criam a BD: devolvem null/importam só se existir.
+  // Assim a primeira sincronização consegue detetar que a BD ainda não existe.
+  if (tipo === 'exportar') {
+    const bytes = exportar(codigo)
+    return { bytes: bytes ? Buffer.from(bytes).toString('base64') : null }
+  }
+  if (tipo === 'importar') {
+    if (typeof corpo.bytes === 'string' && corpo.bytes) {
+      const bytes = Uint8Array.from(Buffer.from(corpo.bytes, 'base64'))
+      await importar(codigo, bytes)
+    }
+    return { ok: true }
+  }
+
   const ctx = await obterCtx(codigo)
 
   try {
@@ -69,19 +83,6 @@ export default defineEventHandler(async (evento) => {
       case 'transferencia': {
         const r = transferencia(ctx, corpo.corpo)
         resposta = { ok: r.ok, origem: r.origem, destino: r.destino, gasto: r.gasto }
-        break
-      }
-      case 'exportar': {
-        const bytes = exportar(codigo)
-        resposta = { bytes: bytes ? Buffer.from(bytes).toString('base64') : null }
-        break
-      }
-      case 'importar': {
-        if (typeof corpo.bytes === 'string' && corpo.bytes) {
-          const bytes = Uint8Array.from(Buffer.from(corpo.bytes, 'base64'))
-          await importar(codigo, bytes)
-        }
-        resposta = { ok: true }
         break
       }
       default:
