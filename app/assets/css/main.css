@@ -454,6 +454,7 @@ textarea:disabled {
     appearance: none;
     min-width: 0;
     max-width: 100%;
+    padding: 0.55rem 0.65rem;
   }
 }
 
