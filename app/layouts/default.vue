@@ -6,6 +6,7 @@ const { somenteLeitura } = useEstadoConexao()
   <div class="aplicacao">
     <NavApp />
     <ConfirmacaoModal />
+    <InstalarPwa />
 
     <div v-if="somenteLeitura" class="aviso-offline" role="status">
       Sem internet — modo só-leitura. A escrita fica disponível quando voltares a ter ligação.
