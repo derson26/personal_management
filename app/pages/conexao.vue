@@ -35,11 +35,14 @@ function estadoDe(par: DispositivoConexao): 'desligado' | 'a-ligar' | 'ligado' |
 }
 
 const ROTULO_ESTADO: Record<string, string> = {
-  'a-ligar': 'A ligar…',
-  ligado: 'Ligado',
+  'a-ligar': 'A estabelecer ligação…',
+  ligado: 'Ligado (a sincronizar)',
   erro: 'Erro',
   desligado: 'Desligado',
 }
+
+/** Domínio/endereço onde a app está a correr (servidor de sinalização). */
+const dominio = computed(() => window.location.host)
 
 onMounted(async () => {
   try {
@@ -143,6 +146,9 @@ function sincronizarTodos() {
     <p class="fraco">
       Sincroniza os teus dados com outros dispositivos, diretamente entre eles (P2P).
       O servidor só faz o aperto de mão inicial.
+    </p>
+    <p class="fraco">
+      A correr em <strong>{{ dominio }}</strong>
     </p>
   </section>
 

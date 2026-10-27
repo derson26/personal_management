@@ -194,6 +194,9 @@ async function lidarSinalizacao(conn: ConexaoInterna, dados: MensagemSinalizacao
     if (conn.pc && conn.souIniciador && !conn.ofertaCriada) {
       await criarOferta(conn)
     }
+  } else if (dados.tipo === 'par-saiu') {
+    // O par saiu da sala (ficou offline): deixa de estar disponível.
+    conn.encontrouPar = false
   } else if (dados.tipo === 'oferta') {
     if (!conn.souIniciador) {
       // O outro lado pediu sincronização: responde automaticamente.
@@ -257,7 +260,8 @@ function parar(sala?: string) {
     conn.canal = null
     conn.pc = null
     conn.ofertaCriada = false
-    conn.encontrouPar = false
+    // NOTA: não se repõe `encontrouPar` — a presença continua ativa e o par
+    // continua na sala; assim, um novo "Sincronizar" volta a criar a oferta.
     marcarParAEscrever(false)
     definirEstado(s, 'desligado')
   }
