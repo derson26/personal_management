@@ -7,12 +7,16 @@
     "dev": "nuxt dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
+    "start": "node .output/server/index.mjs",
     "postinstall": "nuxt prepare",
     "icons": "node scripts/generate-icons.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "offline:smoke": "node scripts/offline-smoke.mjs"
+  },
+  "engines": {
+    "node": ">=20"
   },
   "dependencies": {
     "@vite-pwa/nuxt": "^1.1.1",
