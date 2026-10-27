@@ -8,6 +8,8 @@ RUN npm ci && npm run build
 FROM node:22-alpine
 WORKDIR /app
 ENV NODE_ENV=production
+ENV HOST=0.0.0.0
+ENV PORT=8080
 COPY --from=build /app/.output .output
 COPY --from=build /app/node_modules node_modules
 EXPOSE 8080
