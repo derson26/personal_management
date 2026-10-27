@@ -1,11 +1,11 @@
 # Build
-FROM node:22-alpine AS build
+FROM node:22.14-alpine AS build
 WORKDIR /app
 COPY . .
 RUN npm install && npm run build
 
 # Runtime
-FROM node:22-alpine
+FROM node:22.14-alpine
 WORKDIR /app
 ENV NODE_ENV=production
 ENV HOST=0.0.0.0
