@@ -88,13 +88,34 @@ function obterCodigoPartilha(): string {
 
 /** Descarrega a BD central completa e carrega-a na réplica local. */
 export async function sincronizarReplica(codigo: string): Promise<void> {
-  const resposta = await $fetch<{ bytes: string | null }>('/api/bd', {
+  let resposta = await $fetch<{ bytes: string | null }>('/api/bd', {
     method: 'POST',
     body: { codigo, tipo: 'exportar' },
   })
+
+  // Se a BD central ainda não existe (primeira sincronização), envia a BD local
+  // para o servidor (o primeiro a sincronizar torna-se a fonte de verdade).
+  if (!resposta.bytes) {
+    const bytesLocais = await exportar()
+    await $fetch('/api/bd', {
+      method: 'POST',
+      body: { codigo, tipo: 'importar', bytes: bytesParaBase64(bytesLocais) },
+    })
+    resposta = await $fetch<{ bytes: string | null }>('/api/bd', {
+      method: 'POST',
+      body: { codigo, tipo: 'exportar' },
+    })
+  }
+
   if (!resposta.bytes) return
   const bytes = Uint8Array.from(atob(resposta.bytes), (c) => c.charCodeAt(0))
   await enviarWorker({ tipo: 'restaurar', bytes })
+}
+
+function bytesParaBase64(bytes: Uint8Array): string {
+  let binario = ''
+  for (let i = 0; i < bytes.length; i++) binario += String.fromCharCode(bytes[i])
+  return btoa(binario)
 }
 
 /** Envia uma operação à base central e refresca a réplica local. */
