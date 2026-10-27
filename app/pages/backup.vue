@@ -30,6 +30,12 @@ async function carregarHistorico() {
 
 onMounted(carregarHistorico)
 
+// Mostra apenas o último backup automático (não é preciso a lista completa).
+const ultimoBackup = computed(() => {
+  const backups = historico.value.filter((evento) => evento.tipo === 'backup')
+  return backups[backups.length - 1] ?? null
+})
+
 function aoEscolherFicheiro(evento: Event) {
   const alvo = evento.target as HTMLInputElement
   ficheiro.value = alvo.files?.[0] ?? null
@@ -146,10 +152,6 @@ async function apagarMantendo(zerar: boolean) {
   }
 }
 
-function rotuloHistorico(tipo: string): string {
-  return tipo === 'restauro' ? 'Restauro automático' : 'Backup automático'
-}
-
 function dataHistorico(data: string): string {
   return new Date(data).toLocaleString('pt-PT')
 }
@@ -184,18 +186,15 @@ function dataHistorico(data: string): string {
   </section>
 
   <section class="cartao">
-    <h2>Histórico de backups automáticos</h2>
+    <h2>Backup automático</h2>
     <p class="fraco">
-      A app faz um snapshot automático em segundo plano. Aqui fica o registo das últimas
-      operações.
+      A app faz um snapshot automático em segundo plano. Aqui fica o registo do último backup.
     </p>
-    <p v-if="!historico.length" class="fraco">Ainda não há backups automáticos registados.</p>
-    <ul v-else class="lista-base">
-      <li v-for="(evento, indice) in historico" :key="indice">
-        <strong>{{ rotuloHistorico(evento.tipo) }}</strong>
-        <span class="fraco"> — {{ dataHistorico(evento.data) }}</span>
-      </li>
-    </ul>
+    <p v-if="!ultimoBackup" class="fraco">Ainda não há backups automáticos registados.</p>
+    <p v-else>
+      <strong>Último backup automático</strong>
+      <span class="fraco"> — {{ dataHistorico(ultimoBackup.data) }}</span>
+    </p>
   </section>
 
   <section class="cartao">
