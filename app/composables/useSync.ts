@@ -130,6 +130,7 @@ async function sincronizar(sala: string, _souIniciador: boolean) {
     definirEstado(sala, 'ligado')
     localStorage.setItem(CHAVE_JA_SINCRONIZOU, 'sim')
   } catch (err) {
+    console.error('[sync] falha', sala, err)
     definirErro(sala, err instanceof Error ? err.message : String(err))
   }
 }

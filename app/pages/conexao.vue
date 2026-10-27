@@ -34,6 +34,10 @@ function estadoDe(par: DispositivoConexao): 'desligado' | 'a-ligar' | 'ligado' |
   return conexoes.value[salaDe(par)]?.estado ?? 'desligado'
 }
 
+function erroDe(par: DispositivoConexao): string {
+  return conexoes.value[salaDe(par)]?.erro ?? ''
+}
+
 const ROTULO_ESTADO: Record<string, string> = {
   'a-ligar': 'A sincronizar…',
   ligado: 'Sincronizado',
@@ -189,6 +193,7 @@ function sincronizarTodos() {
           <span class="badge" :class="estadoDe(par) === 'ligado' ? 'badge--ativo' : 'badge--arquivado'">
             {{ ROTULO_ESTADO[estadoDe(par)] }}
           </span>
+          <span v-if="erroDe(par)" class="fraco" style="color: var(--perigo)">{{ erroDe(par) }}</span>
         </div>
         <div class="acoes">
           <button class="btn btn--primario" type="button" @click="sincronizarCom(par)">
