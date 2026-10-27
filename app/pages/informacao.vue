@@ -43,6 +43,11 @@ useHead({ title: 'Informação — Personal Management' })
       útil a mais gente — por isso, partilho-a com todas as pessoas interessadas em ter
       maior controlo das suas finanças pessoais.
     </p>
+    <p>
+      Um desses objetivos é o <strong>FIRE</strong> (<em>Financial Independence, Retire
+      Early</em>): um movimento cultural muito popular cujo objetivo é acumular património
+      agressivamente para atingir a independência financeira e a reforma antecipada.
+    </p>
   </section>
 
   <section class="cartao">
