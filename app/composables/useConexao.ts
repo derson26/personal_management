@@ -47,6 +47,11 @@ export async function obterEstado(id: string): Promise<EstadoConexao> {
   return $fetch<EstadoConexao>('/api/conexao/estado', { query: { id } })
 }
 
+/** Atualiza o nome legível deste dispositivo no servidor. */
+export async function guardarNome(id: string, nome: string): Promise<void> {
+  await $fetch('/api/conexao/nome', { method: 'POST', body: { id, nome } })
+}
+
 /** Emparelha este dispositivo (`id`) com o dispositivo do código indicado. */
 export async function emparelharCom(id: string, codigo: string): Promise<DispositivoConexao> {
   const resposta = await $fetch<{ par: DispositivoConexao }>('/api/conexao/emparelhar', {

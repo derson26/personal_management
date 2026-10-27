@@ -4,6 +4,7 @@ import {
   obterEstado,
   emparelharCom,
   desemparelharDe,
+  guardarNome,
   type DispositivoConexao,
 } from '~/composables/useConexao'
 
@@ -12,9 +13,11 @@ useHead({ title: 'Conexão — Personal Management' })
 const dispositivo = ref<DispositivoConexao | null>(null)
 const pares = ref<DispositivoConexao[]>([])
 const codigo = ref('')
+const nome = ref('')
 const erro = ref('')
 const sucesso = ref('')
 const aProcessar = ref(false)
+const aGuardarNome = ref(false)
 const intervalo = ref<number | null>(null)
 
 const { conexoes, presenca, sincronizar, remover: removerSala } = useSync()
@@ -51,6 +54,10 @@ const dominio = computed(() => window.location.host)
 onMounted(async () => {
   try {
     dispositivo.value = await obterOuRegistarDispositivo('Dispositivo')
+    // Pré-preenche o nome (se já tiver um nome próprio, senão fica vazio).
+    nome.value = dispositivo.value.nome && dispositivo.value.nome !== 'Dispositivo'
+      ? dispositivo.value.nome
+      : ''
     await atualizarEstado()
   } catch (e) {
     erro.value = mensagemDeErro(e)
@@ -88,6 +95,22 @@ function copiarCodigo() {
   if (!dispositivo.value) return
   navigator.clipboard.writeText(dispositivo.value.id)
   sucesso.value = 'Código copiado.'
+}
+
+async function guardarNomeLocal() {
+  if (!dispositivo.value || !nome.value.trim()) return
+  aGuardarNome.value = true
+  erro.value = ''
+  sucesso.value = ''
+  try {
+    await guardarNome(dispositivo.value.id, nome.value.trim())
+    dispositivo.value.nome = nome.value.trim()
+    sucesso.value = 'Nome guardado.'
+  } catch (e) {
+    erro.value = mensagemDeErro(e)
+  } finally {
+    aGuardarNome.value = false
+  }
 }
 
 async function emparelhar() {
@@ -158,6 +181,27 @@ function sincronizarTodos() {
     <div class="linha">
       <code class="codigo-conexao">{{ dispositivo?.id ?? '…' }}</code>
       <button class="btn" type="button" :disabled="!dispositivo" @click="copiarCodigo">Copiar</button>
+    </div>
+    <div class="campo" style="margin-top: 0.75rem">
+      <label for="conexao-nome">O teu nome</label>
+      <div class="linha">
+        <input
+          id="conexao-nome"
+          v-model="nome"
+          type="text"
+          autocomplete="off"
+          placeholder="ex.: João"
+          maxlength="40"
+        />
+        <button
+          class="btn"
+          type="button"
+          :disabled="!dispositivo || !nome.trim() || aGuardarNome"
+          @click="guardarNomeLocal"
+        >
+          {{ aGuardarNome ? 'A guardar…' : 'Guardar' }}
+        </button>
+      </div>
     </div>
   </section>
 

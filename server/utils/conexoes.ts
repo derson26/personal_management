@@ -58,6 +58,15 @@ export function obterDispositivo(id: string): Dispositivo | null {
   return ler().dispositivos.find((d) => d.id === id) ?? null
 }
 
+/** Atualiza o nome legível de um dispositivo. */
+export function guardarNome(id: string, nome: string): void {
+  const dados = ler()
+  const dispositivo = dados.dispositivos.find((d) => d.id === id)
+  if (!dispositivo) throw new Error('Dispositivo não encontrado.')
+  dispositivo.nome = nome.trim() || 'Dispositivo'
+  gravar(dados)
+}
+
 /** Guarda a chave pública ECDH de um dispositivo (para a sincronização E2E). */
 export function guardarChavePublica(id: string, chavePublica: string): void {
   const dados = ler()
