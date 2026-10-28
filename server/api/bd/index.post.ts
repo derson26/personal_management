@@ -9,6 +9,7 @@ import {
   ErroRecurso,
 } from '../../../app/db/repositorio'
 import { investir, resgatar, transferencia } from '../../../app/db/operacoes'
+import { aplicarEventos } from '../../../app/db/sincronizacao'
 
 /**
  * CRUD da base central (espelha o protocolo do worker do browser).
@@ -97,6 +98,16 @@ export default defineEventHandler(async (evento) => {
       case 'transferencia': {
         const r = transferencia(ctx, corpo.corpo)
         resposta = { ok: r.ok, origem: r.origem, destino: r.destino, gasto: r.gasto }
+        break
+      }
+      case 'aplicar-eventos': {
+        // Fusão: aplica os eventos vindos de um dispositivo (dados criados antes
+        // de emparelhar). `aplicarEventos` é idempotente (dedup por id_evento) e
+        // devolve quantos foram de facto aplicados.
+        const eventos = Array.isArray(corpo.eventos) ? corpo.eventos : []
+        const aplicados = aplicarEventos(ctx, eventos)
+        if (aplicados > 0) persistir(codigo)
+        resposta = { ok: true, aplicados }
         break
       }
       default:

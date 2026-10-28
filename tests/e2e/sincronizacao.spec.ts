@@ -282,3 +282,85 @@ test('apaga um plano sincronizado e propaga a remoção', async ({ browser }) =>
   await ctxA.close()
   await ctxB.close()
 })
+
+test('funde dados criados antes de emparelhar (merge)', async ({ browser }) => {
+  const ctxA = await browser.newContext()
+  const ctxB = await browser.newContext()
+  const pageA = await ctxA.newPage()
+  const pageB = await ctxB.newPage()
+
+  // A cria uma conta enquanto ainda NÃO está emparelhado.
+  await pageA.goto('/conexao')
+  await pageA.waitForLoadState('networkidle')
+  await pageA.evaluate(async () => {
+    await window.__db!.criar('contas', {
+      moeda: 'Euro',
+      sigla_da_moeda: 'EUR',
+      tipo_de_conta: 'Ordem',
+      iban_id: 'PT50',
+      valor: 100000,
+      nome: 'Conta A',
+    })
+  })
+
+  // B cria uma conta enquanto ainda NÃO está emparelhado.
+  await pageB.goto('/conexao')
+  await pageB.waitForLoadState('networkidle')
+  await pageB.evaluate(async () => {
+    await window.__db!.criar('contas', {
+      moeda: 'Euro',
+      sigla_da_moeda: 'EUR',
+      tipo_de_conta: 'Ordem',
+      iban_id: 'PT50',
+      valor: 200000,
+      nome: 'Conta B',
+    })
+  })
+
+  // Cada um tem a sua conta local.
+  expect(await pageA.evaluate(async () => (await window.__db!.listar('contas')).length)).toBe(1)
+  expect(await pageB.evaluate(async () => (await window.__db!.listar('contas')).length)).toBe(1)
+
+  // B emparelha com A.
+  let codigoA = ''
+  await expect
+    .poll(async () => (codigoA = (await pageA.locator('.codigo-conexao').textContent())!.trim()), {
+      timeout: 15_000,
+    })
+    .toMatch(/^[A-Z2-9]{6}$/)
+  await pageB.fill('#conexao-codigo', codigoA)
+  await pageB.click('button:has-text("Emparelhar")')
+  await expect(pageB.locator('.conexao-par')).toHaveCount(1)
+
+  await pageA.reload()
+  await pageA.waitForLoadState('networkidle')
+  await expect(pageA.locator('.conexao-par')).toHaveCount(1)
+
+  // Ambos sincronizam.
+  await pageA.locator('.conexao-par button.btn--primario').first().click()
+  await pageB.locator('.conexao-par button.btn--primario').first().click()
+
+  // Merge: os dois passam a ter as duas contas (nenhuma foi perdida).
+  await expect
+    .poll(async () => pageA.evaluate(async () => (await window.__db!.listar('contas')).length), {
+      timeout: 30_000,
+    })
+    .toBe(2)
+  await expect
+    .poll(async () => pageB.evaluate(async () => (await window.__db!.listar('contas')).length), {
+      timeout: 30_000,
+    })
+    .toBe(2)
+
+  const nomesA = await pageA.evaluate(async () =>
+    (await window.__db!.listar('contas')).map((c) => c.nome).sort(),
+  )
+  const nomesB = await pageB.evaluate(async () =>
+    (await window.__db!.listar('contas')).map((c) => c.nome).sort(),
+  )
+  expect(nomesA).toEqual(['Conta A', 'Conta B'])
+  expect(nomesB).toEqual(['Conta A', 'Conta B'])
+
+  await ctxA.close()
+  await ctxB.close()
+})

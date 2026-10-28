@@ -62,13 +62,15 @@ function aplicarEvento(ctx: ContextoBD, evento: Linha): void {
 }
 
 /** Aplica eventos recebidos de outro dispositivo e encaminha-os (fusão). */
-export function aplicarEventos(ctx: ContextoBD, eventos: Linha[]): void {
+export function aplicarEventos(ctx: ContextoBD, eventos: Linha[]): number {
+  let aplicados = 0
   for (const evento of eventos) {
     const idEvento = Number(evento.id_evento)
 
     // Sem `id_evento` (fusão manual/testes): aplica sem dedup nem registo.
     if (!Number.isFinite(idEvento)) {
       aplicarEvento(ctx, evento)
+      aplicados += 1
       continue
     }
 
@@ -90,5 +92,7 @@ export function aplicarEventos(ctx: ContextoBD, eventos: Linha[]): void {
         String(evento.dados ?? '{}'),
       ],
     )
+    aplicados += 1
   }
+  return aplicados
 }

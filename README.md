@@ -83,6 +83,15 @@ sincronizam todos juntos (não apenas aos pares).
    o CRUD com o mesmo `schema.sql` + triggers; a réplica local é refrescada para
    a consulta offline.
 
+### Fusão (merge) de dados criados antes de emparelhar
+
+Cada escrita local é registada como **evento** (com um `id_evento` globalmente
+único, baseado no offset do dispositivo). Ao sincronizar, o dispositivo envia os
+seus eventos para a base central, que os aplica de forma **idempotente** (dedup
+por `id_evento`). Assim, se dois dispositivos criarem dados **antes** de se
+emparelharem, ao emparelhar os dados **fundem-se** (ambos os conjuntos
+coexistem), em vez de um substituir o outro.
+
 ### Persistência do código e emparelhamentos (sobreviver a deploys)
 
 O código único do dispositivo e a lista de pares ficam guardados **no browser**

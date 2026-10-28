@@ -223,4 +223,48 @@ describe('sincronização (fusão de eventos)', () => {
     expect(registados).toHaveLength(1)
     expect(Number(registados[0].id_evento)).toBe(9_000_001)
   })
+
+  it('funde dados de dois dispositivos sem perder nenhum (merge)', () => {
+    // Dispositivo A (offset 1 000 000): cria uma conta.
+    aplicarEventos(ctx, [
+      {
+        id_evento: 1_000_001,
+        tipo: 'criar',
+        recurso: 'contas',
+        chave: '1000001',
+        dados: JSON.stringify({ id_conta: 1_000_001, ...contaBase('Conta A') }),
+      } as never,
+    ])
+
+    // Dispositivo B (offset 2 000 000): cria outra conta.
+    aplicarEventos(ctx, [
+      {
+        id_evento: 2_000_001,
+        tipo: 'criar',
+        recurso: 'contas',
+        chave: '2000001',
+        dados: JSON.stringify({ id_conta: 2_000_001, ...contaBase('Conta B') }),
+      } as never,
+    ])
+
+    // Merge: ambas coexistem (nenhuma foi sobrescrita pela outra).
+    const contas = listarRecurso(ctx, configRecurso('contas'), {})
+    expect(contas).toHaveLength(2)
+    expect(contas.map((c) => c.nome).sort()).toEqual(['Conta A', 'Conta B'])
+  })
+
+  it('devolve quantos eventos aplicou (0 ao reaplicar — idempotente)', () => {
+    const evento = {
+      id_evento: 3_000_001,
+      tipo: 'criar',
+      recurso: 'contas',
+      chave: '3000001',
+      dados: JSON.stringify({ id_conta: 3_000_001, ...contaBase('Conta C') }),
+    } as never
+
+    expect(aplicarEventos(ctx, [evento])).toBe(1)
+    expect(aplicarEventos(ctx, [evento])).toBe(0)
+
+    expect(listarRecurso(ctx, configRecurso('contas'), {})).toHaveLength(1)
+  })
 })

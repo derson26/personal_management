@@ -92,14 +92,19 @@ export function obterCodigoPartilha(): string {
 
 /** Descarrega a BD central completa e carrega-a na réplica local. */
 export async function sincronizarReplica(codigo: string): Promise<void> {
+  // 1. Funde os eventos locais na BD central (merge) — preserva os dados criados
+  //    antes de emparelhar. Idempotente (dedup por `id_evento` no servidor).
+  await enviarEventosLocais(codigo)
+
+  // 2. Descarrega a BD central (agora com os dados fundidos).
   let resposta = await $fetch<{ bytes: string | null }>('/api/bd', {
     method: 'POST',
     body: { codigo, tipo: 'exportar' },
   })
 
-  // Se a BD central ainda não existe (primeira sincronização), envia a BD local
-  // para o servidor (a fonte de verdade) — mas só se a BD local tiver dados, para
-  // um dispositivo vazio não se tornar a fonte e apagar dados dos outros.
+  // Fallback: se a BD central ainda não existe (ex.: dados sem eventos), importa
+  // a BD local inteira — mas só se tiver dados, para um dispositivo vazio não se
+  // tornar a fonte e apagar dados dos outros.
   if (!resposta.bytes && (await localTemDados())) {
     const bytesLocais = await exportar()
     await $fetch('/api/bd', {
@@ -116,6 +121,16 @@ export async function sincronizarReplica(codigo: string): Promise<void> {
   const bytes = Uint8Array.from(atob(resposta.bytes), (c) => c.charCodeAt(0))
   await enviarWorker({ tipo: 'restaurar', bytes })
   notificarDadosAlterados()
+}
+
+/** Envia os eventos locais para a BD central (fusão dos dados antes de emparelhar). */
+async function enviarEventosLocais(codigo: string): Promise<void> {
+  const eventos = await listarEventos(0)
+  if (!eventos.length) return
+  await $fetch('/api/bd', {
+    method: 'POST',
+    body: { codigo, tipo: 'aplicar-eventos', eventos },
+  })
 }
 
 /** Verdadeiro se a BD local tem registos (contas ou planos). */
