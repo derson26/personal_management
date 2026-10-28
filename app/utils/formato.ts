@@ -29,6 +29,16 @@ export function formatarDinheiro(centimos?: number | null, sigla = MOEDA_PADRAO)
   }
 }
 
+/** "123456" -> "1 234,56 EUR" (ASCII, sem símbolo — seguro para PDF/tabelas). */
+export function formatarMontante(centimos?: number | null, sigla = MOEDA_PADRAO): string {
+  const valor = (Number(centimos) || 0) / 100
+  const numero = new Intl.NumberFormat('pt-PT', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(valor)
+  return `${numero} ${sigla}`
+}
+
 /** Aceita "1.234,56", "1234.56", 1234.56 ou null -> centimos inteiros. */
 export function paraCentimos(valor: number | string | null | undefined): number {
   if (valor === null || valor === undefined || valor === '') return 0

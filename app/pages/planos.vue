@@ -15,6 +15,7 @@ useHead({ title: 'Plano — Personal Management' })
       { rotulo: 'Ver', to: '/planos' },
       { rotulo: 'Inserir', to: '/planos/inserir' },
       { rotulo: 'Reforçar', to: '/planos/reforcar' },
+      { rotulo: 'Análise', to: '/planos/analise' },
     ]"
   />
 

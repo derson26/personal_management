@@ -16,6 +16,7 @@ useHead({ title: 'Contas — Personal Management' })
       { rotulo: 'Ver', to: '/contas' },
       { rotulo: 'Inserir', to: '/contas/inserir' },
       { rotulo: 'Depósito / Transferência', to: '/contas/movimentar' },
+      { rotulo: 'Análise', to: '/contas/analise' },
     ]"
   />
 

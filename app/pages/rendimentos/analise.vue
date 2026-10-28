@@ -1,0 +1,98 @@
+<script setup lang="ts">
+import type { Rendimento } from '~/types/dominio'
+import { formatarMontante, indiceMesAno, nomeDoMes } from '~/utils/formato'
+import { gerarPdfAnalise, nomeAnalise, type ColunaAnalise, type LinhaAnalise } from '~/utils/analise'
+import { descarregar } from '~/utils/download'
+
+useHead({ title: 'Análise de Rendimentos — Personal Management' })
+
+const { data: lista } = useDados<Rendimento>('rendimentos')
+const aDescarregar = ref(false)
+
+const colunas: ColunaAnalise[] = [
+  { rotulo: 'Plano', chave: 'plano' },
+  { rotulo: 'Total de rendimento', chave: 'total', alinharDireita: true },
+]
+
+const grupos = computed(() => {
+  const mapa = new Map<string, { total: number; sigla: string }>()
+  for (const r of lista.value ?? []) {
+    const g = mapa.get(r.mes_ano) ?? { total: 0, sigla: r.sigla_da_moeda }
+    g.total += r.valor
+    mapa.set(r.mes_ano, g)
+  }
+  return [...mapa.entries()]
+    .map(([mes_ano, g]) => ({ mes_ano, total: g.total, sigla: g.sigla }))
+    .sort((a, b) => indiceMesAno(a.mes_ano) - indiceMesAno(b.mes_ano))
+})
+
+const sigla = computed(() => lista.value?.[0]?.sigla_da_moeda ?? 'EUR')
+const totalGeral = computed(() => (lista.value ?? []).reduce((s, r) => s + r.valor, 0))
+
+const linhas = computed<LinhaAnalise[]>(() =>
+  grupos.value.map((g) => ({
+    plano: nomeDoMes(g.mes_ano),
+    total: formatarMontante(g.total, g.sigla),
+  })),
+)
+
+const totais = computed<LinhaAnalise>(() => ({
+  plano: 'Total',
+  total: formatarMontante(totalGeral.value, sigla.value),
+}))
+
+async function descarregarAnalise() {
+  aDescarregar.value = true
+  try {
+    const bytes = await gerarPdfAnalise('Análise de Rendimentos', colunas, [
+      ...linhas.value,
+      totais.value,
+    ])
+    descarregar(bytes, nomeAnalise('rendimentos'), 'application/pdf')
+  } finally {
+    aDescarregar.value = false
+  }
+}
+</script>
+
+<template>
+  <section class="cartao">
+    <div class="cartao__topo">
+      <h2>Rendimento por plano</h2>
+      <button
+        class="btn btn--primario"
+        type="button"
+        :disabled="aDescarregar || !grupos.length"
+        @click="descarregarAnalise"
+      >
+        {{ aDescarregar ? 'A gerar…' : 'Descarregar PDF' }}
+      </button>
+    </div>
+
+    <p v-if="!grupos.length" class="fraco">Ainda não há rendimentos para analisar.</p>
+
+    <table v-else class="tabela">
+      <thead>
+        <tr>
+          <th v-for="c in colunas" :key="c.chave" :class="{ 'tabela__num': c.alinharDireita }">
+            {{ c.rotulo }}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="(linha, i) in linhas" :key="i">
+          <td v-for="c in colunas" :key="c.chave" :class="{ 'tabela__num': c.alinharDireita }">
+            {{ linha[c.chave] }}
+          </td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr>
+          <td v-for="c in colunas" :key="c.chave" :class="{ 'tabela__num': c.alinharDireita }">
+            {{ totais[c.chave] }}
+          </td>
+        </tr>
+      </tfoot>
+    </table>
+  </section>
+</template>

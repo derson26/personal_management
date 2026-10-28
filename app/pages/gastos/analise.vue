@@ -1,0 +1,120 @@
+<script setup lang="ts">
+import type { Gasto } from '~/types/dominio'
+import { formatarMontante, indiceMesAno, nomeDoMes } from '~/utils/formato'
+import { gerarPdfAnalise, nomeAnalise, type ColunaAnalise, type LinhaAnalise } from '~/utils/analise'
+import { descarregar } from '~/utils/download'
+
+useHead({ title: 'Análise de Gastos — Personal Management' })
+
+const { data: lista } = useDados<Gasto>('gastos')
+const aDescarregar = ref(false)
+
+const colunas: ColunaAnalise[] = [
+  { rotulo: 'Plano', chave: 'plano' },
+  { rotulo: 'Necessidade', chave: 'necessidade', alinharDireita: true },
+  { rotulo: 'Lazer', chave: 'lazer', alinharDireita: true },
+  { rotulo: 'Poupança', chave: 'poupanca', alinharDireita: true },
+  { rotulo: 'Total', chave: 'total', alinharDireita: true },
+]
+
+type GrupoGasto = { mes_ano: string; sigla: string; necessidade: number; lazer: number; poupanca: number }
+
+const grupos = computed<GrupoGasto[]>(() => {
+  const mapa = new Map<string, GrupoGasto>()
+  for (const g of lista.value ?? []) {
+    const e = mapa.get(g.mes_ano) ?? {
+      mes_ano: g.mes_ano,
+      sigla: g.sigla_da_moeda,
+      necessidade: 0,
+      lazer: 0,
+      poupanca: 0,
+    }
+    if (g.tipo_de_gasto === 'Necessidade') e.necessidade += g.valor
+    else if (g.tipo_de_gasto === 'Lazer') e.lazer += g.valor
+    else if (g.tipo_de_gasto === 'Poupanca') e.poupanca += g.valor
+    mapa.set(g.mes_ano, e)
+  }
+  return [...mapa.values()].sort((a, b) => indiceMesAno(a.mes_ano) - indiceMesAno(b.mes_ano))
+})
+
+const sigla = computed(() => lista.value?.[0]?.sigla_da_moeda ?? 'EUR')
+
+function linhaDe(g: GrupoGasto): LinhaAnalise {
+  return {
+    plano: nomeDoMes(g.mes_ano),
+    necessidade: formatarMontante(g.necessidade, g.sigla),
+    lazer: formatarMontante(g.lazer, g.sigla),
+    poupanca: formatarMontante(g.poupanca, g.sigla),
+    total: formatarMontante(g.necessidade + g.lazer + g.poupanca, g.sigla),
+  }
+}
+
+const linhas = computed<LinhaAnalise[]>(() => grupos.value.map(linhaDe))
+
+const totais = computed<LinhaAnalise>(() => {
+  const soma = (campo: 'necessidade' | 'lazer' | 'poupanca') =>
+    grupos.value.reduce((s, g) => s + g[campo], 0)
+  const n = soma('necessidade')
+  const l = soma('lazer')
+  const p = soma('poupanca')
+  return {
+    plano: 'Total',
+    necessidade: formatarMontante(n, sigla.value),
+    lazer: formatarMontante(l, sigla.value),
+    poupanca: formatarMontante(p, sigla.value),
+    total: formatarMontante(n + l + p, sigla.value),
+  }
+})
+
+async function descarregarAnalise() {
+  aDescarregar.value = true
+  try {
+    const bytes = await gerarPdfAnalise('Análise de Gastos', colunas, [...linhas.value, totais.value])
+    descarregar(bytes, nomeAnalise('gastos'), 'application/pdf')
+  } finally {
+    aDescarregar.value = false
+  }
+}
+</script>
+
+<template>
+  <section class="cartao">
+    <div class="cartao__topo">
+      <h2>Gastos por plano</h2>
+      <button
+        class="btn btn--primario"
+        type="button"
+        :disabled="aDescarregar || !grupos.length"
+        @click="descarregarAnalise"
+      >
+        {{ aDescarregar ? 'A gerar…' : 'Descarregar PDF' }}
+      </button>
+    </div>
+
+    <p v-if="!grupos.length" class="fraco">Ainda não há gastos para analisar.</p>
+
+    <table v-else class="tabela">
+      <thead>
+        <tr>
+          <th v-for="c in colunas" :key="c.chave" :class="{ 'tabela__num': c.alinharDireita }">
+            {{ c.rotulo }}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="(linha, i) in linhas" :key="i">
+          <td v-for="c in colunas" :key="c.chave" :class="{ 'tabela__num': c.alinharDireita }">
+            {{ linha[c.chave] }}
+          </td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr>
+          <td v-for="c in colunas" :key="c.chave" :class="{ 'tabela__num': c.alinharDireita }">
+            {{ totais[c.chave] }}
+          </td>
+        </tr>
+      </tfoot>
+    </table>
+  </section>
+</template>

@@ -15,6 +15,7 @@ useHead({ title: 'Rendimentos — Personal Management' })
     :itens="[
       { rotulo: 'Ver', to: '/rendimentos' },
       { rotulo: 'Inserir', to: '/rendimentos/inserir' },
+      { rotulo: 'Análise', to: '/rendimentos/analise' },
     ]"
   />
 

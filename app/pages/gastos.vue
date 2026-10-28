@@ -14,6 +14,7 @@ useHead({ title: 'Gastos — Personal Management' })
     :itens="[
       { rotulo: 'Ver', to: '/gastos' },
       { rotulo: 'Inserir', to: '/gastos/inserir' },
+      { rotulo: 'Análise', to: '/gastos/analise' },
     ]"
   />
 

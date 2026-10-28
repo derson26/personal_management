@@ -1,0 +1,117 @@
+<script setup lang="ts">
+import type { Gasto, Plano, Rendimento } from '~/types/dominio'
+import { formatarMontante, indiceMesAno, nomeDoMes } from '~/utils/formato'
+import { gerarPdfAnalise, nomeAnalise, type ColunaAnalise, type LinhaAnalise } from '~/utils/analise'
+import { descarregar } from '~/utils/download'
+
+useHead({ title: 'Análise de Planos — Personal Management' })
+
+const { data: planos } = useDados<Plano>('planos')
+const { data: rendimentos } = useDados<Rendimento>('rendimentos')
+const { data: gastos } = useDados<Gasto>('gastos')
+const aDescarregar = ref(false)
+
+const colunas: ColunaAnalise[] = [
+  { rotulo: 'Plano', chave: 'plano' },
+  { rotulo: 'Rendimentos', chave: 'rendimentos', alinharDireita: true },
+  { rotulo: 'Gastos', chave: 'gastos', alinharDireita: true },
+  { rotulo: 'Saldo', chave: 'saldo', alinharDireita: true },
+]
+
+type GrupoPlano = { mes_ano: string; sigla: string; rendimentos: number; gastos: number }
+
+const grupos = computed<GrupoPlano[]>(() => {
+  const rendPorMes = new Map<string, number>()
+  for (const r of rendimentos.value ?? []) {
+    rendPorMes.set(r.mes_ano, (rendPorMes.get(r.mes_ano) ?? 0) + r.valor)
+  }
+  const gastosPorMes = new Map<string, number>()
+  for (const g of gastos.value ?? []) {
+    gastosPorMes.set(g.mes_ano, (gastosPorMes.get(g.mes_ano) ?? 0) + g.valor)
+  }
+  return (planos.value ?? [])
+    .map((p) => ({
+      mes_ano: p.mes_ano,
+      sigla: p.sigla_da_moeda,
+      rendimentos: rendPorMes.get(p.mes_ano) ?? 0,
+      gastos: gastosPorMes.get(p.mes_ano) ?? 0,
+    }))
+    .sort((a, b) => indiceMesAno(a.mes_ano) - indiceMesAno(b.mes_ano))
+})
+
+const sigla = computed(() => planos.value?.[0]?.sigla_da_moeda ?? 'EUR')
+
+function linhaDe(g: GrupoPlano): LinhaAnalise {
+  return {
+    plano: nomeDoMes(g.mes_ano),
+    rendimentos: formatarMontante(g.rendimentos, g.sigla),
+    gastos: formatarMontante(g.gastos, g.sigla),
+    saldo: formatarMontante(g.rendimentos - g.gastos, g.sigla),
+  }
+}
+
+const linhas = computed<LinhaAnalise[]>(() => grupos.value.map(linhaDe))
+
+const totais = computed<LinhaAnalise>(() => {
+  const r = grupos.value.reduce((s, g) => s + g.rendimentos, 0)
+  const d = grupos.value.reduce((s, g) => s + g.gastos, 0)
+  return {
+    plano: 'Total',
+    rendimentos: formatarMontante(r, sigla.value),
+    gastos: formatarMontante(d, sigla.value),
+    saldo: formatarMontante(r - d, sigla.value),
+  }
+})
+
+async function descarregarAnalise() {
+  aDescarregar.value = true
+  try {
+    const bytes = await gerarPdfAnalise('Análise de Planos', colunas, [...linhas.value, totais.value])
+    descarregar(bytes, nomeAnalise('planos'), 'application/pdf')
+  } finally {
+    aDescarregar.value = false
+  }
+}
+</script>
+
+<template>
+  <section class="cartao">
+    <div class="cartao__topo">
+      <h2>Plano por mês</h2>
+      <button
+        class="btn btn--primario"
+        type="button"
+        :disabled="aDescarregar || !grupos.length"
+        @click="descarregarAnalise"
+      >
+        {{ aDescarregar ? 'A gerar…' : 'Descarregar PDF' }}
+      </button>
+    </div>
+
+    <p v-if="!grupos.length" class="fraco">Ainda não há planos para analisar.</p>
+
+    <table v-else class="tabela">
+      <thead>
+        <tr>
+          <th v-for="c in colunas" :key="c.chave" :class="{ 'tabela__num': c.alinharDireita }">
+            {{ c.rotulo }}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="(linha, i) in linhas" :key="i">
+          <td v-for="c in colunas" :key="c.chave" :class="{ 'tabela__num': c.alinharDireita }">
+            {{ linha[c.chave] }}
+          </td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr>
+          <td v-for="c in colunas" :key="c.chave" :class="{ 'tabela__num': c.alinharDireita }">
+            {{ totais[c.chave] }}
+          </td>
+        </tr>
+      </tfoot>
+    </table>
+  </section>
+</template>
