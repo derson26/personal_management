@@ -1,4 +1,5 @@
 import { estado } from '~/db/cliente'
+import { CHAVE_DESBLOQUEADO } from './chaves'
 
 /**
  * Estado de desbloqueio da sessão do browser. A password deixa de ser um mero
@@ -6,7 +7,7 @@ import { estado } from '~/db/cliente'
  * "desbloquear" deriva a chave e desencripta a BD.
  */
 
-export const CHAVE_DESBLOQUEIO = 'pm.desbloqueado'
+export const CHAVE_DESBLOQUEIO = CHAVE_DESBLOQUEADO
 
 let estadoEmCache: Promise<boolean> | null = null
 

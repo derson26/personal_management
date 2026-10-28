@@ -82,6 +82,12 @@ export async function obterCtx(codigo: string): Promise<ContextoBD> {
   return ctx
 }
 
+/** Devolve o contexto da BD central se já existir (sem criar uma nova). */
+export async function obterCtxExistente(codigo: string): Promise<ContextoBD | null> {
+  const carregada = await carregarDoDisco(codigo)
+  return carregada ? carregada.ctx : null
+}
+
 /** Persiste a BD central de um código no disco (após uma mutação), cifrada. */
 export function persistir(codigo: string): void {
   const existente = cache.get(codigo)
@@ -113,6 +119,9 @@ export function obterVersao(codigo: string): number {
 /** Substitui a BD central pelo conteúdo indicado (usado ao criar a partilha). */
 export async function importar(codigo: string, bytes: Uint8Array): Promise<void> {
   const sql = await obterSql()
+  // Re-verifica de forma atómica (depois do `await`, antes do `cache.set`): se
+  // outra sincronização já criou a BD central entretanto, não sobrescreve.
+  if (existeCentral(codigo)) return
   const db = new sql.Database(bytes)
   db.run('PRAGMA foreign_keys = ON')
   cache.set(codigo, { db, ctx: criarContextoSqlJs(db) })

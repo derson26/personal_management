@@ -3,7 +3,9 @@
  * Aviso (toast) de sincronização/reposição de dados.
  * Aparece quando o sync aplica eventos vindos de outro dispositivo.
  */
-const aviso = useState<{ mensagem: string; id: number }>('pm.aviso-sincronizacao', () => ({
+import { CHAVE_AVISO_SINCRONIZACAO } from '~/utils/chaves'
+
+const aviso = useState<{ mensagem: string; id: number }>(CHAVE_AVISO_SINCRONIZACAO, () => ({
   mensagem: '',
   id: 0,
 }))

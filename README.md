@@ -78,9 +78,10 @@ sincronizam todos juntos (não apenas aos pares).
    Neon); sem ela, caem num ficheiro JSON local (`.data/conexoes.json`).
 2. **Sincronizar**: premes «Sincronizar». O dispositivo descarrega a BD central
    e carrega-a na réplica local (consulta offline).
-3. **Escrever** (emparelhado + online): a escrita vai diretamente para a base
-   central (o servidor executa o CRUD com o mesmo `schema.sql` + triggers) e a
-   réplica local é refrescada.
+3. **Ler e escrever** (emparelhado + online): a leitura (`listar`/`obter`) e a
+   escrita vão diretamente para a base central (a fonte de verdade), que executa
+   o CRUD com o mesmo `schema.sql` + triggers; a réplica local é refrescada para
+   a consulta offline.
 
 ### Persistência do código e emparelhamentos (sobreviver a deploys)
 
@@ -102,7 +103,7 @@ plano (heartbeat), independentemente de abrires a página **Conexão**.
 
 - **Sem par emparelhado**: tudo funciona no browser (consulta/inserção/delete sem
   restrições), offline-first.
-- **Emparelhado + online**: escreve na base central (e mantém a réplica).
+- **Emparelhado + online**: lê e escreve na base central (mantém a réplica).
 - **Emparelhado + offline**: só consulta (a réplica local), a escrita fica
   desativada.
 

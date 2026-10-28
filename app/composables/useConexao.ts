@@ -14,6 +14,13 @@
  * com um deploy.
  */
 
+import {
+  CHAVE_CODIGO_PARTILHA,
+  CHAVE_DISPOSITIVO,
+  CHAVE_DISPOSITIVO_NOME,
+  CHAVE_DISPOSITIVO_PARES,
+} from '~/utils/chaves'
+
 export type DispositivoConexao = {
   id: string
   nome: string
@@ -38,9 +45,9 @@ export type ResultadoConexao = {
   codigo: string
 }
 
-const CHAVE_ID = 'pm.dispositivo'
-const CHAVE_NOME = 'pm.dispositivo.nome'
-const CHAVE_PARES = 'pm.dispositivo.pares'
+const CHAVE_ID = CHAVE_DISPOSITIVO
+const CHAVE_NOME = CHAVE_DISPOSITIVO_NOME
+const CHAVE_PARES = CHAVE_DISPOSITIVO_PARES
 
 /** Janela (ms) em que um dispositivo é considerado online desde o último heartbeat. */
 export const LIMIAR_PRESENCA_MS = 15_000
@@ -123,7 +130,7 @@ export function persistirPares(pares: DispositivoConexao[]): void {
 
 /** Guarda no estado partilhado o código de partilha do grupo (chave da BD central). */
 function definirCodigoPartilha(codigo: string): void {
-  useState<string>('pm.codigo-partilha', () => '').value = codigo
+  useState<string>(CHAVE_CODIGO_PARTILHA, () => '').value = codigo
 }
 
 /**

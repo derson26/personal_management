@@ -10,10 +10,11 @@
 import { ref } from 'vue'
 import { sincronizarReplica, obterCodigoPartilha } from '~/db/cliente'
 import { registarBloqueio, marcarParAEscrever } from './useBloqueioEscrita'
+import { CHAVE_AVISO_SINCRONIZACAO, CHAVE_SYNC_JA_FEITA } from '~/utils/chaves'
 
 export type EstadoSync = 'desligado' | 'a-ligar' | 'ligado' | 'erro'
 
-export const CHAVE_JA_SINCRONIZOU = 'pm.sync.jaFeita'
+export const CHAVE_JA_SINCRONIZOU = CHAVE_SYNC_JA_FEITA
 
 // Estado reativo por código de partilha (grupo) — para a UI.
 const conexoes = ref<Record<string, { estado: EstadoSync; erro: string }>>({})
@@ -31,7 +32,7 @@ function definirErro(sala: string, msg: string) {
 
 /** Notifica a UI de uma sincronização concluída. */
 function notificarSincronizacao(mensagem: string) {
-  const aviso = useState<{ mensagem: string; id: number }>('pm.aviso-sincronizacao', () => ({
+  const aviso = useState<{ mensagem: string; id: number }>(CHAVE_AVISO_SINCRONIZACAO, () => ({
     mensagem: '',
     id: 0,
   }))

@@ -6,8 +6,7 @@
  * os IDs sejam únicos entre dispositivos.
  */
 import { baseParaIds } from '~/db/ids'
-
-const CHAVE_BASE = 'pm.base'
+import { CHAVE_BASE } from './chaves'
 
 /** Obtém (ou gera e guarda) a base deste dispositivo. */
 export function obterOuGerarBase(): number {

@@ -7,7 +7,9 @@ import {
   sincronizarReplica,
   obterCodigoPartilha,
 } from '~/db/cliente'
+import { configurarContextoConexao } from '~/db/contexto-conexao'
 import { obterOffsetIds } from '~/utils/base'
+import { CHAVE_DADOS_VERSAO, CHAVE_DISPOSITIVO } from '~/utils/chaves'
 
 /**
  * Estado global da ligação + sincronização automática.
@@ -18,8 +20,18 @@ import { obterOffsetIds } from '~/utils/base'
  * quando há alterações — sem precisar de refresh manual.
  */
 export default defineNuxtPlugin(async () => {
-  const { online, pares } = useEstadoConexao()
+  const { online, pares, codigo } = useEstadoConexao()
   const { presenca, sincronizar } = useSync()
+
+  // Injeta o estado de conexão na camada de dados (cliente.ts), em vez de a
+  // camada de dados chamar `useState` diretamente.
+  const versaoDados = useState<number>(CHAVE_DADOS_VERSAO, () => 0)
+  configurarContextoConexao(
+    () => ({ pares: pares.value, online: online.value, codigoPartilha: codigo.value }),
+    () => {
+      versaoDados.value += 1
+    },
+  )
 
   online.value = navigator.onLine
 
@@ -35,7 +47,7 @@ export default defineNuxtPlugin(async () => {
   }
 
   async function verificarEmparelhamento() {
-    const idLocal = localStorage.getItem('pm.dispositivo')
+    const idLocal = localStorage.getItem(CHAVE_DISPOSITIVO)
     if (!idLocal) {
       pares.value = []
       return
@@ -108,7 +120,7 @@ export default defineNuxtPlugin(async () => {
   // num deploy, re-regista com o mesmo código e re-emparelha automaticamente —
   // sem precisar de abrir a página Conexão.
   setInterval(() => {
-    const id = localStorage.getItem('pm.dispositivo')
+    const id = localStorage.getItem(CHAVE_DISPOSITIVO)
     if (!id || !navigator.onLine) return
     obterOuRegistarConexao('Dispositivo')
       .then(({ dispositivo, pares: novos }) => {

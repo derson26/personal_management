@@ -3,8 +3,8 @@
  * Usada quando `DATABASE_URL` está definida (produção, ex.: Neon).
  */
 import { Pool } from 'pg'
-import { gerarCodigo } from './codigo'
-import type { Dispositivo, MetaDispositivo } from './conexoes'
+import { gerarCodigo } from '../utils/codigo'
+import type { Dispositivo, MetaDispositivo } from '../utils/conexoes'
 
 let pool: Pool | null = null
 let schemaPronto: Promise<void> | null = null

@@ -50,10 +50,14 @@ test('sincroniza dados entre dois dispositivos (base central + E2E)', async ({ b
     })
   })
 
-  // B ainda não tem a conta (BDs separadas).
-  expect(await pageB.evaluate(async () => (await window.__db!.listar('contas')).length)).toBe(0)
+  // B vê a conta imediatamente (a leitura vai à base central, fonte de verdade).
+  await expect
+    .poll(async () => pageB.evaluate(async () => (await window.__db!.listar('contas')).length), {
+      timeout: 30_000,
+    })
+    .toBe(1)
 
-  // Ambos sincronizam.
+  // Ambos sincronizam (refresca também a réplica local para offline).
   await pageA.locator('.conexao-par button.btn--primario').click()
   await pageB.locator('.conexao-par button.btn--primario').click()
 
@@ -180,9 +184,17 @@ test('sincroniza dados entre três dispositivos (grupo)', async ({ browser }) =>
     })
   })
 
-  // B e C ainda não têm a conta (réplicas locais separadas).
-  expect(await pageB.evaluate(async () => (await window.__db!.listar('contas')).length)).toBe(0)
-  expect(await pageC.evaluate(async () => (await window.__db!.listar('contas')).length)).toBe(0)
+  // B e C veem a conta imediatamente (leitura vai à base central).
+  await expect
+    .poll(async () => pageB.evaluate(async () => (await window.__db!.listar('contas')).length), {
+      timeout: 30_000,
+    })
+    .toBe(1)
+  await expect
+    .poll(async () => pageC.evaluate(async () => (await window.__db!.listar('contas')).length), {
+      timeout: 30_000,
+    })
+    .toBe(1)
 
   // Os três sincronizam.
   await pageA.locator('.conexao-par button.btn--primario').first().click()

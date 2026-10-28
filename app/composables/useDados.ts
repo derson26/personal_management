@@ -1,5 +1,6 @@
 import { listar } from '~/db/cliente'
 import type { Filtros } from '~/db/cliente'
+import { CHAVE_DADOS_VERSAO } from '~/utils/chaves'
 
 /**
  * Leitura local de um recurso do CRUD (via worker), com o mesmo espírito do
@@ -36,7 +37,7 @@ export function useDados<T>(recurso: string, filtros: Filtros = {}) {
   }
 
   if (import.meta.client) {
-    const versaoDados = useState<number>('pm.dados-versao', () => 0)
+    const versaoDados = useState<number>(CHAVE_DADOS_VERSAO, () => 0)
     watch(filtrosResolvidos, refresh, { immediate: true })
     // Re-lê quando a sincronização substitui a BD local.
     watch(versaoDados, refresh)

@@ -1,6 +1,7 @@
 import DbWorker from './db.worker?worker'
 import type { Linha } from './repositorio'
 import { bloqueado, executarComBloqueio } from '~/composables/useBloqueioEscrita'
+import { obterConexao, notificarDadosAlterados } from './contexto-conexao'
 
 export type Filtros = Record<string, unknown>
 export type Corpo = Record<string, unknown>
@@ -25,6 +26,7 @@ type Resposta = {
   encriptada?: boolean
   chaveRecuperacao?: string
   historico?: { tipo: string; data: string }[]
+  temDados?: boolean
 }
 
 let worker: Worker | null = null
@@ -70,17 +72,22 @@ function ehEscritaServidor(tipo: unknown): boolean {
   return typeof tipo === 'string' && ESCRITAS_SERVIDOR.has(tipo)
 }
 
+// Leituras de recursos que, quando emparelhado + online, vão à base central
+// (fonte de verdade) em vez da réplica local — assim os dados não "desaparecem"
+// por causa de uma réplica desatualizada.
+const LEITURAS_SERVIDOR = new Set(['listar', 'obter'])
+
 function obterParesEstado(): { id: string }[] {
-  return useState<{ id: string }[]>('pm.pares', () => []).value
+  return obterConexao().pares
 }
 
 function obterOnline(): boolean {
-  return useState<boolean>('pm.online', () => true).value
+  return obterConexao().online
 }
 
 /** Código de partilha do grupo (chave da BD central). */
 export function obterCodigoPartilha(): string {
-  return useState<string>('pm.codigo-partilha', () => '').value
+  return obterConexao().codigoPartilha
 }
 
 /** Descarrega a BD central completa e carrega-a na réplica local. */
@@ -91,8 +98,9 @@ export async function sincronizarReplica(codigo: string): Promise<void> {
   })
 
   // Se a BD central ainda não existe (primeira sincronização), envia a BD local
-  // para o servidor (o primeiro a sincronizar torna-se a fonte de verdade).
-  if (!resposta.bytes) {
+  // para o servidor (a fonte de verdade) — mas só se a BD local tiver dados, para
+  // um dispositivo vazio não se tornar a fonte e apagar dados dos outros.
+  if (!resposta.bytes && (await localTemDados())) {
     const bytesLocais = await exportar()
     await $fetch('/api/bd', {
       method: 'POST',
@@ -110,10 +118,10 @@ export async function sincronizarReplica(codigo: string): Promise<void> {
   notificarDadosAlterados()
 }
 
-/** Incrementa a versão global de dados (os componentes re-leem após a sync). */
-function notificarDadosAlterados() {
-  const versao = useState<number>('pm.dados-versao', () => 0)
-  versao.value += 1
+/** Verdadeiro se a BD local tem registos (contas ou planos). */
+async function localTemDados(): Promise<boolean> {
+  const resposta = await enviarWorker({ tipo: 'tem-dados' })
+  return resposta.temDados === true
 }
 
 function bytesParaBase64(bytes: Uint8Array): string {
@@ -147,12 +155,22 @@ async function enviarServidor(mensagem: Record<string, unknown>): Promise<Respos
 
 /** Encaminha uma mensagem: escrita emparelhada vai ao servidor; leitura à réplica. */
 async function enviar(mensagem: Record<string, unknown>): Promise<Resposta> {
-  if (obterParesEstado().length > 0 && ehEscritaServidor(mensagem.tipo)) {
+  const emparelhado = obterParesEstado().length > 0
+  if (!emparelhado) return enviarWorker(mensagem)
+
+  // Escrita: exige estar online (emparelhado + offline = só-leitura).
+  if (ehEscritaServidor(mensagem.tipo)) {
     if (!obterOnline()) {
       throw new Error('Sem internet — modo só-leitura. A escrita está desativada.')
     }
     return enviarServidor(mensagem)
   }
+
+  // Leitura de recursos: online lê do servidor (fonte de verdade); offline lê da réplica.
+  if (LEITURAS_SERVIDOR.has(mensagem.tipo) && obterOnline()) {
+    return enviarServidor(mensagem)
+  }
+
   return enviarWorker(mensagem)
 }
 
@@ -162,9 +180,8 @@ function lancarErro(resposta: Resposta): void {
 
 /** Bloqueia operações de escrita quando o dispositivo está emparelhado e offline. */
 function garantirEscrita(): void {
-  const online = useState<boolean>('pm.online', () => true)
-  const pares = useState<{ id: string }[]>('pm.pares', () => [])
-  if (pares.value.length > 0 && !online.value) {
+  const { online, pares } = obterConexao()
+  if (pares.length > 0 && !online) {
     throw new Error('Sem internet — modo só-leitura. A escrita está desativada.')
   }
   if (bloqueado()) {

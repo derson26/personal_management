@@ -1,0 +1,22 @@
+/**
+ * Chaves centralizadas de estado partilhado (useState do Nuxt) e de
+ * armazenamento local/sessão. Centralizar evita typos que só falhariam em
+ * runtime e facilita localizar todos os pontos de acesso a cada estado.
+ */
+
+// --- Estado partilhado (useState do Nuxt) --------------------------------
+export const CHAVE_ONLINE = 'pm.online'
+export const CHAVE_PARES = 'pm.pares'
+export const CHAVE_CODIGO_PARTILHA = 'pm.codigo-partilha'
+export const CHAVE_DADOS_VERSAO = 'pm.dados-versao'
+export const CHAVE_AVISO_SINCRONIZACAO = 'pm.aviso-sincronizacao'
+
+// --- Armazenamento local (localStorage) ----------------------------------
+export const CHAVE_DISPOSITIVO = 'pm.dispositivo'
+export const CHAVE_DISPOSITIVO_NOME = 'pm.dispositivo.nome'
+export const CHAVE_DISPOSITIVO_PARES = 'pm.dispositivo.pares'
+export const CHAVE_SYNC_JA_FEITA = 'pm.sync.jaFeita'
+export const CHAVE_BASE = 'pm.base'
+
+// --- Armazenamento de sessão (sessionStorage) ----------------------------
+export const CHAVE_DESBLOQUEADO = 'pm.desbloqueado'

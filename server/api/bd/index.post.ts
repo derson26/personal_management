@@ -1,4 +1,4 @@
-import { obterCtx, persistir, exportar, importar, obterVersao, existeCentral } from '../../utils/bd-central'
+import { obterCtx, obterCtxExistente, persistir, exportar, importar, obterVersao } from '../../utils/bd-central'
 import {
   configRecurso,
   listarRecurso,
@@ -36,17 +36,25 @@ export default defineEventHandler(async (evento) => {
     return { bytes: bytes ? Buffer.from(bytes).toString('base64') : null }
   }
   if (tipo === 'importar') {
-    // Só importa se a BD central ainda não existir (o primeiro a sincronizar
-    // torna-se a fonte de verdade; importações seguintes são ignoradas para
-    // evitar que uma réplica mais antiga apague dados já partilhados).
-    if (typeof corpo.bytes === 'string' && corpo.bytes && !existeCentral(codigo)) {
+    // `importar` só cria a BD central se ainda não existir (o primeiro a
+    // sincronizar torna-se a fonte de verdade; importações seguintes são
+    // ignoradas, de forma atómica, para não apagar dados já partilhados).
+    if (typeof corpo.bytes === 'string' && corpo.bytes) {
       const bytes = Uint8Array.from(Buffer.from(corpo.bytes, 'base64'))
       await importar(codigo, bytes)
     }
     return { ok: true }
   }
 
-  const ctx = await obterCtx(codigo)
+  // Leitura (listar/obter) não cria a BD central; escrita cria se não existir.
+  const ctx = tipo === 'listar' || tipo === 'obter'
+    ? await obterCtxExistente(codigo)
+    : await obterCtx(codigo)
+
+  // Leitura sem BD central (dados ainda não partilhados) → devolve vazio.
+  if (!ctx) {
+    return tipo === 'listar' ? { linhas: [] } : { linha: null }
+  }
 
   try {
     let resposta: Record<string, unknown>

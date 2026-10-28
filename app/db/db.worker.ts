@@ -236,6 +236,7 @@ type Mensagem =
   | { tipo: 'fazer-backup'; id: number }
   | { tipo: 'listar-historico'; id: number }
   | { tipo: 'apagar-mantendo-contas'; zerar: boolean; id: number }
+  | { tipo: 'tem-dados'; id: number }
 
 function responder(id: number, dados: Record<string, unknown>) {
   self.postMessage({ tipo: 'resultado', id, ...dados })
@@ -407,6 +408,12 @@ async function lidar(mensagem: Mensagem): Promise<void> {
       case 'listar': {
         const config = configRecurso(mensagem.recurso)
         responder(mensagem.id, { linhas: listarRecurso(ctx, config, mensagem.filtros ?? {}) })
+        break
+      }
+      case 'tem-dados': {
+        const contas = Number(ctx.consultar('SELECT COUNT(*) AS n FROM Conta')[0]?.n ?? 0)
+        const planos = Number(ctx.consultar('SELECT COUNT(*) AS n FROM Plano')[0]?.n ?? 0)
+        responder(mensagem.id, { temDados: contas > 0 || planos > 0 })
         break
       }
       case 'obter': {
