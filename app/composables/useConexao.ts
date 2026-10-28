@@ -5,7 +5,14 @@
  * próprio dispositivo); os emparelhamentos vivem no servidor (ficheiro JSON).
  */
 
-export type DispositivoConexao = { id: string; nome: string; criado_em: string; chave_publica?: string }
+export type DispositivoConexao = {
+  id: string
+  nome: string
+  criado_em: string
+  chave_publica?: string
+  /** Última vez que o dispositivo foi visto online (heartbeat de presença). */
+  visto_em?: string
+}
 
 export type EstadoConexao = {
   dispositivo: DispositivoConexao | null
@@ -13,6 +20,16 @@ export type EstadoConexao = {
 }
 
 const CHAVE_ID = 'pm.dispositivo'
+
+/** Janela (ms) em que um dispositivo é considerado online desde o último heartbeat. */
+export const LIMIAR_PRESENCA_MS = 15_000
+
+/** Verdadeiro se o dispositivo fez heartbeat há pouco tempo (está online). */
+export function estaOnline(par: DispositivoConexao): boolean {
+  if (!par.visto_em) return false
+  const visto = Date.parse(par.visto_em)
+  return Number.isFinite(visto) && Date.now() - visto <= LIMIAR_PRESENCA_MS
+}
 
 function obterIdLocal(): string | null {
   if (typeof localStorage === 'undefined') return null
@@ -50,6 +67,11 @@ export async function obterEstado(id: string): Promise<EstadoConexao> {
 /** Atualiza o nome legível deste dispositivo no servidor. */
 export async function guardarNome(id: string, nome: string): Promise<void> {
   await $fetch('/api/conexao/nome', { method: 'POST', body: { id, nome } })
+}
+
+/** Envia um heartbeat de presença ao servidor (marca este dispositivo como online). */
+export async function marcarPresenca(id: string): Promise<void> {
+  await $fetch('/api/conexao/presenca', { method: 'POST', body: { id } })
 }
 
 /** Emparelha este dispositivo (`id`) com o dispositivo do código indicado. */

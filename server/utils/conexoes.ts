@@ -9,7 +9,14 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { randomBytes } from 'node:crypto'
 
-export type Dispositivo = { id: string; nome: string; criado_em: string; chave_publica?: string }
+export type Dispositivo = {
+  id: string
+  nome: string
+  criado_em: string
+  chave_publica?: string
+  /** Última vez que o dispositivo foi visto online (heartbeat de presença). */
+  visto_em?: string
+}
 export type Emparelhamento = { a: string; b: string; criado_em: string }
 export type DadosConexao = { dispositivos: Dispositivo[]; emparelhamentos: Emparelhamento[] }
 
@@ -56,6 +63,15 @@ export function registarDispositivo(nome: string): Dispositivo {
 
 export function obterDispositivo(id: string): Dispositivo | null {
   return ler().dispositivos.find((d) => d.id === id) ?? null
+}
+
+/** Marca o dispositivo como online agora (heartbeat de presença). */
+export function marcarPresenca(id: string): void {
+  const dados = ler()
+  const dispositivo = dados.dispositivos.find((d) => d.id === id)
+  if (!dispositivo) return
+  dispositivo.visto_em = new Date().toISOString()
+  gravar(dados)
 }
 
 /** Atualiza o nome legível de um dispositivo. */

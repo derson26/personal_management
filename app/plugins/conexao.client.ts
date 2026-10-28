@@ -1,4 +1,4 @@
-import { obterEstado } from '~/composables/useConexao'
+import { marcarPresenca, obterEstado } from '~/composables/useConexao'
 import { useSync, CHAVE_JA_SINCRONIZOU } from '~/composables/useSync'
 import { definirBase, fazerBackup, obterVersao, sincronizarReplica } from '~/db/cliente'
 import { obterOffsetIds } from '~/utils/base'
@@ -105,6 +105,15 @@ export default defineNuxtPlugin(async () => {
   }
 
   setInterval(pollSincronizacao, 5_000)
+
+  // Heartbeat de presença: marca este dispositivo como online no servidor para
+  // os pares verem a bola verde. O servidor considera-o offline após o limiar
+  // (LIMIAR_PRESENCA_MS) sem heartbeats.
+  setInterval(() => {
+    const id = localStorage.getItem('pm.dispositivo')
+    if (!id || !navigator.onLine) return
+    marcarPresenca(id).catch(() => {})
+  }, 5_000)
 
   // Backup automático em segundo plano: snapshot periódico da BD para o OPFS
   // (cópia leve do ficheiro já persistido; sem intervenção do utilizador).

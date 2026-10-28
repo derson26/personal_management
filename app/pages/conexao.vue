@@ -5,6 +5,7 @@ import {
   emparelharCom,
   desemparelharDe,
   guardarNome,
+  estaOnline,
   type DispositivoConexao,
 } from '~/composables/useConexao'
 
@@ -232,6 +233,13 @@ function sincronizarTodos() {
     <ul v-else class="lista-base">
       <li v-for="par in pares" :key="par.id" class="conexao-par">
         <div class="conexao-par__info">
+          <span
+            class="presenca"
+            :class="estaOnline(par) ? 'presenca--online' : 'presenca--offline'"
+            :title="estaOnline(par) ? 'Online' : 'Offline'"
+            role="img"
+            :aria-label="estaOnline(par) ? 'Online' : 'Offline'"
+          ></span>
           <strong>{{ par.nome }}</strong>
           <span class="fraco">({{ par.id }})</span>
           <span class="badge" :class="estadoDe(par) === 'ligado' ? 'badge--ativo' : 'badge--arquivado'">
@@ -282,5 +290,21 @@ function sincronizarTodos() {
   align-items: center;
   gap: 0.5rem;
   flex-wrap: wrap;
+}
+
+.presenca {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  flex: none;
+}
+
+.presenca--online {
+  background: var(--ok);
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.22);
+}
+
+.presenca--offline {
+  background: var(--erro);
 }
 </style>
