@@ -8,7 +8,9 @@ import {
   type DispositivoConexao,
 } from '~/composables/useConexao'
 
-useHead({ title: 'Conexão — Personal Management' })
+const { t, lingua } = useI18n()
+
+useHead({ title: computed(() => `${t('conexao.titulo')} — Personal Management`) })
 
 const dispositivo = ref<DispositivoConexao | null>(null)
 const pares = ref<DispositivoConexao[]>([])
@@ -31,22 +33,22 @@ function erroDe(): string {
   return conexoes.value[codigoPartilha.value]?.erro ?? ''
 }
 
-/** Código ISO do país -> nome em português (ex.: "PT" -> "Portugal"). */
+/** Código ISO do país -> nome localizado (ex.: "PT" -> "Portugal"). */
 function nomeDoPais(codigo?: string): string {
   if (!codigo) return '—'
   try {
-    return new Intl.DisplayNames(['pt'], { type: 'region' }).of(codigo) ?? codigo
+    return new Intl.DisplayNames([lingua.value], { type: 'region' }).of(codigo) ?? codigo
   } catch {
     return codigo
   }
 }
 
-const ROTULO_ESTADO: Record<string, string> = {
-  'a-ligar': 'A sincronizar…',
-  ligado: 'Sincronizado',
-  erro: 'Erro',
-  desligado: 'Desligado',
-}
+const ROTULO_ESTADO = computed<Record<string, string>>(() => ({
+  'a-ligar': t('conexao.estadoALigar'),
+  ligado: t('conexao.estadoLigado'),
+  erro: t('conexao.estadoErro'),
+  desligado: t('conexao.estadoDesligado'),
+}))
 
 /** Domínio/endereço onde a app está a correr (servidor de sinalização). */
 const dominio = computed(() => window.location.host)
@@ -98,7 +100,7 @@ function ativarPresencaDosPares() {
 function copiarCodigo() {
   if (!dispositivo.value) return
   navigator.clipboard.writeText(dispositivo.value.id)
-  sucesso.value = 'Código copiado.'
+  sucesso.value = t('conexao.codigoCopiado')
 }
 
 async function guardarNomeLocal() {
@@ -109,7 +111,7 @@ async function guardarNomeLocal() {
   try {
     await guardarNome(dispositivo.value.id, nome.value.trim())
     dispositivo.value.nome = nome.value.trim()
-    sucesso.value = 'Nome guardado.'
+    sucesso.value = t('conexao.nomeGuardado')
   } catch (e) {
     erro.value = mensagemDeErro(e)
   } finally {
@@ -128,7 +130,7 @@ async function emparelhar() {
     await emparelharCom(id, codigo.value.trim())
     await atualizarEstado()
     codigo.value = ''
-    sucesso.value = 'Dispositivos emparelhados.'
+    sucesso.value = t('conexao.emparelhados')
   } catch (e) {
     erro.value = mensagemDeErro(e)
   } finally {
@@ -138,7 +140,7 @@ async function emparelhar() {
 
 async function remover(par: DispositivoConexao) {
   if (!dispositivo.value) return
-  if (!(await confirmar(`Deixar de partilhar dados com ${par.nome} (${par.id})?`))) return
+  if (!(await confirmar(t('conexao.confirmarRemover', { nome: par.nome, id: par.id })))) return
 
   erro.value = ''
   sucesso.value = ''
@@ -146,7 +148,7 @@ async function remover(par: DispositivoConexao) {
     await desemparelharDe(dispositivo.value.id, par.id)
     removerSala()
     await atualizarEstado()
-    sucesso.value = 'Emparelhamento removido.'
+    sucesso.value = t('conexao.removido')
   } catch (e) {
     erro.value = mensagemDeErro(e)
   }
@@ -163,34 +165,33 @@ function sincronizarTodos() {
 
 <template>
   <section>
-    <h1>Conexão</h1>
+    <h1>{{ t('conexao.titulo') }}</h1>
+    <p class="fraco">{{ t('conexao.descricao') }}</p>
     <p class="fraco">
-      Sincroniza os teus dados com outros dispositivos através de uma base central
-      no servidor, cifrada em repouso (AES-256-GCM).
-    </p>
-    <p class="fraco">
-      A correr em <strong>{{ dominio }}</strong>
+      {{ t('conexao.aCorrer') }} <strong>{{ dominio }}</strong>
     </p>
   </section>
 
   <Avisos :erro="erro" :sucesso="sucesso" />
 
   <section class="cartao">
-    <h2>O teu código</h2>
-    <p class="fraco">Partilha este código com quem queres sincronizar.</p>
+    <h2>{{ t('conexao.teuCodigo') }}</h2>
+    <p class="fraco">{{ t('conexao.partilhaCodigo') }}</p>
     <div class="linha">
       <code class="codigo-conexao">{{ dispositivo?.id ?? '…' }}</code>
-      <button class="btn" type="button" :disabled="!dispositivo" @click="copiarCodigo">Copiar</button>
+      <button class="btn" type="button" :disabled="!dispositivo" @click="copiarCodigo">
+        {{ t('conexao.copiar') }}
+      </button>
     </div>
     <div class="campo" style="margin-top: 0.75rem">
-      <label for="conexao-nome">O teu nome</label>
+      <label for="conexao-nome">{{ t('conexao.teuNome') }}</label>
       <div class="linha">
         <input
           id="conexao-nome"
           v-model="nome"
           type="text"
           autocomplete="off"
-          placeholder="ex.: João"
+          :placeholder="t('conexao.placeholderNome')"
           maxlength="40"
         />
         <button
@@ -199,35 +200,35 @@ function sincronizarTodos() {
           :disabled="!dispositivo || !nome.trim() || aGuardarNome"
           @click="guardarNomeLocal"
         >
-          {{ aGuardarNome ? 'A guardar…' : 'Guardar' }}
+          {{ aGuardarNome ? t('conexao.aGuardar') : t('conexao.guardar') }}
         </button>
       </div>
     </div>
   </section>
 
   <section class="cartao">
-    <h2>Emparelhar com outro dispositivo</h2>
+    <h2>{{ t('conexao.emparelhar') }}</h2>
     <form @submit.prevent="emparelhar">
       <div class="campo">
-        <label for="conexao-codigo">Código do outro dispositivo</label>
+        <label for="conexao-codigo">{{ t('conexao.codigoOutro') }}</label>
         <input
           id="conexao-codigo"
           v-model="codigo"
           type="text"
           autocomplete="off"
-          placeholder="ex.: A1B2C3"
+          :placeholder="t('conexao.placeholderCodigo')"
           style="text-transform: uppercase"
         />
       </div>
       <button class="btn btn--primario" type="submit" :disabled="aProcessar || !codigo.trim()">
-        {{ aProcessar ? 'A emparelhar…' : 'Emparelhar' }}
+        {{ aProcessar ? t('conexao.aEmparelhar') : t('conexao.emparelharBtn') }}
       </button>
     </form>
   </section>
 
   <section class="cartao">
-    <h2>Dispositivos ligados</h2>
-    <p v-if="!pares.length" class="fraco">Ainda não tens nenhum dispositivo emparelhado.</p>
+    <h2>{{ t('conexao.dispositivosLigados') }}</h2>
+    <p v-if="!pares.length" class="fraco">{{ t('conexao.semDispositivos') }}</p>
 
     <ul v-if="pares.length" class="lista-base">
       <li v-for="par in pares" :key="par.id" class="conexao-par">
@@ -235,9 +236,9 @@ function sincronizarTodos() {
           <span
             class="presenca"
             :class="estaOnline(par) ? 'presenca--online' : 'presenca--offline'"
-            :title="estaOnline(par) ? 'Online' : 'Offline'"
+            :title="estaOnline(par) ? t('conexao.online') : t('conexao.offline')"
             role="img"
-            :aria-label="estaOnline(par) ? 'Online' : 'Offline'"
+            :aria-label="estaOnline(par) ? t('conexao.online') : t('conexao.offline')"
           ></span>
           <strong>{{ par.nome }}</strong>
           <span class="fraco">({{ par.id }})</span>
@@ -248,29 +249,33 @@ function sincronizarTodos() {
         </div>
         <dl class="conexao-par__meta">
           <div>
-            <dt>Browser</dt>
+            <dt>{{ t('conexao.browser') }}</dt>
             <dd>{{ par.browser || '—' }}</dd>
           </div>
           <div>
-            <dt>IP</dt>
+            <dt>{{ t('conexao.ip') }}</dt>
             <dd>{{ par.ip || '—' }}</dd>
           </div>
           <div>
-            <dt>País</dt>
+            <dt>{{ t('conexao.pais') }}</dt>
             <dd>{{ nomeDoPais(par.pais) }}</dd>
           </div>
         </dl>
         <div class="acoes">
           <button class="btn btn--primario" type="button" @click="sincronizarCom">
-            Sincronizar
+            {{ t('conexao.sincronizar') }}
           </button>
-          <button class="btn btn--perigo" type="button" @click="remover(par)">Remover</button>
+          <button class="btn btn--perigo" type="button" @click="remover(par)">
+            {{ t('conexao.remover') }}
+          </button>
         </div>
       </li>
     </ul>
 
     <div v-if="pares.length" class="acoes" style="margin-top: 1rem">
-      <button class="btn" type="button" @click="sincronizarTodos">Sincronizar todos</button>
+      <button class="btn" type="button" @click="sincronizarTodos">
+        {{ t('conexao.sincronizarTodos') }}
+      </button>
     </div>
   </section>
 </template>

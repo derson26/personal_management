@@ -7,7 +7,9 @@ import type {
   Rendimento,
 } from '~/types/dominio'
 
-useHead({ title: 'Painel — Personal Management' })
+const { t } = useI18n()
+
+useHead({ title: computed(() => `${t('painel.titulo')} — Personal Management`) })
 
 const { data: planos } = useDados<Plano>('planos')
 const { data: percentagens } = useDados<PercentagensPlano>('percentagens-plano')
@@ -45,7 +47,18 @@ const totalRendimentos = computed(() => rendimentosDoMes.value.reduce((s, r) => 
 
 const nomeDaConta = computed(() => {
   const mapa = new Map((contas.value ?? []).map((c) => [c.id_conta, c.nome]))
-  return (id: number) => mapa.get(id) ?? 'conta'
+  return (id: number) => mapa.get(id) ?? t('painel.conta')
+})
+
+/** Rótulo traduzido do modo de análise selecionado. */
+const rotuloModo = computed(() => {
+  const mapa: Record<string, string> = {
+    Rendimento: t('painel.rendimento'),
+    Gastos: t('painel.gastos'),
+    Contas: t('painel.contas'),
+    Plano: t('painel.dadosPlano'),
+  }
+  return mapa[modo.value] ?? modo.value
 })
 
 /** Orçamento por categoria (para o relatório de Gastos). */
@@ -65,21 +78,21 @@ const categoriasDoPlanoSelecionado = computed(() => {
 
   const categorias = [
     {
-      rotulo: 'Necessidades',
+      rotulo: t('painel.necessidades'),
       classe: 'badge--necessidade',
       tipo: 'Necessidade',
       percentagem: perc.percentagem_necessidade,
       reforco: perc.reforco_necessidade ?? 0,
     },
     {
-      rotulo: 'Lazer',
+      rotulo: t('painel.lazer'),
       classe: 'badge--lazer',
       tipo: 'Lazer',
       percentagem: perc.percentagem_lazer,
       reforco: perc.reforco_lazer ?? 0,
     },
     {
-      rotulo: 'Poupança',
+      rotulo: t('painel.poupanca'),
       classe: 'badge--poupanca',
       tipo: 'Poupanca',
       percentagem: perc.percentagem_poupanca,
@@ -105,48 +118,48 @@ const categoriasDoPlanoSelecionado = computed(() => {
 
 <template>
   <section>
-    <h1>Painel</h1>
+    <h1>{{ t('painel.titulo') }}</h1>
 
     <div class="linha">
       <div class="campo">
-        <label for="p-plano">Plano</label>
+        <label for="p-plano">{{ t('painel.plano') }}</label>
         <select id="p-plano" v-model="filtroMesAno">
-          <option value="" disabled>Escolhe o plano</option>
+          <option value="" disabled>{{ t('painel.escolhePlano') }}</option>
           <option v-for="plano in planos" :key="plano.mes_ano" :value="plano.mes_ano">
             {{ nomeDoMes(plano.mes_ano) }} · {{ plano.sigla_da_moeda }}
           </option>
         </select>
       </div>
       <div class="campo">
-        <label for="p-modo">Analisar</label>
+        <label for="p-modo">{{ t('painel.analisar') }}</label>
         <select id="p-modo" v-model="modo">
-          <option value="" disabled>Escolhe o que analisar</option>
-          <option value="Rendimento">Rendimento</option>
-          <option value="Gastos">Gastos</option>
-          <option value="Contas">Contas</option>
-          <option value="Plano">Dados do plano</option>
+          <option value="" disabled>{{ t('painel.escolheAnalisar') }}</option>
+          <option value="Rendimento">{{ t('painel.rendimento') }}</option>
+          <option value="Gastos">{{ t('painel.gastos') }}</option>
+          <option value="Contas">{{ t('painel.contas') }}</option>
+          <option value="Plano">{{ t('painel.dadosPlano') }}</option>
         </select>
       </div>
     </div>
   </section>
 
   <p v-if="!planos?.length" class="aviso aviso--erro">
-    Ainda não há planos.
-    <NuxtLink to="/planos/inserir">Cria o primeiro plano</NuxtLink>.
+    {{ t('painel.semPlanos') }}
+    <NuxtLink to="/planos/inserir">{{ t('painel.criaPrimeiro') }}</NuxtLink>.
   </p>
 
   <section v-if="planos?.length && !filtroMesAno" class="cartao">
-    <p class="vazio">Nada foi selecionado.</p>
+    <p class="vazio">{{ t('painel.nadaSelecionado') }}</p>
   </section>
 
   <section v-else-if="planoSelecionado && !modo" class="cartao">
-    <p class="vazio">Escolhe o que pretendes analisar (Rendimento, Gastos, Contas ou Dados do plano).</p>
+    <p class="vazio">{{ t('painel.escolhePretendes') }}</p>
   </section>
 
   <section v-else-if="planoSelecionado && modo" class="cartao">
     <div v-if="modo !== 'Plano'" class="cartao__topo">
-      <h2 v-if="modo === 'Contas'">Contas</h2>
-      <h2 v-else>{{ modo }} de {{ nomeDoMes(mesAnoSelecionado) }}</h2>
+      <h2 v-if="modo === 'Contas'">{{ t('painel.contas') }}</h2>
+      <h2 v-else>{{ rotuloModo }} {{ t('painel.de') }} {{ nomeDoMes(mesAnoSelecionado) }}</h2>
       <span
         v-if="modo === 'Rendimento' || modo === 'Gastos'"
         class="item__valor"
@@ -170,7 +183,7 @@ const categoriasDoPlanoSelecionado = computed(() => {
           </span>
         </li>
       </ul>
-      <p v-else class="vazio">Sem rendimentos neste mês.</p>
+      <p v-else class="vazio">{{ t('painel.semRendimentos') }}</p>
     </template>
 
     <template v-else-if="modo === 'Gastos'">
@@ -185,7 +198,7 @@ const categoriasDoPlanoSelecionado = computed(() => {
             </span>
             <small>
               {{ gasto.subtipo }}<template v-if="gasto.data"> · {{ formatarData(gasto.data) }}</template>
-              · conta {{ nomeDaConta(gasto.id_conta) }}
+              · {{ t('painel.conta') }} {{ nomeDaConta(gasto.id_conta) }}
             </small>
           </span>
           <span class="item__valor item__valor--debito">
@@ -193,7 +206,7 @@ const categoriasDoPlanoSelecionado = computed(() => {
           </span>
         </li>
       </ul>
-      <p v-else class="vazio">Sem gastos neste mês.</p>
+      <p v-else class="vazio">{{ t('painel.semGastos') }}</p>
     </template>
 
     <template v-else-if="modo === 'Plano'">
@@ -233,21 +246,21 @@ const categoriasDoPlanoSelecionado = computed(() => {
             </span>
             <hr class="pct__traco" />
             <div class="pct__gasto">
-              <span class="pct__gasto-rotulo">Gasto</span>
+              <span class="pct__gasto-rotulo">{{ t('painel.gasto') }}</span>
               <span class="pct__gasto-valor">
                 {{ formatarDinheiro(categoria.gasto, planoSelecionado.sigla_da_moeda) }}
               </span>
             </div>
             <hr class="pct__traco" />
             <div class="pct__reforco">
-              <span class="pct__reforco-rotulo">Reforço</span>
+              <span class="pct__reforco-rotulo">{{ t('painel.reforco') }}</span>
               <span class="pct__reforco-valor">
                 {{ formatarDinheiro(categoria.reforco, planoSelecionado.sigla_da_moeda) }}
               </span>
             </div>
             <hr class="pct__traco" />
             <div class="pct__total">
-              <span class="pct__total-rotulo">Total</span>
+              <span class="pct__total-rotulo">{{ t('painel.total') }}</span>
               <span
                 class="pct__total-valor"
                 :class="{ 'pct__valor--erro': categoria.total < 0 }"
@@ -258,7 +271,7 @@ const categoriasDoPlanoSelecionado = computed(() => {
           </div>
         </div>
         <small v-else class="fraco" style="flex-basis: 100%; margin-top: 0.25rem">
-          Sem percentagens definidas.
+          {{ t('painel.semPercentagens') }}
         </small>
       </div>
     </template>
@@ -277,7 +290,7 @@ const categoriasDoPlanoSelecionado = computed(() => {
           <span class="item__valor">{{ formatarDinheiro(conta.valor, conta.sigla_da_moeda) }}</span>
         </li>
       </ul>
-      <p v-else class="vazio">Ainda não há contas.</p>
+      <p v-else class="vazio">{{ t('painel.semContas') }}</p>
     </template>
   </section>
 </template>
