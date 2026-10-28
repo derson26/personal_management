@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { bloquearAgora, existePassword } from '~/utils/desbloqueio'
+import { bloquearApp } from '~/utils/desbloqueio'
 
 type Seccao = { rotulo: string; to: string; icone: string }
 
@@ -12,20 +12,26 @@ const seccoes: Seccao[] = [
   { rotulo: 'Gastos', to: '/gastos', icone: '💸' },
   { rotulo: 'Rendimentos', to: '/rendimentos', icone: '💰' },
   { rotulo: 'Desafios', to: '/desafios', icone: '🎯' },
-  { rotulo: 'Segurança', to: '/seguranca', icone: '🔒' },
   { rotulo: 'Backup', to: '/backup', icone: '💾' },
   { rotulo: 'Conexão', to: '/conexao', icone: '🔗' },
   { rotulo: 'Informação', to: '/informacao', icone: 'ℹ️' },
 ]
 
 const aberto = ref(false)
+const segurancaAberto = ref(false)
 const topoRef = ref<HTMLElement | null>(null)
+
+/** Rótulo do atalho de bloqueio conforme a plataforma. */
+const rotuloAtalho = computed(() =>
+  typeof navigator !== 'undefined' && navigator.userAgent.includes('Mac') ? '⌘L' : 'Ctrl+L',
+)
 
 // Fechar o painel sempre que muda de página.
 watch(
   () => route.fullPath,
   () => {
     aberto.value = false
+    segurancaAberto.value = false
   },
 )
 
@@ -53,16 +59,10 @@ function atualizar() {
   window.location.reload()
 }
 
-/** Bloqueia a app (exige o PIN para voltar a entrar). */
 async function bloquear() {
   aberto.value = false
-  const definida = await existePassword()
-  if (definida) {
-    await bloquearAgora()
-    await navigateTo('/entrar')
-  } else {
-    await navigateTo('/seguranca')
-  }
+  segurancaAberto.value = false
+  await bloquearApp()
 }
 </script>
 
@@ -102,14 +102,33 @@ async function bloquear() {
           <span>{{ seccao.rotulo }}</span>
         </NuxtLink>
 
+        <!-- Segurança (com sub-menu) -->
+        <button
+          class="menu__link menu__link--botao"
+          type="button"
+          :aria-expanded="segurancaAberto"
+          @click="segurancaAberto = !segurancaAberto"
+        >
+          <span aria-hidden="true">🔒</span>
+          <span>Segurança</span>
+          <span class="menu__seta" :class="{ 'menu__seta--aberta': segurancaAberto }" aria-hidden="true">▾</span>
+        </button>
+
+        <div v-if="segurancaAberto" class="menu__submenu">
+          <NuxtLink class="menu__link" to="/seguranca">
+            <span aria-hidden="true">🔑</span>
+            <span>Definir / alterar PIN</span>
+          </NuxtLink>
+          <button class="menu__link menu__link--botao" type="button" @click="bloquear">
+            <span aria-hidden="true">🔒</span>
+            <span>Bloquear</span>
+            <span class="menu__atalho" aria-hidden="true">{{ rotuloAtalho }}</span>
+          </button>
+        </div>
+
         <button class="menu__link menu__link--botao" type="button" @click="atualizar">
           <span aria-hidden="true">🔄</span>
           <span>Atualizar</span>
-        </button>
-
-        <button class="menu__link menu__link--botao" type="button" @click="bloquear">
-          <span aria-hidden="true">🔒</span>
-          <span>Bloquear</span>
         </button>
       </nav>
     </div>

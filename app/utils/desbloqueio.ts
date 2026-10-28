@@ -36,6 +36,20 @@ export async function bloquearAgora(): Promise<void> {
 }
 
 /**
+ * Ação de "Bloquear" acessível pelo menu e pelo atalho de teclado: bloqueia (se
+ * existir PIN) e vai para /entrar; sem PIN, encaminha para /seguranca (definir).
+ */
+export async function bloquearApp(): Promise<void> {
+  const definida = await existePassword()
+  if (definida) {
+    await bloquearAgora()
+    await navigateTo('/entrar')
+  } else {
+    await navigateTo('/seguranca')
+  }
+}
+
+/**
  * Já existe password definida (a BD está encriptada)? O resultado fica em cache
  * para o middleware não repetir o pedido em cada navegação (invalidar com
  * `esquecerEstadoPassword`).
