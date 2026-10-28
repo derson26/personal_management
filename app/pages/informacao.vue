@@ -56,9 +56,10 @@ useHead({ title: 'Informação — Personal Management' })
       <strong>Esta aplicação não utiliza cookies nem recolhe dados pessoais.</strong>
     </p>
     <p>
-      Não há contas, rastreio, publicidade ou servidor: toda a tua informação fica guardada
-      exclusivamente <strong>no teu dispositivo</strong>, protegida por encriptação
-      <code>AES-GCM</code>. Nada é enviado para fora, e podes apagar tudo a qualquer momento
+      Não há contas, rastreio nem publicidade: toda a tua informação fica guardada
+      no <strong>teu dispositivo</strong>, protegida por encriptação
+      <code>AES-GCM</code>. Se emparelhares dispositivos, a sincronização passa por
+      uma base central cifrada em repouso. Podes apagar tudo a qualquer momento
       através da página de Backup.
     </p>
   </section>

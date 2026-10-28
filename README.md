@@ -50,6 +50,13 @@ AES-GCM 256; a chave é derivada via PBKDF2-SHA256 e fica **só em memória** (n
 worker). O PIN nunca é guardado — desbloquear deriva a chave e tenta desencriptar.
 Sem PIN, a BD fica guardada crua no OPFS.
 
+No **servidor**, as bases centrais (`bd-*.sqlite`) são guardadas **cifradas em
+repouso** (AES-256-GCM) com uma chave do servidor (`DATA_KEY` ou gerada em
+`.data/key`), para quem ler o ficheiro do disco sem a chave não conseguir ler os
+dados. O servidor continua a ler os dados **em memória** para executar o CRUD
+(fonte de verdade); a encriptação ponta-a-ponta (o servidor não lê nada) fica
+como evolução futura.
+
 ## Sincronização entre dispositivos
 
 Dois (ou mais) dispositivos podem partilhar a mesma base de dados. A sincronização
@@ -101,9 +108,9 @@ plano (heartbeat), independentemente de abrires a página **Conexão**.
 
 ### Notas
 
-- O servidor lê os dados (está em claro, protegido pelo código de partilha +
-  HTTPS). É a troca feita pela fiabilidade; se quiseres, a encriptação pode ser
-  re-adicionada.
+- O servidor lê os dados **em memória** para executar o CRUD (fonte de verdade),
+  mas guarda as bases centrais **cifradas em repouso** no disco. A encriptação
+  ponta-a-ponta (o servidor não lê nada) pode ser re-adicionada no futuro.
 - A app deixa de ser 100% estática: o Nitro corre como **servidor** (SQLite + JSON).
 
 ## Migração de dados (de versões antigas)
@@ -129,7 +136,7 @@ app/            app Nuxt 4 (app.vue monta <VitePwaManifest />)
   app/composables/  useRecursos, useDados, useMoedas, useValorBase, useSync
   app/utils/    formato, dominio, valor-base, moedas, relatorio, download, desbloqueio
 db/             db/schema.sql (tabelas + triggers)
-server/         Nitro: API de emparelhamento (JSON) + sincronização central (eventos cifrados)
+server/         Nitro: API de emparelhamento (JSON) + sincronização central (BD cifrada em repouso)
 scripts/        generate-icons.mjs, offline-smoke.mjs
 public/         ícones PWA, favicon, robots
 ```

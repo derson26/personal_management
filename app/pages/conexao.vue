@@ -166,7 +166,7 @@ function sincronizarTodos() {
     <h1>Conexão</h1>
     <p class="fraco">
       Sincroniza os teus dados com outros dispositivos através de uma base central
-      encriptada ponta-a-ponta (o servidor guarda os eventos cifrados e não os lê).
+      no servidor, cifrada em repouso (AES-256-GCM).
     </p>
     <p class="fraco">
       A correr em <strong>{{ dominio }}</strong>

@@ -15,6 +15,7 @@ import initSqlJs, { type Database, type SqlJsStatic } from 'sql.js'
 import { criarContextoSqlJs } from '../../app/db/contexto-sqljs'
 import { definirBaseIds, ESPACAMENTO } from '../../app/db/ids'
 import type { ContextoBD } from '../../app/db/repositorio'
+import { encriptarBlob, desencriptarBlob, obterChave } from './cifra-servidor'
 
 // Lê o schema do disco (o ficheiro `db/schema.sql` está na raiz do projeto e é
 // mantido no ambiente de runtime do Render).
@@ -51,7 +52,8 @@ export async function obterCtx(codigo: string): Promise<ContextoBD> {
   let db: Database
   const caminho = caminhoDb(codigo)
   if (existsSync(caminho)) {
-    db = new sql.Database(readFileSync(caminho))
+    // O ficheiro está cifrado em repouso (AES-GCM); desencripta antes de carregar.
+    db = new sql.Database(desencriptarBlob(readFileSync(caminho), obterChave(DIRETORIO)))
   } else {
     db = new sql.Database()
     db.run(SCHEMA_SQL)
@@ -66,12 +68,12 @@ export async function obterCtx(codigo: string): Promise<ContextoBD> {
   return ctx
 }
 
-/** Persiste a BD central de um código no disco (após uma mutação). */
+/** Persiste a BD central de um código no disco (após uma mutação), cifrada. */
 export function persistir(codigo: string): void {
   const existente = cache.get(codigo)
   if (!existente) return
   if (!existsSync(DIRETORIO)) mkdirSync(DIRETORIO, { recursive: true })
-  writeFileSync(caminhoDb(codigo), Buffer.from(existente.db.export()))
+  writeFileSync(caminhoDb(codigo), encriptarBlob(existente.db.export(), obterChave(DIRETORIO)))
   existente.db.run('PRAGMA foreign_keys = ON')
 }
 
