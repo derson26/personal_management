@@ -1,24 +1,28 @@
 <script setup lang="ts">
 import { bloquearApp } from '~/utils/desbloqueio'
+import { LINGUAS, type Lingua } from '~/i18n'
+import type { ChaveMensagem } from '~/i18n'
 
-type Seccao = { rotulo: string; to: string; icone: string }
+type Seccao = { rotulo: ChaveMensagem; to: string; icone: string }
 
+const { t, lingua, definirLingua } = useI18n()
 const route = useRoute()
 
 const seccoes: Seccao[] = [
-  { rotulo: 'Painel', to: '/', icone: '📊' },
-  { rotulo: 'Plano', to: '/planos', icone: '📅' },
-  { rotulo: 'Contas', to: '/contas', icone: '🏦' },
-  { rotulo: 'Gastos', to: '/gastos', icone: '💸' },
-  { rotulo: 'Rendimentos', to: '/rendimentos', icone: '💰' },
-  { rotulo: 'Desafios', to: '/desafios', icone: '🎯' },
-  { rotulo: 'Backup', to: '/backup', icone: '💾' },
-  { rotulo: 'Conexão', to: '/conexao', icone: '🔗' },
-  { rotulo: 'Informação', to: '/informacao', icone: 'ℹ️' },
+  { rotulo: 'nav.painel', to: '/', icone: '📊' },
+  { rotulo: 'nav.plano', to: '/planos', icone: '📅' },
+  { rotulo: 'nav.contas', to: '/contas', icone: '🏦' },
+  { rotulo: 'nav.gastos', to: '/gastos', icone: '💸' },
+  { rotulo: 'nav.rendimentos', to: '/rendimentos', icone: '💰' },
+  { rotulo: 'nav.desafios', to: '/desafios', icone: '🎯' },
+  { rotulo: 'nav.backup', to: '/backup', icone: '💾' },
+  { rotulo: 'nav.conexao', to: '/conexao', icone: '🔗' },
+  { rotulo: 'nav.informacao', to: '/informacao', icone: 'ℹ️' },
 ]
 
 const aberto = ref(false)
 const segurancaAberto = ref(false)
+const linguaAberto = ref(false)
 const topoRef = ref<HTMLElement | null>(null)
 
 /** Rótulo do atalho de bloqueio conforme a plataforma. */
@@ -32,6 +36,7 @@ watch(
   () => {
     aberto.value = false
     segurancaAberto.value = false
+    linguaAberto.value = false
   },
 )
 
@@ -64,14 +69,19 @@ async function bloquear() {
   segurancaAberto.value = false
   await bloquearApp()
 }
+
+function escolherLingua(nova: Lingua) {
+  definirLingua(nova)
+  linguaAberto.value = false
+}
 </script>
 
 <template>
   <header ref="topoRef" class="topo">
     <div class="topo__linha">
       <NuxtLink to="/" class="topo__marca">
-        <strong>Personal Management</strong>
-        <span>Gestão financeira pessoal</span>
+        <strong>{{ t('marca.nome') }}</strong>
+        <span>{{ t('marca.tagline') }}</span>
       </NuxtLink>
 
       <button
@@ -82,14 +92,14 @@ async function bloquear() {
         @click="aberto = !aberto"
       >
         <span aria-hidden="true">{{ aberto ? '✕' : '☰' }}</span>
-        <span>Menu</span>
+        <span>{{ t('nav.menu') }}</span>
       </button>
 
       <nav
         id="menu-principal"
         class="menu"
         :class="{ 'menu--aberto': aberto }"
-        aria-label="Navegação principal"
+        :aria-label="t('nav.menu')"
       >
         <NuxtLink
           v-for="seccao in seccoes"
@@ -99,7 +109,7 @@ async function bloquear() {
           :class="{ 'menu__link--ativo': estaAtiva(seccao.to) }"
         >
           <span aria-hidden="true">{{ seccao.icone }}</span>
-          <span>{{ seccao.rotulo }}</span>
+          <span>{{ t(seccao.rotulo) }}</span>
         </NuxtLink>
 
         <!-- Segurança (com sub-menu) -->
@@ -110,26 +120,52 @@ async function bloquear() {
           @click="segurancaAberto = !segurancaAberto"
         >
           <span aria-hidden="true">🔒</span>
-          <span>Segurança</span>
+          <span>{{ t('nav.seguranca') }}</span>
           <span class="menu__seta" :class="{ 'menu__seta--aberta': segurancaAberto }" aria-hidden="true">▾</span>
         </button>
 
         <div v-if="segurancaAberto" class="menu__submenu">
           <NuxtLink class="menu__link" to="/seguranca">
             <span aria-hidden="true">🔑</span>
-            <span>Definir / alterar PIN</span>
+            <span>{{ t('nav.definirPin') }}</span>
           </NuxtLink>
           <button class="menu__link menu__link--botao" type="button" @click="bloquear">
             <span aria-hidden="true">🔒</span>
-            <span>Bloquear</span>
+            <span>{{ t('nav.bloquear') }}</span>
             <span class="menu__atalho" aria-hidden="true">{{ rotuloAtalho }}</span>
           </button>
         </div>
 
         <button class="menu__link menu__link--botao" type="button" @click="atualizar">
           <span aria-hidden="true">🔄</span>
-          <span>Atualizar</span>
+          <span>{{ t('nav.atualizar') }}</span>
         </button>
+
+        <!-- Língua (com sub-menu) -->
+        <button
+          class="menu__link menu__link--botao"
+          type="button"
+          :aria-expanded="linguaAberto"
+          @click="linguaAberto = !linguaAberto"
+        >
+          <span aria-hidden="true">🌐</span>
+          <span>{{ t('nav.lingua') }}</span>
+          <span class="menu__seta" :class="{ 'menu__seta--aberta': linguaAberto }" aria-hidden="true">▾</span>
+        </button>
+
+        <div v-if="linguaAberto" class="menu__submenu">
+          <button
+            v-for="opcao in LINGUAS"
+            :key="opcao.codigo"
+            class="menu__link menu__link--botao"
+            :class="{ 'menu__link--ativo': opcao.codigo === lingua }"
+            type="button"
+            @click="escolherLingua(opcao.codigo)"
+          >
+            <span aria-hidden="true">{{ opcao.bandeira }}</span>
+            <span>{{ opcao.nome }}</span>
+          </button>
+        </div>
       </nav>
     </div>
   </header>

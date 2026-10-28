@@ -12,6 +12,7 @@ export const CHAVE_DADOS_VERSAO = 'pm.dados-versao'
 export const CHAVE_AVISO_SINCRONIZACAO = 'pm.aviso-sincronizacao'
 
 // --- Armazenamento local (localStorage) ----------------------------------
+export const CHAVE_LINGUA = 'pm.lingua'
 export const CHAVE_DISPOSITIVO = 'pm.dispositivo'
 export const CHAVE_DISPOSITIVO_NOME = 'pm.dispositivo.nome'
 export const CHAVE_DISPOSITIVO_PARES = 'pm.dispositivo.pares'

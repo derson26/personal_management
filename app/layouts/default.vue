@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { somenteLeitura } = useEstadoConexao()
+const { t } = useI18n()
 </script>
 
 <template>
@@ -10,7 +11,7 @@ const { somenteLeitura } = useEstadoConexao()
     <AvisoSincronizacao />
 
     <div v-if="somenteLeitura" class="aviso-offline" role="status">
-      Sem internet — modo só-leitura. A escrita fica disponível quando voltares a ter ligação.
+      {{ t('layout.semInternet') }}
     </div>
 
     <main class="conteudo">
