@@ -60,13 +60,31 @@ tem uma **réplica** no browser para consulta offline.
 ### Como funciona
 
 1. **Emparelhar** (página **Conexão**): cada dispositivo tem um código único (6
-   caracteres); partilhas o teu código com a outra pessoa, que o regista. O
-   emparelhamento é guardado num ficheiro JSON no servidor (`.data/conexoes.json`).
+   caracteres); partilhas o teu código com a outra pessoa, que o regista. A
+   identidade, os emparelhamentos e a presença (online/offline, browser, IP e
+   país) vivem numa **base Postgres** quando `DATABASE_URL` está definida (ex.:
+   Neon); sem ela, caem num ficheiro JSON local (`.data/conexoes.json`).
 2. **Sincronizar**: premes «Sincronizar». O dispositivo descarrega a BD central
    e carrega-a na réplica local (consulta offline).
 3. **Escrever** (emparelhado + online): a escrita vai diretamente para a base
    central (o servidor executa o CRUD com o mesmo `schema.sql` + triggers) e a
    réplica local é refrescada.
+
+### Persistência do código e emparelhamentos (sobreviver a deploys)
+
+O código único do dispositivo e a lista de pares ficam guardados **no browser**
+(`localStorage`, chaves `pm.dispositivo`, `pm.dispositivo.nome` e
+`pm.dispositivo.pares`) e **no servidor** (Postgres quando `DATABASE_URL` está
+definida, senão `.data/conexoes.json`). Assim, um deploy que limpe o estado do
+servidor não perde o código nem o emparelhamento:
+
+- o dispositivo **re-regista-se com o mesmo código** (idempotente — o ID guardado
+  no `localStorage` é reenviado no `/api/conexao/registar`);
+- a app **re-emparelha automaticamente** os pares guardados no browser assim que
+  o outro dispositivo volta a registar-se, sem intervenção manual.
+
+Isto corre no arranque (`app/plugins/conexao.client.ts`) e a cada 5s em segundo
+plano (heartbeat), independentemente de abrires a página **Conexão**.
 
 ### Modo offline / restrições
 

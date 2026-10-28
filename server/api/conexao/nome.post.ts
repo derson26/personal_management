@@ -10,7 +10,7 @@ export default defineEventHandler(async (evento) => {
   }
 
   try {
-    guardarNome(id, nome)
+    await guardarNome(id, nome)
     return { ok: true }
   } catch (erro) {
     throw createError({

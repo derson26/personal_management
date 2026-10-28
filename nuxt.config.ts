@@ -13,6 +13,13 @@ export default defineNuxtConfig({
       routes: ['/'],
       crawlLinks: false,
     },
+    // O geoip-lite traz ~150 MB de dados de cidades que não usamos (só o país).
+    // Excluímos esses ficheiros do trace para o build não os copiar para o output.
+    externals: {
+      traceOptions: {
+        ignore: (path: string) => /geoip-lite[/\\]data[/\\](geoip-city|city\.)/.test(path),
+      },
+    },
   },
 
   modules: ['@vite-pwa/nuxt'],

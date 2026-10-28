@@ -10,7 +10,7 @@ export default defineEventHandler(async (evento) => {
   }
 
   try {
-    desemparelhar(id, codigo)
+    await desemparelhar(id, codigo)
     return { ok: true }
   } catch (erro) {
     throw createError({

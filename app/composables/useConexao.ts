@@ -1,17 +1,28 @@
 /**
  * Identidade/emparelhamento de dispositivos para sincronização.
  *
- * O código (ID) do dispositivo é guardado no `localStorage` (a identidade do
- * próprio dispositivo); os emparelhamentos vivem no servidor (ficheiro JSON).
+ * O código (ID) do dispositivo, o nome e a lista de pares ficam guardados no
+ * `localStorage` (a identidade do próprio dispositivo + com quem está
+ * emparelhado). O servidor também guarda a identidade e os emparelhamentos
+ * (Postgres quando `DATABASE_URL` está definida, senão ficheiro JSON).
+ *
+ * O objectivo é o código e os emparelhamentos **não se perderem com um
+ * deploy**: se o servidor perder o registo do dispositivo, este re-regista-se
+ * com o MESMO id (idempotente) e re-estabelece os pares guardados no browser.
+ * Isto só é feito quando o dispositivo também foi perdido — um desemparelhamento
+ * deliberado não apaga o registo do dispositivo, por isso nunca é confundido
+ * com um deploy.
  */
 
 export type DispositivoConexao = {
   id: string
   nome: string
   criado_em: string
-  chave_publica?: string
   /** Última vez que o dispositivo foi visto online (heartbeat de presença). */
   visto_em?: string
+  browser?: string
+  ip?: string
+  pais?: string
 }
 
 export type EstadoConexao = {
@@ -19,7 +30,14 @@ export type EstadoConexao = {
   pares: DispositivoConexao[]
 }
 
+export type ResultadoConexao = {
+  dispositivo: DispositivoConexao | null
+  pares: DispositivoConexao[]
+}
+
 const CHAVE_ID = 'pm.dispositivo'
+const CHAVE_NOME = 'pm.dispositivo.nome'
+const CHAVE_PARES = 'pm.dispositivo.pares'
 
 /** Janela (ms) em que um dispositivo é considerado online desde o último heartbeat. */
 export const LIMIAR_PRESENCA_MS = 15_000
@@ -40,33 +58,40 @@ function guardarIdLocal(id: string): void {
   localStorage.setItem(CHAVE_ID, id)
 }
 
-/** Devolve o dispositivo deste browser, registando-o no servidor se for novo. */
-export async function obterOuRegistarDispositivo(nome: string): Promise<DispositivoConexao> {
-  let dispositivo: DispositivoConexao | null = null
-  const existente = obterIdLocal()
-  if (existente) {
-    const estado = await obterEstado(existente)
-    dispositivo = estado.dispositivo
-  }
+function obterNomeLocal(): string {
+  if (typeof localStorage === 'undefined') return ''
+  return localStorage.getItem(CHAVE_NOME) ?? ''
+}
 
-  if (!dispositivo) {
-    dispositivo = await $fetch<DispositivoConexao>('/api/conexao/registar', {
-      method: 'POST',
-      body: { nome },
-    })
-    guardarIdLocal(dispositivo.id)
-  }
+function guardarNomeLocal(nome: string): void {
+  if (typeof localStorage === 'undefined') return
+  localStorage.setItem(CHAVE_NOME, nome)
+}
 
-  return dispositivo
+function obterParesLocal(): string[] {
+  if (typeof localStorage === 'undefined') return []
+  try {
+    const cru = localStorage.getItem(CHAVE_PARES)
+    const arr = cru ? (JSON.parse(cru) as unknown) : []
+    return Array.isArray(arr) ? arr.filter((x): x is string => typeof x === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+function guardarParesLocal(ids: string[]): void {
+  if (typeof localStorage === 'undefined') return
+  localStorage.setItem(CHAVE_PARES, JSON.stringify(ids))
 }
 
 export async function obterEstado(id: string): Promise<EstadoConexao> {
   return $fetch<EstadoConexao>('/api/conexao/estado', { query: { id } })
 }
 
-/** Atualiza o nome legível deste dispositivo no servidor. */
+/** Atualiza o nome legível deste dispositivo no servidor e no browser. */
 export async function guardarNome(id: string, nome: string): Promise<void> {
   await $fetch('/api/conexao/nome', { method: 'POST', body: { id, nome } })
+  guardarNomeLocal(nome)
 }
 
 /** Envia um heartbeat de presença ao servidor (marca este dispositivo como online). */
@@ -86,4 +111,73 @@ export async function emparelharCom(id: string, codigo: string): Promise<Disposi
 /** Remove o emparelhamento com o dispositivo indicado (deixa de partilhar dados). */
 export async function desemparelharDe(id: string, codigo: string): Promise<void> {
   await $fetch('/api/conexao/desemparelhar', { method: 'POST', body: { id, codigo } })
+}
+
+/** Guarda no browser a lista de pares (para re-emparelhar após o servidor perder estado). */
+export function persistirPares(pares: DispositivoConexao[]): void {
+  guardarParesLocal(pares.map((p) => p.id))
+}
+
+/**
+ * Re-estabelece no servidor os emparelhamentos guardados no browser. É usado
+ * APENAS quando o dispositivo também foi perdido (deploy) — assim um
+ * desemparelhamento deliberado (que não apaga o registo do dispositivo) nunca
+ * é revertido. Tolerante: se um par ainda não se registou, ignora e o
+ * re-emparelhamento acontece quando o outro lado voltar a abrir a app.
+ */
+async function restabelecerEmparelhamentos(id: string): Promise<void> {
+  for (const parId of obterParesLocal()) {
+    if (parId === id) continue
+    try {
+      await emparelharCom(id, parId)
+    } catch {
+      // O par pode ainda não estar registado — o outro lado re-emparelha ao abrir.
+    }
+  }
+}
+
+/**
+ * Regista (ou recupera) este dispositivo e devolve o estado completo
+ * (dispositivo + pares), preservando o código e os emparelhamentos através de
+ * deploys.
+ *
+ * - Sem código guardado: regista um dispositivo novo (a página Conexão trata
+ *   do nome).
+ * - O servidor ainda tem o dispositivo: confia na lista de pares do servidor
+ *   (um par em falta aqui é um desemparelhamento deliberado, não um deploy).
+ * - O servidor perdeu o dispositivo (deploy): re-regista com o MESMO id e
+ *   re-estabelece os pares guardados no browser.
+ */
+export async function obterOuRegistarConexao(nome: string): Promise<ResultadoConexao> {
+  const idLocal = obterIdLocal()
+
+  if (!idLocal) {
+    const dispositivo = await $fetch<DispositivoConexao>('/api/conexao/registar', {
+      method: 'POST',
+      body: { nome: obterNomeLocal() || nome },
+    })
+    guardarIdLocal(dispositivo.id)
+    guardarNomeLocal(dispositivo.nome)
+    return { dispositivo, pares: [] }
+  }
+
+  const estado = await obterEstado(idLocal)
+  if (estado.dispositivo) {
+    persistirPares(estado.pares ?? [])
+    return estado
+  }
+
+  // O servidor perdeu o registo (deploy): re-regista com o MESMO id e
+  // re-estabelece os pares que ficaram guardados no browser.
+  const dispositivo = await $fetch<DispositivoConexao>('/api/conexao/registar', {
+    method: 'POST',
+    body: { nome: obterNomeLocal() || nome, id: idLocal },
+  })
+  guardarIdLocal(dispositivo.id)
+  guardarNomeLocal(dispositivo.nome)
+
+  await restabelecerEmparelhamentos(dispositivo.id)
+  const atualizado = await obterEstado(dispositivo.id)
+  persistirPares(atualizado.pares ?? [])
+  return atualizado
 }

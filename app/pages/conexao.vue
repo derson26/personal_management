@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import {
-  obterOuRegistarDispositivo,
-  obterEstado,
+  obterOuRegistarConexao,
   emparelharCom,
   desemparelharDe,
   guardarNome,
@@ -42,6 +41,16 @@ function erroDe(par: DispositivoConexao): string {
   return conexoes.value[salaDe(par)]?.erro ?? ''
 }
 
+/** Código ISO do país -> nome em português (ex.: "PT" -> "Portugal"). */
+function nomeDoPais(codigo?: string): string {
+  if (!codigo) return '—'
+  try {
+    return new Intl.DisplayNames(['pt'], { type: 'region' }).of(codigo) ?? codigo
+  } catch {
+    return codigo
+  }
+}
+
 const ROTULO_ESTADO: Record<string, string> = {
   'a-ligar': 'A sincronizar…',
   ligado: 'Sincronizado',
@@ -54,12 +63,13 @@ const dominio = computed(() => window.location.host)
 
 onMounted(async () => {
   try {
-    dispositivo.value = await obterOuRegistarDispositivo('Dispositivo')
+    const { dispositivo: d, pares: p } = await obterOuRegistarConexao('Dispositivo')
+    dispositivo.value = d
+    pares.value = p
+    paresGlobais.value = p
     // Pré-preenche o nome (se já tiver um nome próprio, senão fica vazio).
-    nome.value = dispositivo.value.nome && dispositivo.value.nome !== 'Dispositivo'
-      ? dispositivo.value.nome
-      : ''
-    await atualizarEstado()
+    nome.value = d?.nome && d.nome !== 'Dispositivo' ? d.nome : ''
+    ativarPresencaDosPares()
   } catch (e) {
     erro.value = mensagemDeErro(e)
   }
@@ -82,11 +92,16 @@ onUnmounted(() => {
 
 async function atualizarEstado() {
   if (!dispositivo.value) return
-  const estado = await obterEstado(dispositivo.value.id)
-  pares.value = estado.pares ?? []
-  paresGlobais.value = pares.value
+  // Re-lê o estado com a mesma lógica de recuperação do plugin (re-regista e
+  // re-emparelha se o servidor perdeu o registo num deploy).
+  const { pares: novos } = await obterOuRegistarConexao('Dispositivo')
+  pares.value = novos
+  paresGlobais.value = novos
+  ativarPresencaDosPares()
+}
 
-  // Ativa a presença de cada par (para receber sincronizações automáticas).
+/** Ativa a presença de cada par (para receber sincronizações automáticas). */
+function ativarPresencaDosPares() {
   for (const par of pares.value) {
     presenca(salaDe(par), souIniciadorDe(par))
   }
@@ -230,7 +245,7 @@ function sincronizarTodos() {
     <h2>Dispositivos ligados</h2>
     <p v-if="!pares.length" class="fraco">Ainda não tens nenhum dispositivo emparelhado.</p>
 
-    <ul v-else class="lista-base">
+    <ul v-if="pares.length" class="lista-base">
       <li v-for="par in pares" :key="par.id" class="conexao-par">
         <div class="conexao-par__info">
           <span
@@ -245,8 +260,22 @@ function sincronizarTodos() {
           <span class="badge" :class="estadoDe(par) === 'ligado' ? 'badge--ativo' : 'badge--arquivado'">
             {{ ROTULO_ESTADO[estadoDe(par)] }}
           </span>
-          <span v-if="erroDe(par)" class="fraco" style="color: var(--perigo)">{{ erroDe(par) }}</span>
+          <span v-if="erroDe(par)" class="fraco" style="color: var(--erro)">{{ erroDe(par) }}</span>
         </div>
+        <dl class="conexao-par__meta">
+          <div>
+            <dt>Browser</dt>
+            <dd>{{ par.browser || '—' }}</dd>
+          </div>
+          <div>
+            <dt>IP</dt>
+            <dd>{{ par.ip || '—' }}</dd>
+          </div>
+          <div>
+            <dt>País</dt>
+            <dd>{{ nomeDoPais(par.pais) }}</dd>
+          </div>
+        </dl>
         <div class="acoes">
           <button class="btn btn--primario" type="button" @click="sincronizarCom(par)">
             Sincronizar
@@ -290,6 +319,31 @@ function sincronizarTodos() {
   align-items: center;
   gap: 0.5rem;
   flex-wrap: wrap;
+}
+
+.conexao-par__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  margin: 0;
+}
+
+.conexao-par__meta > div {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.conexao-par__meta dt {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--texto-fraco);
+}
+
+.conexao-par__meta dd {
+  margin: 0;
+  color: var(--texto);
 }
 
 .presenca {

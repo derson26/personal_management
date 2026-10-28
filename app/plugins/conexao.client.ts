@@ -1,4 +1,4 @@
-import { marcarPresenca, obterEstado } from '~/composables/useConexao'
+import { obterOuRegistarConexao } from '~/composables/useConexao'
 import { useSync, CHAVE_JA_SINCRONIZOU } from '~/composables/useSync'
 import { definirBase, fazerBackup, obterVersao, sincronizarReplica } from '~/db/cliente'
 import { obterOffsetIds } from '~/utils/base'
@@ -23,19 +23,29 @@ export default defineNuxtPlugin(async () => {
 
   let dispositivoId: string | null = null
 
+  /** Verdadeiro se as listas de pares diferem (por id). */
+  function paresDiferentes(a: { id: string }[], b: { id: string }[]): boolean {
+    if (a.length !== b.length) return true
+    const ids = new Set(b.map((p) => p.id))
+    return a.some((p) => !ids.has(p.id))
+  }
+
   async function verificarEmparelhamento() {
-    const id = localStorage.getItem('pm.dispositivo')
-    if (!id) {
+    const idLocal = localStorage.getItem('pm.dispositivo')
+    if (!idLocal) {
       pares.value = []
       dispositivoId = null
       return
     }
-    dispositivoId = id
     try {
-      const estado = await obterEstado(id)
-      pares.value = estado.pares ?? []
+      // Regista (idempotente) e recupera os emparelhamentos perdidos num deploy
+      // (o /estado também marca a presença — heartbeat).
+      const { dispositivo, pares: novos } = await obterOuRegistarConexao('Dispositivo')
+      dispositivoId = dispositivo?.id ?? null
+      pares.value = novos
     } catch {
-      pares.value = []
+      // Mantém o último estado conhecido (não limpar: uma falha transitória não
+      // deve disparar re-emparelhamentos indevidos).
     }
   }
 
@@ -106,13 +116,25 @@ export default defineNuxtPlugin(async () => {
 
   setInterval(pollSincronizacao, 5_000)
 
-  // Heartbeat de presença: marca este dispositivo como online no servidor para
-  // os pares verem a bola verde. O servidor considera-o offline após o limiar
-  // (LIMIAR_PRESENCA_MS) sem heartbeats.
+  // Heartbeat de presença + recuperação pós-deploy: o `/estado` marca a
+  // presença (a bola verde) e devolve os pares; se o servidor perdeu o registo
+  // num deploy, re-regista com o mesmo código e re-emparelha automaticamente —
+  // sem precisar de abrir a página Conexão.
   setInterval(() => {
     const id = localStorage.getItem('pm.dispositivo')
     if (!id || !navigator.onLine) return
-    marcarPresenca(id).catch(() => {})
+    obterOuRegistarConexao('Dispositivo')
+      .then(({ dispositivo, pares: novos }) => {
+        if (!dispositivo) return
+        const mudou = paresDiferentes(pares.value, novos)
+        dispositivoId = dispositivo.id
+        pares.value = novos
+        if (mudou) {
+          ativarPresenca()
+          sincronizarAutomaticamente()
+        }
+      })
+      .catch(() => {})
   }, 5_000)
 
   // Backup automático em segundo plano: snapshot periódico da BD para o OPFS

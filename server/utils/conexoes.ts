@@ -1,81 +1,111 @@
 /**
- * Armazenamento central de identidade/emparelhamento (ficheiro JSON no servidor).
+ * Armazenamento central de identidade/emparelhamento/presença dos dispositivos.
  *
- * Guarda apenas metadados: o código (ID) de cada dispositivo, um nome legível e
- * os emparelhamentos entre dispositivos. Os dados financeiros NUNCA são lidos nem
- * guardados aqui — na sincronização passam só encriptados ponta-a-ponta (efémero).
+ * Guarda metadados: o código (ID), nome, browser, IP, país e a última presença
+ * (online/offline). Os dados financeiros NUNCA são lidos nem guardados aqui.
+ *
+ * Com `DATABASE_URL` (produção, ex.: Neon/Postgres) usa a base central
+ * persistente; sem ela (local/dev/testes) cai num ficheiro JSON em
+ * `.data/conexoes.json` para a app continuar utilizável sem infraestrutura.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { randomBytes } from 'node:crypto'
+import { gerarCodigo } from './codigo'
+import {
+  desemparelhar as desemparelharPg,
+  emparelhar as emparelharPg,
+  estaoEmparelhados as estaoEmparelhadosPg,
+  guardarNome as guardarNomePg,
+  marcarPresenca as marcarPresencaPg,
+  obterDispositivo as obterDispositivoPg,
+  obterPares as obterParesPg,
+  registarDispositivo as registarDispositivoPg,
+} from './conexoes-postgres'
 
 export type Dispositivo = {
   id: string
   nome: string
   criado_em: string
-  chave_publica?: string
-  /** Última vez que o dispositivo foi visto online (heartbeat de presença). */
   visto_em?: string
+  browser?: string
+  ip?: string
+  pais?: string
 }
-export type Emparelhamento = { a: string; b: string; criado_em: string }
-export type DadosConexao = { dispositivos: Dispositivo[]; emparelhamentos: Emparelhamento[] }
+
+export type MetaDispositivo = { browser?: string; ip?: string; pais?: string }
+
+const USAR_POSTGRES = Boolean(process.env.DATABASE_URL)
+
+// --- armazenamento JSON (fallback sem DATABASE_URL) --------------------------
+
+type Emparelhamento = { a: string; b: string; criado_em: string }
+type DadosJson = { dispositivos: Dispositivo[]; emparelhamentos: Emparelhamento[] }
 
 const DIRETORIO = join(process.cwd(), '.data')
 const FICHEIRO = join(DIRETORIO, 'conexoes.json')
 
-function ler(): DadosConexao {
+function ler(): DadosJson {
   if (!existsSync(FICHEIRO)) return { dispositivos: [], emparelhamentos: [] }
   try {
-    const dados = JSON.parse(readFileSync(FICHEIRO, 'utf-8')) as DadosConexao
+    const dados = JSON.parse(readFileSync(FICHEIRO, 'utf-8')) as DadosJson
     return { dispositivos: dados.dispositivos ?? [], emparelhamentos: dados.emparelhamentos ?? [] }
   } catch {
     return { dispositivos: [], emparelhamentos: [] }
   }
 }
 
-function gravar(dados: DadosConexao): void {
+function gravar(dados: DadosJson): void {
   if (!existsSync(DIRETORIO)) mkdirSync(DIRETORIO, { recursive: true })
   writeFileSync(FICHEIRO, JSON.stringify(dados, null, 2), 'utf-8')
 }
 
-// 6 caracteres alfanuméricos (sem ambíguos: 0/O, 1/I), ex.: "A1B2C3".
-const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-
-function gerarCodigo(): string {
-  const bytes = randomBytes(6)
-  return Array.from(bytes, (b) => ALFABETO[b % ALFABETO.length]).join('')
-}
-
-export function registarDispositivo(nome: string): Dispositivo {
+function registarDispositivoJson(nome: string, meta: MetaDispositivo, id?: string): Dispositivo {
   const dados = ler()
-  let id = gerarCodigo()
-  while (dados.dispositivos.some((d) => d.id === id)) id = gerarCodigo()
+
+  // Idempotente: se o browser já tem um ID guardado e o servidor o perdeu
+  // (ex.: deploy), re-regista com o MESMO ID em vez de gerar um novo — assim o
+  // ID do dispositivo é estável e o emparelhamento não se parte.
+  if (id) {
+    const existente = dados.dispositivos.find((d) => d.id === id)
+    if (existente) return existente
+  }
+
+  let novoId = id
+  if (!novoId) {
+    do {
+      novoId = gerarCodigo()
+    } while (dados.dispositivos.some((d) => d.id === novoId))
+  }
 
   const dispositivo: Dispositivo = {
-    id,
+    id: novoId,
     nome: nome || 'Dispositivo',
     criado_em: new Date().toISOString(),
+    browser: meta.browser,
+    ip: meta.ip,
+    pais: meta.pais,
   }
   dados.dispositivos.push(dispositivo)
   gravar(dados)
   return dispositivo
 }
 
-export function obterDispositivo(id: string): Dispositivo | null {
+function obterDispositivoJson(id: string): Dispositivo | null {
   return ler().dispositivos.find((d) => d.id === id) ?? null
 }
 
-/** Marca o dispositivo como online agora (heartbeat de presença). */
-export function marcarPresenca(id: string): void {
+function marcarPresencaJson(id: string, meta: MetaDispositivo): void {
   const dados = ler()
   const dispositivo = dados.dispositivos.find((d) => d.id === id)
   if (!dispositivo) return
   dispositivo.visto_em = new Date().toISOString()
+  if (meta.browser) dispositivo.browser = meta.browser
+  if (meta.ip) dispositivo.ip = meta.ip
+  if (meta.pais) dispositivo.pais = meta.pais
   gravar(dados)
 }
 
-/** Atualiza o nome legível de um dispositivo. */
-export function guardarNome(id: string, nome: string): void {
+function guardarNomeJson(id: string, nome: string): void {
   const dados = ler()
   const dispositivo = dados.dispositivos.find((d) => d.id === id)
   if (!dispositivo) throw new Error('Dispositivo não encontrado.')
@@ -83,17 +113,7 @@ export function guardarNome(id: string, nome: string): void {
   gravar(dados)
 }
 
-/** Guarda a chave pública ECDH de um dispositivo (para a sincronização E2E). */
-export function guardarChavePublica(id: string, chavePublica: string): void {
-  const dados = ler()
-  const dispositivo = dados.dispositivos.find((d) => d.id === id)
-  if (!dispositivo) throw new Error('Dispositivo não encontrado.')
-  dispositivo.chave_publica = chavePublica
-  gravar(dados)
-}
-
-/** Devolve todos os dispositivos emparelhados com `id` (um ou mais). */
-export function obterPares(id: string): Dispositivo[] {
+function obterParesJson(id: string): Dispositivo[] {
   const dados = ler()
   const idsPar = dados.emparelhamentos
     .filter((e) => e.a === id || e.b === id)
@@ -103,8 +123,7 @@ export function obterPares(id: string): Dispositivo[] {
     .filter((d): d is Dispositivo => d != null)
 }
 
-/** Remove o emparelhamento entre `id` e `codigo` (deixa de partilhar dados). */
-export function desemparelhar(id: string, codigo: string): void {
+function desemparelharJson(id: string, codigo: string): void {
   const dados = ler()
   dados.emparelhamentos = dados.emparelhamentos.filter(
     (e) => !((e.a === id && e.b === codigo) || (e.a === codigo && e.b === id)),
@@ -112,16 +131,14 @@ export function desemparelhar(id: string, codigo: string): void {
   gravar(dados)
 }
 
-/** Indica se dois dispositivos estão emparelhados entre si. */
-export function estaoEmparelhados(a: string, b: string): boolean {
+function estaoEmparelhadosJson(a: string, b: string): boolean {
   const dados = ler()
   return dados.emparelhamentos.some(
     (e) => (e.a === a && e.b === b) || (e.a === b && e.b === a),
   )
 }
 
-/** Emparelha dois dispositivos pelo código do par. Devolve o dispositivo par. */
-export function emparelhar(id: string, codigo: string): Dispositivo {
+function emparelharJson(id: string, codigo: string): Dispositivo {
   if (id === codigo) throw new Error('Não podes emparelhar um dispositivo consigo próprio.')
   const dados = ler()
   const par = dados.dispositivos.find((d) => d.id === codigo)
@@ -135,4 +152,45 @@ export function emparelhar(id: string, codigo: string): Dispositivo {
     gravar(dados)
   }
   return par
+}
+
+// --- API pública (dispatch JSON/Postgres) ------------------------------------
+
+export async function registarDispositivo(
+  nome: string,
+  meta: MetaDispositivo = {},
+  id?: string,
+): Promise<Dispositivo> {
+  return USAR_POSTGRES ? registarDispositivoPg(nome, meta, id) : registarDispositivoJson(nome, meta, id)
+}
+
+export async function obterDispositivo(id: string): Promise<Dispositivo | null> {
+  return USAR_POSTGRES ? obterDispositivoPg(id) : obterDispositivoJson(id)
+}
+
+export async function marcarPresenca(id: string, meta: MetaDispositivo = {}): Promise<void> {
+  if (USAR_POSTGRES) return marcarPresencaPg(id, meta)
+  marcarPresencaJson(id, meta)
+}
+
+export async function guardarNome(id: string, nome: string): Promise<void> {
+  if (USAR_POSTGRES) return guardarNomePg(id, nome)
+  guardarNomeJson(id, nome)
+}
+
+export async function obterPares(id: string): Promise<Dispositivo[]> {
+  return USAR_POSTGRES ? obterParesPg(id) : obterParesJson(id)
+}
+
+export async function desemparelhar(id: string, codigo: string): Promise<void> {
+  if (USAR_POSTGRES) return desemparelharPg(id, codigo)
+  desemparelharJson(id, codigo)
+}
+
+export async function estaoEmparelhados(a: string, b: string): Promise<boolean> {
+  return USAR_POSTGRES ? estaoEmparelhadosPg(a, b) : estaoEmparelhadosJson(a, b)
+}
+
+export async function emparelhar(id: string, codigo: string): Promise<Dispositivo> {
+  return USAR_POSTGRES ? emparelharPg(id, codigo) : emparelharJson(id, codigo)
 }

@@ -10,7 +10,7 @@ export default defineEventHandler(async (evento) => {
   }
 
   try {
-    return { par: emparelhar(id, codigo) }
+    return { par: await emparelhar(id, codigo) }
   } catch (erro) {
     throw createError({
       statusCode: 400,

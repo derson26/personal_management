@@ -21,7 +21,7 @@ export default defineEventHandler(async (evento) => {
   if (id !== a && id !== b) {
     throw createError({ statusCode: 403, statusMessage: 'Não fazes parte desta sala.' })
   }
-  if (!estaoEmparelhados(a, b)) {
+  if (!(await estaoEmparelhados(a, b))) {
     throw createError({ statusCode: 403, statusMessage: 'Os dispositivos não estão emparelhados.' })
   }
 
