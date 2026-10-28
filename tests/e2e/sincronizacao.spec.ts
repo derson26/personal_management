@@ -210,3 +210,63 @@ test('sincroniza dados entre três dispositivos (grupo)', async ({ browser }) =>
   await ctxB.close()
   await ctxC.close()
 })
+
+test('apaga um plano sincronizado e propaga a remoção', async ({ browser }) => {
+  const ctxA = await browser.newContext()
+  const ctxB = await browser.newContext()
+  const pageA = await ctxA.newPage()
+  const pageB = await ctxB.newPage()
+
+  await pageA.goto('/conexao')
+  await pageB.goto('/conexao')
+
+  let codigoA = ''
+  await expect
+    .poll(async () => (codigoA = (await pageA.locator('.codigo-conexao').textContent())!.trim()), {
+      timeout: 15_000,
+    })
+    .toMatch(/^[A-Z2-9]{6}$/)
+
+  await pageB.fill('#conexao-codigo', codigoA)
+  await pageB.click('button:has-text("Emparelhar")')
+  await expect(pageB.locator('.conexao-par')).toHaveCount(1)
+
+  await pageA.reload()
+  await pageA.waitForLoadState('networkidle')
+  await expect(pageA.locator('.conexao-par')).toHaveCount(1)
+
+  // A cria um plano (chave textual `mes_ano`).
+  await pageA.evaluate(async () => {
+    await window.__db!.criar('planos', { mes_ano: '10-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' })
+  })
+
+  // B sincroniza e vê o plano.
+  await pageB.locator('.conexao-par button.btn--primario').click()
+  await expect
+    .poll(async () => pageB.evaluate(async () => (await window.__db!.listar('planos')).length), {
+      timeout: 30_000,
+    })
+    .toBe(1)
+
+  // B apaga o plano — deve ter sucesso (o registo existe na base central).
+  const apagou = await pageB.evaluate(async () => {
+    try {
+      await window.__db!.remover('planos', '10-2026')
+      return true
+    } catch {
+      return false
+    }
+  })
+  expect(apagou).toBe(true)
+
+  // A sincroniza de novo e deixa de ver o plano.
+  await pageA.locator('.conexao-par button.btn--primario').click()
+  await expect
+    .poll(async () => pageA.evaluate(async () => (await window.__db!.listar('planos')).length), {
+      timeout: 30_000,
+    })
+    .toBe(0)
+
+  await ctxA.close()
+  await ctxB.close()
+})

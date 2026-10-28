@@ -43,24 +43,38 @@ async function obterSql(): Promise<SqlJsStatic> {
 // Cache em memória: código -> { db, ctx }.
 const cache = new Map<string, { db: Database; ctx: ContextoBD }>()
 
-/** Obtém (ou cria) o contexto da BD central de um código de partilha. */
-export async function obterCtx(codigo: string): Promise<ContextoBD> {
+/**
+ * Carrega a BD central do disco (se existir) e devolve a entrada em cache.
+ * Se a cache estiver vazia (ex.: reinício do servidor) mas o ficheiro existir,
+ * desencripta-o e repõe a cache — evita que `exportar` devolva `null` e o
+ * cliente importe (apagando) a sua BD local por engano.
+ */
+async function carregarDoDisco(codigo: string): Promise<{ db: Database; ctx: ContextoBD } | null> {
   const existente = cache.get(codigo)
-  if (existente) return existente.ctx
+  if (existente) return existente
+
+  const caminho = caminhoDb(codigo)
+  if (!existsSync(caminho)) return null
 
   const sql = await obterSql()
-  let db: Database
-  const caminho = caminhoDb(codigo)
-  if (existsSync(caminho)) {
-    // O ficheiro está cifrado em repouso (AES-GCM); desencripta antes de carregar.
-    db = new sql.Database(desencriptarBlob(readFileSync(caminho), obterChave(DIRETORIO)))
-  } else {
-    db = new sql.Database()
-    db.run(SCHEMA_SQL)
-    // IDs da BD central: usa um offset próprio para não colidir com os
-    // dispositivos que escrevem diretamente na réplica.
-    definirBaseIds(criarContextoSqlJs(db), ESPACAMENTO)
-  }
+  const db = new sql.Database(desencriptarBlob(readFileSync(caminho), obterChave(DIRETORIO)))
+  db.run('PRAGMA foreign_keys = ON')
+  const entrada = { db, ctx: criarContextoSqlJs(db) }
+  cache.set(codigo, entrada)
+  return entrada
+}
+
+/** Obtém (ou cria) o contexto da BD central de um código de partilha. */
+export async function obterCtx(codigo: string): Promise<ContextoBD> {
+  const carregada = await carregarDoDisco(codigo)
+  if (carregada) return carregada.ctx
+
+  const sql = await obterSql()
+  const db = new sql.Database()
+  db.run(SCHEMA_SQL)
+  // IDs da BD central: usa um offset próprio para não colidir com os
+  // dispositivos que escrevem diretamente na réplica.
+  definirBaseIds(criarContextoSqlJs(db), ESPACAMENTO)
   db.run('PRAGMA foreign_keys = ON')
 
   const ctx = criarContextoSqlJs(db)
@@ -78,10 +92,15 @@ export function persistir(codigo: string): void {
 }
 
 /** Devolve o conteúdo completo da BD central (para a réplica do browser). */
-export function exportar(codigo: string): Uint8Array | null {
-  const existente = cache.get(codigo)
-  if (!existente) return null
-  return existente.db.export()
+export async function exportar(codigo: string): Promise<Uint8Array | null> {
+  const carregada = await carregarDoDisco(codigo)
+  if (!carregada) return null
+  return carregada.db.export()
+}
+
+/** Verdadeiro se a BD central já existe (em cache ou no disco). */
+export function existeCentral(codigo: string): boolean {
+  return cache.has(codigo) || existsSync(caminhoDb(codigo))
 }
 
 /** Versão (mtime do ficheiro) da BD central — para o polling da sincronização. */

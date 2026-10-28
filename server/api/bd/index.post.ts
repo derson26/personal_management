@@ -1,4 +1,4 @@
-import { obterCtx, persistir, exportar, importar, obterVersao } from '../../utils/bd-central'
+import { obterCtx, persistir, exportar, importar, obterVersao, existeCentral } from '../../utils/bd-central'
 import {
   configRecurso,
   listarRecurso,
@@ -32,11 +32,14 @@ export default defineEventHandler(async (evento) => {
     return { versao: obterVersao(codigo) }
   }
   if (tipo === 'exportar') {
-    const bytes = exportar(codigo)
+    const bytes = await exportar(codigo)
     return { bytes: bytes ? Buffer.from(bytes).toString('base64') : null }
   }
   if (tipo === 'importar') {
-    if (typeof corpo.bytes === 'string' && corpo.bytes) {
+    // Só importa se a BD central ainda não existir (o primeiro a sincronizar
+    // torna-se a fonte de verdade; importações seguintes são ignoradas para
+    // evitar que uma réplica mais antiga apague dados já partilhados).
+    if (typeof corpo.bytes === 'string' && corpo.bytes && !existeCentral(codigo)) {
       const bytes = Uint8Array.from(Buffer.from(corpo.bytes, 'base64'))
       await importar(codigo, bytes)
     }
