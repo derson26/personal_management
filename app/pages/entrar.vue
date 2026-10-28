@@ -2,7 +2,9 @@
 import { desbloquear, recuperar, definirPinNovo } from '~/db/cliente'
 import { ehPinValido } from '~/db/cifra'
 
-useHead({ title: 'Entrar — Personal Management' })
+const { t } = useI18n()
+
+useHead({ title: computed(() => `${t('entrar.titulo')} — Personal Management`) })
 
 const modo = ref<'entrar' | 'recuperar' | 'novo-pin'>('entrar')
 const password = ref('')
@@ -43,11 +45,11 @@ async function recuperar() {
 async function definirNovoPin() {
   erro.value = ''
   if (!ehPinValido(novoPin.value)) {
-    erro.value = 'O PIN deve ter exatamente 6 algarismos.'
+    erro.value = t('entrar.erroPinSeis')
     return
   }
   if (novoPin.value !== confirmarPin.value) {
-    erro.value = 'Os PINs não coincidem.'
+    erro.value = t('entrar.erroPinsNaoCoincidem')
     return
   }
   aProcessar.value = true
@@ -65,59 +67,57 @@ async function definirNovoPin() {
 
 <template>
   <section class="cartao" style="max-width: 24rem; margin: 2rem auto">
-    <h1>🔒 Desbloquear</h1>
-    <p v-if="modo === 'entrar'" class="fraco">Introduz o PIN para acederes aos teus dados.</p>
-    <p v-else-if="modo === 'recuperar'" class="fraco">
-      Introduz a chave mestre que guardaste ao definir o PIN.
-    </p>
-    <p v-else class="fraco">Define um PIN novo para voltar a aceder.</p>
+    <h1>🔒 {{ t('entrar.cabecalho') }}</h1>
+    <p v-if="modo === 'entrar'" class="fraco">{{ t('entrar.subtituloEntrar') }}</p>
+    <p v-else-if="modo === 'recuperar'" class="fraco">{{ t('entrar.subtituloRecuperar') }}</p>
+    <p v-else class="fraco">{{ t('entrar.subtituloNovoPin') }}</p>
 
     <Avisos :erro="erro" />
 
     <form v-if="modo === 'entrar'" @submit.prevent="entrar">
       <div class="campo">
-        <label for="entrar-password">PIN</label>
+        <label for="entrar-password">{{ t('comum.pin') }}</label>
         <PinInput id="entrar-password" v-model="password" autocomplete="current-password" autofocus />
       </div>
       <button class="btn btn--primario" type="submit" :disabled="aProcessar">
-        {{ aProcessar ? 'A verificar…' : 'Entrar' }}
+        {{ aProcessar ? t('entrar.verificar') : t('entrar.entrar') }}
       </button>
       <button class="btn btn--link" type="button" @click="modo = 'recuperar'">
-        Esqueci o PIN
+        {{ t('entrar.esqueciPin') }}
       </button>
     </form>
 
     <form v-else-if="modo === 'recuperar'" @submit.prevent="recuperar">
       <div class="campo">
-        <label for="entrar-chave">Chave mestre</label>
+        <label for="entrar-chave">{{ t('entrar.chaveMestre') }}</label>
         <input
           id="entrar-chave"
           v-model="chaveRecuperacao"
           type="text"
           autocomplete="off"
           autofocus
-          placeholder="ex.: a1b2c3d4e5f6…"
+          :placeholder="t('entrar.placeholderChave')"
         />
       </div>
       <button class="btn btn--primario" type="submit" :disabled="aProcessar">
-        {{ aProcessar ? 'A recuperar…' : 'Recuperar' }}
+        {{ aProcessar ? t('entrar.aRecuperar') : t('entrar.recuperar') }}
       </button>
       <button class="btn btn--link" type="button" @click="modo = 'entrar'">
-        Voltar
+        {{ t('comum.voltar') }}
       </button>
     </form>
 
     <form v-else @submit.prevent="definirNovoPin">
       <div class="campo">
-        <label for="entrar-novo-pin">Novo PIN</label>
+        <label for="entrar-novo-pin">{{ t('comum.novoPin') }}</label>
         <PinInput id="entrar-novo-pin" v-model="novoPin" autocomplete="new-password" autofocus />
       </div>
       <div class="campo">
-        <label for="entrar-confirmar">Confirmar</label>
+        <label for="entrar-confirmar">{{ t('comum.confirmar') }}</label>
         <PinInput id="entrar-confirmar" v-model="confirmarPin" autocomplete="new-password" />
       </div>
       <button class="btn btn--primario" type="submit" :disabled="aProcessar">
-        {{ aProcessar ? 'A definir…' : 'Definir novo PIN' }}
+        {{ aProcessar ? t('entrar.aDefinir') : t('entrar.definirNovoPin') }}
       </button>
     </form>
   </section>

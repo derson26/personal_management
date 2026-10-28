@@ -18,8 +18,14 @@ export function useI18n() {
     return ehLingua(guardada) ? guardada : 'pt'
   }
 
-  function t(chave: ChaveMensagem): string {
-    return mensagens[lingua.value][chave] ?? mensagens.pt[chave] ?? chave
+  function t(chave: ChaveMensagem, params?: Record<string, string | number>): string {
+    let texto = mensagens[lingua.value][chave] ?? mensagens.pt[chave] ?? chave
+    if (params) {
+      for (const [chave, valor] of Object.entries(params)) {
+        texto = texto.replaceAll(`{${chave}}`, String(valor))
+      }
+    }
+    return texto
   }
 
   function definirLingua(nova: Lingua) {

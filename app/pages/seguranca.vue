@@ -8,7 +8,9 @@ import {
 import { ehPinValido } from '~/db/cifra'
 import { bloquearAgora, bloquearSessao } from '~/utils/desbloqueio'
 
-useHead({ title: 'Segurança — Personal Management' })
+const { t } = useI18n()
+
+useHead({ title: computed(() => `${t('seguranca.titulo')} — Personal Management`) })
 
 const encriptada = ref(false)
 const erro = ref('')
@@ -22,9 +24,9 @@ const formRemover = reactive({ passwordAtual: '' })
 async function copiarChave() {
   try {
     await navigator.clipboard.writeText(chaveRecuperacaoGerada.value)
-    sucesso.value = 'Chave mestre copiada.'
+    sucesso.value = t('seguranca.sucessoChaveCopiada')
   } catch {
-    erro.value = 'Não foi possível copiar. Copia manualmente.'
+    erro.value = t('seguranca.erroCopiar')
   }
 }
 
@@ -41,11 +43,11 @@ async function definir() {
   sucesso.value = ''
 
   if (!ehPinValido(formDefinir.password)) {
-    erro.value = 'O PIN deve ter exatamente 6 algarismos.'
+    erro.value = t('entrar.erroPinSeis')
     return
   }
   if (formDefinir.password !== formDefinir.confirmar) {
-    erro.value = 'Os PINs não coincidem.'
+    erro.value = t('entrar.erroPinsNaoCoincidem')
     return
   }
 
@@ -67,7 +69,7 @@ async function definir() {
     if (chaveNova) {
       chaveRecuperacaoGerada.value = chaveNova
     }
-    sucesso.value = encriptada.value ? 'PIN alterado.' : 'PIN definido.'
+    sucesso.value = encriptada.value ? t('seguranca.sucessoPinAlterado') : t('seguranca.sucessoPinDefinido')
   } catch (e) {
     erro.value = mensagemDeErro(e)
   } finally {
@@ -79,7 +81,7 @@ async function remover() {
   erro.value = ''
   sucesso.value = ''
 
-  if (!(await confirmar('Remover o PIN? A app deixa de pedir desbloqueio.'))) return
+  if (!(await confirmar(t('seguranca.confirmarRemover')))) return
 
   aProcessar.value = true
   try {
@@ -88,7 +90,7 @@ async function remover() {
     esquecerEstadoPassword()
     bloquearSessao()
     await atualizarEstado()
-    sucesso.value = 'PIN removido.'
+    sucesso.value = t('seguranca.sucessoPinRemovido')
   } catch (e) {
     erro.value = mensagemDeErro(e)
   } finally {
@@ -104,90 +106,78 @@ async function bloquear() {
 
 <template>
   <section>
-    <h1>Segurança</h1>
-    <p class="fraco">
-      O PIN protege a base de dados local com encriptação <code>AES-GCM</code>
-      (chave derivada via <code>PBKDF2</code>; o PIN nunca é guardado).
-      <template v-if="encriptada">
-        O desbloqueio é pedido no início de cada sessão do browser.
-      </template>
-    </p>
+    <h1>{{ t('seguranca.titulo') }}</h1>
+    <p class="fraco" v-html="t('seguranca.descricao')"></p>
+    <p v-if="encriptada" class="fraco">{{ t('seguranca.descricaoDesbloqueio') }}</p>
   </section>
 
   <Avisos :erro="erro" :sucesso="sucesso" />
 
   <section v-if="chaveRecuperacaoGerada" class="cartao cartao--destaque">
-    <h2>Guarda a tua chave mestre</h2>
-    <p class="fraco">
-      Se esqueceres o PIN, precisas desta chave para recuperar o acesso aos teus dados.
-      Guarda-a num sítio seguro — não a partilhes.
-    </p>
+    <h2>{{ t('seguranca.guardaChave') }}</h2>
+    <p class="fraco">{{ t('seguranca.descricaoChave') }}</p>
     <div class="linha">
       <code class="chave-recuperacao">{{ chaveRecuperacaoGerada }}</code>
-      <button class="btn" type="button" @click="copiarChave">Copiar</button>
+      <button class="btn" type="button" @click="copiarChave">{{ t('seguranca.copiar') }}</button>
     </div>
-    <button class="btn" type="button" @click="chaveRecuperacaoGerada = ''">Já guardei</button>
+    <button class="btn" type="button" @click="chaveRecuperacaoGerada = ''">
+      {{ t('seguranca.jaGuardei') }}
+    </button>
   </section>
 
   <section class="cartao">
     <div class="cartao__topo">
-      <h2>{{ encriptada ? 'Alterar PIN' : 'Definir PIN' }}</h2>
+      <h2>{{ encriptada ? t('seguranca.alterarPin') : t('seguranca.definirPin') }}</h2>
       <span class="badge" :class="encriptada ? 'badge--ativo' : 'badge--arquivado'">
-        {{ encriptada ? 'definido' : 'sem PIN' }}
+        {{ encriptada ? t('seguranca.badgeDefinido') : t('seguranca.badgeSemPin') }}
       </span>
     </div>
 
     <form @submit.prevent="definir">
       <div v-if="encriptada" class="campo">
-        <label for="seg-atual">PIN atual</label>
+        <label for="seg-atual">{{ t('comum.pinAtual') }}</label>
         <PinInput id="seg-atual" v-model="formDefinir.passwordAtual" autocomplete="current-password" />
       </div>
 
       <div class="linha">
         <div class="campo">
-          <label for="seg-nova">Novo PIN</label>
+          <label for="seg-nova">{{ t('comum.novoPin') }}</label>
           <PinInput id="seg-nova" v-model="formDefinir.password" autocomplete="new-password" />
         </div>
         <div class="campo">
-          <label for="seg-confirmar">Confirmar</label>
+          <label for="seg-confirmar">{{ t('comum.confirmar') }}</label>
           <PinInput id="seg-confirmar" v-model="formDefinir.confirmar" autocomplete="new-password" />
         </div>
       </div>
 
       <div class="acoes">
         <button class="btn btn--primario" type="submit" :disabled="aProcessar">
-          {{ encriptada ? 'Alterar PIN' : 'Definir PIN' }}
+          {{ encriptada ? t('seguranca.alterarPin') : t('seguranca.definirPin') }}
         </button>
         <button v-if="encriptada" class="btn" type="button" @click="bloquear">
-          Bloquear agora
+          {{ t('seguranca.bloquearAgora') }}
         </button>
       </div>
     </form>
   </section>
 
   <section v-if="encriptada" class="cartao">
-    <h2>Remover PIN</h2>
+    <h2>{{ t('seguranca.removerPin') }}</h2>
     <form @submit.prevent="remover">
       <div class="campo">
-        <label for="seg-remover">PIN atual</label>
+        <label for="seg-remover">{{ t('comum.pinAtual') }}</label>
         <PinInput id="seg-remover" v-model="formRemover.passwordAtual" autocomplete="current-password" />
       </div>
-      <button class="btn btn--perigo" type="submit" :disabled="aProcessar">Remover PIN</button>
+      <button class="btn btn--perigo" type="submit" :disabled="aProcessar">{{ t('seguranca.removerPin') }}</button>
     </form>
   </section>
 
   <section class="cartao">
-    <h2>Como funciona</h2>
+    <h2>{{ t('seguranca.comoFunciona') }}</h2>
     <ul class="fraco" style="padding-left: 1.1rem">
-      <li>Sem PIN definido, a base de dados é guardada sem encriptação e a app abre diretamente no painel.</li>
-      <li>
-        Com PIN, a base de dados é encriptada no dispositivo e o middleware redireciona
-        para <code>/entrar</code> até desbloqueares na sessão atual do browser.
-      </li>
-      <li>
-        O PIN nunca é guardado: para desbloquear, deriva-se a chave e tenta-se desencriptar.
-        Se o PIN estiver errado, a desencriptação falha.
-      </li>
+      <li>{{ t('seguranca.comoFunciona1') }}</li>
+      <li v-html="t('seguranca.comoFunciona2')"></li>
+      <li>{{ t('seguranca.comoFunciona3') }}</li>
     </ul>
   </section>
 </template>

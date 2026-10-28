@@ -11,7 +11,9 @@ import {
 import { gerarRelatorio, nomeRelatorio } from '~/utils/relatorio'
 import { descarregar } from '~/utils/download'
 
-useHead({ title: 'Backup — Personal Management' })
+const { t, lingua } = useI18n()
+
+useHead({ title: computed(() => `${t('backup.titulo')} — Personal Management`) })
 
 const erro = ref('')
 const sucesso = ref('')
@@ -48,7 +50,7 @@ async function descarregarBackup() {
   try {
     const bytes = await exportar()
     descarregar(bytes, `backup-${new Date().toISOString().slice(0, 10)}.db`, 'application/vnd.sqlite3')
-    sucesso.value = 'Backup descarregado.'
+    sucesso.value = t('backup.sucessoDescarregado')
   } catch (e) {
     erro.value = mensagemDeErro(e)
   } finally {
@@ -76,15 +78,11 @@ async function restaurar() {
   sucesso.value = ''
 
   if (!ficheiro.value) {
-    erro.value = 'Escolhe primeiro o ficheiro de backup.'
+    erro.value = t('backup.erroEscolher')
     return
   }
 
-  if (
-    !(await confirmar(
-      'Restaurar este backup? Os dados atuais serão substituídos pelos dados do ficheiro.',
-    ))
-  ) {
+  if (!(await confirmar(t('backup.confirmarRestaurar')))) {
     return
   }
 
@@ -93,7 +91,7 @@ async function restaurar() {
     const buffer = await ficheiro.value.arrayBuffer()
     const resultado = await restaurarBackup(new Uint8Array(buffer))
 
-    sucesso.value = `Backup restaurado (${resultado.contas} conta(s)). A recarregar…`
+    sucesso.value = t('backup.sucessoRestaurado', { contas: resultado.contas })
     ficheiro.value = null
     const input = document.querySelector<HTMLInputElement>('#backup-ficheiro')
     if (input) input.value = ''
@@ -111,18 +109,14 @@ async function apagarBase() {
   erro.value = ''
   sucesso.value = ''
 
-  if (
-    !(await confirmar(
-      'Apagar TODOS os dados e criar uma base de dados nova e vazia? Esta operação é irreversível.',
-    ))
-  ) {
+  if (!(await confirmar(t('backup.confirmarApagar')))) {
     return
   }
 
   aProcessar.value = true
   try {
     await apagar()
-    sucesso.value = 'Base de dados apagada e recriada. A recarregar…'
+    sucesso.value = t('backup.sucessoApagado')
     setTimeout(() => window.location.reload(), 1200)
   } catch (e) {
     erro.value = mensagemDeErro(e)
@@ -135,15 +129,13 @@ async function apagarMantendo(zerar: boolean) {
   erro.value = ''
   sucesso.value = ''
 
-  const acao = zerar
-    ? 'Apagar tudo e ZERAR as contas bancárias (mantendo apenas nome/IBAN)?'
-    : 'Apagar tudo, mantendo as contas bancárias com saldo e extrato?'
-  if (!(await confirmar(`${acao} Esta operação é irreversível.`))) return
+  const acao = zerar ? t('backup.confirmarZerar') : t('backup.confirmarManter')
+  if (!(await confirmar(acao))) return
 
   aProcessar.value = true
   try {
     await apagarMantendoContas(zerar)
-    sucesso.value = 'Dados apagados mantendo as contas bancárias. A recarregar…'
+    sucesso.value = t('backup.sucessoManter')
     setTimeout(() => window.location.reload(), 1200)
   } catch (e) {
     erro.value = mensagemDeErro(e)
@@ -153,58 +145,48 @@ async function apagarMantendo(zerar: boolean) {
 }
 
 function dataHistorico(data: string): string {
-  return new Date(data).toLocaleString('pt-PT')
+  return new Date(data).toLocaleString(lingua.value)
 }
 </script>
 
 <template>
   <section>
-    <h1>Backup</h1>
-    <p class="fraco">
-      Descarrega uma cópia da base de dados ou restaura uma cópia anterior.
-    </p>
+    <h1>{{ t('backup.titulo') }}</h1>
+    <p class="fraco">{{ t('backup.descricao') }}</p>
   </section>
 
   <Avisos :erro="erro" :sucesso="sucesso" />
 
   <section class="cartao">
     <div class="cartao__topo">
-      <h2>Fazer backup</h2>
+      <h2>{{ t('backup.fazerBackup') }}</h2>
     </div>
-    <p class="fraco">
-      Descarrega um ficheiro <code>.db</code> com todos os dados: planos, contas, gastos,
-      rendimentos, desafios, posições e movimentos.
-    </p>
+    <p class="fraco" v-html="t('backup.descricaoFazer')"></p>
     <div class="acoes">
       <button class="btn btn--primario" type="button" :disabled="aProcessar" @click="descarregarBackup">
-        {{ aProcessar ? 'A descarregar…' : 'Descarregar backup' }}
+        {{ aProcessar ? t('backup.aDescarregar') : t('backup.descarregarBackup') }}
       </button>
       <button class="btn" type="button" :disabled="aProcessar" @click="descarregarRelatorio">
-        Relatório de saldos bancários (PDF)
+        {{ t('backup.relatorioPdf') }}
       </button>
     </div>
   </section>
 
   <section class="cartao">
-    <h2>Backup automático</h2>
-    <p class="fraco">
-      A app faz um snapshot automático em segundo plano. Aqui fica o registo do último backup.
-    </p>
-    <p v-if="!ultimoBackup" class="fraco">Ainda não há backups automáticos registados.</p>
+    <h2>{{ t('backup.backupAutomatico') }}</h2>
+    <p class="fraco">{{ t('backup.descricaoAutomatico') }}</p>
+    <p v-if="!ultimoBackup" class="fraco">{{ t('backup.semBackups') }}</p>
     <p v-else>
-      <strong>Último backup automático</strong>
+      <strong>{{ t('backup.ultimoBackup') }}</strong>
       <span class="fraco"> — {{ dataHistorico(ultimoBackup.data) }}</span>
     </p>
   </section>
 
   <section class="cartao">
-    <h2>Restaurar backup</h2>
-    <p class="fraco">
-      Substitui a base de dados atual pelo conteúdo de um ficheiro <code>.db</code> de backup.
-      Esta operação é <strong>irreversível</strong> para os dados atuais.
-    </p>
+    <h2>{{ t('backup.restaurarBackup') }}</h2>
+    <p class="fraco" v-html="t('backup.descricaoRestaurar')"></p>
     <div class="campo">
-      <label for="backup-ficheiro">Ficheiro de backup</label>
+      <label for="backup-ficheiro">{{ t('backup.ficheiro') }}</label>
       <input
         id="backup-ficheiro"
         type="file"
@@ -219,20 +201,17 @@ function dataHistorico(data: string): string {
         :disabled="aProcessar || !ficheiro"
         @click="restaurar"
       >
-        {{ aProcessar ? 'A restaurar…' : 'Restaurar backup' }}
+        {{ aProcessar ? t('backup.aRestaurar') : t('backup.restaurarBackup') }}
       </button>
     </div>
   </section>
 
   <section class="cartao">
-    <h2>Apagar base de dados</h2>
-    <p class="fraco">
-      Apaga todos os dados e cria uma base de dados nova e vazia (aplicando o esquema base).
-      Esta operação é <strong>irreversível</strong>.
-    </p>
+    <h2>{{ t('backup.apagarBase') }}</h2>
+    <p class="fraco" v-html="t('backup.descricaoApagar')"></p>
     <div class="acoes">
       <button class="btn btn--perigo" type="button" :disabled="aProcessar" @click="apagarBase">
-        {{ aProcessar ? 'A apagar…' : 'Apagar e criar nova base de dados' }}
+        {{ aProcessar ? t('backup.aApagar') : t('backup.apagarCriar') }}
       </button>
       <button
         class="btn btn--perigo"
@@ -240,21 +219,18 @@ function dataHistorico(data: string): string {
         :disabled="aProcessar"
         @click="mostrarOpcoesContas = !mostrarOpcoesContas"
       >
-        Apagar mas manter dados da conta bancária…
+        {{ t('backup.apagarManterContas') }}
       </button>
     </div>
 
     <div v-if="mostrarOpcoesContas" class="campo" style="margin-top: 0.75rem">
-      <p class="fraco" style="margin-bottom: 0.5rem">
-        Mantém o <strong>nome, IBAN e tipo</strong> das contas. Escolhe o que fazer com o saldo
-        e o extrato:
-      </p>
+      <p class="fraco" style="margin-bottom: 0.5rem" v-html="t('backup.descricaoManter')"></p>
       <div class="acoes">
         <button class="btn" type="button" :disabled="aProcessar" @click="apagarMantendo(false)">
-          Manter saldo e extrato
+          {{ t('backup.manterSaldo') }}
         </button>
         <button class="btn btn--perigo" type="button" :disabled="aProcessar" @click="apagarMantendo(true)">
-          Zerar as contas (só nome/IBAN)
+          {{ t('backup.zerarContas') }}
         </button>
       </div>
     </div>
