@@ -10,9 +10,11 @@ import type { DispositivoConexao } from './useConexao'
 export function useEstadoConexao() {
   const online = useState('pm.online', () => true)
   const pares = useState<DispositivoConexao[]>('pm.pares', () => [])
+  /** Código de partilha do grupo (chave da BD central). */
+  const codigo = useState<string>('pm.codigo-partilha', () => '')
 
   const emparelhado = computed(() => pares.value.length > 0)
   const somenteLeitura = computed(() => emparelhado.value && !online.value)
 
-  return { online, pares, emparelhado, somenteLeitura }
+  return { online, pares, codigo, emparelhado, somenteLeitura }
 }

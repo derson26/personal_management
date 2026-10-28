@@ -78,12 +78,9 @@ function obterOnline(): boolean {
   return useState<boolean>('pm.online', () => true).value
 }
 
-/** Código de partilha (sala do primeiro par) para a base central. */
-function obterCodigoPartilha(): string {
-  const meuId = localStorage.getItem('pm.dispositivo') ?? ''
-  const par = obterParesEstado()[0]
-  if (!par) return ''
-  return [meuId, par.id].sort().join(':')
+/** Código de partilha do grupo (chave da BD central). */
+export function obterCodigoPartilha(): string {
+  return useState<string>('pm.codigo-partilha', () => '').value
 }
 
 /** Descarrega a BD central completa e carrega-a na réplica local. */

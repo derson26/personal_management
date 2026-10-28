@@ -57,6 +57,11 @@ usa uma **base central no servidor** (SQLite, um ficheiro por código de partilh
 em `.data/`). O servidor é a **fonte de verdade**; cada dispositivo emparelhado
 tem uma **réplica** no browser para consulta offline.
 
+O **código de partilha** é o do **grupo**: todos os dispositivos ligados entre si
+(emparelhados em cadeia ou em estrela) partilham a mesma base central, identificada
+pelo dispositivo **mais antigo** do grupo. Assim, três ou mais dispositivos
+sincronizam todos juntos (não apenas aos pares).
+
 ### Como funciona
 
 1. **Emparelhar** (página **Conexão**): cada dispositivo tem um código único (6

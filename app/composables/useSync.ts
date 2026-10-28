@@ -1,23 +1,24 @@
 /**
  * Sincronização central (réplica do servidor).
  *
- * Cada dispositivo emparelhado tem uma réplica local (para consulta offline).
- * A sincronização consiste em descarregar a BD central do código de partilha e
- * carregá-la na réplica local. As escritas (emparelhado + online) vão
- * diretamente para a base central via `cliente.ts`.
+ * Todos os dispositivos do mesmo grupo (emparelhados entre si) partilham uma
+ * única base central, identificada pelo código de partilha do grupo. A
+ * sincronização descarrega a BD central e carrega-a na réplica local; as
+ * escritas (emparelhado + online) vão diretamente para a base central via
+ * `cliente.ts`.
  */
 import { ref } from 'vue'
-import { sincronizarReplica } from '~/db/cliente'
+import { sincronizarReplica, obterCodigoPartilha } from '~/db/cliente'
 import { registarBloqueio, marcarParAEscrever } from './useBloqueioEscrita'
 
 export type EstadoSync = 'desligado' | 'a-ligar' | 'ligado' | 'erro'
 
 export const CHAVE_JA_SINCRONIZOU = 'pm.sync.jaFeita'
 
-// Estado reativo por sala (para a UI).
+// Estado reativo por código de partilha (grupo) — para a UI.
 const conexoes = ref<Record<string, { estado: EstadoSync; erro: string }>>({})
 
-// Salas conhecidas (pares emparelhados).
+// Códigos de partilha (grupos) conhecidos.
 const salas = new Set<string>()
 
 function definirEstado(sala: string, estado: EstadoSync, erro = '') {
@@ -44,18 +45,26 @@ function garantirSala(sala: string) {
   }
 }
 
-/** Sincroniza: descarrega a BD central e carrega-a na réplica local. */
-async function sincronizar(sala: string, _souIniciador: boolean) {
-  garantirSala(sala)
-  definirEstado(sala, 'a-ligar')
+/** Regista o grupo atual (para a UI mostrar o estado de sincronização). */
+function presenca() {
+  const codigo = obterCodigoPartilha()
+  if (codigo) garantirSala(codigo)
+}
+
+/** Sincroniza o grupo: descarrega a BD central e carrega-a na réplica local. */
+async function sincronizar() {
+  const codigo = obterCodigoPartilha()
+  if (!codigo) return
+  garantirSala(codigo)
+  definirEstado(codigo, 'a-ligar')
   try {
-    await sincronizarReplica(sala)
-    definirEstado(sala, 'ligado')
+    await sincronizarReplica(codigo)
+    definirEstado(codigo, 'ligado')
     localStorage.setItem(CHAVE_JA_SINCRONIZOU, 'sim')
     notificarSincronizacao('Sincronização concluída.')
   } catch (err) {
-    console.error('[sync] falha', sala, err)
-    definirErro(sala, err instanceof Error ? err.message : String(err))
+    console.error('[sync] falha', codigo, err)
+    definirErro(codigo, err instanceof Error ? err.message : String(err))
   }
 }
 
@@ -64,24 +73,22 @@ async function sincronizar(sala: string, _souIniciador: boolean) {
 registarBloqueio(() => {}, async () => {})
 
 /** Reseta o estado da UI. */
-function parar(sala?: string) {
-  const alvos = sala ? [sala] : [...salas]
-  for (const s of alvos) definirEstado(s, 'desligado')
+function parar() {
+  for (const s of [...salas]) definirEstado(s, 'desligado')
 }
 
-function remover(sala: string) {
-  salas.delete(sala)
+/** Remove o estado do grupo atual (após desemparelhar). */
+function remover() {
+  const codigo = obterCodigoPartilha()
+  if (codigo) {
+    salas.delete(codigo)
+    const novo = { ...conexoes.value }
+    delete novo[codigo]
+    conexoes.value = novo
+  }
   marcarParAEscrever(false)
-  const novo = { ...conexoes.value }
-  delete novo[sala]
-  conexoes.value = novo
 }
 
 export function useSync() {
-  /** Regista um par (para conhecer as salas). */
-  function presenca(sala: string, _souIniciador: boolean) {
-    garantirSala(sala)
-  }
-
   return { conexoes, presenca, sincronizar, parar, remover }
 }

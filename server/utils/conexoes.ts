@@ -17,6 +17,7 @@ import {
   estaoEmparelhados as estaoEmparelhadosPg,
   guardarNome as guardarNomePg,
   marcarPresenca as marcarPresencaPg,
+  obterCodigoGrupo as obterCodigoGrupoPg,
   obterDispositivo as obterDispositivoPg,
   obterPares as obterParesPg,
   registarDispositivo as registarDispositivoPg,
@@ -154,6 +155,52 @@ function emparelharJson(id: string, codigo: string): Dispositivo {
   return par
 }
 
+/**
+ * Código de partilha do grupo (a chave da BD central). É o dispositivo mais
+ * antigo do componente conexo de emparelhamentos que contém `id`.
+ *
+ * Usa o dispositivo mais antigo (por `criado_em`, com desempate pelo id) para o
+ * código ser **estável**: um dispositivo que entra no grupo é sempre mais
+ * recente do que os já existentes, por isso nunca muda a chave do grupo ao
+ * emparelhar mais um dispositivo.
+ */
+function obterCodigoGrupoJson(id: string): string {
+  const dados = ler()
+
+  // Grafo de emparelhamentos (não orientado).
+  const adj = new Map<string, Set<string>>()
+  const ligar = (a: string, b: string) => {
+    if (!adj.has(a)) adj.set(a, new Set())
+    if (!adj.has(b)) adj.set(b, new Set())
+    adj.get(a)!.add(b)
+    adj.get(b)!.add(a)
+  }
+  for (const e of dados.emparelhamentos) ligar(e.a, e.b)
+
+  // Componente conexo que contém `id`.
+  const visitados = new Set<string>([id])
+  const fila = [id]
+  while (fila.length) {
+    const atual = fila.pop()!
+    for (const vizinho of adj.get(atual) ?? []) {
+      if (!visitados.has(vizinho)) {
+        visitados.add(vizinho)
+        fila.push(vizinho)
+      }
+    }
+  }
+
+  const doGrupo = dados.dispositivos.filter((d) => visitados.has(d.id))
+  if (!doGrupo.length) return id
+  doGrupo.sort((a, b) => {
+    const ca = a.criado_em ?? ''
+    const cb = b.criado_em ?? ''
+    if (ca !== cb) return ca < cb ? -1 : 1
+    return a.id < b.id ? -1 : 1
+  })
+  return doGrupo[0].id
+}
+
 // --- API pública (dispatch JSON/Postgres) ------------------------------------
 
 export async function registarDispositivo(
@@ -193,4 +240,9 @@ export async function estaoEmparelhados(a: string, b: string): Promise<boolean> 
 
 export async function emparelhar(id: string, codigo: string): Promise<Dispositivo> {
   return USAR_POSTGRES ? emparelharPg(id, codigo) : emparelharJson(id, codigo)
+}
+
+/** Código de partilha do grupo (chave da BD central) para um dispositivo. */
+export async function obterCodigoGrupo(id: string): Promise<string> {
+  return USAR_POSTGRES ? obterCodigoGrupoPg(id) : obterCodigoGrupoJson(id)
 }

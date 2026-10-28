@@ -21,24 +21,14 @@ const aGuardarNome = ref(false)
 const intervalo = ref<number | null>(null)
 
 const { conexoes, presenca, sincronizar, remover: removerSala } = useSync()
-const { pares: paresGlobais } = useEstadoConexao()
+const { pares: paresGlobais, codigo: codigoPartilha } = useEstadoConexao()
 
-function salaDe(par: DispositivoConexao): string {
-  if (!dispositivo.value) return ''
-  return [dispositivo.value.id, par.id].sort().join(':')
+function estadoDe(): 'desligado' | 'a-ligar' | 'ligado' | 'erro' {
+  return conexoes.value[codigoPartilha.value]?.estado ?? 'desligado'
 }
 
-function souIniciadorDe(par: DispositivoConexao): boolean {
-  if (!dispositivo.value) return false
-  return dispositivo.value.id < par.id
-}
-
-function estadoDe(par: DispositivoConexao): 'desligado' | 'a-ligar' | 'ligado' | 'erro' {
-  return conexoes.value[salaDe(par)]?.estado ?? 'desligado'
-}
-
-function erroDe(par: DispositivoConexao): string {
-  return conexoes.value[salaDe(par)]?.erro ?? ''
+function erroDe(): string {
+  return conexoes.value[codigoPartilha.value]?.erro ?? ''
 }
 
 /** Código ISO do país -> nome em português (ex.: "PT" -> "Portugal"). */
@@ -100,11 +90,9 @@ async function atualizarEstado() {
   ativarPresencaDosPares()
 }
 
-/** Ativa a presença de cada par (para receber sincronizações automáticas). */
+/** Ativa a presença do grupo (para receber sincronizações automáticas). */
 function ativarPresencaDosPares() {
-  for (const par of pares.value) {
-    presenca(salaDe(par), souIniciadorDe(par))
-  }
+  presenca()
 }
 
 function copiarCodigo() {
@@ -156,7 +144,7 @@ async function remover(par: DispositivoConexao) {
   sucesso.value = ''
   try {
     await desemparelharDe(dispositivo.value.id, par.id)
-    removerSala(salaDe(par))
+    removerSala()
     await atualizarEstado()
     sucesso.value = 'Emparelhamento removido.'
   } catch (e) {
@@ -164,16 +152,12 @@ async function remover(par: DispositivoConexao) {
   }
 }
 
-function sincronizarCom(par: DispositivoConexao) {
-  const sala = salaDe(par)
-  if (sala) sincronizar(sala, souIniciadorDe(par))
+function sincronizarCom() {
+  sincronizar()
 }
 
 function sincronizarTodos() {
-  for (const par of pares.value) {
-    const sala = salaDe(par)
-    if (sala) sincronizar(sala, souIniciadorDe(par))
-  }
+  sincronizar()
 }
 </script>
 
@@ -257,10 +241,10 @@ function sincronizarTodos() {
           ></span>
           <strong>{{ par.nome }}</strong>
           <span class="fraco">({{ par.id }})</span>
-          <span class="badge" :class="estadoDe(par) === 'ligado' ? 'badge--ativo' : 'badge--arquivado'">
-            {{ ROTULO_ESTADO[estadoDe(par)] }}
+          <span class="badge" :class="estadoDe() === 'ligado' ? 'badge--ativo' : 'badge--arquivado'">
+            {{ ROTULO_ESTADO[estadoDe()] }}
           </span>
-          <span v-if="erroDe(par)" class="fraco" style="color: var(--erro)">{{ erroDe(par) }}</span>
+          <span v-if="erroDe()" class="fraco" style="color: var(--erro)">{{ erroDe() }}</span>
         </div>
         <dl class="conexao-par__meta">
           <div>
@@ -277,7 +261,7 @@ function sincronizarTodos() {
           </div>
         </dl>
         <div class="acoes">
-          <button class="btn btn--primario" type="button" @click="sincronizarCom(par)">
+          <button class="btn btn--primario" type="button" @click="sincronizarCom">
             Sincronizar
           </button>
           <button class="btn btn--perigo" type="button" @click="remover(par)">Remover</button>

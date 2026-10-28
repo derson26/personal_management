@@ -172,3 +172,27 @@ export async function emparelhar(id: string, codigo: string): Promise<Dispositiv
   )
   return par
 }
+
+/**
+ * Código de partilha do grupo (chave da BD central): o dispositivo mais antigo
+ * do componente conexo de emparelhamentos que contém `id` (estável, já que um
+ * dispositivo novo é sempre mais recente).
+ */
+export async function obterCodigoGrupo(id: string): Promise<string> {
+  await garantirSchema()
+  const { rows } = await obterPool().query(
+    `WITH RECURSIVE componente(id) AS (
+       SELECT $1::text
+       UNION
+       SELECT CASE WHEN e.a = c.id THEN e.b ELSE e.a END
+       FROM emparelhamentos e
+       JOIN componente c ON e.a = c.id OR e.b = c.id
+     )
+     SELECT id FROM dispositivos
+     WHERE id IN (SELECT id FROM componente)
+     ORDER BY criado_em ASC, id ASC
+     LIMIT 1`,
+    [id],
+  )
+  return rows[0] ? String(rows[0].id) : id
+}

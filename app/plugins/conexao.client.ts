@@ -1,6 +1,12 @@
 import { obterOuRegistarConexao } from '~/composables/useConexao'
 import { useSync, CHAVE_JA_SINCRONIZOU } from '~/composables/useSync'
-import { definirBase, fazerBackup, obterVersao, sincronizarReplica } from '~/db/cliente'
+import {
+  definirBase,
+  fazerBackup,
+  obterVersao,
+  sincronizarReplica,
+  obterCodigoPartilha,
+} from '~/db/cliente'
 import { obterOffsetIds } from '~/utils/base'
 
 /**
@@ -21,8 +27,6 @@ export default defineNuxtPlugin(async () => {
   // entre dispositivos (evita colisões na sincronização P2P).
   await definirBase(obterOffsetIds())
 
-  let dispositivoId: string | null = null
-
   /** Verdadeiro se as listas de pares diferem (por id). */
   function paresDiferentes(a: { id: string }[], b: { id: string }[]): boolean {
     if (a.length !== b.length) return true
@@ -34,14 +38,12 @@ export default defineNuxtPlugin(async () => {
     const idLocal = localStorage.getItem('pm.dispositivo')
     if (!idLocal) {
       pares.value = []
-      dispositivoId = null
       return
     }
     try {
       // Regista (idempotente) e recupera os emparelhamentos perdidos num deploy
       // (o /estado também marca a presença — heartbeat).
-      const { dispositivo, pares: novos } = await obterOuRegistarConexao('Dispositivo')
-      dispositivoId = dispositivo?.id ?? null
+      const { pares: novos } = await obterOuRegistarConexao('Dispositivo')
       pares.value = novos
     } catch {
       // Mantém o último estado conhecido (não limpar: uma falha transitória não
@@ -49,26 +51,15 @@ export default defineNuxtPlugin(async () => {
     }
   }
 
-  /** Ativa a presença de cada par (para receber sincronizações automáticas). */
+  /** Ativa a presença do grupo (para receber sincronizações automáticas). */
   function ativarPresenca() {
-    if (!dispositivoId) return
-    for (const par of pares.value) {
-      const [a, b] = [dispositivoId, par.id].sort()
-      const sala = `${a}:${b}`
-      const souIniciador = dispositivoId < par.id
-      presenca(sala, souIniciador)
-    }
+    presenca()
   }
 
   function sincronizarAutomaticamente() {
     const jaFeita = localStorage.getItem(CHAVE_JA_SINCRONIZOU) === 'sim'
-    if (!jaFeita || !dispositivoId) return
-    for (const par of pares.value) {
-      const [a, b] = [dispositivoId, par.id].sort()
-      const sala = `${a}:${b}`
-      const souIniciador = dispositivoId < par.id
-      sincronizar(sala, souIniciador)
-    }
+    if (!jaFeita || pares.value.length === 0) return
+    sincronizar()
   }
 
   window.addEventListener('online', () => {
@@ -92,20 +83,16 @@ export default defineNuxtPlugin(async () => {
   let aSincronizar = false
 
   async function pollSincronizacao() {
-    // Re-lê o ID do dispositivo a cada poll (pode ter sido registado depois do
-    // arranque do plugin) e usa o estado reativo `pares`.
-    const id = localStorage.getItem('pm.dispositivo')
-    if (!id || !navigator.onLine || pares.value.length === 0 || aSincronizar) return
+    // Usa o código de partilha do grupo (todos os dispositivos emparelhados
+    // partilham a mesma BD central).
+    const codigo = obterCodigoPartilha()
+    if (!codigo || !navigator.onLine || pares.value.length === 0 || aSincronizar) return
     aSincronizar = true
     try {
-      for (const par of pares.value) {
-        const [a, b] = [id, par.id].sort()
-        const sala = `${a}:${b}`
-        const versao = await obterVersao(sala)
-        if (versao !== (versaoConhecida.get(sala) ?? 0)) {
-          versaoConhecida.set(sala, versao)
-          await sincronizarReplica(sala)
-        }
+      const versao = await obterVersao(codigo)
+      if (versao !== (versaoConhecida.get(codigo) ?? 0)) {
+        versaoConhecida.set(codigo, versao)
+        await sincronizarReplica(codigo)
       }
     } catch {
       // silencioso (o próximo poll tenta de novo)
@@ -127,7 +114,6 @@ export default defineNuxtPlugin(async () => {
       .then(({ dispositivo, pares: novos }) => {
         if (!dispositivo) return
         const mudou = paresDiferentes(pares.value, novos)
-        dispositivoId = dispositivo.id
         pares.value = novos
         if (mudou) {
           ativarPresenca()

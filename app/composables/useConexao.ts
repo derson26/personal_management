@@ -28,11 +28,14 @@ export type DispositivoConexao = {
 export type EstadoConexao = {
   dispositivo: DispositivoConexao | null
   pares: DispositivoConexao[]
+  /** Código de partilha do grupo (chave da BD central). */
+  codigo: string
 }
 
 export type ResultadoConexao = {
   dispositivo: DispositivoConexao | null
   pares: DispositivoConexao[]
+  codigo: string
 }
 
 const CHAVE_ID = 'pm.dispositivo'
@@ -118,6 +121,11 @@ export function persistirPares(pares: DispositivoConexao[]): void {
   guardarParesLocal(pares.map((p) => p.id))
 }
 
+/** Guarda no estado partilhado o código de partilha do grupo (chave da BD central). */
+function definirCodigoPartilha(codigo: string): void {
+  useState<string>('pm.codigo-partilha', () => '').value = codigo
+}
+
 /**
  * Re-estabelece no servidor os emparelhamentos guardados no browser. É usado
  * APENAS quando o dispositivo também foi perdido (deploy) — assim um
@@ -158,13 +166,15 @@ export async function obterOuRegistarConexao(nome: string): Promise<ResultadoCon
     })
     guardarIdLocal(dispositivo.id)
     guardarNomeLocal(dispositivo.nome)
-    return { dispositivo, pares: [] }
+    definirCodigoPartilha(dispositivo.id)
+    return { dispositivo, pares: [], codigo: dispositivo.id }
   }
 
   const estado = await obterEstado(idLocal)
   if (estado.dispositivo) {
     persistirPares(estado.pares ?? [])
-    return estado
+    definirCodigoPartilha(estado.codigo)
+    return { dispositivo: estado.dispositivo, pares: estado.pares ?? [], codigo: estado.codigo }
   }
 
   // O servidor perdeu o registo (deploy): re-regista com o MESMO id e
@@ -179,5 +189,10 @@ export async function obterOuRegistarConexao(nome: string): Promise<ResultadoCon
   await restabelecerEmparelhamentos(dispositivo.id)
   const atualizado = await obterEstado(dispositivo.id)
   persistirPares(atualizado.pares ?? [])
-  return atualizado
+  definirCodigoPartilha(atualizado.codigo)
+  return {
+    dispositivo: atualizado.dispositivo,
+    pares: atualizado.pares ?? [],
+    codigo: atualizado.codigo,
+  }
 }

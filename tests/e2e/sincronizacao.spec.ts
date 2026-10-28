@@ -133,3 +133,80 @@ test('sincroniza automaticamente (polling) sem refresh manual', async ({ browser
   await ctxA.close()
   await ctxB.close()
 })
+
+test('sincroniza dados entre três dispositivos (grupo)', async ({ browser }) => {
+  const ctxA = await browser.newContext()
+  const ctxB = await browser.newContext()
+  const ctxC = await browser.newContext()
+  const pageA = await ctxA.newPage()
+  const pageB = await ctxB.newPage()
+  const pageC = await ctxC.newPage()
+
+  await pageA.goto('/conexao')
+  await pageB.goto('/conexao')
+  await pageC.goto('/conexao')
+
+  // Código do dispositivo A (partilhado com B e C).
+  let codigoA = ''
+  await expect
+    .poll(async () => (codigoA = (await pageA.locator('.codigo-conexao').textContent())!.trim()), {
+      timeout: 15_000,
+    })
+    .toMatch(/^[A-Z2-9]{6}$/)
+
+  // B e C emparelham com A (topologia em estrela: A liga aos dois).
+  await pageB.fill('#conexao-codigo', codigoA)
+  await pageB.click('button:has-text("Emparelhar")')
+  await expect(pageB.locator('.conexao-par')).toHaveCount(1)
+
+  await pageC.fill('#conexao-codigo', codigoA)
+  await pageC.click('button:has-text("Emparelhar")')
+  await expect(pageC.locator('.conexao-par')).toHaveCount(1)
+
+  // A recarrega para ver os dois pares.
+  await pageA.reload()
+  await pageA.waitForLoadState('networkidle')
+  await expect(pageA.locator('.conexao-par')).toHaveCount(2)
+
+  // A cria uma conta (vai para a base central do grupo).
+  await pageA.evaluate(async () => {
+    await window.__db!.criar('contas', {
+      moeda: 'Euro',
+      sigla_da_moeda: 'EUR',
+      tipo_de_conta: 'Ordem',
+      iban_id: 'PT50',
+      valor: 100000,
+      nome: 'Conta Grupo',
+    })
+  })
+
+  // B e C ainda não têm a conta (réplicas locais separadas).
+  expect(await pageB.evaluate(async () => (await window.__db!.listar('contas')).length)).toBe(0)
+  expect(await pageC.evaluate(async () => (await window.__db!.listar('contas')).length)).toBe(0)
+
+  // Os três sincronizam.
+  await pageA.locator('.conexao-par button.btn--primario').first().click()
+  await pageB.locator('.conexao-par button.btn--primario').first().click()
+  await pageC.locator('.conexao-par button.btn--primario').first().click()
+
+  // B e C passam a ter a conta criada por A.
+  await expect
+    .poll(async () => pageB.evaluate(async () => (await window.__db!.listar('contas')).length), {
+      timeout: 30_000,
+    })
+    .toBe(1)
+  await expect
+    .poll(async () => pageC.evaluate(async () => (await window.__db!.listar('contas')).length), {
+      timeout: 30_000,
+    })
+    .toBe(1)
+
+  const contasB = await pageB.evaluate(async () => window.__db!.listar('contas'))
+  expect(contasB[0].nome).toBe('Conta Grupo')
+  const contasC = await pageC.evaluate(async () => window.__db!.listar('contas'))
+  expect(contasC[0].nome).toBe('Conta Grupo')
+
+  await ctxA.close()
+  await ctxB.close()
+  await ctxC.close()
+})
