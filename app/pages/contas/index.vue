@@ -523,7 +523,7 @@ function setaVariacao(valor: number): string {
 
             <div v-if="filtroModo !== 'todos'" class="extrato__filtro">
               <input v-if="filtroModo === 'dia'" v-model="filtroDia" type="date" />
-              <input v-else-if="filtroModo === 'mes'" v-model="filtroMes" type="month" />
+              <MesAnoInput v-else-if="filtroModo === 'mes'" v-model="filtroMes" />
               <select v-else-if="filtroModo === 'ano'" v-model="filtroAno">
                 <option value="" disabled>Escolhe o ano</option>
                 <option v-for="ano in anosDisponiveis" :key="ano" :value="ano">{{ ano }}</option>
