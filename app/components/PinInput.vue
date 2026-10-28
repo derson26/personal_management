@@ -2,12 +2,15 @@
 /**
  * Campo de PIN numérico (6 algarismos) com uma caixa por algarismo.
  * Rejeita qualquer carácter que não seja algarismo ao digitar/colar.
+ * O algarismo acabado de digitar aparece brevemente e depois é mascarado (•).
  */
 defineOptions({ inheritAttrs: false })
 
 const modelo = defineModel<string>({ required: true })
 
 const inputRef = ref<HTMLInputElement | null>(null)
+const revelado = ref(-1) // índice do algarismo atualmente revelado (-1 = todos mascarados)
+let temporizador: ReturnType<typeof setTimeout> | null = null
 
 // Um elemento por caixa (o algarismo já introduzido ou vazio).
 const algarismos = computed(() => Array.from({ length: 6 }, (_, i) => modelo.value[i] ?? ''))
@@ -18,6 +21,16 @@ function aoDigitar(evento: Event) {
   if (alvo.value !== limpo) {
     alvo.value = limpo
   }
+
+  // Revela o último algarismo digitado por um instante.
+  if (limpo.length > modelo.value.length && limpo.length > 0) {
+    revelado.value = limpo.length - 1
+    if (temporizador) clearTimeout(temporizador)
+    temporizador = setTimeout(() => {
+      revelado.value = -1
+    }, 500)
+  }
+
   modelo.value = limpo
 }
 
@@ -45,7 +58,7 @@ function focar() {
       class="pin__caixa"
       :class="{ 'pin__caixa--ativa': indice === modelo.length }"
     >
-      {{ digito }}
+      {{ digito ? (indice === revelado ? digito : '•') : '' }}
     </div>
   </div>
 </template>

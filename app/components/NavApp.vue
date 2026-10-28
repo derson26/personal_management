@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { bloquearAgora, existePassword } from '~/utils/desbloqueio'
+
 type Seccao = { rotulo: string; to: string; icone: string }
 
 const route = useRoute()
@@ -50,6 +52,18 @@ function estaAtiva(to: string): boolean {
 function atualizar() {
   window.location.reload()
 }
+
+/** Bloqueia a app (exige o PIN para voltar a entrar). */
+async function bloquear() {
+  aberto.value = false
+  const definida = await existePassword()
+  if (definida) {
+    await bloquearAgora()
+    await navigateTo('/entrar')
+  } else {
+    await navigateTo('/seguranca')
+  }
+}
 </script>
 
 <template>
@@ -91,6 +105,11 @@ function atualizar() {
         <button class="menu__link menu__link--botao" type="button" @click="atualizar">
           <span aria-hidden="true">🔄</span>
           <span>Atualizar</span>
+        </button>
+
+        <button class="menu__link menu__link--botao" type="button" @click="bloquear">
+          <span aria-hidden="true">🔒</span>
+          <span>Bloquear</span>
         </button>
       </nav>
     </div>

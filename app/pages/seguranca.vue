@@ -4,9 +4,9 @@ import {
   definirPassword,
   alterarPassword,
   removerPassword,
-  bloquear as bloquearBase,
 } from '~/db/cliente'
 import { ehPinValido } from '~/db/cifra'
+import { bloquearAgora, bloquearSessao } from '~/utils/desbloqueio'
 
 useHead({ title: 'Segurança — Personal Management' })
 
@@ -97,8 +97,7 @@ async function remover() {
 }
 
 async function bloquear() {
-  bloquearSessao()
-  await bloquearBase()
+  await bloquearAgora()
   return navigateTo('/entrar')
 }
 </script>

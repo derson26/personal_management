@@ -1,14 +1,23 @@
+import { estaDesbloqueada, existePassword } from '~/utils/desbloqueio'
+
 /**
- * Bloqueio simples (nível de UX): se existir password definida e a sessão do
- * browser ainda não estiver desbloqueada, envia para /entrar.
+ * Bloqueio de sessão + proteção de escrita:
+ * - páginas de escrita (inserir/movimentar/reforçar) exigem PIN: sem PIN
+ *   redireciona para /seguranca (definir); com PIN mas bloqueado, para /entrar.
+ * - restantes páginas: se existe PIN e a sessão está bloqueada, vai para /entrar.
  */
 export default defineNuxtRouteMiddleware(async (destino) => {
   if (import.meta.server) return
-  if (destino.path === '/entrar') return
-  if (estaDesbloqueada()) return
+  if (destino.path === '/entrar' || destino.path === '/seguranca') return
 
+  const ehEscrita = /(inserir|movimentar|reforcar)/.test(destino.path)
   const definida = await existePassword()
-  if (!definida) return
 
-  return navigateTo('/entrar')
+  if (ehEscrita && !definida) {
+    return navigateTo('/seguranca')
+  }
+
+  if (definida && !estaDesbloqueada()) {
+    return navigateTo('/entrar')
+  }
 })

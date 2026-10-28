@@ -1,4 +1,4 @@
-import { estado } from '~/db/cliente'
+import { estado, bloquear as bloquearBase } from '~/db/cliente'
 import { CHAVE_DESBLOQUEADO } from './chaves'
 
 /**
@@ -24,6 +24,15 @@ export function marcarDesbloqueada(): void {
 export function bloquearSessao(): void {
   if (import.meta.server) return
   sessionStorage.removeItem(CHAVE_DESBLOQUEIO)
+}
+
+/**
+ * Bloqueia a app: limpa a sessão e remove a chave da memória do worker.
+ * O próximo acesso exige desbloquear (introduzir o PIN).
+ */
+export async function bloquearAgora(): Promise<void> {
+  bloquearSessao()
+  await bloquearBase()
 }
 
 /**
