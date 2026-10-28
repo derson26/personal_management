@@ -27,7 +27,7 @@ const percentagensPorMes = computed(() => {
 })
 
 const form = reactive({
-  mes: mesAnoAtual(),
+  mes: mesAnoParaInput(mesAnoAtual()),
   moeda: 'Euro',
   sigla: 'EUR',
   necessidade: 50,
@@ -155,7 +155,7 @@ async function guardar() {
         <div class="linha">
           <div class="campo">
             <label for="plano-mes">Mês</label>
-            <input id="plano-mes" v-model="form.mes" type="month" :min="mesMinimo" required />
+            <MesAnoInput id="plano-mes" v-model="form.mes" :min="mesMinimo" required />
           </div>
           <div class="campo">
             <label for="plano-moeda">Moeda</label>
