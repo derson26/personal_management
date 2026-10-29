@@ -24,6 +24,7 @@ type Resposta = {
   bytes?: Uint8Array
   contas?: number
   encriptada?: boolean
+  bloqueada?: boolean
   chaveRecuperacao?: string
   historico?: { tipo: string; data: string }[]
   temDados?: boolean
@@ -369,11 +370,14 @@ export async function apagarMantendoContas(zerar: boolean): Promise<void> {
 
 // --- Segurança (password / encriptação) --------------------------------------
 
-/** Indica se a BD tem password (está encriptada). */
-export async function estado(): Promise<{ encriptada: boolean }> {
+/** Indica se a BD tem password (está encriptada) e se está bloqueada (por desbloquear). */
+export async function estado(): Promise<{ encriptada: boolean; bloqueada: boolean }> {
   const resposta = await enviar({ tipo: 'estado' })
   lancarErro(resposta)
-  return { encriptada: resposta.encriptada ?? false }
+  return {
+    encriptada: resposta.encriptada ?? false,
+    bloqueada: resposta.bloqueada ?? false,
+  }
 }
 
 /** Desbloqueia a BD com o PIN (deriva a chave e desencripta). */

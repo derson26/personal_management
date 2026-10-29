@@ -67,10 +67,24 @@ export function esquecerEstadoPassword(): void {
 }
 
 /**
- * Verdadeiro se a base local está acessível para operações (sem PIN, ou com a
- * sessão já desbloqueada). Usado para não tentar sincronizar com a BD bloqueada.
+ * Estado real do worker: a base está bloqueada (encriptada e ainda por desbloquear)?
+ * Ao contrário da flag de sessão, isto sobrevive ao reload/deploy: depois de o
+ * worker ser recriado, a chave (que vive só em memória) desaparece e a base fica
+ * efetivamente bloqueada até o PIN voltar a ser introduzido.
+ */
+export async function baseBloqueada(): Promise<boolean> {
+  if (import.meta.server) return false
+  try {
+    return (await estado()).bloqueada
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Verdadeiro se a base local está acessível para operações (o worker tem a BD
+ * carregada/desbloqueada). Usado para não tentar sincronizar com a BD bloqueada.
  */
 export async function baseAcessivel(): Promise<boolean> {
-  const definida = await existePassword()
-  return !definida || estaDesbloqueada()
+  return !(await baseBloqueada())
 }

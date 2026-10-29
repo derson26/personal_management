@@ -1,4 +1,4 @@
-import { estaDesbloqueada, existePassword } from '~/utils/desbloqueio'
+import { baseAcessivel, existePassword } from '~/utils/desbloqueio'
 
 /**
  * Bloqueio de sessão + proteção de escrita:
@@ -17,7 +17,7 @@ export default defineNuxtRouteMiddleware(async (destino) => {
     return navigateTo('/seguranca')
   }
 
-  if (definida && !estaDesbloqueada()) {
+  if (definida && !(await baseAcessivel())) {
     return navigateTo('/entrar')
   }
 })

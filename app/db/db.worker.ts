@@ -279,7 +279,11 @@ async function lidarSeguranca(mensagem: MensagemSeguranca): Promise<void> {
   switch (mensagem.tipo) {
     case 'estado': {
       const blob = await storage.ler(NOME_FICHEIRO)
-      responder(mensagem.id, { encriptada: blob ? estaEncriptado(blob) : false })
+      const encriptada = blob ? estaEncriptado(blob) : false
+      // Sem PIN garante a BD carregada para reportar corretamente o estado de
+      // bloqueio (db === null). Com PIN, db fica null até `desbloquear`.
+      if (!encriptada && !db) await inicializar()
+      responder(mensagem.id, { encriptada, bloqueada: db === null })
       break
     }
     case 'desbloquear': {
