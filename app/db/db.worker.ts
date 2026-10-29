@@ -66,6 +66,7 @@ let blobAtual: Uint8Array | null = null // blob encriptado atual (cabeçalho + c
 let inicializarPromise: Promise<void> | null = null
 let fila: Promise<void> = Promise.resolve()
 let offsetIds = 0 // offset de IDs deste dispositivo (evita colisões entre dispositivos)
+let backupTimer: ReturnType<typeof setTimeout> | null = null
 
 /** Inicializa o sql.js exatamente uma vez (partilha a promise para evitar race). */
 function obterSql(): Promise<SqlJsStatic> {
@@ -128,6 +129,24 @@ function exportarDb(): Uint8Array {
   return bytes
 }
 
+/** Copia a BD persistida para o ficheiro de backup automático (snapshot leve). */
+async function fazerBackupImpl(): Promise<void> {
+  const blob = await storage.ler(NOME_FICHEIRO)
+  if (blob) {
+    await storage.gravar(NOME_BACKUP, blob)
+    await registarHistorico('backup')
+  }
+}
+
+/** Agenda um backup (debounced) após uma mutação — snapshot em segundo plano. */
+function agendarBackup(): void {
+  if (backupTimer) clearTimeout(backupTimer)
+  backupTimer = setTimeout(() => {
+    backupTimer = null
+    fazerBackupImpl().catch(() => {})
+  }, 1000)
+}
+
 async function persistir(): Promise<void> {
   const bytes = exportarDb()
   if (chave && blobAtual) {
@@ -136,6 +155,8 @@ async function persistir(): Promise<void> {
   } else {
     await storage.gravar(NOME_FICHEIRO, bytes)
   }
+  // Cópia de segurança em segundo plano após cada mutação (insert/update/delete).
+  agendarBackup()
 }
 
 /** Regista um evento de mutação na tabela `Evento` (para sincronização P2P). */
@@ -373,12 +394,7 @@ async function lidar(mensagem: Mensagem): Promise<void> {
         return
       }
       case 'fazer-backup': {
-        // Copia a BD persistida para o ficheiro de backup (snapshot leve).
-        const blob = await storage.ler(NOME_FICHEIRO)
-        if (blob) {
-          await storage.gravar(NOME_BACKUP, blob)
-          await registarHistorico('backup')
-        }
+        await fazerBackupImpl()
         responder(mensagem.id, { ok: true })
         return
       }
