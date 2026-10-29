@@ -113,4 +113,55 @@ test.describe('Backup / reset locais (Fase 3)', () => {
       )
       .toBeGreaterThan(0)
   })
+
+  test('restaura automaticamente do snapshot quando a BD principal corrompe', async ({ page }) => {
+    await page.goto('/')
+    await page.waitForLoadState('networkidle')
+
+    // Cria dados e espera o snapshot em segundo plano ficar pronto.
+    await page.evaluate(async () => {
+      await window.__db!.criar('contas', {
+        moeda: 'Euro',
+        sigla_da_moeda: 'EUR',
+        tipo_de_conta: 'Ordem',
+        iban_id: 'PT50',
+        valor: 100000,
+        nome: 'Conta Restaurada',
+      })
+    })
+    await expect
+      .poll(
+        async () =>
+          page.evaluate(async () =>
+            (await window.__db!.listarHistorico()).some((h) => h.tipo === 'backup'),
+          ),
+        { timeout: 5_000 },
+      )
+      .toBe(true)
+
+    // Corrompe a BD principal (pm.db) diretamente no OPFS.
+    await page.evaluate(async () => {
+      const root = await navigator.storage.getDirectory()
+      const handle = await root.getFileHandle('pm.db', { create: true })
+      const gravador = await handle.createWritable()
+      await gravador.write(new TextEncoder().encode('dados corrompidos'))
+      await gravador.close()
+    })
+
+    // Recarrega: o worker deteta a corrupção e restaura do pm.backup.db.
+    await page.reload()
+    await page.waitForLoadState('networkidle')
+
+    const resultado = await page.evaluate(async () => {
+      const contas = await window.__db!.listar('contas')
+      const historico = await window.__db!.listarHistorico()
+      return {
+        nomes: contas.map((c) => c.nome),
+        restaurou: historico.some((h) => h.tipo === 'restauro'),
+      }
+    })
+
+    expect(resultado.nomes).toEqual(['Conta Restaurada'])
+    expect(resultado.restaurou).toBe(true)
+  })
 })
