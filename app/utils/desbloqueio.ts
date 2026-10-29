@@ -65,3 +65,12 @@ export function existePassword(): Promise<boolean> {
 export function esquecerEstadoPassword(): void {
   estadoEmCache = null
 }
+
+/**
+ * Verdadeiro se a base local está acessível para operações (sem PIN, ou com a
+ * sessão já desbloqueada). Usado para não tentar sincronizar com a BD bloqueada.
+ */
+export async function baseAcessivel(): Promise<boolean> {
+  const definida = await existePassword()
+  return !definida || estaDesbloqueada()
+}

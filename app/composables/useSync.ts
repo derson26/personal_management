@@ -11,6 +11,7 @@ import { ref } from 'vue'
 import { sincronizarReplica, obterCodigoPartilha } from '~/db/cliente'
 import { registarBloqueio, marcarParAEscrever } from './useBloqueioEscrita'
 import { CHAVE_AVISO_SINCRONIZACAO } from '~/utils/chaves'
+import { baseAcessivel } from '~/utils/desbloqueio'
 
 export type EstadoSync = 'desligado' | 'a-ligar' | 'ligado' | 'erro'
 
@@ -54,6 +55,9 @@ function presenca() {
 async function sincronizar() {
   const codigo = obterCodigoPartilha()
   if (!codigo) return
+  // Com PIN e sessão bloqueada a base local não está acessível: não sincroniza
+  // (nem marca erro) — a sincronização acontece após o desbloqueio.
+  if (!(await baseAcessivel())) return
   garantirSala(codigo)
   definirEstado(codigo, 'a-ligar')
   try {

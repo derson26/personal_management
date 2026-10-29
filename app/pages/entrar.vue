@@ -3,6 +3,8 @@ import { desbloquear, recuperar, definirPinNovo } from '~/db/cliente'
 import { ehPinValido } from '~/db/cifra'
 
 const { t } = useI18n()
+const { sincronizar } = useSync()
+const { emparelhado } = useEstadoConexao()
 
 useHead({ title: computed(() => `${t('entrar.titulo')} — Personal Management`) })
 
@@ -20,6 +22,7 @@ async function entrar() {
   try {
     await desbloquear(password.value)
     marcarDesbloqueada()
+    if (emparelhado.value) sincronizar()
     await navigateTo('/')
   } catch (e) {
     erro.value = mensagemDeErro(e)
@@ -56,6 +59,7 @@ async function definirNovoPin() {
   try {
     await definirPinNovo(novoPin.value)
     marcarDesbloqueada()
+    if (emparelhado.value) sincronizar()
     await navigateTo('/')
   } catch (e) {
     erro.value = mensagemDeErro(e)

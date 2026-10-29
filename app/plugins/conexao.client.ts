@@ -9,6 +9,7 @@ import {
 } from '~/db/cliente'
 import { configurarContextoConexao } from '~/db/contexto-conexao'
 import { obterOffsetIds } from '~/utils/base'
+import { baseAcessivel } from '~/utils/desbloqueio'
 import { CHAVE_DADOS_VERSAO, CHAVE_DISPOSITIVO } from '~/utils/chaves'
 
 /**
@@ -98,6 +99,9 @@ export default defineNuxtPlugin(async () => {
     // partilham a mesma BD central).
     const codigo = obterCodigoPartilha()
     if (!codigo || !navigator.onLine || pares.value.length === 0 || aSincronizar) return
+    // Com a base ainda bloqueada (PIN por introduzir) não sincroniza em segundo
+    // plano; o `sincronizar()` corre após o desbloqueio.
+    if (!(await baseAcessivel())) return
     aSincronizar = true
     try {
       const versao = await obterVersao(codigo)
