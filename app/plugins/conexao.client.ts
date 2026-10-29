@@ -1,5 +1,5 @@
 import { obterOuRegistarConexao } from '~/composables/useConexao'
-import { useSync, CHAVE_JA_SINCRONIZOU } from '~/composables/useSync'
+import { useSync } from '~/composables/useSync'
 import {
   definirBase,
   fazerBackup,
@@ -69,8 +69,7 @@ export default defineNuxtPlugin(async () => {
   }
 
   function sincronizarAutomaticamente() {
-    const jaFeita = localStorage.getItem(CHAVE_JA_SINCRONIZOU) === 'sim'
-    if (!jaFeita || pares.value.length === 0) return
+    if (pares.value.length === 0) return
     sincronizar()
   }
 

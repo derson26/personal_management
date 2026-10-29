@@ -130,6 +130,7 @@ async function emparelhar() {
     await emparelharCom(id, codigo.value.trim())
     await atualizarEstado()
     codigo.value = ''
+    sincronizar()
     sucesso.value = t('conexao.emparelhados')
   } catch (e) {
     erro.value = mensagemDeErro(e)
@@ -154,13 +155,6 @@ async function remover(par: DispositivoConexao) {
   }
 }
 
-function sincronizarCom() {
-  sincronizar()
-}
-
-function sincronizarTodos() {
-  sincronizar()
-}
 </script>
 
 <template>
@@ -262,9 +256,6 @@ function sincronizarTodos() {
           </div>
         </dl>
         <div class="acoes">
-          <button class="btn btn--primario" type="button" @click="sincronizarCom">
-            {{ t('conexao.sincronizar') }}
-          </button>
           <button class="btn btn--perigo" type="button" @click="remover(par)">
             {{ t('conexao.remover') }}
           </button>
@@ -272,11 +263,6 @@ function sincronizarTodos() {
       </li>
     </ul>
 
-    <div v-if="pares.length" class="acoes" style="margin-top: 1rem">
-      <button class="btn" type="button" @click="sincronizarTodos">
-        {{ t('conexao.sincronizarTodos') }}
-      </button>
-    </div>
   </section>
 </template>
 

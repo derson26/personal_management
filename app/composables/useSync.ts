@@ -10,11 +10,9 @@
 import { ref } from 'vue'
 import { sincronizarReplica, obterCodigoPartilha } from '~/db/cliente'
 import { registarBloqueio, marcarParAEscrever } from './useBloqueioEscrita'
-import { CHAVE_AVISO_SINCRONIZACAO, CHAVE_SYNC_JA_FEITA } from '~/utils/chaves'
+import { CHAVE_AVISO_SINCRONIZACAO } from '~/utils/chaves'
 
 export type EstadoSync = 'desligado' | 'a-ligar' | 'ligado' | 'erro'
-
-export const CHAVE_JA_SINCRONIZOU = CHAVE_SYNC_JA_FEITA
 
 // Estado reativo por código de partilha (grupo) — para a UI.
 const conexoes = ref<Record<string, { estado: EstadoSync; erro: string }>>({})
@@ -61,7 +59,6 @@ async function sincronizar() {
   try {
     await sincronizarReplica(codigo)
     definirEstado(codigo, 'ligado')
-    localStorage.setItem(CHAVE_JA_SINCRONIZOU, 'sim')
     notificarSincronizacao('Sincronização concluída.')
   } catch (err) {
     console.error('[sync] falha', codigo, err)

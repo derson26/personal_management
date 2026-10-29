@@ -50,22 +50,8 @@ test('sincroniza dados entre dois dispositivos (base central + E2E)', async ({ b
     })
   })
 
-  // B vê a conta imediatamente (a leitura vai à base central, fonte de verdade).
-  await expect
-    .poll(async () => pageB.evaluate(async () => (await window.__db!.listar('contas')).length), {
-      timeout: 30_000,
-    })
-    .toBe(1)
-
-  // Ambos sincronizam (refresca também a réplica local para offline).
-  await pageA.locator('.conexao-par button.btn--primario').click()
-  await pageB.locator('.conexao-par button.btn--primario').click()
-
-  // Espera a sincronização em ambos.
-  await expect(pageA.locator('span.badge', { hasText: 'Sincronizado' })).toBeVisible({ timeout: 60_000 })
-  await expect(pageB.locator('span.badge', { hasText: 'Sincronizado' })).toBeVisible({ timeout: 60_000 })
-
-  // Espera a fusão: B passa a ter a conta criada por A.
+  // B vê a conta automaticamente (sem botões de sincronizar): a leitura vai à
+  // base central (fonte de verdade) e a réplica local é refrescada em segundo plano.
   await expect
     .poll(async () => pageB.evaluate(async () => (await window.__db!.listar('contas')).length), {
       timeout: 30_000,
@@ -186,24 +172,7 @@ test('sincroniza dados entre três dispositivos (grupo)', async ({ browser }) =>
     })
   })
 
-  // B e C veem a conta imediatamente (leitura vai à base central).
-  await expect
-    .poll(async () => pageB.evaluate(async () => (await window.__db!.listar('contas')).length), {
-      timeout: 30_000,
-    })
-    .toBe(1)
-  await expect
-    .poll(async () => pageC.evaluate(async () => (await window.__db!.listar('contas')).length), {
-      timeout: 30_000,
-    })
-    .toBe(1)
-
-  // Os três sincronizam.
-  await pageA.locator('.conexao-par button.btn--primario').first().click()
-  await pageB.locator('.conexao-par button.btn--primario').first().click()
-  await pageC.locator('.conexao-par button.btn--primario').first().click()
-
-  // B e C passam a ter a conta criada por A.
+  // A sincronização é automática: B e C recebem a conta criada por A.
   await expect
     .poll(async () => pageB.evaluate(async () => (await window.__db!.listar('contas')).length), {
       timeout: 30_000,
@@ -299,8 +268,7 @@ test('apaga um plano sincronizado e propaga a remoção', async ({ browser }) =>
     await window.__db!.criar('planos', { mes_ano: '10-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' })
   })
 
-  // B sincroniza e vê o plano.
-  await pageB.locator('.conexao-par button.btn--primario').click()
+  // B recebe o plano automaticamente.
   await expect
     .poll(async () => pageB.evaluate(async () => (await window.__db!.listar('planos')).length), {
       timeout: 30_000,
@@ -318,8 +286,7 @@ test('apaga um plano sincronizado e propaga a remoção', async ({ browser }) =>
   })
   expect(apagou).toBe(true)
 
-  // A sincroniza de novo e deixa de ver o plano.
-  await pageA.locator('.conexao-par button.btn--primario').click()
+  // A recebe a remoção automaticamente e deixa de ver o plano.
   await expect
     .poll(async () => pageA.evaluate(async () => (await window.__db!.listar('planos')).length), {
       timeout: 30_000,
@@ -383,19 +350,15 @@ test('funde dados criados antes de emparelhar (merge)', async ({ browser }) => {
   await pageA.waitForLoadState('networkidle')
   await expect(pageA.locator('.conexao-par')).toHaveCount(1)
 
-  // Ambos sincronizam.
-  await pageA.locator('.conexao-par button.btn--primario').first().click()
-  await pageB.locator('.conexao-par button.btn--primario').first().click()
-
-  // Merge: os dois passam a ter as duas contas (nenhuma foi perdida).
+  // A sincronização é automática (merge): os dois passam a ter as duas contas.
   await expect
     .poll(async () => pageA.evaluate(async () => (await window.__db!.listar('contas')).length), {
-      timeout: 30_000,
+      timeout: 60_000,
     })
     .toBe(2)
   await expect
     .poll(async () => pageB.evaluate(async () => (await window.__db!.listar('contas')).length), {
-      timeout: 30_000,
+      timeout: 60_000,
     })
     .toBe(2)
 

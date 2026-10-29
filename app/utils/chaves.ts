@@ -16,7 +16,6 @@ export const CHAVE_LINGUA = 'pm.lingua'
 export const CHAVE_DISPOSITIVO = 'pm.dispositivo'
 export const CHAVE_DISPOSITIVO_NOME = 'pm.dispositivo.nome'
 export const CHAVE_DISPOSITIVO_PARES = 'pm.dispositivo.pares'
-export const CHAVE_SYNC_JA_FEITA = 'pm.sync.jaFeita'
 export const CHAVE_BASE = 'pm.base'
 
 // --- Armazenamento de sessão (sessionStorage) ----------------------------
