@@ -1,5 +1,7 @@
 import { criar, atualizar, remover, listar, obter } from '~/db/cliente'
 import type { Corpo, Filtros } from '~/db/cliente'
+import { MAPA_ERROS } from '~/i18n'
+import { traduzir } from '~/composables/useI18n'
 
 export type { Corpo }
 
@@ -18,19 +20,26 @@ export function useRecursos<T>(recurso: string) {
   }
 }
 
-/** Extrai a mensagem legível de um erro (inclui erros dos triggers e do repositório). */
+/**
+ * Extrai a mensagem legível de um erro (inclui erros dos triggers e do
+ * repositório) e traduz as mensagens conhecidas da BD/servidor (via `MAPA_ERROS`).
+ */
 export function mensagemDeErro(erro: unknown): string {
   const qualquer = erro as {
     data?: { statusMessage?: string; data?: { mensagem?: string }; message?: string }
     statusMessage?: string
     message?: string
   }
-  return (
+  const bruto =
     qualquer?.data?.data?.mensagem ??
     qualquer?.data?.statusMessage ??
     qualquer?.data?.message ??
     qualquer?.statusMessage ??
     qualquer?.message ??
-    'Ocorreu um erro inesperado.'
-  )
+    ''
+
+  if (!bruto) return traduzir('erros.inesperado')
+
+  const chave = MAPA_ERROS[bruto]
+  return chave ? traduzir(chave) : bruto
 }
