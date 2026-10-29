@@ -5,6 +5,8 @@
  * num campo de texto sem seletor de calendário), por isso nesses casos mostra
  * dois `<select>` (mês + ano).
  */
+const { t } = useI18n()
+
 const modelo = defineModel<string>({ default: '' })
 
 const props = withDefaults(
@@ -88,8 +90,8 @@ function mesDesabilitado(indice: number): boolean {
     :required="required"
   />
   <div v-else class="mes-ano">
-    <select :id="id" :value="mes" :required="required" aria-label="Mês" @change="aoMudarMes">
-      <option value="" disabled>Mês</option>
+    <select :id="id" :value="mes" :required="required" :aria-label="t('comum.mes')" @change="aoMudarMes">
+      <option value="" disabled>{{ t('comum.mes') }}</option>
       <option
         v-for="(nome, indice) in MESES"
         :key="nome"
@@ -99,8 +101,8 @@ function mesDesabilitado(indice: number): boolean {
         {{ nome }}
       </option>
     </select>
-    <select :value="ano" :required="required" aria-label="Ano" @change="aoMudarAno">
-      <option value="" disabled>Ano</option>
+    <select :value="ano" :required="required" :aria-label="t('comum.ano')" @change="aoMudarAno">
+      <option value="" disabled>{{ t('comum.ano') }}</option>
       <option v-for="a in anos" :key="a" :value="String(a)">{{ a }}</option>
     </select>
   </div>

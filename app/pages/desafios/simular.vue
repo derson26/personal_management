@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { Desafio } from '~/types/dominio'
 
+const { t } = useI18n()
+
 const { data: lista } = useDados<Desafio>('desafios')
 const { moedas } = useValorBase()
 
@@ -11,8 +13,8 @@ function desafioDe(sigla: string): Desafio | null {
 
 <template>
   <p v-if="!moedas.length" class="aviso aviso--info">
-    Ainda não há contas Poupança ou de investimento para simular.
-    <NuxtLink to="/contas/inserir">Cria uma conta</NuxtLink>.
+    {{ t('desafios.semContasSimular') }}
+    <NuxtLink to="/contas/inserir">{{ t('comum.criarUmaConta') }}</NuxtLink>.
   </p>
 
   <SimuladorJuros

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { Conta, Gasto, Plano } from '~/types/dominio'
 
+const { t } = useI18n()
+
 const gastos = useRecursos<Gasto>('gastos')
 
 const { data: planos } = useDados<Plano>('planos')
@@ -33,13 +35,13 @@ const total = computed(() => (lista.value ?? []).reduce((soma, gasto) => soma + 
 const sigla = computed(() => contas.value?.[0]?.sigla_da_moeda ?? MOEDA_PADRAO)
 
 async function apagar(gasto: Gasto) {
-  if (!(await confirmar(`Apagar o gasto “${gasto.descricao}”? O valor volta para a conta.`))) return
+  if (!(await confirmar(t('gastos.confirmarApagar', { descricao: gasto.descricao })))) return
   erro.value = ''
   sucesso.value = ''
   try {
     await gastos.remover(gasto.id_gasto)
     await refresh()
-    sucesso.value = 'Gasto apagado.'
+    sucesso.value = t('gastos.apagado')
   } catch (e) {
     erro.value = mensagemDeErro(e)
   }
@@ -51,26 +53,26 @@ async function apagar(gasto: Gasto) {
 
   <section class="cartao">
     <div class="cartao__topo">
-      <h2>Movimentos</h2>
+      <h2>{{ t('gastos.movimentos') }}</h2>
       <span class="item__valor item__valor--debito">
-        Total: {{ formatarDinheiro(total, sigla) }}
+        {{ t('comum.total') }}: {{ formatarDinheiro(total, sigla) }}
       </span>
     </div>
 
     <div class="linha">
       <div class="campo">
-        <label for="filtro-mes">Filtrar por mês</label>
+        <label for="filtro-mes">{{ t('gastos.filtrarMes') }}</label>
         <select id="filtro-mes" v-model="filtroMes">
-          <option value="">Todos</option>
+          <option value="">{{ t('comum.todos') }}</option>
           <option v-for="plano in planos" :key="plano.mes_ano" :value="plano.mes_ano">
             {{ nomeDoMes(plano.mes_ano) }}
           </option>
         </select>
       </div>
       <div class="campo">
-        <label for="filtro-conta">Filtrar por conta</label>
+        <label for="filtro-conta">{{ t('gastos.filtrarConta') }}</label>
         <select id="filtro-conta" v-model="filtroConta">
-          <option value="">Todas</option>
+          <option value="">{{ t('comum.todas') }}</option>
           <optgroup
             v-for="grupo in agruparContasPorTipo(contas)"
             :key="grupo.tipo"
@@ -85,9 +87,9 @@ async function apagar(gasto: Gasto) {
     </div>
 
     <div class="campo">
-      <label for="filtro-tipo">Filtrar por tipo</label>
+      <label for="filtro-tipo">{{ t('gastos.filtrarTipo') }}</label>
       <select id="filtro-tipo" v-model="filtroTipo">
-        <option value="">Todos</option>
+        <option value="">{{ t('comum.todos') }}</option>
         <option v-for="tipo in TIPOS_DE_GASTO" :key="tipo" :value="tipo">{{ tipo }}</option>
       </select>
     </div>
@@ -108,15 +110,17 @@ async function apagar(gasto: Gasto) {
         </span>
         <div class="acoes">
           <NuxtLink class="btn btn--pequeno" :to="`/gastos/inserir?id=${gasto.id_gasto}`">
-            Editar
+            {{ t('comum.editar') }}
           </NuxtLink>
-          <button class="btn btn--pequeno btn--perigo" @click="apagar(gasto)">Apagar</button>
+          <button class="btn btn--pequeno btn--perigo" @click="apagar(gasto)">
+            {{ t('comum.apagar') }}
+          </button>
         </div>
       </li>
     </ul>
 
     <p v-else class="vazio">
-      Sem gastos para estes filtros. <NuxtLink to="/gastos/inserir">Inserir gasto</NuxtLink>.
+      {{ t('gastos.semGastos') }} <NuxtLink to="/gastos/inserir">{{ t('gastos.inserirGasto') }}</NuxtLink>.
     </p>
   </section>
 </template>

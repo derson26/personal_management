@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { Conta, Movimento, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
 
+const { t } = useI18n()
+
 const rendimentos = useRecursos<Rendimento>('rendimentos')
 
 const { data: planos } = useDados<Plano>('planos')
@@ -50,19 +52,19 @@ const subdivisoes = computed(() => {
     if (!perc) continue
     mapa[rendimento.id_rendimento] = [
       {
-        rotulo: 'Necessidade',
+        rotulo: t('comum.necessidades'),
         classe: 'badge--necessidade',
         percentagem: perc.percentagem_necessidade,
         valor: Math.round(rendimento.valor * perc.percentagem_necessidade),
       },
       {
-        rotulo: 'Lazer',
+        rotulo: t('comum.lazer'),
         classe: 'badge--lazer',
         percentagem: perc.percentagem_lazer,
         valor: Math.round(rendimento.valor * perc.percentagem_lazer),
       },
       {
-        rotulo: 'Poupança',
+        rotulo: t('comum.poupanca'),
         classe: 'badge--poupanca',
         percentagem: perc.percentagem_poupanca,
         valor: Math.round(rendimento.valor * perc.percentagem_poupanca),
@@ -112,13 +114,13 @@ function ehProtegido(rendimento: Rendimento): boolean {
 
 async function apagar(rendimento: Rendimento) {
   if (ehProtegido(rendimento)) return
-  if (!(await confirmar(`Apagar o rendimento “${rendimento.descricao}”?`))) return
+  if (!(await confirmar(t('rendimentos.confirmarApagar', { descricao: rendimento.descricao })))) return
   erro.value = ''
   sucesso.value = ''
   try {
     await rendimentos.remover(rendimento.id_rendimento)
     await refresh()
-    sucesso.value = 'Rendimento apagado.'
+    sucesso.value = t('rendimentos.apagado')
   } catch (e) {
     erro.value = mensagemDeErro(e)
   }
@@ -130,26 +132,26 @@ async function apagar(rendimento: Rendimento) {
 
   <section class="cartao">
     <div class="cartao__topo">
-      <h2>Rendimentos registados</h2>
+      <h2>{{ t('rendimentos.registados') }}</h2>
       <span class="item__valor item__valor--credito">
-        Total: {{ formatarDinheiro(total, sigla) }}
+        {{ t('comum.total') }}: {{ formatarDinheiro(total, sigla) }}
       </span>
     </div>
 
     <div class="linha">
       <div class="campo">
-        <label for="filtro-rend-mes">Filtrar por mês</label>
+        <label for="filtro-rend-mes">{{ t('rendimentos.filtrarMes') }}</label>
         <select id="filtro-rend-mes" v-model="filtroMes">
-          <option value="">Todos</option>
+          <option value="">{{ t('comum.todos') }}</option>
           <option v-for="plano in planos" :key="plano.mes_ano" :value="plano.mes_ano">
             {{ nomeDoMes(plano.mes_ano) }}
           </option>
         </select>
       </div>
       <div class="campo">
-        <label for="filtro-rend-conta">Filtrar por conta</label>
+        <label for="filtro-rend-conta">{{ t('rendimentos.filtrarConta') }}</label>
         <select id="filtro-rend-conta" v-model="filtroConta">
-          <option value="">Todas</option>
+          <option value="">{{ t('comum.todas') }}</option>
           <optgroup
             v-for="grupo in agruparContasPorTipo(contas)"
             :key="grupo.tipo"
@@ -164,9 +166,9 @@ async function apagar(rendimento: Rendimento) {
     </div>
 
     <div class="campo">
-      <label for="filtro-rend-tipo">Filtrar por tipo</label>
+      <label for="filtro-rend-tipo">{{ t('rendimentos.filtrarTipo') }}</label>
       <select id="filtro-rend-tipo" v-model="filtroTipo">
-        <option value="">Todos</option>
+        <option value="">{{ t('comum.todos') }}</option>
         <option v-for="tipo in TIPOS_DE_RENDIMENTO" :key="tipo" :value="tipo">{{ tipo }}</option>
       </select>
     </div>
@@ -188,15 +190,15 @@ async function apagar(rendimento: Rendimento) {
             class="btn btn--pequeno"
             :to="`/rendimentos/inserir?id=${rendimento.id_rendimento}${ehProtegido(rendimento) ? `&min=${rendimento.valor}` : ''}`"
           >
-            Editar
+            {{ t('comum.editar') }}
           </NuxtLink>
           <button
             class="btn btn--pequeno btn--perigo"
             :disabled="ehProtegido(rendimento)"
-            :title="ehProtegido(rendimento) ? 'Há gastos posteriores que dependem deste rendimento' : ''"
+            :title="ehProtegido(rendimento) ? t('rendimentos.protegido') : ''"
             @click="apagar(rendimento)"
           >
-            Apagar
+            {{ t('comum.apagar') }}
           </button>
         </div>
 
@@ -217,8 +219,8 @@ async function apagar(rendimento: Rendimento) {
     </ul>
 
     <p v-else class="vazio">
-      Sem rendimentos para estes filtros.
-      <NuxtLink to="/rendimentos/inserir">Inserir rendimento</NuxtLink>.
+      {{ t('rendimentos.semRendimentos') }}
+      <NuxtLink to="/rendimentos/inserir">{{ t('rendimentos.inserirRendimento') }}</NuxtLink>.
     </p>
   </section>
 </template>

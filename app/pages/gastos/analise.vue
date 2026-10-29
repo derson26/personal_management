@@ -4,18 +4,20 @@ import { formatarMontante, indiceMesAno, nomeDoMes } from '~/utils/formato'
 import { gerarPdfAnalise, nomeAnalise, type ColunaAnalise, type LinhaAnalise } from '~/utils/analise'
 import { descarregar } from '~/utils/download'
 
-useHead({ title: 'Análise de Gastos — Personal Management' })
+const { t } = useI18n()
+
+useHead({ title: computed(() => `${t('gastos.analiseTitulo')} — Personal Management`) })
 
 const { data: lista } = useDados<Gasto>('gastos')
 const aDescarregar = ref(false)
 
-const colunas: ColunaAnalise[] = [
-  { rotulo: 'Plano', chave: 'plano' },
-  { rotulo: 'Necessidade', chave: 'necessidade', alinharDireita: true },
-  { rotulo: 'Lazer', chave: 'lazer', alinharDireita: true },
-  { rotulo: 'Poupança', chave: 'poupanca', alinharDireita: true },
-  { rotulo: 'Total', chave: 'total', alinharDireita: true },
-]
+const colunas = computed<ColunaAnalise[]>(() => [
+  { rotulo: t('comum.plano'), chave: 'plano' },
+  { rotulo: t('comum.necessidades'), chave: 'necessidade', alinharDireita: true },
+  { rotulo: t('comum.lazer'), chave: 'lazer', alinharDireita: true },
+  { rotulo: t('comum.poupanca'), chave: 'poupanca', alinharDireita: true },
+  { rotulo: t('comum.total'), chave: 'total', alinharDireita: true },
+])
 
 type GrupoGasto = { mes_ano: string; sigla: string; necessidade: number; lazer: number; poupanca: number }
 
@@ -58,7 +60,7 @@ const totais = computed<LinhaAnalise>(() => {
   const l = soma('lazer')
   const p = soma('poupanca')
   return {
-    plano: 'Total',
+    plano: t('comum.total'),
     necessidade: formatarMontante(n, sigla.value),
     lazer: formatarMontante(l, sigla.value),
     poupanca: formatarMontante(p, sigla.value),
@@ -69,7 +71,10 @@ const totais = computed<LinhaAnalise>(() => {
 async function descarregarAnalise() {
   aDescarregar.value = true
   try {
-    const bytes = await gerarPdfAnalise('Análise de Gastos', colunas, [...linhas.value, totais.value])
+    const bytes = await gerarPdfAnalise(t('gastos.analiseTitulo'), colunas.value, [
+      ...linhas.value,
+      totais.value,
+    ])
     descarregar(bytes, nomeAnalise('gastos'), 'application/pdf')
   } finally {
     aDescarregar.value = false
@@ -80,18 +85,18 @@ async function descarregarAnalise() {
 <template>
   <section class="cartao">
     <div class="cartao__topo">
-      <h2>Gastos por plano</h2>
+      <h2>{{ t('gastos.porPlano') }}</h2>
       <button
         class="btn btn--primario"
         type="button"
         :disabled="aDescarregar || !grupos.length"
         @click="descarregarAnalise"
       >
-        {{ aDescarregar ? 'A gerar…' : 'Descarregar PDF' }}
+        {{ aDescarregar ? t('comum.aGerar') : t('comum.descargarPdf') }}
       </button>
     </div>
 
-    <p v-if="!grupos.length" class="fraco">Ainda não há gastos para analisar.</p>
+    <p v-if="!grupos.length" class="fraco">{{ t('gastos.semGastosAnalise') }}</p>
 
     <table v-else class="tabela">
       <thead>

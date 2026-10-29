@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { Conta, Gasto, Plano } from '~/types/dominio'
 
+const { t } = useI18n()
+
 const route = useRoute()
 
 const gastos = useRecursos<Gasto>('gastos')
@@ -59,15 +61,15 @@ async function guardar() {
   sucesso.value = ''
 
   if (!form.mes_ano) {
-    erro.value = 'Escolhe o mês do gasto.'
+    erro.value = t('gastos.erroMes')
     return
   }
   if (!contaSelecionada.value) {
-    erro.value = 'Escolhe a conta a debitar.'
+    erro.value = t('gastos.erroContaDebitar')
     return
   }
   if (paraCentimos(form.valor) <= 0) {
-    erro.value = 'O valor tem de ser maior que zero.'
+    erro.value = t('comum.erroValorZero')
     return
   }
 
@@ -101,34 +103,36 @@ async function guardar() {
 
 <template>
   <section class="cartao">
-    <h2>{{ emEdicao ? 'Editar gasto' : 'Novo gasto' }}</h2>
+    <h2>{{ emEdicao ? t('gastos.editarGasto') : t('gastos.novoGasto') }}</h2>
 
     <Avisos :erro="erro" :sucesso="sucesso" />
 
     <p v-if="semPlano" class="aviso aviso--erro">
-      Ainda não existe nenhum plano.
-      <NuxtLink to="/planos/inserir">Cria o plano do mês</NuxtLink> antes de registar gastos.
+      {{ t('comum.semPlano') }}
+      <NuxtLink to="/planos/inserir">{{ t('comum.criarPlanoMes') }}</NuxtLink>
+      {{ t('gastos.antesRegistar') }}
     </p>
     <p v-else-if="semConta" class="aviso aviso--erro">
-      Ainda não existe nenhuma conta.
-      <NuxtLink to="/contas/inserir">Cria uma conta</NuxtLink> antes de registar gastos.
+      {{ t('comum.semConta') }}
+      <NuxtLink to="/contas/inserir">{{ t('comum.criarUmaConta') }}</NuxtLink>
+      {{ t('gastos.antesRegistar') }}
     </p>
 
     <form @submit.prevent="guardar">
       <div class="linha">
         <div class="campo">
-          <label for="gasto-mes">Mês</label>
+          <label for="gasto-mes">{{ t('comum.mes') }}</label>
           <select id="gasto-mes" v-model="form.mes_ano">
-            <option value="" disabled>Escolhe o mês</option>
+            <option value="" disabled>{{ t('comum.escolherMes') }}</option>
             <option v-for="plano in planos" :key="plano.mes_ano" :value="plano.mes_ano">
               {{ nomeDoMes(plano.mes_ano) }}
             </option>
           </select>
         </div>
         <div class="campo">
-          <label for="gasto-conta">Conta</label>
+          <label for="gasto-conta">{{ t('comum.conta') }}</label>
           <select id="gasto-conta" v-model="form.id_conta">
-            <option value="" disabled>Escolhe a conta</option>
+            <option value="" disabled>{{ t('comum.escolherConta') }}</option>
             <optgroup
               v-for="grupo in agruparContasPorTipo(contas)"
               :key="grupo.tipo"
@@ -145,13 +149,13 @@ async function guardar() {
 
       <div class="linha">
         <div class="campo">
-          <label for="gasto-tipo">Tipo</label>
+          <label for="gasto-tipo">{{ t('comum.tipo') }}</label>
           <select id="gasto-tipo" v-model="form.tipo_de_gasto">
             <option v-for="tipo in TIPOS_DE_GASTO" :key="tipo" :value="tipo">{{ tipo }}</option>
           </select>
         </div>
         <div class="campo">
-          <label for="gasto-subtipo">Subtipo</label>
+          <label for="gasto-subtipo">{{ t('comum.subtipo') }}</label>
           <select id="gasto-subtipo" v-model="form.subtipo">
             <option v-for="subtipo in SUBTIPOS_DE_GASTO" :key="subtipo" :value="subtipo">
               {{ subtipo }}
@@ -162,7 +166,7 @@ async function guardar() {
 
       <div class="linha">
         <div class="campo">
-          <label for="gasto-valor">Valor (€)</label>
+          <label for="gasto-valor">{{ t('comum.valorEuro') }}</label>
           <input
             id="gasto-valor"
             v-model.number="form.valor"
@@ -172,15 +176,15 @@ async function guardar() {
           />
         </div>
         <div class="campo">
-          <label for="gasto-descricao">Descrição</label>
+          <label for="gasto-descricao">{{ t('comum.descricao') }}</label>
           <input id="gasto-descricao" v-model="form.descricao" type="text" placeholder="Supermercado" />
         </div>
       </div>
 
       <div class="campo">
-        <label for="gasto-data">Dia (opcional)</label>
+        <label for="gasto-data">{{ t('comum.diaOpcional') }}</label>
         <input id="gasto-data" v-model="form.data" type="date" :max="dataHoje()" />
-        <small class="fraco">Se ficares em branco, o movimento conta no dia 1 do mês.</small>
+        <small class="fraco">{{ t('comum.diaBranco') }}</small>
       </div>
 
       <div class="acoes">
@@ -189,9 +193,9 @@ async function guardar() {
           type="submit"
           :disabled="aProcessar || semPlano || semConta"
         >
-          {{ aProcessar ? 'A guardar…' : emEdicao ? 'Guardar alterações' : 'Registar gasto' }}
+          {{ aProcessar ? t('comum.aGuardar') : emEdicao ? t('comum.guardarAlteracoes') : t('gastos.registarGasto') }}
         </button>
-        <NuxtLink class="btn" to="/gastos">Ver gastos</NuxtLink>
+        <NuxtLink class="btn" to="/gastos">{{ t('gastos.verGastos') }}</NuxtLink>
       </div>
     </form>
   </section>

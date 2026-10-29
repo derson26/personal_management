@@ -1,18 +1,19 @@
 <script setup lang="ts">
+const { t } = useI18n()
 const { visivel, mostrarInstrucaoIos, instalar } = useInstalarPwa()
 </script>
 
 <template>
   <div v-if="visivel || mostrarInstrucaoIos" class="instalar" role="complementary">
     <div class="instalar__texto">
-      <strong>Instala a app</strong>
+      <strong>{{ t('pwa.instalarApp') }}</strong>
       <span v-if="mostrarInstrucaoIos" class="fraco">
-        No iPhone/iPad, toca em Partilhar e escolhe "Adicionar ao ecrã principal".
+        {{ t('pwa.instrucaoIos') }}
       </span>
-      <span v-else class="fraco">Funciona offline e abre como uma aplicação normal.</span>
+      <span v-else class="fraco">{{ t('pwa.funcionaOffline') }}</span>
     </div>
     <button v-if="visivel" class="btn btn--primario" type="button" @click="instalar">
-      Instalar a app
+      {{ t('pwa.instalar') }}
     </button>
   </div>
 </template>

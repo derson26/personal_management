@@ -2,7 +2,9 @@
 import type { Conta, Movimento } from '~/types/dominio'
 import { transferencia as transferir } from '~/db/cliente'
 
-useHead({ title: 'Depósito e transferência — Personal Management' })
+const { t } = useI18n()
+
+useHead({ title: computed(() => `${t('contas.depositoTransferenciaTitulo')} — Personal Management`) })
 
 const route = useRoute()
 
@@ -147,15 +149,15 @@ async function guardarDeposito() {
   sucesso.value = ''
 
   if (!deposito.id_conta) {
-    erro.value = 'Escolhe a conta.'
+    erro.value = t('contas.erroEscolherConta')
     return
   }
   if (!deposito.data) {
-    erro.value = 'Indica a data.'
+    erro.value = t('comum.erroData')
     return
   }
   if (paraCentimos(deposito.valor) <= 0) {
-    erro.value = 'O valor tem de ser maior que zero.'
+    erro.value = t('comum.erroValorZero')
     return
   }
 
@@ -168,7 +170,7 @@ async function guardarDeposito() {
       descricao: deposito.descricao.trim() || 'Depósito',
       valor: paraCentimos(deposito.valor),
     })
-    sucesso.value = 'Depósito registado.'
+    sucesso.value = t('contas.depositoRegistado')
     deposito.valor = 0
     deposito.descricao = ''
     await refreshContas()
@@ -184,23 +186,23 @@ async function guardarTransferencia() {
   sucesso.value = ''
 
   if (!transferencia.id_conta_origem || !transferencia.id_conta_destino) {
-    erro.value = 'Escolhe as contas de origem e destino.'
+    erro.value = t('contas.erroOrigemDestino')
     return
   }
   if (Number(transferencia.id_conta_origem) === Number(transferencia.id_conta_destino)) {
-    erro.value = 'A conta de origem e a de destino têm de ser diferentes.'
+    erro.value = t('contas.erroOrigemIgualDestino')
     return
   }
   if (!transferencia.data) {
-    erro.value = 'Indica a data.'
+    erro.value = t('comum.erroData')
     return
   }
   if (paraCentimos(transferencia.valor) <= 0) {
-    erro.value = 'O valor tem de ser maior que zero.'
+    erro.value = t('comum.erroValorZero')
     return
   }
   if (paraCentimos(transferencia.taxa) < 0) {
-    erro.value = 'A taxa de transferência não pode ser negativa.'
+    erro.value = t('contas.erroTaxaNegativa')
     return
   }
 
@@ -214,7 +216,7 @@ async function guardarTransferencia() {
       valor: paraCentimos(transferencia.valor),
       taxa: paraCentimos(transferencia.taxa),
     })
-    sucesso.value = 'Transferência registada.'
+    sucesso.value = t('contas.transferenciaRegistada')
     transferencia.valor = 0
     transferencia.taxa = 0
     transferencia.descricao = ''
@@ -229,13 +231,13 @@ async function guardarTransferencia() {
 
 <template>
   <section class="cartao">
-    <h2>Depósito e transferência</h2>
+    <h2>{{ t('contas.depositoTransferenciaTitulo') }}</h2>
 
     <Avisos :erro="erro" :sucesso="sucesso" />
 
     <p v-if="semConta" class="aviso aviso--erro">
-      Ainda não existe nenhuma conta.
-      <NuxtLink to="/contas/inserir">Cria uma conta</NuxtLink> primeiro.
+      {{ t('comum.semConta') }}
+      <NuxtLink to="/contas/inserir">{{ t('comum.criarUmaConta') }}</NuxtLink> {{ t('comum.primeiro') }}.
     </p>
 
     <template v-else>
@@ -245,22 +247,22 @@ async function guardarTransferencia() {
           :class="{ 'filtros__item--ativo': operacao === 'deposito' }"
           @click="operacao = 'deposito'"
         >
-          Depósito
+          {{ t('contas.deposito') }}
         </button>
         <button
           class="btn"
           :class="{ 'filtros__item--ativo': operacao === 'transferencia' }"
           @click="operacao = 'transferencia'"
         >
-          Transferência
+          {{ t('contas.transferencia') }}
         </button>
       </div>
 
       <form v-if="operacao === 'deposito'" @submit.prevent="guardarDeposito">
         <div class="campo">
-          <label for="dep-conta">Conta a creditar</label>
+          <label for="dep-conta">{{ t('contas.contaCreditar') }}</label>
           <select id="dep-conta" v-model="deposito.id_conta">
-            <option value="" disabled>Escolhe a conta</option>
+            <option value="" disabled>{{ t('comum.escolherConta') }}</option>
             <optgroup
               v-for="grupo in agruparContasPorTipo(contas)"
               :key="grupo.tipo"
@@ -276,40 +278,39 @@ async function guardarTransferencia() {
 
         <div class="linha">
           <div class="campo">
-            <label for="dep-data">Data</label>
+            <label for="dep-data">{{ t('comum.data') }}</label>
             <input id="dep-data" v-model="deposito.data" type="date" :max="dataHoje()" />
           </div>
           <div class="campo">
-            <label for="dep-valor">Valor ({{ sigla }})</label>
+            <label for="dep-valor">{{ t('comum.valorSigla', { sigla }) }}</label>
             <input id="dep-valor" v-model.number="deposito.valor" type="number" step="0.01" min="0.01" placeholder="10,00" />
           </div>
         </div>
 
         <div class="campo">
-          <label for="dep-descricao">Descrição (opcional)</label>
-          <input id="dep-descricao" v-model="deposito.descricao" type="text" placeholder="Ex.: depósito em numerário" />
+          <label for="dep-descricao">{{ t('comum.descricaoOpcional') }}</label>
+          <input id="dep-descricao" v-model="deposito.descricao" type="text" :placeholder="t('contas.placeholderDeposito')" />
         </div>
 
         <div class="acoes">
           <button class="btn btn--primario" type="submit" :disabled="aProcessar">
-            {{ aProcessar ? 'A registar…' : 'Registar depósito' }}
+            {{ aProcessar ? t('contas.aRegistar') : t('contas.registarDeposito') }}
           </button>
-          <NuxtLink class="btn" to="/contas">Ver contas</NuxtLink>
+          <NuxtLink class="btn" to="/contas">{{ t('contas.verContas') }}</NuxtLink>
         </div>
       </form>
 
       <form v-else @submit.prevent="guardarTransferencia">
         <p v-if="semContaTransferencia" class="aviso aviso--info">
-          Não há contas disponíveis para transferir — as contas de Refeição não permitem
-          transferências.
-          <NuxtLink to="/contas/inserir">Cria outra conta</NuxtLink>.
+          {{ t('contas.semContaTransferencia') }}
+          <NuxtLink to="/contas/inserir">{{ t('contas.criarOutraConta') }}</NuxtLink>.
         </p>
 
         <div class="linha">
           <div class="campo">
-            <label for="trans-origem">Conta de origem</label>
+            <label for="trans-origem">{{ t('contas.contaOrigem') }}</label>
             <select id="trans-origem" v-model="transferencia.id_conta_origem">
-              <option value="" disabled>Escolhe a conta</option>
+              <option value="" disabled>{{ t('comum.escolherConta') }}</option>
               <optgroup
                 v-for="grupo in agruparContasPorTipo(contasOrigem)"
                 :key="grupo.tipo"
@@ -323,9 +324,9 @@ async function guardarTransferencia() {
             <SaldoConta :conta="contaOrigemSelecionada" />
           </div>
           <div class="campo">
-            <label for="trans-destino">Conta de destino</label>
+            <label for="trans-destino">{{ t('contas.contaDestino') }}</label>
             <select id="trans-destino" v-model="transferencia.id_conta_destino">
-              <option value="" disabled>Escolhe a conta</option>
+              <option value="" disabled>{{ t('comum.escolherConta') }}</option>
               <optgroup
                 v-for="grupo in agruparContasPorTipo(contasDestinoTodas)"
                 :key="grupo.tipo"
@@ -347,17 +348,17 @@ async function guardarTransferencia() {
 
         <div class="linha">
           <div class="campo">
-            <label for="trans-data">Data</label>
+            <label for="trans-data">{{ t('comum.data') }}</label>
             <input id="trans-data" v-model="transferencia.data" type="date" :max="dataHoje()" />
           </div>
           <div class="campo">
-            <label for="trans-valor">Valor (€)</label>
+            <label for="trans-valor">{{ t('comum.valorEuro') }}</label>
             <input id="trans-valor" v-model.number="transferencia.valor" type="number" step="0.01" min="0.01" placeholder="10,00" />
           </div>
         </div>
 
         <div class="campo">
-          <label for="trans-taxa">Taxa de transferência (€)</label>
+          <label for="trans-taxa">{{ t('contas.taxaTransferencia') }}</label>
           <input
             id="trans-taxa"
             v-model.number="transferencia.taxa"
@@ -367,21 +368,20 @@ async function guardarTransferencia() {
             placeholder="0,00"
           />
           <small class="fraco">
-            Opcional. Se o banco cobrar, a taxa é registada como gasto de Necessidade
-            (Financeiros / Obrigações) e respeita o orçamento do plano.
+            {{ t('contas.taxaDescricao') }}
           </small>
         </div>
 
         <div class="campo">
-          <label for="trans-descricao">Descrição (opcional)</label>
-          <input id="trans-descricao" v-model="transferencia.descricao" type="text" placeholder="Ex.: poupança mensal" />
+          <label for="trans-descricao">{{ t('comum.descricaoOpcional') }}</label>
+          <input id="trans-descricao" v-model="transferencia.descricao" type="text" :placeholder="t('contas.placeholderTransferencia')" />
         </div>
 
         <div class="acoes">
           <button class="btn btn--primario" type="submit" :disabled="aProcessar || semContaTransferencia">
-            {{ aProcessar ? 'A transferir…' : 'Transferir' }}
+            {{ aProcessar ? t('contas.aTransferir') : t('contas.transferir') }}
           </button>
-          <NuxtLink class="btn" to="/contas">Ver contas</NuxtLink>
+          <NuxtLink class="btn" to="/contas">{{ t('contas.verContas') }}</NuxtLink>
         </div>
       </form>
     </template>

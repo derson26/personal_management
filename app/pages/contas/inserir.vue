@@ -3,6 +3,8 @@ import type { Conta, PosicaoInvestimento } from '~/types/dominio'
 
 const route = useRoute()
 
+const { t } = useI18n()
+
 const contas = useRecursos<Conta>('contas')
 const posicoes = useRecursos<PosicaoInvestimento>('posicoes-investimento')
 const { data: lista } = useDados<Conta>('contas')
@@ -130,19 +132,19 @@ async function guardarConta() {
   sucesso.value = ''
 
   if (!form.nome.trim()) {
-    erro.value = 'O nome da conta é obrigatório.'
+    erro.value = t('contas.erroNome')
     return
   }
   if (form.tipo_de_conta === 'Poupança' && !form.id_conta_mae) {
-    erro.value = 'Escolhe a conta à Ordem associada.'
+    erro.value = t('contas.erroOrdemAssociada')
     return
   }
   if (form.tipo_de_conta === 'Poupança' && !form.subtipo_de_conta) {
-    erro.value = 'Escolhe o subtipo da conta Poupança.'
+    erro.value = t('contas.erroSubtipo')
     return
   }
   if (!form.iban_id.trim()) {
-    erro.value = 'O IBAN/identificador é obrigatório.'
+    erro.value = t('contas.erroIban')
     return
   }
 
@@ -177,19 +179,19 @@ async function guardarAcao() {
   sucesso.value = ''
 
   if (!formAcao.id_conta) {
-    erro.value = 'Escolhe a conta de investimento.'
+    erro.value = t('contas.erroEscolherInvestimento')
     return
   }
   if (!formAcao.ticker.trim()) {
-    erro.value = 'Indica o ticker (ex.: AAPL).'
+    erro.value = t('contas.erroTicker')
     return
   }
   if (!formAcao.industria.trim()) {
-    erro.value = 'Indica a indústria em que a empresa opera.'
+    erro.value = t('contas.erroIndustria')
     return
   }
   if (Number(formAcao.quantidade) <= 0) {
-    erro.value = 'A quantidade tem de ser maior que zero.'
+    erro.value = t('comum.erroQuantidade')
     return
   }
 
@@ -220,10 +222,10 @@ async function guardarAcao() {
     <h2>
       {{
         emEdicao
-          ? 'Editar conta'
+          ? t('contas.editarConta')
           : ehInvestimento && modoAcao
-            ? 'Inserir ação'
-            : 'Nova conta'
+            ? t('contas.inserirAcao')
+            : t('contas.novaConta')
       }}
     </h2>
 
@@ -232,7 +234,7 @@ async function guardarAcao() {
     <form @submit.prevent="guardar">
       <div class="linha">
         <div class="campo">
-          <label for="conta-tipo">Tipo de conta</label>
+          <label for="conta-tipo">{{ t('contas.tipoConta') }}</label>
           <select id="conta-tipo" v-model="form.tipo_de_conta" @change="aoMudarTipo">
             <option v-for="tipo in TIPOS_DE_CONTA" :key="tipo" :value="tipo">
               {{ NOMES_CURTOS_TIPO_CONTA[tipo] }}
@@ -240,7 +242,7 @@ async function guardarAcao() {
           </select>
         </div>
         <div v-if="!(ehInvestimento && modoAcao && !emEdicao)" class="campo">
-          <label for="conta-moeda">Moeda</label>
+          <label for="conta-moeda">{{ t('comum.moeda') }}</label>
           <select
             id="conta-moeda"
             v-model="form.moeda"
@@ -260,7 +262,7 @@ async function guardarAcao() {
           :class="{ 'filtros__item--ativo': modoAcao }"
           @click="modoAcao = true"
         >
-          Registar ação
+          {{ t('contas.registarAcao') }}
         </button>
         <button
           type="button"
@@ -268,24 +270,24 @@ async function guardarAcao() {
           :class="{ 'filtros__item--ativo': !modoAcao }"
           @click="modoAcao = false"
         >
-          Criar conta
+          {{ t('contas.criarConta') }}
         </button>
       </div>
 
       <!-- Registo de ação (Investimento) -->
       <template v-if="ehInvestimento && modoAcao && !emEdicao">
         <p v-if="semContaInvestimento" class="aviso aviso--erro">
-          Ainda não tens nenhuma conta de investimento.
+          {{ t('contas.semContaInvestimento') }}
           <button type="button" class="btn btn--pequeno" @click="modoAcao = false">
-            Cria uma conta de investimento
+            {{ t('contas.criarContaInvestimento') }}
           </button>
-          primeiro.
+          {{ t('comum.primeiro') }}.
         </p>
 
         <div class="campo">
-          <label for="acao-conta">Conta de investimento</label>
+          <label for="acao-conta">{{ t('contas.contaInvestimento') }}</label>
           <select id="acao-conta" v-model="formAcao.id_conta">
-            <option value="" disabled>Escolhe a conta</option>
+            <option value="" disabled>{{ t('comum.escolherConta') }}</option>
             <option v-for="conta in contasInvestimento" :key="conta.id_conta" :value="conta.id_conta">
               {{ conta.nome }} ({{ conta.sigla_da_moeda }})
             </option>
@@ -293,17 +295,17 @@ async function guardarAcao() {
         </div>
 
         <p v-if="contaInvestimentoSelecionada" class="fraco">
-          Saldo disponível (valor líquido):
+          {{ t('contas.saldoDisponivel') }}
           <strong>{{ formatarDinheiro(saldoDisponivel, siglaAcao) }}</strong>
         </p>
 
         <div class="linha">
           <div class="campo">
-            <label for="acao-ticker">Ticker</label>
+            <label for="acao-ticker">{{ t('contas.ticker') }}</label>
             <input id="acao-ticker" v-model="formAcao.ticker" type="text" placeholder="AAPL" />
           </div>
           <div class="campo">
-            <label for="acao-tipo">Tipo de produto</label>
+            <label for="acao-tipo">{{ t('contas.tipoProduto') }}</label>
             <select id="acao-tipo" v-model="formAcao.tipo">
               <option v-for="tipo in TIPOS_POSICAO" :key="tipo" :value="tipo">{{ tipo }}</option>
             </select>
@@ -312,23 +314,23 @@ async function guardarAcao() {
 
         <div class="linha">
           <div class="campo">
-            <label for="acao-nome">Nome do ativo (opcional)</label>
+            <label for="acao-nome">{{ t('contas.nomeAtivo') }}</label>
             <input id="acao-nome" v-model="formAcao.nome" type="text" placeholder="Apple Inc." />
           </div>
           <div class="campo">
-            <label for="acao-industria">Indústria</label>
+            <label for="acao-industria">{{ t('contas.industria') }}</label>
             <input
               id="acao-industria"
               v-model="formAcao.industria"
               type="text"
-              placeholder="ex.: Tecnologia"
+              :placeholder="t('contas.placeholderIndustria')"
             />
           </div>
         </div>
 
         <div class="linha">
           <div class="campo">
-            <label for="acao-quantidade">Quantidade (unidades)</label>
+            <label for="acao-quantidade">{{ t('contas.quantidade') }}</label>
             <input
               id="acao-quantidade"
               v-model.number="formAcao.quantidade"
@@ -338,7 +340,7 @@ async function guardarAcao() {
             />
           </div>
           <div class="campo">
-            <label for="acao-data">Data de compra (opcional)</label>
+            <label for="acao-data">{{ t('contas.dataCompra') }}</label>
             <input id="acao-data" v-model="formAcao.data_compra" type="date" :max="dataHoje()" />
           </div>
         </div>
@@ -349,48 +351,48 @@ async function guardarAcao() {
             type="submit"
             :disabled="aProcessar || semContaInvestimento"
           >
-            {{ aProcessar ? 'A guardar…' : 'Registar ação' }}
+            {{ aProcessar ? t('comum.aGuardar') : t('contas.registarAcao') }}
           </button>
-          <NuxtLink class="btn" to="/contas">Ver contas</NuxtLink>
+          <NuxtLink class="btn" to="/contas">{{ t('contas.verContas') }}</NuxtLink>
         </div>
       </template>
 
       <!-- Criação/edição de conta -->
       <template v-else>
         <div class="campo">
-          <label for="conta-nome">Nome</label>
-          <input id="conta-nome" v-model="form.nome" type="text" placeholder="Conta principal" />
+          <label for="conta-nome">{{ t('comum.nome') }}</label>
+          <input id="conta-nome" v-model="form.nome" type="text" :placeholder="t('contas.placeholderContaPrincipal')" />
         </div>
 
         <div v-if="form.tipo_de_conta === 'Poupança'" class="campo">
-          <label for="conta-subtipo">Subtipo de Poupança</label>
+          <label for="conta-subtipo">{{ t('contas.subtipoPoupanca') }}</label>
           <select id="conta-subtipo" v-model="form.subtipo_de_conta">
-            <option value="" disabled>Escolhe o subtipo</option>
+            <option value="" disabled>{{ t('contas.escolherSubtipo') }}</option>
             <option v-for="subtipo in SUBTIPOS_DE_CONTA_POUPANCA" :key="subtipo" :value="subtipo">
               {{ subtipo }}
             </option>
           </select>
-          <small class="fraco">O subtipo é obrigatório para contas Poupança.</small>
+          <small class="fraco">{{ t('contas.subtipoObrigatorio') }}</small>
         </div>
 
         <div v-if="form.tipo_de_conta === 'Poupança'" class="campo">
-          <label for="conta-mae">Conta à Ordem associada</label>
+          <label for="conta-mae">{{ t('contas.contaOrdemAssociada') }}</label>
           <select id="conta-mae" v-model="form.id_conta_mae">
-            <option value="" disabled>Escolhe a conta à Ordem</option>
+            <option value="" disabled>{{ t('contas.escolherContaOrdem') }}</option>
             <option v-for="conta in contasOrdem" :key="conta.id_conta" :value="conta.id_conta">
               {{ conta.nome }}
             </option>
           </select>
-          <small class="fraco">A conta Poupança fica ligada a uma conta à Ordem.</small>
+          <small class="fraco">{{ t('contas.poupancaLigada') }}</small>
         </div>
 
         <p v-if="form.tipo_de_conta === 'Poupança' && semContaOrdem" class="aviso aviso--erro">
-          Ainda não existe nenhuma conta à Ordem.
-          <NuxtLink to="/contas/inserir">Cria primeiro a conta à Ordem</NuxtLink> e depois a Poupança.
+          {{ t('contas.semContaOrdem') }}
+          <NuxtLink to="/contas/inserir">{{ t('contas.criarContaOrdem') }}</NuxtLink> {{ t('contas.eDepoisPoupanca') }}
         </p>
 
         <div class="campo">
-          <label for="conta-iban">IBAN / identificador</label>
+          <label for="conta-iban">{{ t('contas.iban') }}</label>
           <input
             id="conta-iban"
             v-model="form.iban_id"
@@ -399,12 +401,12 @@ async function guardarAcao() {
             :disabled="form.tipo_de_conta === 'Poupança'"
           />
           <small v-if="form.tipo_de_conta === 'Poupança'" class="fraco">
-            Preenchido automaticamente a partir da conta à Ordem associada.
+            {{ t('contas.ibanAutomatico') }}
           </small>
         </div>
 
         <div class="campo">
-          <label for="conta-valor">Saldo atual (€)</label>
+          <label for="conta-valor">{{ t('contas.saldoAtual') }} (€)</label>
           <input
             id="conta-valor"
             v-model.number="form.valor"
@@ -420,9 +422,9 @@ async function guardarAcao() {
             type="submit"
             :disabled="aProcessar || (form.tipo_de_conta === 'Poupança' && semContaOrdem)"
           >
-            {{ aProcessar ? 'A guardar…' : emEdicao ? 'Guardar alterações' : 'Criar conta' }}
+            {{ aProcessar ? t('comum.aGuardar') : emEdicao ? t('comum.guardarAlteracoes') : t('contas.criarConta') }}
           </button>
-          <NuxtLink class="btn" to="/contas">Ver contas</NuxtLink>
+          <NuxtLink class="btn" to="/contas">{{ t('contas.verContas') }}</NuxtLink>
         </div>
       </template>
     </form>

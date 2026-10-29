@@ -4,15 +4,17 @@ import { formatarMontante, indiceMesAno, nomeDoMes } from '~/utils/formato'
 import { gerarPdfAnalise, nomeAnalise, type ColunaAnalise, type LinhaAnalise } from '~/utils/analise'
 import { descarregar } from '~/utils/download'
 
-useHead({ title: 'Análise de Rendimentos — Personal Management' })
+const { t } = useI18n()
+
+useHead({ title: computed(() => `${t('rendimentos.analiseTitulo')} — Personal Management`) })
 
 const { data: lista } = useDados<Rendimento>('rendimentos')
 const aDescarregar = ref(false)
 
-const colunas: ColunaAnalise[] = [
-  { rotulo: 'Plano', chave: 'plano' },
-  { rotulo: 'Total de rendimento', chave: 'total', alinharDireita: true },
-]
+const colunas = computed<ColunaAnalise[]>(() => [
+  { rotulo: t('comum.plano'), chave: 'plano' },
+  { rotulo: t('rendimentos.totalRendimento'), chave: 'total', alinharDireita: true },
+])
 
 const grupos = computed(() => {
   const mapa = new Map<string, { total: number; sigla: string }>()
@@ -37,14 +39,14 @@ const linhas = computed<LinhaAnalise[]>(() =>
 )
 
 const totais = computed<LinhaAnalise>(() => ({
-  plano: 'Total',
+  plano: t('comum.total'),
   total: formatarMontante(totalGeral.value, sigla.value),
 }))
 
 async function descarregarAnalise() {
   aDescarregar.value = true
   try {
-    const bytes = await gerarPdfAnalise('Análise de Rendimentos', colunas, [
+    const bytes = await gerarPdfAnalise(t('rendimentos.analiseTitulo'), colunas.value, [
       ...linhas.value,
       totais.value,
     ])
@@ -58,18 +60,18 @@ async function descarregarAnalise() {
 <template>
   <section class="cartao">
     <div class="cartao__topo">
-      <h2>Rendimento por plano</h2>
+      <h2>{{ t('rendimentos.porPlano') }}</h2>
       <button
         class="btn btn--primario"
         type="button"
         :disabled="aDescarregar || !grupos.length"
         @click="descarregarAnalise"
       >
-        {{ aDescarregar ? 'A gerar…' : 'Descarregar PDF' }}
+        {{ aDescarregar ? t('comum.aGerar') : t('comum.descargarPdf') }}
       </button>
     </div>
 
-    <p v-if="!grupos.length" class="fraco">Ainda não há rendimentos para analisar.</p>
+    <p v-if="!grupos.length" class="fraco">{{ t('rendimentos.semRendimentosAnalise') }}</p>
 
     <table v-else class="tabela">
       <thead>

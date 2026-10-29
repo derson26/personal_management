@@ -2,6 +2,8 @@
 import { ehContaPoupancaOuInvestimento } from '~/utils/dominio'
 import type { Conta, Desafio } from '~/types/dominio'
 
+const { t } = useI18n()
+
 const route = useRoute()
 
 const desafios = useRecursos<Desafio>('desafios')
@@ -78,15 +80,15 @@ async function guardar() {
   sucesso.value = ''
 
   if (!(form.percentagem > 0)) {
-    erro.value = 'Indica uma percentagem maior que zero.'
+    erro.value = t('desafios.erroPercentagem')
     return
   }
   if (!form.data_fim) {
-    erro.value = 'Indica a data de fim (maturidade).'
+    erro.value = t('desafios.erroDataFim')
     return
   }
   if (duracao.value <= 0) {
-    erro.value = 'A data de fim tem de ser no futuro.'
+    erro.value = t('desafios.erroFuturo')
     return
   }
 
@@ -95,7 +97,7 @@ async function guardar() {
     (desafio) => desafio.sigla_da_moeda === sigla.value && desafio.id_desafio !== id.value,
   )
   if (moedaEmUso) {
-    erro.value = 'Já existe um desafio nesta moeda.'
+    erro.value = t('desafios.erroMoedaExistente')
     return
   }
 
@@ -128,18 +130,18 @@ async function guardar() {
 
 <template>
   <p v-if="!temPoupancas" class="aviso aviso--info">
-    Cria primeiro uma conta Poupança ou de investimento para criar uma simulação.
-    <NuxtLink to="/contas/inserir">Criar conta</NuxtLink>.
+    {{ t('desafios.criarContaAntes') }}
+    <NuxtLink to="/contas/inserir">{{ t('comum.criarConta') }}</NuxtLink>.
   </p>
 
   <section v-else class="cartao">
-    <h2>{{ emEdicao ? 'Editar simulação' : 'Nova simulação' }}</h2>
+    <h2>{{ emEdicao ? t('desafios.editarSimulacao') : t('desafios.novaSimulacao') }}</h2>
 
     <Avisos :erro="erro" :sucesso="sucesso" />
 
     <form @submit.prevent="guardar">
       <div class="campo">
-        <label for="desafio-moeda">Moeda</label>
+        <label for="desafio-moeda">{{ t('comum.moeda') }}</label>
         <select id="desafio-moeda" v-model="form.moeda">
           <option v-for="item in moedas" :key="item.sigla" :value="item.moeda">
             {{ item.moeda }} ({{ item.sigla }})
@@ -149,7 +151,7 @@ async function guardar() {
 
       <div class="linha">
         <div class="campo">
-          <label for="desafio-percentagem">Percentagem alvo (%)</label>
+          <label for="desafio-percentagem">{{ t('desafios.percentagemAlvo') }}</label>
           <input
             id="desafio-percentagem"
             v-model.number="form.percentagem"
@@ -159,28 +161,28 @@ async function guardar() {
           />
         </div>
         <div class="campo">
-          <label for="desafio-data-fim">Data de fim (maturidade)</label>
+          <label for="desafio-data-fim">{{ t('desafios.dataFim') }}</label>
           <input id="desafio-data-fim" v-model="form.data_fim" type="date" :min="dataHoje()" />
         </div>
       </div>
 
       <div class="grelha" style="margin-top: 0.75rem">
         <div class="indicador">
-          <span class="indicador__rotulo">Poupança</span>
+          <span class="indicador__rotulo">{{ t('comum.poupanca') }}</span>
           <span class="indicador__valor">{{ formatarDinheiro(base, sigla) }}</span>
         </div>
         <div class="indicador">
-          <span class="indicador__rotulo">Duração</span>
+          <span class="indicador__rotulo">{{ t('desafios.duracao') }}</span>
           <span class="indicador__valor">{{ formatarDuracao(duracao) }}</span>
         </div>
         <div class="indicador">
-          <span class="indicador__rotulo">Valor de retorno</span>
+          <span class="indicador__rotulo">{{ t('desafios.valorRetorno') }}</span>
           <span class="indicador__valor indicador__valor--ok">
             {{ formatarDinheiro(retorno, sigla) }}
           </span>
         </div>
         <div class="indicador">
-          <span class="indicador__rotulo">Total no vencimento</span>
+          <span class="indicador__rotulo">{{ t('desafios.totalVencimento') }}</span>
           <span class="indicador__valor">{{ formatarDinheiro(total, sigla) }}</span>
         </div>
       </div>
@@ -193,9 +195,9 @@ async function guardar() {
 
       <div class="acoes" style="margin-top: 1rem">
         <button class="btn btn--primario" type="submit" :disabled="aProcessar">
-          {{ aProcessar ? 'A guardar…' : emEdicao ? 'Guardar alterações' : 'Criar simulação' }}
+          {{ aProcessar ? t('comum.aGuardar') : emEdicao ? t('comum.guardarAlteracoes') : t('desafios.criarSimulacao') }}
         </button>
-        <NuxtLink class="btn" to="/desafios">Ver simulações</NuxtLink>
+        <NuxtLink class="btn" to="/desafios">{{ t('desafios.verSimulacoes') }}</NuxtLink>
       </div>
     </form>
   </section>

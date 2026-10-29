@@ -3,6 +3,8 @@ import type { PercentagensPlano, Plano } from '~/types/dominio'
 
 const route = useRoute()
 
+const { t } = useI18n()
+
 const planos = useRecursos<Plano>('planos')
 const percentagens = useRecursos<PercentagensPlano>('percentagens-plano')
 
@@ -91,19 +93,19 @@ async function guardar() {
   }
 
   if (Math.abs(soma.value - 100) > 0.001) {
-    erro.value = `A soma das percentagens deve ser 100% (está em ${soma.value}%).`
+    erro.value = t('planos.erroSoma', { soma: soma.value })
     return
   }
 
   if (!emEdicao.value && !form.mes) {
-    erro.value = 'Escolhe o mês do plano.'
+    erro.value = t('planos.erroEscolherMes')
     return
   }
 
   if (!emEdicao.value) {
     const mesAno = inputParaMesAno(form.mes)
     if (planoMaisRecente.value && indiceMesAno(mesAno) <= indiceMesAno(planoMaisRecente.value)) {
-      erro.value = `Não podes criar um plano anterior ao plano ativo (${nomeDoMes(planoMaisRecente.value)}).`
+      erro.value = t('planos.erroAnteriorAtivo', { mes: nomeDoMes(planoMaisRecente.value) })
       return
     }
   }
@@ -140,25 +142,25 @@ async function guardar() {
 
 <template>
   <section class="cartao">
-    <h2>{{ emEdicao ? `Editar percentagens de ${nomeDoMes(mesEdicao)}` : 'Novo plano' }}</h2>
+    <h2>{{ emEdicao ? t('planos.editarPercentagensDe', { mes: nomeDoMes(mesEdicao) }) : t('planos.novo') }}</h2>
 
     <Avisos :erro="erro" :sucesso="sucesso" />
 
     <form @submit.prevent="guardar">
       <template v-if="emEdicao">
         <p class="aviso aviso--info">
-          Plano de {{ nomeDoMes(mesEdicao) }} — só as percentagens podem ser alteradas aqui.
+          {{ t('planos.edicaoInfo', { mes: nomeDoMes(mesEdicao) }) }}
         </p>
       </template>
 
       <template v-else>
         <div class="linha">
           <div class="campo">
-            <label for="plano-mes">Mês</label>
+            <label for="plano-mes">{{ t('comum.mes') }}</label>
             <MesAnoInput id="plano-mes" v-model="form.mes" :min="mesMinimo" required />
           </div>
           <div class="campo">
-            <label for="plano-moeda">Moeda</label>
+            <label for="plano-moeda">{{ t('comum.moeda') }}</label>
             <select
               id="plano-moeda"
               v-model="form.moeda"
@@ -174,7 +176,7 @@ async function guardar() {
 
       <div class="linha">
         <div class="campo">
-          <label for="plano-necessidade">Necessidades (%)</label>
+          <label for="plano-necessidade">{{ t('planos.necessidadesPct') }}</label>
           <input
             id="plano-necessidade"
             v-model.number="form.necessidade"
@@ -185,7 +187,7 @@ async function guardar() {
           />
         </div>
         <div class="campo">
-          <label for="plano-lazer">Lazer (%)</label>
+          <label for="plano-lazer">{{ t('planos.lazerPct') }}</label>
           <input
             id="plano-lazer"
             v-model.number="form.lazer"
@@ -198,7 +200,7 @@ async function guardar() {
       </div>
 
       <div class="campo">
-        <label for="plano-poupanca">Poupança (%)</label>
+        <label for="plano-poupanca">{{ t('planos.poupancaPct') }}</label>
         <input
           id="plano-poupanca"
           v-model.number="form.poupanca"
@@ -208,15 +210,15 @@ async function guardar() {
           step="0.01"
         />
         <small class="fraco" :class="{ 'indicador__valor--erro': Math.abs(soma - 100) > 0.001 }">
-          Soma atual: {{ soma }}%
+          {{ t('planos.somaAtual', { soma }) }}
         </small>
       </div>
 
       <div class="acoes">
         <button class="btn btn--primario" type="submit" :disabled="aProcessar">
-          {{ aProcessar ? 'A guardar…' : emEdicao ? 'Guardar percentagens' : 'Criar plano' }}
+          {{ aProcessar ? t('comum.aGuardar') : emEdicao ? t('planos.guardarPercentagens') : t('planos.criarPlano') }}
         </button>
-        <NuxtLink class="btn" to="/planos">Ver planos</NuxtLink>
+        <NuxtLink class="btn" to="/planos">{{ t('planos.verPlanos') }}</NuxtLink>
       </div>
     </form>
   </section>

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { Conta, Plano, Rendimento } from '~/types/dominio'
 
+const { t } = useI18n()
+
 const route = useRoute()
 
 const rendimentos = useRecursos<Rendimento>('rendimentos')
@@ -70,19 +72,21 @@ async function guardar() {
   sucesso.value = ''
 
   if (!form.mes_ano) {
-    erro.value = 'Escolhe o mês do rendimento.'
+    erro.value = t('rendimentos.erroMes')
     return
   }
   if (!contaSelecionada.value) {
-    erro.value = 'Escolhe a conta a creditar.'
+    erro.value = t('rendimentos.erroContaCreditar')
     return
   }
   if (paraCentimos(form.valor) <= 0) {
-    erro.value = 'O valor tem de ser maior que zero.'
+    erro.value = t('comum.erroValorZero')
     return
   }
   if (protegido.value && paraCentimos(form.valor) < minCentimos.value!) {
-    erro.value = `O valor não pode ser inferior a ${formatarDinheiro(minCentimos.value!, contaSelecionada.value.sigla_da_moeda)}.`
+    erro.value = t('comum.erroValorInferior', {
+      valor: formatarDinheiro(minCentimos.value!, contaSelecionada.value.sigla_da_moeda),
+    })
     return
   }
 
@@ -115,34 +119,36 @@ async function guardar() {
 
 <template>
   <section class="cartao">
-    <h2>{{ emEdicao ? 'Editar rendimento' : 'Novo rendimento' }}</h2>
+    <h2>{{ emEdicao ? t('rendimentos.editarRendimento') : t('rendimentos.novoRendimento') }}</h2>
 
     <Avisos :erro="erro" :sucesso="sucesso" />
 
     <p v-if="semPlano" class="aviso aviso--erro">
-      Ainda não existe nenhum plano.
-      <NuxtLink to="/planos/inserir">Cria o plano do mês</NuxtLink> antes de registar rendimentos.
+      {{ t('comum.semPlano') }}
+      <NuxtLink to="/planos/inserir">{{ t('comum.criarPlanoMes') }}</NuxtLink>
+      {{ t('rendimentos.antesRegistar') }}
     </p>
     <p v-else-if="semConta" class="aviso aviso--erro">
-      Ainda não existe nenhuma conta.
-      <NuxtLink to="/contas/inserir">Cria uma conta</NuxtLink> antes de registar rendimentos.
+      {{ t('comum.semConta') }}
+      <NuxtLink to="/contas/inserir">{{ t('comum.criarUmaConta') }}</NuxtLink>
+      {{ t('rendimentos.antesRegistar') }}
     </p>
 
     <form @submit.prevent="guardar">
       <div class="linha">
         <div class="campo">
-          <label for="rend-mes">Mês</label>
+          <label for="rend-mes">{{ t('comum.mes') }}</label>
           <select id="rend-mes" v-model="form.mes_ano">
-            <option value="" disabled>Escolhe o mês</option>
+            <option value="" disabled>{{ t('comum.escolherMes') }}</option>
             <option v-for="plano in planos" :key="plano.mes_ano" :value="plano.mes_ano">
               {{ nomeDoMes(plano.mes_ano) }}
             </option>
           </select>
         </div>
         <div class="campo">
-          <label for="rend-conta">Conta</label>
+          <label for="rend-conta">{{ t('comum.conta') }}</label>
           <select id="rend-conta" v-model="form.id_conta">
-            <option value="" disabled>Escolhe a conta</option>
+            <option value="" disabled>{{ t('comum.escolherConta') }}</option>
             <optgroup
               v-for="grupo in agruparContasPorTipo(contas)"
               :key="grupo.tipo"
@@ -159,29 +165,32 @@ async function guardar() {
 
       <div class="linha">
         <div class="campo">
-          <label for="rend-tipo">Tipo</label>
+          <label for="rend-tipo">{{ t('comum.tipo') }}</label>
           <select id="rend-tipo" v-model="form.tipo_de_rendimento">
             <option v-for="tipo in TIPOS_DE_RENDIMENTO" :key="tipo" :value="tipo">{{ tipo }}</option>
           </select>
         </div>
         <div class="campo">
-          <label for="rend-valor">Valor (€)</label>
+          <label for="rend-valor">{{ t('comum.valorEuro') }}</label>
           <input id="rend-valor" v-model.number="form.valor" type="number" step="0.01" :min="minEuro" />
-          <small v-if="protegido" class="fraco">
-            Este rendimento tem gastos posteriores; o valor apenas pode ser mantido ou aumentado.
-          </small>
+          <small v-if="protegido" class="fraco">{{ t('rendimentos.protegidoMovimento') }}</small>
         </div>
       </div>
 
       <div class="campo">
-        <label for="rend-descricao">Descrição</label>
-        <input id="rend-descricao" v-model="form.descricao" type="text" placeholder="Salário mensal" />
+        <label for="rend-descricao">{{ t('comum.descricao') }}</label>
+        <input
+          id="rend-descricao"
+          v-model="form.descricao"
+          type="text"
+          :placeholder="t('rendimentos.placeholderSalario')"
+        />
       </div>
 
       <div class="campo">
-        <label for="rend-data">Dia (opcional)</label>
+        <label for="rend-data">{{ t('comum.diaOpcional') }}</label>
         <input id="rend-data" v-model="form.data" type="date" :max="dataHoje()" />
-        <small class="fraco">Se ficares em branco, o movimento conta no dia 1 do mês.</small>
+        <small class="fraco">{{ t('comum.diaBranco') }}</small>
       </div>
 
       <div class="acoes">
@@ -190,9 +199,9 @@ async function guardar() {
           type="submit"
           :disabled="aProcessar || semPlano || semConta"
         >
-          {{ aProcessar ? 'A guardar…' : emEdicao ? 'Guardar alterações' : 'Registar rendimento' }}
+          {{ aProcessar ? t('comum.aGuardar') : emEdicao ? t('comum.guardarAlteracoes') : t('rendimentos.registarRendimento') }}
         </button>
-        <NuxtLink class="btn" to="/rendimentos">Ver rendimentos</NuxtLink>
+        <NuxtLink class="btn" to="/rendimentos">{{ t('rendimentos.verRendimentos') }}</NuxtLink>
       </div>
     </form>
   </section>

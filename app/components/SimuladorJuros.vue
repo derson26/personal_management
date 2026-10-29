@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { ContaBase, Desafio } from '~/types/dominio'
 
+const { t } = useI18n()
+
 const props = defineProps<{
   moeda: string
   sigla: string
@@ -48,12 +50,16 @@ const jurosTotal = computed(() => totalFinal.value - props.base)
 
     <template v-if="desafio">
       <p class="fraco">
-        Desafio de {{ formatarNumero(desafio.percentagem, 2) }}% até
-        {{ formatarData(desafio.data_fim) }}.
+        {{
+          t('desafios.simuladorDescricao', {
+            percentagem: formatarNumero(desafio.percentagem, 2),
+            data: formatarData(desafio.data_fim),
+          })
+        }}
       </p>
 
       <div class="campo">
-        <label :for="`simular-anos-${sigla}`">Número de anos (renovar)</label>
+        <label :for="`simular-anos-${sigla}`">{{ t('desafios.numeroAnos') }}</label>
         <input
           :id="`simular-anos-${sigla}`"
           v-model.number="anos"
@@ -66,7 +72,7 @@ const jurosTotal = computed(() => totalFinal.value - props.base)
 
       <div class="grelha" style="margin-top: 0.75rem">
         <div class="indicador">
-          <span class="indicador__rotulo">Valor inicial</span>
+          <span class="indicador__rotulo">{{ t('desafios.valorInicial') }}</span>
           <span class="indicador__valor">{{ formatarDinheiro(base, sigla) }}</span>
         </div>
       </div>
@@ -80,7 +86,7 @@ const jurosTotal = computed(() => totalFinal.value - props.base)
       <div class="juros">
         <div v-for="(linha, i) in linhas" :key="linha.ano" class="juros__ano">
           <div class="juros__topo">
-            <span class="juros__rotulo">Ano {{ linha.ano }}</span>
+            <span class="juros__rotulo">{{ t('desafios.ano', { ano: linha.ano }) }}</span>
             <span class="juros__taxa-campo">
               <input
                 v-model.number="taxas[i]"
@@ -88,26 +94,26 @@ const jurosTotal = computed(() => totalFinal.value - props.base)
                 type="number"
                 step="0.01"
                 class="juros__taxa"
-                :aria-label="`Taxa do ano ${linha.ano} (%)`"
-                :title="i === 0 ? 'Percentagem definida no desafio' : ''"
+                :aria-label="t('desafios.taxaAno', { ano: linha.ano })"
+                :title="i === 0 ? t('desafios.percentagemDefinida') : ''"
               />
               <span>%</span>
             </span>
           </div>
           <div class="juros__detalhe">
-            <span>Juros {{ formatarDinheiro(linha.juros, sigla) }}</span>
-            <span>Acumulado {{ formatarDinheiro(linha.acumulado, sigla) }}</span>
+            <span>{{ t('desafios.juros', { valor: formatarDinheiro(linha.juros, sigla) }) }}</span>
+            <span>{{ t('desafios.acumulado', { valor: formatarDinheiro(linha.acumulado, sigla) }) }}</span>
           </div>
         </div>
       </div>
 
       <div class="grelha" style="margin-top: 0.75rem">
         <div class="indicador">
-          <span class="indicador__rotulo">Total no final</span>
+          <span class="indicador__rotulo">{{ t('desafios.totalFinal') }}</span>
           <span class="indicador__valor">{{ formatarDinheiro(totalFinal, sigla) }}</span>
         </div>
         <div class="indicador">
-          <span class="indicador__rotulo">Juros acumulados</span>
+          <span class="indicador__rotulo">{{ t('desafios.jurosAcumulados') }}</span>
           <span
             class="indicador__valor"
             :class="jurosTotal >= 0 ? 'indicador__valor--ok' : 'indicador__valor--erro'"
@@ -119,9 +125,9 @@ const jurosTotal = computed(() => totalFinal.value - props.base)
     </template>
 
     <p v-else class="aviso aviso--info">
-      Bloqueada — ainda não há desafio em {{ moeda }}.
+      {{ t('desafios.bloqueada', { moeda }) }}
       <NuxtLink :to="`/desafios/inserir?moeda=${encodeURIComponent(moeda)}`">
-        Cria o desafio
+        {{ t('desafios.criarDesafio') }}
       </NuxtLink>.
     </p>
   </section>

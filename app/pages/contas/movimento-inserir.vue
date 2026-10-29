@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import type { Conta, Movimento } from '~/types/dominio'
 
-useHead({ title: 'Movimento — Personal Management' })
+const { t } = useI18n()
+
+useHead({ title: computed(() => `${t('contas.movimentoTitulo')} — Personal Management`) })
 
 const route = useRoute()
 
@@ -95,19 +97,21 @@ async function guardar() {
   sucesso.value = ''
 
   if (!form.id_conta) {
-    erro.value = 'Escolhe a conta.'
+    erro.value = t('contas.erroEscolherConta')
     return
   }
   if (!form.data) {
-    erro.value = 'Indica a data do movimento.'
+    erro.value = t('contas.erroDataMovimento')
     return
   }
   if (paraCentimos(form.valor) <= 0) {
-    erro.value = 'O valor tem de ser maior que zero.'
+    erro.value = t('comum.erroValorZero')
     return
   }
   if (protegido.value && paraCentimos(form.valor) < minCentimos.value!) {
-    erro.value = `O valor não pode ser inferior a ${formatarDinheiro(minCentimos.value!, sigla.value)}.`
+    erro.value = t('comum.erroValorInferior', {
+      valor: formatarDinheiro(minCentimos.value!, sigla.value),
+    })
     return
   }
 
@@ -137,20 +141,21 @@ async function guardar() {
 
 <template>
   <section class="cartao">
-    <h2>{{ emEdicao ? 'Editar movimento' : 'Novo movimento' }}</h2>
+    <h2>{{ emEdicao ? t('contas.editarMovimento') : t('contas.novoMovimento') }}</h2>
 
     <Avisos :erro="erro" :sucesso="sucesso" />
 
     <p v-if="semConta" class="aviso aviso--erro">
-      Ainda não existe nenhuma conta.
-      <NuxtLink to="/contas/inserir">Cria uma conta</NuxtLink> primeiro.
+      {{ t('comum.semConta') }}
+      <NuxtLink to="/contas/inserir">{{ t('comum.criarUmaConta') }}</NuxtLink>
+      {{ t('comum.primeiro') }}.
     </p>
 
     <form @submit.prevent="guardar">
       <div class="campo">
-        <label for="movimento-conta">Conta</label>
+        <label for="movimento-conta">{{ t('comum.conta') }}</label>
         <select id="movimento-conta" v-model="form.id_conta">
-          <option value="" disabled>Escolhe a conta</option>
+          <option value="" disabled>{{ t('comum.escolherConta') }}</option>
           <optgroup
             v-for="grupo in agruparContasPorTipo(contas)"
             :key="grupo.tipo"
@@ -166,27 +171,27 @@ async function guardar() {
 
       <div class="linha">
         <div class="campo">
-          <label for="movimento-operacao">Tipo de operação</label>
+          <label for="movimento-operacao">{{ t('contas.tipoOperacao') }}</label>
           <select id="movimento-operacao" v-model="form.tipo_operacao" @change="aoMudarOperacao">
             <option v-for="tipo in TIPOS_OPERACAO" :key="tipo" :value="tipo">{{ tipo }}</option>
           </select>
         </div>
         <div class="campo">
-          <label for="movimento-data">Data</label>
+          <label for="movimento-data">{{ t('comum.data') }}</label>
           <input id="movimento-data" v-model="form.data" type="date" :max="dataHoje()" />
         </div>
       </div>
 
       <div class="linha">
         <div class="campo">
-          <label for="movimento-sentido">Sentido</label>
+          <label for="movimento-sentido">{{ t('contas.sentido') }}</label>
           <select id="movimento-sentido" v-model="form.sentido" :disabled="protegido">
-            <option value="entrada">Entrada (crédito)</option>
-            <option value="saida">Saída (débito)</option>
+            <option value="entrada">{{ t('contas.entrada') }}</option>
+            <option value="saida">{{ t('contas.saida') }}</option>
           </select>
         </div>
         <div class="campo">
-          <label for="movimento-valor">Valor ({{ sigla }})</label>
+          <label for="movimento-valor">{{ t('comum.valorSigla', { sigla }) }}</label>
           <input
             id="movimento-valor"
             v-model.number="form.valor"
@@ -196,29 +201,29 @@ async function guardar() {
             placeholder="10,00"
           />
           <small v-if="protegido" class="fraco">
-            Este depósito tem gastos posteriores; o valor apenas pode ser mantido ou aumentado.
+            {{ t('contas.depositoProtegidoMovimento') }}
           </small>
         </div>
       </div>
 
       <div class="campo">
-        <label for="movimento-descricao">Descrição (opcional)</label>
+        <label for="movimento-descricao">{{ t('comum.descricaoOpcional') }}</label>
         <input
           id="movimento-descricao"
           v-model="form.descricao"
           type="text"
-          placeholder="Ex.: transferência para poupança"
+          :placeholder="t('contas.placeholderMovimento')"
         />
       </div>
 
       <div v-if="contaSelecionada" class="cartao" style="margin: 0 0 0.75rem; box-shadow: none; background: var(--fundo-3)">
         <div class="grelha">
           <div class="indicador">
-            <span class="indicador__rotulo">Saldo atual</span>
+            <span class="indicador__rotulo">{{ t('contas.saldoAtual') }}</span>
             <span class="indicador__valor">{{ formatarDinheiro(contaSelecionada.valor, sigla) }}</span>
           </div>
           <div class="indicador">
-            <span class="indicador__rotulo">Saldo após</span>
+            <span class="indicador__rotulo">{{ t('contas.saldoApos') }}</span>
             <span
               class="indicador__valor"
               :class="saldoApos >= 0 ? 'indicador__valor--ok' : 'indicador__valor--erro'"
@@ -231,9 +236,9 @@ async function guardar() {
 
       <div class="acoes">
         <button class="btn btn--primario" type="submit" :disabled="aProcessar || semConta">
-          {{ aProcessar ? 'A guardar…' : emEdicao ? 'Guardar alterações' : 'Registar movimento' }}
+          {{ aProcessar ? t('comum.aGuardar') : emEdicao ? t('comum.guardarAlteracoes') : t('contas.registarMovimento') }}
         </button>
-        <NuxtLink class="btn" to="/contas">Ver contas</NuxtLink>
+        <NuxtLink class="btn" to="/contas">{{ t('contas.verContas') }}</NuxtLink>
       </div>
     </form>
   </section>

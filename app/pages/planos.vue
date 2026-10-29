@@ -1,23 +1,25 @@
 <script setup lang="ts">
-useHead({ title: 'Plano — Personal Management' })
+const { t } = useI18n()
+
+useHead({ title: computed(() => `${t('planos.titulo')} — Personal Management`) })
+
+const itens = computed(() => [
+  { rotulo: t('comum.ver'), to: '/planos' },
+  { rotulo: t('comum.inserir'), to: '/planos/inserir' },
+  { rotulo: t('comum.reforcar'), to: '/planos/reforcar' },
+  { rotulo: t('comum.analise'), to: '/planos/analise' },
+])
 </script>
 
 <template>
   <section>
-    <h1>Plano financeiro</h1>
+    <h1>{{ t('planos.titulo') }}</h1>
     <p class="fraco">
-      Um plano por mês, com a moeda e a divisão em necessidades, lazer e poupança.
+      {{ t('planos.descricao') }}
     </p>
   </section>
 
-  <SubNav
-    :itens="[
-      { rotulo: 'Ver', to: '/planos' },
-      { rotulo: 'Inserir', to: '/planos/inserir' },
-      { rotulo: 'Reforçar', to: '/planos/reforcar' },
-      { rotulo: 'Análise', to: '/planos/analise' },
-    ]"
-  />
+  <SubNav :itens="itens" />
 
   <NuxtPage />
 </template>

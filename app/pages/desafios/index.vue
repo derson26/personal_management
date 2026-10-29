@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { Desafio, ValorBasePorMoeda } from '~/types/dominio'
 
+const { t } = useI18n()
+
 const desafios = useRecursos<Desafio>('desafios')
 
 const { data: lista, refresh } = useDados<Desafio>('desafios')
@@ -41,13 +43,13 @@ function metaAlcancada(desafio: Desafio): boolean {
 }
 
 async function apagar(desafio: Desafio) {
-  if (!(await confirmar('Apagar esta simulação?'))) return
+  if (!(await confirmar(t('desafios.confirmarApagar')))) return
   erro.value = ''
   sucesso.value = ''
   try {
     await desafios.remover(desafio.id_desafio)
     await refresh()
-    sucesso.value = 'Simulação apagada.'
+    sucesso.value = t('desafios.apagado')
   } catch (e) {
     erro.value = mensagemDeErro(e)
   }
@@ -66,7 +68,7 @@ async function apagar(desafio: Desafio) {
 
       <div
         class="desafio-progresso"
-        :title="`${formatarNumero(progressoMeta(desafio), 0)}% da meta de retorno`"
+        :title="t('desafios.metaRetorno', { pct: formatarNumero(progressoMeta(desafio), 0) })"
       >
         <div class="progresso">
           <span :style="{ width: `${progressoMeta(desafio)}%` }" />
@@ -77,41 +79,41 @@ async function apagar(desafio: Desafio) {
           class="fraco"
           style="color: var(--ok); font-weight: 600"
         >
-          Meta alcançada
+          {{ t('desafios.metaAlcancada') }}
         </span>
       </div>
     </div>
 
     <div class="grelha" style="margin-top: 0.75rem">
       <div class="indicador indicador--desafio">
-        <span class="indicador__rotulo">Poupança</span>
+        <span class="indicador__rotulo">{{ t('comum.poupanca') }}</span>
         <span class="indicador__valor">
           {{ formatarDinheiro(desafio.valor_base, desafio.sigla_da_moeda) }}
         </span>
         <small class="fraco">
-          Atual: {{ formatarDinheiro(poupancaAtual(desafio), desafio.sigla_da_moeda) }}
+          {{ t('desafios.atual', { valor: formatarDinheiro(poupancaAtual(desafio), desafio.sigla_da_moeda) }) }}
         </small>
       </div>
       <div class="indicador indicador--desafio">
-        <span class="indicador__rotulo">Duração</span>
+        <span class="indicador__rotulo">{{ t('desafios.duracao') }}</span>
         <span class="indicador__valor">{{ formatarDuracao(desafio.duracao) }}</span>
       </div>
       <div class="indicador indicador--desafio">
-        <span class="indicador__rotulo">Valor de retorno</span>
+        <span class="indicador__rotulo">{{ t('desafios.valorRetorno') }}</span>
         <span class="indicador__valor indicador__valor--ok">
           {{ formatarDinheiro(desafio.valor_retorno, desafio.sigla_da_moeda) }}
         </span>
         <small class="fraco">
-          Atual: {{ formatarDinheiro(retornoAtual(desafio), desafio.sigla_da_moeda) }}
+          {{ t('desafios.atual', { valor: formatarDinheiro(retornoAtual(desafio), desafio.sigla_da_moeda) }) }}
         </small>
       </div>
       <div class="indicador indicador--desafio">
-        <span class="indicador__rotulo">Total no vencimento</span>
+        <span class="indicador__rotulo">{{ t('desafios.totalVencimento') }}</span>
         <span class="indicador__valor">
           {{ formatarDinheiro(desafio.total_vencimento, desafio.sigla_da_moeda) }}
         </span>
         <small class="fraco">
-          Atual: {{ formatarDinheiro(poupancaAtual(desafio), desafio.sigla_da_moeda) }}
+          {{ t('desafios.atual', { valor: formatarDinheiro(poupancaAtual(desafio), desafio.sigla_da_moeda) }) }}
         </small>
       </div>
     </div>
@@ -124,14 +126,14 @@ async function apagar(desafio: Desafio) {
 
     <div class="acoes" style="margin-top: 1rem">
       <NuxtLink class="btn btn--primario" :to="`/desafios/inserir?id=${desafio.id_desafio}`">
-        Editar
+        {{ t('comum.editar') }}
       </NuxtLink>
-      <button class="btn btn--perigo" @click="apagar(desafio)">Apagar</button>
+      <button class="btn btn--perigo" @click="apagar(desafio)">{{ t('comum.apagar') }}</button>
     </div>
   </section>
 
   <p v-if="!lista?.length" class="cartao vazio">
-    Ainda sem simulações.
-    <NuxtLink to="/desafios/inserir">Cria a primeira simulação</NuxtLink>.
+    {{ t('desafios.semSimulacoes') }}
+    <NuxtLink to="/desafios/inserir">{{ t('desafios.criarPrimeira') }}</NuxtLink>.
   </p>
 </template>

@@ -4,16 +4,18 @@ import { formatarMontante } from '~/utils/formato'
 import { gerarPdfAnalise, nomeAnalise, type ColunaAnalise, type LinhaAnalise } from '~/utils/analise'
 import { descarregar } from '~/utils/download'
 
-useHead({ title: 'Análise de Contas — Personal Management' })
+const { t } = useI18n()
+
+useHead({ title: computed(() => `${t('contas.analiseTitulo')} — Personal Management`) })
 
 const { data: lista } = useDados<Conta>('contas')
 const aDescarregar = ref(false)
 
-const colunas: ColunaAnalise[] = [
-  { rotulo: 'Conta', chave: 'conta' },
-  { rotulo: 'Tipo', chave: 'tipo' },
-  { rotulo: 'Saldo', chave: 'saldo', alinharDireita: true },
-]
+const colunas = computed<ColunaAnalise[]>(() => [
+  { rotulo: t('comum.conta'), chave: 'conta' },
+  { rotulo: t('comum.tipo'), chave: 'tipo' },
+  { rotulo: t('comum.saldo'), chave: 'saldo', alinharDireita: true },
+])
 
 const ORDEM_TIPOS = ['Ordem', 'Poupança', 'Investimento', 'Refeição']
 
@@ -41,7 +43,7 @@ const totais = computed<LinhaAnalise[]>(() => {
     porMoeda.set(c.sigla_da_moeda, (porMoeda.get(c.sigla_da_moeda) ?? 0) + c.valor)
   }
   return [...porMoeda.entries()].map(([sigla, total]) => ({
-    conta: `Total ${sigla}`,
+    conta: `${t('comum.total')} ${sigla}`,
     tipo: '',
     saldo: formatarMontante(total, sigla),
   }))
@@ -50,7 +52,7 @@ const totais = computed<LinhaAnalise[]>(() => {
 async function descarregarAnalise() {
   aDescarregar.value = true
   try {
-    const bytes = await gerarPdfAnalise('Análise de Contas', colunas, [
+    const bytes = await gerarPdfAnalise(t('contas.analiseTitulo'), colunas.value, [
       ...linhas.value,
       ...totais.value,
     ])
@@ -64,18 +66,18 @@ async function descarregarAnalise() {
 <template>
   <section class="cartao">
     <div class="cartao__topo">
-      <h2>Saldo por conta</h2>
+      <h2>{{ t('contas.saldoPorConta') }}</h2>
       <button
         class="btn btn--primario"
         type="button"
         :disabled="aDescarregar || !contas.length"
         @click="descarregarAnalise"
       >
-        {{ aDescarregar ? 'A gerar…' : 'Descarregar PDF' }}
+        {{ aDescarregar ? t('comum.aGerar') : t('comum.descargarPdf') }}
       </button>
     </div>
 
-    <p v-if="!contas.length" class="fraco">Ainda não há contas para analisar.</p>
+    <p v-if="!contas.length" class="fraco">{{ t('contas.semContasAnalise') }}</p>
 
     <table v-else class="tabela">
       <thead>

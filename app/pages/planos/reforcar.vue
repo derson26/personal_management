@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { Conta, PercentagensPlano, Plano } from '~/types/dominio'
 
+const { t } = useI18n()
+
 const percentagens = useRecursos<PercentagensPlano>('percentagens-plano')
 
 const { data: listaPlanos } = useDados<Plano>('planos')
@@ -73,18 +75,18 @@ async function guardar() {
   sucesso.value = ''
 
   if (!mesAlvo.value) {
-    erro.value = 'Escolhe o plano.'
+    erro.value = t('planos.erroEscolherPlano')
     return
   }
 
   const atual = percentagemAtual.value
   if (!atual) {
-    erro.value = 'Este plano ainda não tem percentagens definidas.'
+    erro.value = t('planos.semPercentagensDefinidas')
     return
   }
 
   if (disponivel.value < 0) {
-    erro.value = 'O reforço total excede o valor disponível para reforço.'
+    erro.value = t('planos.erroExcede')
     return
   }
 
@@ -98,7 +100,7 @@ async function guardar() {
   try {
     await percentagens.atualizar(atual.id_percentagem_plano, corpo)
     await refreshPercentagens()
-    sucesso.value = 'Reforços guardados.'
+    sucesso.value = t('planos.reforcosGuardados')
     await navigateTo('/planos')
   } catch (e) {
     erro.value = mensagemDeErro(e)
@@ -110,22 +112,21 @@ async function guardar() {
 
 <template>
   <section class="cartao">
-    <h2>Reforçar plano</h2>
+    <h2>{{ t('planos.reforcarTitulo') }}</h2>
     <p class="fraco">
-      Adiciona um valor extra (reforço) a cada categoria do plano. Pode ser 0 ou superior,
-      conforme as tuas necessidades.
+      {{ t('planos.reforcarDescricao') }}
     </p>
 
     <Avisos :erro="erro" :sucesso="sucesso" />
 
     <p v-if="!listaPlanos?.length" class="aviso aviso--info">
-      Ainda não há planos para reforçar.
-      <NuxtLink to="/planos/inserir">Cria o primeiro plano</NuxtLink>.
+      {{ t('planos.semPlanosReforcar') }}
+      <NuxtLink to="/planos/inserir">{{ t('planos.criaPrimeiro') }}</NuxtLink>.
     </p>
 
     <form v-else @submit.prevent="guardar">
       <div class="campo">
-        <label for="reforcar-plano">Plano</label>
+        <label for="reforcar-plano">{{ t('comum.plano') }}</label>
         <select id="reforcar-plano" v-model="mesAlvo">
           <option
             v-for="plano in listaPlanos"
@@ -138,14 +139,14 @@ async function guardar() {
           </option>
         </select>
         <small class="fraco" :style="disponivel < 0 ? 'color: var(--erro); font-weight: 600;' : ''">
-          Disponível para Reforço: {{ formatarDinheiro(disponivel, sigla) }}
+          {{ t('planos.disponivelReforco', { valor: formatarDinheiro(disponivel, sigla) }) }}
         </small>
       </div>
 
       <template v-if="percentagemAtual">
         <div class="linha">
           <div class="campo">
-            <label for="reforco-necessidade">Reforço Necessidades (€)</label>
+            <label for="reforco-necessidade">{{ t('planos.reforcoNecessidades') }}</label>
             <input
               id="reforco-necessidade"
               v-model.number="form.necessidade"
@@ -155,13 +156,13 @@ async function guardar() {
             />
           </div>
           <div class="campo">
-            <label for="reforco-lazer">Reforço Lazer (€)</label>
+            <label for="reforco-lazer">{{ t('planos.reforcoLazer') }}</label>
             <input id="reforco-lazer" v-model.number="form.lazer" type="number" step="0.01" min="0" />
           </div>
         </div>
 
         <div class="campo">
-          <label for="reforco-poupanca">Reforço Poupança (€)</label>
+          <label for="reforco-poupanca">{{ t('planos.reforcoPoupanca') }}</label>
           <input
             id="reforco-poupanca"
             v-model.number="form.poupanca"
@@ -172,12 +173,12 @@ async function guardar() {
         </div>
       </template>
       <p v-else class="aviso aviso--erro">
-        Este plano ainda não tem percentagens definidas.
-        <NuxtLink :to="`/planos/inserir?mes=${mesAlvo}`">Define as percentagens</NuxtLink> primeiro.
+        {{ t('planos.semPercentagensDefinidas') }}
+        <NuxtLink :to="`/planos/inserir?mes=${mesAlvo}`">{{ t('planos.definePercentagens') }}</NuxtLink> {{ t('comum.primeiro') }}.
       </p>
 
       <p v-if="disponivel < 0" class="aviso aviso--erro">
-        O reforço excede o valor disponível em {{ formatarDinheiro(-disponivel, sigla) }}.
+        {{ t('planos.excedeDisponivel', { valor: formatarDinheiro(-disponivel, sigla) }) }}
       </p>
 
       <div class="acoes">
@@ -186,9 +187,9 @@ async function guardar() {
           type="submit"
           :disabled="aProcessar || !percentagemAtual || disponivel < 0"
         >
-          {{ aProcessar ? 'A guardar…' : 'Guardar reforços' }}
+          {{ aProcessar ? t('comum.aGuardar') : t('planos.guardarReforcos') }}
         </button>
-        <NuxtLink class="btn" to="/planos">Ver planos</NuxtLink>
+        <NuxtLink class="btn" to="/planos">{{ t('planos.verPlanos') }}</NuxtLink>
       </div>
     </form>
   </section>

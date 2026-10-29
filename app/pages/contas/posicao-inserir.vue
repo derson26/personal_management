@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import type { Conta, PosicaoInvestimento } from '~/types/dominio'
 
-useHead({ title: 'Posição de investimento — Personal Management' })
+const { t } = useI18n()
+
+useHead({ title: computed(() => `${t('contas.posicaoTitulo')} — Personal Management`) })
 
 const route = useRoute()
 
@@ -65,19 +67,19 @@ async function guardar() {
   sucesso.value = ''
 
   if (!form.id_conta) {
-    erro.value = 'Escolhe a conta de investimento.'
+    erro.value = t('contas.erroEscolherInvestimento')
     return
   }
   if (!form.ticker.trim()) {
-    erro.value = 'Indica o ticker (ex.: AAPL).'
+    erro.value = t('contas.erroTicker')
     return
   }
   if (!form.industria.trim()) {
-    erro.value = 'Indica a indústria em que a empresa opera.'
+    erro.value = t('contas.erroIndustria')
     return
   }
   if (Number(form.quantidade) <= 0) {
-    erro.value = 'A quantidade tem de ser maior que zero.'
+    erro.value = t('comum.erroQuantidade')
     return
   }
 
@@ -110,20 +112,21 @@ async function guardar() {
 
 <template>
   <section class="cartao">
-    <h2>{{ emEdicao ? 'Editar posição' : 'Adicionar posição' }}</h2>
+    <h2>{{ emEdicao ? t('contas.editarPosicao') : t('contas.adicionarPosicao') }}</h2>
 
     <Avisos :erro="erro" :sucesso="sucesso" />
 
     <p v-if="semContaInvestimento" class="aviso aviso--erro">
-      Ainda não tens nenhuma conta de investimento (Investimento ou Poupança Investimento).
-      <NuxtLink to="/contas/inserir">Cria uma conta de investimento</NuxtLink> primeiro.
+      {{ t('contas.semContaInvestimentoDetalhe') }}
+      <NuxtLink to="/contas/inserir">{{ t('contas.criarContaInvestimento') }}</NuxtLink>
+      {{ t('comum.primeiro') }}.
     </p>
 
     <form @submit.prevent="guardar">
       <div class="campo">
-        <label for="posicao-conta">Conta de investimento</label>
+        <label for="posicao-conta">{{ t('contas.contaInvestimento') }}</label>
         <select id="posicao-conta" v-model="form.id_conta">
-          <option value="" disabled>Escolhe a conta</option>
+          <option value="" disabled>{{ t('comum.escolherConta') }}</option>
           <option v-for="conta in contasInvestimento" :key="conta.id_conta" :value="conta.id_conta">
             {{ conta.nome }} ({{ conta.sigla_da_moeda }})
           </option>
@@ -132,30 +135,30 @@ async function guardar() {
 
       <div class="linha">
         <div class="campo">
-          <label for="posicao-tipo">Tipo de produto</label>
+          <label for="posicao-tipo">{{ t('contas.tipoProduto') }}</label>
           <select id="posicao-tipo" v-model="form.tipo">
             <option v-for="tipo in TIPOS_POSICAO" :key="tipo" :value="tipo">{{ tipo }}</option>
           </select>
         </div>
         <div class="campo">
-          <label for="posicao-ticker">Ticker</label>
+          <label for="posicao-ticker">{{ t('contas.ticker') }}</label>
           <input id="posicao-ticker" v-model="form.ticker" type="text" placeholder="AAPL" />
         </div>
       </div>
 
       <div class="linha">
         <div class="campo">
-          <label for="posicao-nome">Nome (opcional)</label>
+          <label for="posicao-nome">{{ t('contas.nomeOpcional') }}</label>
           <input id="posicao-nome" v-model="form.nome" type="text" placeholder="Apple Inc." />
         </div>
         <div class="campo">
-          <label for="posicao-isin">ISIN (opcional)</label>
+          <label for="posicao-isin">{{ t('contas.isinOpcional') }}</label>
           <input id="posicao-isin" v-model="form.isin" type="text" placeholder="US0378331005" />
         </div>
       </div>
 
       <div class="campo">
-        <label for="posicao-industria">Indústria</label>
+        <label for="posicao-industria">{{ t('contas.industria') }}</label>
         <input
           id="posicao-industria"
           v-model="form.industria"
@@ -166,7 +169,7 @@ async function guardar() {
 
       <div class="linha">
         <div class="campo">
-          <label for="posicao-quantidade">Quantidade (unidades)</label>
+          <label for="posicao-quantidade">{{ t('contas.quantidade') }}</label>
           <input
             id="posicao-quantidade"
             v-model.number="form.quantidade"
@@ -176,16 +179,16 @@ async function guardar() {
           />
         </div>
         <div class="campo">
-          <label for="posicao-data">Data de compra (opcional)</label>
+          <label for="posicao-data">{{ t('contas.dataCompra') }}</label>
           <input id="posicao-data" v-model="form.data_compra" type="date" :max="dataHoje()" />
         </div>
       </div>
 
       <div class="acoes">
         <button class="btn btn--primario" type="submit" :disabled="aProcessar || semContaInvestimento">
-          {{ aProcessar ? 'A guardar…' : emEdicao ? 'Guardar alterações' : 'Adicionar posição' }}
+          {{ aProcessar ? t('comum.aGuardar') : emEdicao ? t('comum.guardarAlteracoes') : t('contas.adicionarPosicao') }}
         </button>
-        <NuxtLink class="btn" to="/contas">Ver contas</NuxtLink>
+        <NuxtLink class="btn" to="/contas">{{ t('contas.verContas') }}</NuxtLink>
       </div>
     </form>
   </section>

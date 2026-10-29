@@ -2,6 +2,8 @@
 import type { Conta, Gasto, Movimento, PosicaoInvestimento, Rendimento } from '~/types/dominio'
 import { investir, resgatar } from '~/db/cliente'
 
+const { t } = useI18n()
+
 const contas = useRecursos<Conta>('contas')
 const posicoes = useRecursos<PosicaoInvestimento>('posicoes-investimento')
 const movimentos = useRecursos<Movimento>('movimentos')
@@ -22,12 +24,12 @@ const aProcessar = ref(false)
 const ORDEM_TIPOS = ['Ordem', 'Poupança', 'Investimento', 'Refeição']
 
 /** Título de cada categoria de conta. */
-const TITULOS_TIPO: Record<string, string> = {
-  Ordem: 'Conta à Ordem',
-  Poupança: 'Conta Poupança',
-  Investimento: 'Conta Poupança Investimento',
-  Refeição: 'Conta Refeição',
-}
+const TITULOS_TIPO = computed<Record<string, string>>(() => ({
+  Ordem: t('contas.tipoOrdem'),
+  Poupança: t('contas.tipoPoupanca'),
+  Investimento: t('contas.tipoInvestimento'),
+  Refeição: t('contas.tipoRefeicao'),
+}))
 
 /** Total por tipo de conta (0 quando não existem contas dessa categoria). */
 const totalPorTipo = computed(() => {
@@ -100,7 +102,7 @@ async function guardarValorAtual() {
   try {
     await contas.atualizar(conta.id_conta, { valor_atual: paraCentimos(valorAtualInput.value) })
     await refresh()
-    sucesso.value = 'Valor atual atualizado.'
+    sucesso.value = t('contas.valorAtualAtualizado')
     atualizandoValorAtual.value = null
   } catch (e) {
     erro.value = mensagemDeErro(e)
@@ -136,7 +138,7 @@ async function guardarInvestir() {
       data: dataHoje(),
     })
     await refresh()
-    sucesso.value = 'Investimento registado.'
+    sucesso.value = t('contas.investimentoRegistado')
     investindo.value = null
   } catch (e) {
     erroInvestir.value = mensagemDeErro(e)
@@ -164,11 +166,11 @@ async function guardarResgate() {
 
   const valor = paraCentimos(valorResgateInput.value)
   if (valor <= 0) {
-    erro.value = 'O valor a resgatar tem de ser maior que zero.'
+    erro.value = t('contas.erroResgateZero')
     return
   }
   if (valor > conta.valor_atual) {
-    erro.value = 'O valor a resgatar não pode exceder o valor atual.'
+    erro.value = t('contas.erroResgateExcede')
     return
   }
 
@@ -180,7 +182,7 @@ async function guardarResgate() {
       valor,
     })
     await refresh()
-    sucesso.value = 'Valor investido resgatado.'
+    sucesso.value = t('contas.valorResgatado')
     resgatando.value = null
   } catch (e) {
     erro.value = mensagemDeErro(e)
@@ -197,6 +199,13 @@ const filtroModo = ref<'todos' | 'dia' | 'mes' | 'ano'>('todos')
 const filtroDia = ref('')
 const filtroMes = ref('')
 const filtroAno = ref('')
+
+const OPCOES_FILTRO = computed(() => [
+  { valor: 'todos', rotulo: t('comum.todos') },
+  { valor: 'dia', rotulo: t('comum.dia') },
+  { valor: 'mes', rotulo: t('comum.mes') },
+  { valor: 'ano', rotulo: t('comum.ano') },
+])
 
 /** Movimentos agrupados por conta, ordenados do mais recente para o mais antigo. */
 const movimentosPorConta = computed(() => {
@@ -323,9 +332,13 @@ async function apagarMovimento(mov: Movimento) {
   fecharMenu()
   if (ehProtegido(mov)) return
   const rotulo = mov.descricao || mov.tipo_operacao
-  const alvo =
-    mov.origem === 'Gasto' ? 'gasto' : mov.origem === 'Rendimento' ? 'rendimento' : 'movimento'
-  if (!(await confirmar(`Apagar o ${alvo} “${rotulo}”?`))) return
+  const chave =
+    mov.origem === 'Gasto'
+      ? 'contas.confirmarApagarGasto'
+      : mov.origem === 'Rendimento'
+        ? 'contas.confirmarApagarRendimento'
+        : 'contas.confirmarApagarMovimento'
+  if (!(await confirmar(t(chave, { rotulo })))) return
   erro.value = ''
   sucesso.value = ''
   try {
@@ -338,7 +351,7 @@ async function apagarMovimento(mov: Movimento) {
     }
     await refreshMovimentos()
     await refresh()
-    sucesso.value = 'Apagado.'
+    sucesso.value = t('contas.apagado')
   } catch (e) {
     erro.value = mensagemDeErro(e)
   }
@@ -346,26 +359,26 @@ async function apagarMovimento(mov: Movimento) {
 
 async function apagar(conta: Conta) {
   fecharMenu()
-  if (!(await confirmar(`Apagar a conta “${conta.nome}”?`))) return
+  if (!(await confirmar(t('contas.confirmarApagarConta', { nome: conta.nome })))) return
   erro.value = ''
   sucesso.value = ''
   try {
     await contas.remover(conta.id_conta)
     await refresh()
-    sucesso.value = 'Conta apagada.'
+    sucesso.value = t('contas.contaApagada')
   } catch (e) {
     erro.value = mensagemDeErro(e)
   }
 }
 
 async function apagarPosicao(posicao: PosicaoInvestimento) {
-  if (!(await confirmar(`Remover a posição “${posicao.ticker}”?`))) return
+  if (!(await confirmar(t('contas.confirmarRemoverPosicao', { ticker: posicao.ticker })))) return
   erro.value = ''
   sucesso.value = ''
   try {
     await posicoes.remover(posicao.id_posicao)
     await refreshPosicoes()
-    sucesso.value = 'Posição removida.'
+    sucesso.value = t('contas.posicaoRemovida')
   } catch (e) {
     erro.value = mensagemDeErro(e)
   }
@@ -384,7 +397,7 @@ function setaVariacao(valor: number): string {
 
   <section class="cartao">
     <div class="cartao__topo">
-      <h2>Resumo por categoria</h2>
+      <h2>{{ t('contas.resumoCategoria') }}</h2>
     </div>
 
     <div class="grelha grelha--categorias">
@@ -395,7 +408,7 @@ function setaVariacao(valor: number): string {
     </div>
 
     <div class="resumo-total">
-      <span class="indicador__rotulo">Total geral</span>
+      <span class="indicador__rotulo">{{ t('contas.totalGeral') }}</span>
       <span class="resumo-total__valor">{{ formatarDinheiro(totalGeral, sigla) }}</span>
     </div>
   </section>
@@ -414,14 +427,14 @@ function setaVariacao(valor: number): string {
             <small>
               {{ conta.iban_id }} · {{ conta.moeda }}
               <template v-if="conta.tipo_de_conta === 'Poupança' && conta.id_conta_mae">
-                · ligada a {{ nomeDaConta(conta.id_conta_mae) }}
+                · {{ t('contas.ligadaA', { nome: nomeDaConta(conta.id_conta_mae) }) }}
               </template>
             </small>
           </span>
           <span class="item__valor">{{ formatarDinheiro(conta.valor, conta.sigla_da_moeda) }}</span>
           <div class="acoes">
             <button class="btn btn--pequeno" @click="alternarExtrato(conta.id_conta)">
-              {{ extratoAberto === conta.id_conta ? 'Fechar' : 'Extrato' }}
+              {{ extratoAberto === conta.id_conta ? t('comum.fechar') : t('contas.extrato') }}
             </button>
             <div class="menu-acoes">
               <button
@@ -429,67 +442,67 @@ function setaVariacao(valor: number): string {
                 :class="{ 'filtros__item--ativo': menuAbertoId === conta.id_conta }"
                 @click="alternarMenu(conta.id_conta)"
               >
-                Ações ▾
+                {{ t('contas.acoes') }} ▾
               </button>
               <div v-if="menuAbertoId === conta.id_conta" class="menu__lista">
-                <NuxtLink :to="`/contas/inserir?id=${conta.id_conta}`">Editar</NuxtLink>
+                <NuxtLink :to="`/contas/inserir?id=${conta.id_conta}`">{{ t('comum.editar') }}</NuxtLink>
                 <template v-if="ehContaInvestimento(conta)">
                   <NuxtLink
                     v-if="(conta.valor_investido ?? 0) > 0"
                     :to="`/contas/inserir?tipo=Investimento&id_conta=${conta.id_conta}`"
                   >
-                    Inserir ações
+                    {{ t('contas.inserirAcoes') }}
                   </NuxtLink>
                   <span
                     v-else
                     class="menu__desabilitado"
-                    title="Atualiza primeiro o valor investido"
+                    :title="t('contas.atualizarPrimeiroInvestido')"
                   >
-                    Inserir ações
+                    {{ t('contas.inserirAcoes') }}
                   </span>
                 </template>
                 <NuxtLink
                   v-else
                   :to="`/contas/movimentar?operacao=deposito&id_conta=${conta.id_conta}`"
                 >
-                  Depositar
+                  {{ t('contas.depositar') }}
                 </NuxtLink>
                 <button
                   v-if="ehContaInvestimento(conta)"
                   :disabled="(conta.valor ?? 0) <= 0"
-                  :title="(conta.valor ?? 0) <= 0 ? 'Sem saldo para investir' : ''"
+                  :title="(conta.valor ?? 0) <= 0 ? t('contas.semSaldoInvestir') : ''"
                   @click="abrirInvestir(conta)"
                 >
-                  {{ simboloDeMoeda(conta.sigla_da_moeda) }} Investir / Reforçar Investimento
+                  {{ simboloDeMoeda(conta.sigla_da_moeda) }} {{ t('contas.investirReforcar') }}
                 </button>
                 <button
                   v-if="ehContaInvestimento(conta)"
                   :disabled="(conta.valor_investido ?? 0) <= 0"
-                  :title="(conta.valor_investido ?? 0) <= 0 ? 'Investe primeiro para atualizar o valor atual' : ''"
+                  :title="(conta.valor_investido ?? 0) <= 0 ? t('contas.investirPrimeiro') : ''"
                   @click="abrirAtualizarValorAtual(conta)"
                 >
-                  {{ simboloDeMoeda(conta.sigla_da_moeda) }} Atualizar valor atual
+                  {{ simboloDeMoeda(conta.sigla_da_moeda) }} {{ t('contas.atualizarValorAtual') }}
                 </button>
                 <button
                   v-if="ehContaInvestimento(conta)"
                   :disabled="(conta.valor_atual ?? 0) <= 0"
-                  :title="(conta.valor_atual ?? 0) <= 0 ? 'Atualiza primeiro o valor atual' : ''"
+                  :title="(conta.valor_atual ?? 0) <= 0 ? t('contas.atualizarPrimeiroAtual') : ''"
                   @click="abrirResgate(conta)"
                 >
-                  {{ simboloDeMoeda(conta.sigla_da_moeda) }} Resgatar valor investido
+                  {{ simboloDeMoeda(conta.sigla_da_moeda) }} {{ t('contas.resgatarValor') }}
                 </button>
                 <template v-if="conta.tipo_de_conta !== 'Refeição'">
                   <NuxtLink
                     v-if="(conta.valor ?? 0) > 0"
                     :to="`/contas/movimentar?operacao=transferencia&origem=${conta.id_conta}`"
                   >
-                    {{ simboloDeMoeda(conta.sigla_da_moeda) }} Transferir
+                    {{ simboloDeMoeda(conta.sigla_da_moeda) }} {{ t('contas.transferir') }}
                   </NuxtLink>
-                  <span v-else class="menu__desabilitado" title="Sem saldo para transferir">
-                    {{ simboloDeMoeda(conta.sigla_da_moeda) }} Transferir
+                  <span v-else class="menu__desabilitado" :title="t('contas.semSaldoTransferir')">
+                    {{ simboloDeMoeda(conta.sigla_da_moeda) }} {{ t('contas.transferir') }}
                   </span>
                 </template>
-                <button class="menu__perigo" @click="apagar(conta)">Apagar</button>
+                <button class="menu__perigo" @click="apagar(conta)">{{ t('comum.apagar') }}</button>
               </div>
             </div>
           </div>
@@ -500,17 +513,12 @@ function setaVariacao(valor: number): string {
                 class="btn btn--pequeno btn--primario"
                 :to="`/contas/movimento-inserir?id_conta=${conta.id_conta}`"
               >
-                Novo movimento
+                {{ t('contas.novoMovimento') }}
               </NuxtLink>
 
               <div class="filtros">
                 <button
-                  v-for="opcao in [
-                    { valor: 'todos', rotulo: 'Todos' },
-                    { valor: 'dia', rotulo: 'Dia' },
-                    { valor: 'mes', rotulo: 'Mês' },
-                    { valor: 'ano', rotulo: 'Ano' },
-                  ]"
+                  v-for="opcao in OPCOES_FILTRO"
                   :key="opcao.valor"
                   class="btn btn--pequeno"
                   :class="{ 'filtros__item--ativo': filtroModo === opcao.valor }"
@@ -525,10 +533,10 @@ function setaVariacao(valor: number): string {
               <input v-if="filtroModo === 'dia'" v-model="filtroDia" type="date" />
               <MesAnoInput v-else-if="filtroModo === 'mes'" v-model="filtroMes" />
               <select v-else-if="filtroModo === 'ano'" v-model="filtroAno">
-                <option value="" disabled>Escolhe o ano</option>
+                <option value="" disabled>{{ t('contas.escolherAno') }}</option>
                 <option v-for="ano in anosDisponiveis" :key="ano" :value="ano">{{ ano }}</option>
               </select>
-              <button class="btn btn--pequeno" @click="limparFiltro">Limpar</button>
+              <button class="btn btn--pequeno" @click="limparFiltro">{{ t('comum.limpar') }}</button>
             </div>
 
             <ul v-if="extratoFiltrado.length" class="lista">
@@ -539,7 +547,7 @@ function setaVariacao(valor: number): string {
                     <span v-if="mov.origem" class="badge">{{ mov.origem }}</span>
                   </span>
                   <small>
-                    {{ mov.tipo_operacao }} · {{ formatarData(mov.data) }} · saldo
+                    {{ mov.tipo_operacao }} · {{ formatarData(mov.data) }} · {{ t('comum.saldo') }}
                     {{ formatarDinheiro(mov.saldo_apos, siglaDaConta(mov.id_conta)) }}
                   </small>
                 </span>
@@ -556,25 +564,25 @@ function setaVariacao(valor: number): string {
                       :class="{ 'filtros__item--ativo': menuMovimentoId === mov.id_movimento }"
                       @click="alternarMenuMovimento(mov.id_movimento)"
                     >
-                      Ações ▾
+                      {{ t('contas.acoes') }} ▾
                     </button>
                     <div v-if="menuMovimentoId === mov.id_movimento" class="menu__lista">
-                      <NuxtLink :to="linkMovimento(mov)">Ver</NuxtLink>
-                      <NuxtLink :to="linkMovimento(mov)">Editar</NuxtLink>
+                      <NuxtLink :to="linkMovimento(mov)">{{ t('comum.ver') }}</NuxtLink>
+                      <NuxtLink :to="linkMovimento(mov)">{{ t('comum.editar') }}</NuxtLink>
                       <button
                         class="menu__perigo"
                         :disabled="ehProtegido(mov)"
-                        :title="ehProtegido(mov) ? 'Há gastos posteriores que dependem deste depósito' : ''"
+                        :title="ehProtegido(mov) ? t('contas.depositoProtegido') : ''"
                         @click="apagarMovimento(mov)"
                       >
-                        Apagar
+                        {{ t('comum.apagar') }}
                       </button>
                     </div>
                   </div>
                 </div>
               </li>
             </ul>
-            <p v-else class="vazio">Sem movimentos nesta conta.</p>
+            <p v-else class="vazio">{{ t('contas.semMovimentos') }}</p>
           </div>
 
           <div v-if="ehContaInvestimento(conta)" class="extrato">
@@ -592,7 +600,7 @@ function setaVariacao(valor: number): string {
                   <small>
                     <template v-if="posicao.nome">{{ posicao.nome }} · </template>
                     <template v-if="posicao.industria">{{ posicao.industria }} · </template>
-                    {{ formatarNumero(posicao.quantidade, 4) }} un
+                    {{ formatarNumero(posicao.quantidade, 4) }} {{ t('contas.unidades') }}
                   </small>
                 </span>
                 <div class="acoes">
@@ -600,31 +608,31 @@ function setaVariacao(valor: number): string {
                     class="btn btn--pequeno"
                     :to="`/contas/posicao-inserir?id=${posicao.id_posicao}`"
                   >
-                    Editar
+                    {{ t('comum.editar') }}
                   </NuxtLink>
                   <button class="btn btn--pequeno btn--perigo" @click="apagarPosicao(posicao)">
-                    Remover
+                    {{ t('comum.remover') }}
                   </button>
                 </div>
               </li>
             </ul>
-            <p v-else class="vazio">Sem posições nesta conta.</p>
+            <p v-else class="vazio">{{ t('contas.semPosicoes') }}</p>
 
             <div class="grelha" style="margin-top: 0.75rem">
               <div class="indicador">
-                <span class="indicador__rotulo">Valor investido</span>
+                <span class="indicador__rotulo">{{ t('contas.valorInvestido') }}</span>
                 <span class="indicador__valor">
                   {{ formatarDinheiro(conta.valor_investido, conta.sigla_da_moeda) }}
                 </span>
               </div>
               <div class="indicador">
-                <span class="indicador__rotulo">Valor atual</span>
+                <span class="indicador__rotulo">{{ t('contas.valorAtual') }}</span>
                 <span class="indicador__valor">
                   {{ formatarDinheiro(conta.valor_atual, conta.sigla_da_moeda) }}
                 </span>
               </div>
               <div class="indicador">
-                <span class="indicador__rotulo">Variação</span>
+                <span class="indicador__rotulo">{{ t('contas.variacao') }}</span>
                 <span
                   class="indicador__valor"
                   :class="
@@ -641,7 +649,7 @@ function setaVariacao(valor: number): string {
           </div>
         </li>
       </ul>
-      <p v-else class="vazio">Sem contas deste tipo.</p>
+      <p v-else class="vazio">{{ t('contas.semContasTipo') }}</p>
     </div>
   </section>
 
@@ -652,11 +660,11 @@ function setaVariacao(valor: number): string {
     @click.self="atualizandoValorAtual = null"
   >
     <div class="modal">
-      <h2>Atualizar valor atual</h2>
+      <h2>{{ t('contas.atualizarValorAtual') }}</h2>
       <p class="fraco">{{ atualizandoValorAtual.nome }}</p>
       <div class="campo">
         <label for="valor-atual-input">
-          Valor atual ({{ atualizandoValorAtual.sigla_da_moeda }})
+          {{ t('contas.valorAtualSigla', { sigla: atualizandoValorAtual.sigla_da_moeda }) }}
         </label>
         <input
           id="valor-atual-input"
@@ -667,9 +675,9 @@ function setaVariacao(valor: number): string {
       </div>
       <div class="acoes">
         <button class="btn btn--primario" type="button" @click="guardarValorAtual">
-          Guardar
+          {{ t('comum.salvar') }}
         </button>
-        <button class="btn" type="button" @click="atualizandoValorAtual = null">Cancelar</button>
+        <button class="btn" type="button" @click="atualizandoValorAtual = null">{{ t('comum.cancelar') }}</button>
       </div>
     </div>
   </div>
@@ -677,11 +685,11 @@ function setaVariacao(valor: number): string {
   <!-- Modal: atualizar valor investido -->
   <div v-if="investindo" class="modal-fundo" @click.self="investindo = null">
     <div class="modal">
-      <h2>Atualizar valor investido</h2>
+      <h2>{{ t('contas.atualizarValorInvestido') }}</h2>
       <p class="fraco">{{ investindo.nome }}</p>
       <div class="campo">
         <label for="valor-investir-input">
-          Montante a investir ({{ investindo.sigla_da_moeda }})
+          {{ t('contas.montanteInvestir', { sigla: investindo.sigla_da_moeda }) }}
         </label>
         <input
           id="valor-investir-input"
@@ -691,15 +699,15 @@ function setaVariacao(valor: number): string {
           min="0.01"
         />
         <small class="fraco">
-          Este valor é retirado do valor líquido e acrescentado ao valor investido.
+          {{ t('contas.descricaoInvestir') }}
         </small>
       </div>
       <p v-if="erroInvestir" class="aviso aviso--erro">{{ erroInvestir }}</p>
       <div class="acoes">
         <button class="btn btn--primario" type="button" @click="guardarInvestir">
-          Atualizar valor investido
+          {{ t('contas.atualizarValorInvestido') }}
         </button>
-        <button class="btn" type="button" @click="investindo = null">Cancelar</button>
+        <button class="btn" type="button" @click="investindo = null">{{ t('comum.cancelar') }}</button>
       </div>
     </div>
   </div>
@@ -707,24 +715,24 @@ function setaVariacao(valor: number): string {
   <!-- Modal: resgatar valor investido -->
   <div v-if="resgatando" class="modal-fundo" @click.self="resgatando = null">
     <div class="modal">
-      <h2>Resgatar valor investido</h2>
+      <h2>{{ t('contas.resgatarValor') }}</h2>
       <p class="fraco">{{ resgatando.nome }}</p>
 
       <div class="grelha grelha--categorias" style="margin-bottom: 0.75rem">
         <div class="indicador">
-          <span class="indicador__rotulo">Valor investido</span>
+          <span class="indicador__rotulo">{{ t('contas.valorInvestido') }}</span>
           <span class="indicador__valor">
             {{ formatarDinheiro(resgatando.valor_investido, resgatando.sigla_da_moeda) }}
           </span>
         </div>
         <div class="indicador">
-          <span class="indicador__rotulo">Valor atual</span>
+          <span class="indicador__rotulo">{{ t('contas.valorAtual') }}</span>
           <span class="indicador__valor">
             {{ formatarDinheiro(resgatando.valor_atual, resgatando.sigla_da_moeda) }}
           </span>
         </div>
         <div class="indicador">
-          <span class="indicador__rotulo">Variação</span>
+          <span class="indicador__rotulo">{{ t('contas.variacao') }}</span>
           <span
             class="indicador__valor"
             :class="
@@ -741,7 +749,7 @@ function setaVariacao(valor: number): string {
 
       <div class="campo">
         <label for="valor-resgate-input">
-          Valor a resgatar ({{ resgatando.sigla_da_moeda }})
+          {{ t('contas.valorResgatar', { sigla: resgatando.sigla_da_moeda }) }}
         </label>
         <input
           id="valor-resgate-input"
@@ -752,14 +760,14 @@ function setaVariacao(valor: number): string {
           :max="euroDeCentimos(resgatando.valor_atual)"
         />
         <small class="fraco">
-          Máximo: {{ formatarDinheiro(resgatando.valor_atual, resgatando.sigla_da_moeda) }}.
-          Podes resgatar uma parte ou a totalidade do valor atual.
+          {{ t('contas.maximoResgate', { valor: formatarDinheiro(resgatando.valor_atual, resgatando.sigla_da_moeda) }) }}
+          {{ t('contas.resgatarParteTotal') }}
         </small>
       </div>
 
       <div class="acoes">
-        <button class="btn btn--primario" type="button" @click="guardarResgate">Resgatar</button>
-        <button class="btn" type="button" @click="resgatando = null">Cancelar</button>
+        <button class="btn btn--primario" type="button" @click="guardarResgate">{{ t('contas.resgatar') }}</button>
+        <button class="btn" type="button" @click="resgatando = null">{{ t('comum.cancelar') }}</button>
       </div>
     </div>
   </div>

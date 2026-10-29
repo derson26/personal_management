@@ -1,23 +1,24 @@
 <script setup lang="ts">
-useHead({ title: 'Rendimentos — Personal Management' })
+const { t } = useI18n()
+
+useHead({ title: computed(() => `${t('rendimentos.titulo')} — Personal Management`) })
+
+const itens = computed(() => [
+  { rotulo: t('comum.ver'), to: '/rendimentos' },
+  { rotulo: t('comum.inserir'), to: '/rendimentos/inserir' },
+  { rotulo: t('comum.analise'), to: '/rendimentos/analise' },
+])
 </script>
 
 <template>
   <section>
-    <h1>Rendimentos</h1>
+    <h1>{{ t('rendimentos.titulo') }}</h1>
     <p class="fraco">
-      Cada rendimento credita a conta escolhida. Reverter um rendimento é recusado se deixar a conta
-      com saldo negativo.
+      {{ t('rendimentos.descricao') }}
     </p>
   </section>
 
-  <SubNav
-    :itens="[
-      { rotulo: 'Ver', to: '/rendimentos' },
-      { rotulo: 'Inserir', to: '/rendimentos/inserir' },
-      { rotulo: 'Análise', to: '/rendimentos/analise' },
-    ]"
-  />
+  <SubNav :itens="itens" />
 
   <NuxtPage />
 </template>
