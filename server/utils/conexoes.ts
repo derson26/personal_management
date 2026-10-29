@@ -11,7 +11,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gerarCodigo } from './codigo'
-import { obterCodigoGrupoDe } from '../lib/grupo'
+import { obterCodigoGrupoDe, obterComponenteDe } from '../lib/grupo'
 import {
   desemparelhar as desemparelharPg,
   emparelhar as emparelharPg,
@@ -146,13 +146,23 @@ function emparelharJson(id: string, codigo: string): Dispositivo {
   const par = dados.dispositivos.find((d) => d.id === codigo)
   if (!par) throw new Error('Código não encontrado.')
 
-  const jaExiste = dados.emparelhamentos.some(
-    (e) => (e.a === id && e.b === codigo) || (e.a === codigo && e.b === id),
-  )
-  if (!jaExiste) {
-    dados.emparelhamentos.push({ a: id, b: codigo, criado_em: new Date().toISOString() })
-    gravar(dados)
+  // Emparelhamento transitivo: liga os dois grupos (componentes conexos) num
+  // clique — emparelhar com um membro liga automaticamente a todos os demais.
+  const componente1 = obterComponenteDe(id, dados.emparelhamentos)
+  const componente2 = obterComponenteDe(codigo, dados.emparelhamentos)
+
+  for (const a of componente1) {
+    for (const b of componente2) {
+      if (a === b) continue
+      const jaExiste = dados.emparelhamentos.some(
+        (e) => (e.a === a && e.b === b) || (e.a === b && e.b === a),
+      )
+      if (!jaExiste) {
+        dados.emparelhamentos.push({ a, b, criado_em: new Date().toISOString() })
+      }
+    }
   }
+  gravar(dados)
   return par
 }
 

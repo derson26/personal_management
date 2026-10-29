@@ -13,11 +13,11 @@
 export type DispositivoGrupo = { id: string; criado_em: string }
 export type Aresta = { a: string; b: string }
 
-export function obterCodigoGrupoDe(
-  id: string,
-  dispositivos: DispositivoGrupo[],
-  arestas: Aresta[],
-): string {
+/**
+ * Componente conexo que contém `id`: todos os IDs ligados a `id`, direta ou
+ * indiretamente (o "grupo" de emparelhamentos de um dispositivo).
+ */
+export function obterComponenteDe(id: string, arestas: Aresta[]): Set<string> {
   // Grafo de emparelhamentos (não orientado).
   const adj = new Map<string, Set<string>>()
   const ligar = (a: string, b: string) => {
@@ -28,7 +28,6 @@ export function obterCodigoGrupoDe(
   }
   for (const e of arestas) ligar(e.a, e.b)
 
-  // Componente conexo que contém `id`.
   const visitados = new Set<string>([id])
   const fila = [id]
   while (fila.length) {
@@ -40,8 +39,15 @@ export function obterCodigoGrupoDe(
       }
     }
   }
+  return visitados
+}
 
-  const doGrupo = dispositivos.filter((d) => visitados.has(d.id))
+export function obterCodigoGrupoDe(
+  id: string,
+  dispositivos: DispositivoGrupo[],
+  arestas: Aresta[],
+): string {
+  const doGrupo = dispositivos.filter((d) => obterComponenteDe(id, arestas).has(d.id))
   if (!doGrupo.length) return id
   doGrupo.sort((a, b) => {
     const ca = a.criado_em ?? ''

@@ -158,14 +158,16 @@ test('sincroniza dados entre três dispositivos (grupo)', async ({ browser }) =>
     })
     .toMatch(/^[A-Z2-9]{6}$/)
 
-  // B e C emparelham com A (topologia em estrela: A liga aos dois).
+  // B e C emparelham com A. O emparelhamento é transitivo: ao emparelhar com A,
+  // C fica automaticamente ligado também a B (que já estava emparelhado com A).
   await pageB.fill('#conexao-codigo', codigoA)
   await pageB.click('button:has-text("Emparelhar")')
   await expect(pageB.locator('.conexao-par')).toHaveCount(1)
 
   await pageC.fill('#conexao-codigo', codigoA)
   await pageC.click('button:has-text("Emparelhar")')
-  await expect(pageC.locator('.conexao-par')).toHaveCount(1)
+  // C fica ligado a A e a B (transitivo).
+  await expect(pageC.locator('.conexao-par')).toHaveCount(2)
 
   // A recarrega para ver os dois pares.
   await pageA.reload()
@@ -217,6 +219,51 @@ test('sincroniza dados entre três dispositivos (grupo)', async ({ browser }) =>
   expect(contasB[0].nome).toBe('Conta Grupo')
   const contasC = await pageC.evaluate(async () => window.__db!.listar('contas'))
   expect(contasC[0].nome).toBe('Conta Grupo')
+
+  await ctxA.close()
+  await ctxB.close()
+  await ctxC.close()
+})
+
+test('emparelhamento transitivo: C liga a B e fica automaticamente ligado a A', async ({ browser }) => {
+  const ctxA = await browser.newContext()
+  const ctxB = await browser.newContext()
+  const ctxC = await browser.newContext()
+  const pageA = await ctxA.newPage()
+  const pageB = await ctxB.newPage()
+  const pageC = await ctxC.newPage()
+
+  await pageA.goto('/conexao')
+  await pageB.goto('/conexao')
+  await pageC.goto('/conexao')
+
+  let codigoA = ''
+  await expect
+    .poll(async () => (codigoA = (await pageA.locator('.codigo-conexao').textContent())!.trim()), {
+      timeout: 15_000,
+    })
+    .toMatch(/^[A-Z2-9]{6}$/)
+  let codigoB = ''
+  await expect
+    .poll(async () => (codigoB = (await pageB.locator('.codigo-conexao').textContent())!.trim()), {
+      timeout: 15_000,
+    })
+    .toMatch(/^[A-Z2-9]{6}$/)
+
+  // A emparelha com B.
+  await pageA.fill('#conexao-codigo', codigoB)
+  await pageA.click('button:has-text("Emparelhar")')
+  await expect(pageA.locator('.conexao-par')).toHaveCount(1)
+
+  // C emparelha com B: fica automaticamente ligado também a A (transitivo).
+  await pageC.fill('#conexao-codigo', codigoB)
+  await pageC.click('button:has-text("Emparelhar")')
+  await expect(pageC.locator('.conexao-par')).toHaveCount(2)
+
+  // B passa a ver A e C.
+  await pageB.reload()
+  await pageB.waitForLoadState('networkidle')
+  await expect(pageB.locator('.conexao-par')).toHaveCount(2)
 
   await ctxA.close()
   await ctxB.close()

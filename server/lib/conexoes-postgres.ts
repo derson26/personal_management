@@ -160,16 +160,44 @@ export async function estaoEmparelhados(a: string, b: string): Promise<boolean> 
   return (rowCount ?? 0) > 0
 }
 
+/** Devolve os IDs do componente conexo que contém `id` (o grupo do dispositivo). */
+async function obterComponente(id: string): Promise<string[]> {
+  await garantirSchema()
+  const { rows } = await obterPool().query(
+    `WITH RECURSIVE componente(id) AS (
+       SELECT $1::text
+       UNION
+       SELECT CASE WHEN e.a = c.id THEN e.b ELSE e.a END
+       FROM emparelhamentos e
+       JOIN componente c ON e.a = c.id OR e.b = c.id
+     )
+     SELECT id FROM componente`,
+    [id],
+  )
+  return rows.map((linha) => String(linha.id))
+}
+
 export async function emparelhar(id: string, codigo: string): Promise<Dispositivo> {
   if (id === codigo) throw new Error('Não podes emparelhar um dispositivo consigo próprio.')
   await garantirSchema()
   const par = await obterDispositivo(codigo)
   if (!par) throw new Error('Código não encontrado.')
-  const [a, b] = id < codigo ? [id, codigo] : [codigo, id]
-  await obterPool().query(
-    'INSERT INTO emparelhamentos (a, b, criado_em) VALUES ($1, $2, now()) ON CONFLICT (a, b) DO NOTHING',
-    [a, b],
-  )
+
+  // Emparelhamento transitivo: liga os dois grupos (componentes conexos) num
+  // clique — emparelhar com um membro liga automaticamente a todos os demais.
+  const componente1 = await obterComponente(id)
+  const componente2 = await obterComponente(codigo)
+
+  for (const a of componente1) {
+    for (const b of componente2) {
+      if (a === b) continue
+      const [x, y] = a < b ? [a, b] : [b, a]
+      await obterPool().query(
+        'INSERT INTO emparelhamentos (a, b, criado_em) VALUES ($1, $2, now()) ON CONFLICT (a, b) DO NOTHING',
+        [x, y],
+      )
+    }
+  }
   return par
 }
 
