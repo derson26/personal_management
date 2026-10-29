@@ -60,4 +60,57 @@ test.describe('Backup / reset locais (Fase 3)', () => {
 
     expect(mensagem).toBe('O ficheiro não é uma base de dados SQLite válida.')
   })
+
+  test('faz snapshot em segundo plano após cada mutação', async ({ page }) => {
+    await page.goto('/')
+    await page.waitForLoadState('networkidle')
+
+    // Uma mutação persiste e agenda um backup automático (debounced, ~1s).
+    await page.evaluate(async () => {
+      await window.__db!.criar('contas', {
+        moeda: 'Euro',
+        sigla_da_moeda: 'EUR',
+        tipo_de_conta: 'Ordem',
+        iban_id: 'PT50',
+        valor: 100000,
+        nome: 'Backup Test',
+      })
+    })
+
+    // O histórico regista um evento 'backup' logo a seguir (antes do backup
+    // periódico dos 10s), provando que a mutação disparou o snapshot.
+    await expect
+      .poll(
+        async () =>
+          page.evaluate(async () => {
+            const historico = await window.__db!.listarHistorico()
+            return historico.filter((h) => h.tipo === 'backup').length
+          }),
+        { timeout: 5_000 },
+      )
+      .toBeGreaterThan(0)
+  })
+
+  test('uma mutação (criar/atualizar/remover) dispara o snapshot', async ({ page }) => {
+    await page.goto('/')
+    await page.waitForLoadState('networkidle')
+
+    // Cria e depois remove — ambas as mutações devem gerar snapshot.
+    await page.evaluate(async () => {
+      await window.__db!.criar('planos', { mes_ano: '10-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' })
+      await window.__db!.atualizar('planos', '10-2026', { moeda: 'Euro', sigla_da_moeda: 'USD' })
+      await window.__db!.remover('planos', '10-2026')
+    })
+
+    await expect
+      .poll(
+        async () =>
+          page.evaluate(async () => {
+            const historico = await window.__db!.listarHistorico()
+            return historico.filter((h) => h.tipo === 'backup').length
+          }),
+        { timeout: 5_000 },
+      )
+      .toBeGreaterThan(0)
+  })
 })
