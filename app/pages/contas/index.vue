@@ -31,18 +31,23 @@ const TITULOS_TIPO = computed<Record<string, string>>(() => ({
   Refeição: t('contas.tipoRefeicao'),
 }))
 
+/** Valor total de uma conta: saldo + valor atual (contas de investimento incluem a carteira). */
+function valorTotalDaConta(conta: Conta): number {
+  return ehContaInvestimento(conta) ? conta.valor + (conta.valor_atual ?? 0) : conta.valor
+}
+
 /** Total por tipo de conta (0 quando não existem contas dessa categoria). */
 const totalPorTipo = computed(() => {
   const totais: Record<string, number> = {}
   for (const tipo of ORDEM_TIPOS) totais[tipo] = 0
   for (const conta of lista.value ?? []) {
-    totais[conta.tipo_de_conta] = (totais[conta.tipo_de_conta] ?? 0) + conta.valor
+    totais[conta.tipo_de_conta] = (totais[conta.tipo_de_conta] ?? 0) + valorTotalDaConta(conta)
   }
   return totais
 })
 
 const totalGeral = computed(() =>
-  (lista.value ?? []).reduce((soma, conta) => soma + conta.valor, 0),
+  (lista.value ?? []).reduce((soma, conta) => soma + valorTotalDaConta(conta), 0),
 )
 
 /** Moeda de apresentação: a mais comum entre as contas (ou EUR por omissão). */
