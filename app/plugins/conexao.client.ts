@@ -1,12 +1,6 @@
 import { obterOuRegistarConexao } from '~/composables/useConexao'
 import { useSync } from '~/composables/useSync'
-import {
-  definirBase,
-  fazerBackup,
-  obterVersao,
-  sincronizarReplica,
-  obterCodigoPartilha,
-} from '~/db/cliente'
+import { definirBase, fazerBackup, sincronizar as sincronizarEventos } from '~/db/cliente'
 import { configurarContextoConexao } from '~/db/contexto-conexao'
 import { obterOffsetIds } from '~/utils/base'
 import { baseAcessivel } from '~/utils/desbloqueio'
@@ -15,10 +9,9 @@ import { CHAVE_DADOS_VERSAO, CHAVE_DISPOSITIVO } from '~/utils/chaves'
 /**
  * Estado global da ligação + sincronização automática.
  *
- * A sincronização é central (base de dados no servidor): cada dispositivo tem
- * uma réplica no browser e escreve no servidor quando emparelhado + online.
- * Um polling leve verifica a versão da BD central e sincroniza em segundo plano
- * quando há alterações — sem precisar de refresh manual.
+ * A sincronização é zero-knowledge (eventos cifrados): cada dispositivo escreve
+ * na sua réplica local (offline-first) e a sincronização empurra/aplica os
+ * eventos via `/api/sync`. Um polling leve sincroniza em segundo plano.
  */
 export default defineNuxtPlugin(async () => {
   const { online, pares, codigo } = useEstadoConexao()
@@ -37,7 +30,7 @@ export default defineNuxtPlugin(async () => {
   online.value = navigator.onLine
 
   // Offset de IDs: define antes de qualquer escrita para os IDs serem únicos
-  // entre dispositivos (evita colisões na sincronização P2P).
+  // entre dispositivos (evita colisões na sincronização).
   await definirBase(obterOffsetIds())
 
   /** Verdadeiro se as listas de pares diferem (por id). */
@@ -89,26 +82,17 @@ export default defineNuxtPlugin(async () => {
   ativarPresenca()
   sincronizarAutomaticamente()
 
-  // Polling leve: verifica a versão da BD central periodicamente e sincroniza
-  // em segundo plano quando muda — o outro browser recebe as alterações sem refresh.
-  const versaoConhecida = new Map<string, number>()
+  // Polling leve: empurra/aplica eventos em segundo plano. Com a base ainda
+  // bloqueada (PIN por introduzir) não sincroniza; o `sincronizar()` corre após
+  // o desbloqueio.
   let aSincronizar = false
 
   async function pollSincronizacao() {
-    // Usa o código de partilha do grupo (todos os dispositivos emparelhados
-    // partilham a mesma BD central).
-    const codigo = obterCodigoPartilha()
-    if (!codigo || !navigator.onLine || pares.value.length === 0 || aSincronizar) return
-    // Com a base ainda bloqueada (PIN por introduzir) não sincroniza em segundo
-    // plano; o `sincronizar()` corre após o desbloqueio.
+    if (!navigator.onLine || pares.value.length === 0 || aSincronizar) return
     if (!(await baseAcessivel())) return
     aSincronizar = true
     try {
-      const versao = await obterVersao(codigo)
-      if (versao !== (versaoConhecida.get(codigo) ?? 0)) {
-        versaoConhecida.set(codigo, versao)
-        await sincronizarReplica(codigo)
-      }
+      await sincronizarEventos()
     } catch {
       // silencioso (o próximo poll tenta de novo)
     } finally {

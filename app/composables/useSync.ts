@@ -1,14 +1,13 @@
 /**
- * Sincronização central (réplica do servidor).
+ * Sincronização zero-knowledge (eventos cifrados).
  *
  * Todos os dispositivos do mesmo grupo (emparelhados entre si) partilham uma
- * única base central, identificada pelo código de partilha do grupo. A
- * sincronização descarrega a BD central e carrega-a na réplica local; as
- * escritas (emparelhado + online) vão diretamente para a base central via
- * `cliente.ts`.
+ * sala de eventos identificada pelo código de partilha do grupo. As escritas
+ * vão sempre para a réplica local (offline-first) e a sincronização empurra e
+ * aplica os eventos cifrados via `/api/sync`. O servidor nunca vê os dados.
  */
 import { ref } from 'vue'
-import { sincronizarReplica, obterCodigoPartilha } from '~/db/cliente'
+import { sincronizar as sincronizarEventos, obterCodigoPartilha } from '~/db/cliente'
 import { registarBloqueio, marcarParAEscrever } from './useBloqueioEscrita'
 import { CHAVE_AVISO_SINCRONIZACAO } from '~/utils/chaves'
 import { baseAcessivel } from '~/utils/desbloqueio'
@@ -51,7 +50,7 @@ function presenca() {
   if (codigo) garantirSala(codigo)
 }
 
-/** Sincroniza o grupo: descarrega a BD central e carrega-a na réplica local. */
+/** Sincroniza o grupo: empurra e aplica os eventos cifrados. */
 async function sincronizar() {
   const codigo = obterCodigoPartilha()
   if (!codigo) return
@@ -61,7 +60,7 @@ async function sincronizar() {
   garantirSala(codigo)
   definirEstado(codigo, 'a-ligar')
   try {
-    await sincronizarReplica(codigo)
+    await sincronizarEventos()
     definirEstado(codigo, 'ligado')
     notificarSincronizacao('Sincronização concluída.')
   } catch (err) {
@@ -70,9 +69,19 @@ async function sincronizar() {
   }
 }
 
-// A réplica é refrescada no `enviarServidor` após cada escrita; não há mais
-// o gatilho de eventos P2P.
-registarBloqueio(() => {}, async () => {})
+// Após cada escrita local, empurra os eventos em segundo plano. O erro é
+// silencioso: a escrita já foi persistida localmente e a sincronização volta a
+// tentar no próximo ciclo — nunca faz falhar a escrita por falta de rede.
+registarBloqueio(
+  () => {},
+  async () => {
+    try {
+      await sincronizarEventos()
+    } catch {
+      // silencioso (a próxima sincronização tenta de novo)
+    }
+  },
+)
 
 /** Reseta o estado da UI. */
 function parar() {

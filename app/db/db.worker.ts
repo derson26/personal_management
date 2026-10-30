@@ -18,6 +18,12 @@ import { investir, resgatar, transferencia } from './operacoes'
 import { aplicarEventos } from './sincronizacao'
 import { definirBaseIds, ESPACAMENTO } from './ids'
 import {
+  gerarChaveSyncHex,
+  ehChaveSyncValida,
+  cifrarTexto,
+  decifrarTexto,
+} from './chave-sync'
+import {
   desencriptarComPin,
   desencriptarComRecuperacao,
   encriptarComChave,
@@ -33,6 +39,7 @@ import { OpfsStorage, type Storage } from './storage'
 const NOME_FICHEIRO = 'pm.db'
 const NOME_BACKUP = 'pm.backup.db'
 const NOME_HISTORICO = 'pm.historico.json'
+const NOME_SYNC = 'pm.sync'
 
 // Armazenamento direto no OPFS do browser (o worker usa `createSyncAccessHandle`).
 const storage: Storage = new OpfsStorage()
@@ -159,6 +166,23 @@ async function persistir(): Promise<void> {
   agendarBackup()
 }
 
+/** Lê a chave de sincronização (hex). Devolve null se ainda não existir. */
+async function lerChaveSync(): Promise<string | null> {
+  const blob = await storage.ler(NOME_SYNC)
+  if (!blob) return null
+  const conteudo = new TextDecoder().decode(blob)
+  // Sem PIN a chave fica em claro (hex); com PIN fica cifrada com a MK.
+  if (ehChaveSyncValida(conteudo)) return conteudo
+  if (!chave) throw new ErroRecurso('Base de dados bloqueada. Desbloqueia primeiro.')
+  return decifrarTexto(chave, conteudo)
+}
+
+/** Persiste a chave de sincronização (cifrada com a MK quando existe PIN). */
+async function gravarChaveSync(hex: string): Promise<void> {
+  const conteudo = chave ? await cifrarTexto(chave, hex) : hex
+  await storage.gravar(NOME_SYNC, new TextEncoder().encode(conteudo))
+}
+
 /** Regista um evento de mutação na tabela `Evento` (para sincronização P2P). */
 function registarEvento(
   ctx: ContextoBD,
@@ -197,6 +221,42 @@ function garantirSchemaSync(db: Database): void {
       dados TEXT NOT NULL DEFAULT '{}',
       criado_em TEXT NOT NULL DEFAULT (datetime('now'))
     )
+  `)
+  // Migração: os movimentos derivados de Gasto/Rendimento passam a usar
+  // `id_movimento` negativo (par para Gasto, ímpar para Rendimento) para não
+  // colidirem com os IDs positivos dos movimentos sincronizados. Recria os
+  // triggers (bases antigas tinham a versão sem id explícito).
+  db.run(`
+    DROP TRIGGER IF EXISTS trg_gasto_criar_movimento;
+    DROP TRIGGER IF EXISTS trg_rendimento_criar_movimento;
+    CREATE TRIGGER trg_gasto_criar_movimento AFTER INSERT ON Gasto
+    BEGIN
+      INSERT INTO Movimento (id_movimento, id_conta, tipo_operacao, data, descricao, valor, origem, origem_id)
+      VALUES (
+        -NEW.id_gasto * 2,
+        NEW.id_conta,
+        'Pagamento',
+        COALESCE(NEW.data, substr(NEW.mes_ano, 4, 4) || '-' || substr(NEW.mes_ano, 1, 2) || '-01'),
+        NEW.descricao,
+        -NEW.valor,
+        'Gasto',
+        NEW.id_gasto
+      );
+    END;
+    CREATE TRIGGER trg_rendimento_criar_movimento AFTER INSERT ON Rendimento
+    BEGIN
+      INSERT INTO Movimento (id_movimento, id_conta, tipo_operacao, data, descricao, valor, origem, origem_id)
+      VALUES (
+        -(NEW.id_rendimento * 2 + 1),
+        NEW.id_conta,
+        'Depósito',
+        COALESCE(NEW.data, substr(NEW.mes_ano, 4, 4) || '-' || substr(NEW.mes_ano, 1, 2) || '-01'),
+        NEW.descricao,
+        NEW.valor,
+        'Rendimento',
+        NEW.id_rendimento
+      );
+    END;
   `)
 }
 
@@ -251,13 +311,16 @@ type Mensagem =
   | { tipo: 'bloquear'; id: number }
   | { tipo: 'recuperar'; chaveRecuperacao: string; id: number }
   | { tipo: 'definir-pin-novo'; password: string; id: number }
-  | { tipo: 'listar-eventos'; depoisDe: number; id: number }
+  | { tipo: 'listar-eventos'; depoisDe: number; proprios?: boolean; id: number }
   | { tipo: 'aplicar-eventos'; eventos: Linha[]; id: number }
   | { tipo: 'definir-base'; offset: number; id: number }
   | { tipo: 'fazer-backup'; id: number }
   | { tipo: 'listar-historico'; id: number }
   | { tipo: 'apagar-mantendo-contas'; zerar: boolean; id: number }
   | { tipo: 'tem-dados'; id: number }
+  | { tipo: 'obter-chave-sync'; id: number }
+  | { tipo: 'definir-chave-sync'; chaveSync: string; id: number }
+  | { tipo: 'gerar-chave-sync'; id: number }
 
 function responder(id: number, dados: Record<string, unknown>) {
   self.postMessage({ tipo: 'resultado', id, ...dados })
@@ -422,7 +485,7 @@ async function lidar(mensagem: Mensagem): Promise<void> {
 
     if (!db) await inicializar()
     if (!db) throw new ErroRecurso('Base de dados bloqueada. Desbloqueia primeiro.')
-    const ctx = criarContextoSqlJs(db)
+    const ctx = criarContextoSqlJs(db, offsetIds)
 
     switch (mensagem.tipo) {
       case 'listar': {
@@ -434,6 +497,24 @@ async function lidar(mensagem: Mensagem): Promise<void> {
         const contas = Number(ctx.consultar('SELECT COUNT(*) AS n FROM Conta')[0]?.n ?? 0)
         const planos = Number(ctx.consultar('SELECT COUNT(*) AS n FROM Plano')[0]?.n ?? 0)
         responder(mensagem.id, { temDados: contas > 0 || planos > 0 })
+        break
+      }
+      case 'obter-chave-sync': {
+        responder(mensagem.id, { chaveSync: await lerChaveSync() })
+        break
+      }
+      case 'definir-chave-sync': {
+        if (!ehChaveSyncValida(mensagem.chaveSync)) {
+          throw new ErroRecurso('Chave de sincronização inválida.')
+        }
+        await gravarChaveSync(mensagem.chaveSync.toLowerCase())
+        responder(mensagem.id, { ok: true })
+        break
+      }
+      case 'gerar-chave-sync': {
+        const chaveSync = gerarChaveSyncHex()
+        await gravarChaveSync(chaveSync)
+        responder(mensagem.id, { chaveSync })
         break
       }
       case 'obter': {
@@ -486,11 +567,15 @@ async function lidar(mensagem: Mensagem): Promise<void> {
         break
       }
       case 'listar-eventos': {
-        const eventos = ctx.consultar(
-          'SELECT id_evento, tipo, recurso, chave, dados, criado_em FROM Evento WHERE id_evento > ? ORDER BY id_evento',
-          [mensagem.depoisDe],
-        )
-        responder(mensagem.id, { eventos })
+        let sql = 'SELECT id_evento, tipo, recurso, chave, dados, criado_em FROM Evento WHERE id_evento > ?'
+        const params: unknown[] = [mensagem.depoisDe]
+        if (mensagem.proprios) {
+          // Apenas os eventos criados por este dispositivo (intervalo próprio).
+          sql += ' AND id_evento > ? AND id_evento <= ?'
+          params.push(offsetIds, offsetIds + ESPACAMENTO)
+        }
+        sql += ' ORDER BY id_evento'
+        responder(mensagem.id, { eventos: ctx.consultar(sql, params) })
         break
       }
       case 'aplicar-eventos': {

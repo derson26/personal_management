@@ -65,4 +65,28 @@ describe('ids (offset por dispositivo)', () => {
       .sort()
     expect([...TABELAS_AUTOINCREMENT].sort()).toEqual(tabelas)
   })
+
+  it('gera IDs próprios explícitos mesmo após importar IDs de outro dispositivo', () => {
+    const offset = baseParaIds(100)
+    const db = new SQL.Database()
+    db.run(SCHEMA_SQL)
+    definirBaseIds(criarContextoSqlJs(db), offset)
+    db.run('PRAGMA foreign_keys = ON')
+    const ctx = criarContextoSqlJs(db, offset)
+
+    // Dispositivo cria a sua primeira conta própria (id explícito no intervalo).
+    const propria = criarRecurso(ctx, configRecurso('contas'), contaBase())
+    expect(propria.id_conta).toBe(offset + 1)
+
+    // Importa uma conta de outro dispositivo (offset 500) com id explícito —
+    // como faz a fusão de eventos (`sincronizacao.ts`).
+    ctx.executar(
+      'INSERT INTO Conta (id_conta, moeda, sigla_da_moeda, tipo_de_conta, subtipo_de_conta, iban_id, valor, valor_investido, valor_atual, nome, id_conta_mae) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [baseParaIds(500) + 1, 'Euro', 'EUR', 'Ordem', null, 'PT50', 0, 0, 0, 'Importada', null],
+    )
+
+    // A próxima conta própria continua no intervalo deste dispositivo (não colide).
+    const seguinte = criarRecurso(ctx, configRecurso('contas'), contaBase())
+    expect(seguinte.id_conta).toBe(offset + 2)
+  })
 })

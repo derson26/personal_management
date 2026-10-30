@@ -13,7 +13,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-export type EventoServidor = { id_evento: number; seq: number; payload: string }
+export type EventoServidor = { id_evento: number; seq?: number; payload: string }
 
 const DIRETORIO = join(process.cwd(), '.data')
 const FICHEIRO = join(DIRETORIO, 'eventos.json')
@@ -49,14 +49,16 @@ export function guardarEventosServidor(sala: string, eventos: EventoServidor[]):
   const existentes = new Map((dados[sala] ?? []).map((e) => [e.id_evento, e]))
   let seq = (dados[sala] ?? []).reduce((max, e) => Math.max(max, e.seq ?? e.id_evento), 0)
 
+  let mudou = false
   for (const e of eventos) {
     if (typeof e?.id_evento !== 'number' || typeof e?.payload !== 'string') continue
     if (existentes.has(e.id_evento)) continue // já guardado (mantém o seq original)
     seq += 1
     existentes.set(e.id_evento, { id_evento: e.id_evento, seq, payload: e.payload })
+    mudou = true
   }
 
   dados[sala] = ordenar([...existentes.values()])
-  gravar(dados)
+  if (mudou) gravar(dados)
   return dados[sala]
 }

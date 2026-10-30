@@ -2,6 +2,8 @@ import DbWorker from './db.worker?worker'
 import type { Linha } from './repositorio'
 import { bloqueado, executarComBloqueio } from '~/composables/useBloqueioEscrita'
 import { obterConexao, notificarDadosAlterados } from './contexto-conexao'
+import { importarChaveSync, cifrarTexto, decifrarTexto } from './chave-sync'
+import { CHAVE_DISPOSITIVO } from '~/utils/chaves'
 
 export type Filtros = Record<string, unknown>
 export type Corpo = Record<string, unknown>
@@ -26,9 +28,12 @@ type Resposta = {
   encriptada?: boolean
   bloqueada?: boolean
   chaveRecuperacao?: string
+  chaveSync?: string | null
   historico?: { tipo: string; data: string }[]
   temDados?: boolean
 }
+
+type EventoServidor = { id_evento: number; seq: number; payload: string }
 
 let worker: Worker | null = null
 let proximoId = 0
@@ -60,146 +65,23 @@ function enviarWorker(mensagem: Record<string, unknown>): Promise<Resposta> {
   })
 }
 
-// Operações de escrita que vão para a base central quando emparelhado.
-const ESCRITAS_SERVIDOR = new Set([
-  'criar',
-  'atualizar',
-  'remover',
-  'investir',
-  'resgatar',
-  'transferencia',
-])
-function ehEscritaServidor(tipo: unknown): boolean {
-  return typeof tipo === 'string' && ESCRITAS_SERVIDOR.has(tipo)
-}
-
-// Leituras de recursos que, quando emparelhado + online, vão à base central
-// (fonte de verdade) em vez da réplica local — assim os dados não "desaparecem"
-// por causa de uma réplica desatualizada.
-const LEITURAS_SERVIDOR = new Set(['listar', 'obter'])
-
-function obterParesEstado(): { id: string }[] {
-  return obterConexao().pares
-}
-
-function obterOnline(): boolean {
-  return obterConexao().online
-}
-
-/** Código de partilha do grupo (chave da BD central). */
+/** Código de partilha do grupo (chave da sala de sincronização). */
 export function obterCodigoPartilha(): string {
   return obterConexao().codigoPartilha
 }
 
-/** Descarrega a BD central completa e carrega-a na réplica local. */
-export async function sincronizarReplica(codigo: string): Promise<void> {
-  // 1. Funde os eventos locais na BD central (merge) — preserva os dados criados
-  //    antes de emparelhar. Idempotente (dedup por `id_evento` no servidor).
-  await enviarEventosLocais(codigo)
-
-  // 2. Descarrega a BD central (agora com os dados fundidos).
-  let resposta = await $fetch<{ bytes: string | null }>('/api/bd', {
-    method: 'POST',
-    body: { codigo, tipo: 'exportar' },
-  })
-
-  // Fallback: se a BD central ainda não existe (ex.: dados sem eventos), importa
-  // a BD local inteira — mas só se tiver dados, para um dispositivo vazio não se
-  // tornar a fonte e apagar dados dos outros.
-  if (!resposta.bytes && (await localTemDados())) {
-    const bytesLocais = await exportar()
-    await $fetch('/api/bd', {
-      method: 'POST',
-      body: { codigo, tipo: 'importar', bytes: bytesParaBase64(bytesLocais) },
-    })
-    resposta = await $fetch<{ bytes: string | null }>('/api/bd', {
-      method: 'POST',
-      body: { codigo, tipo: 'exportar' },
-    })
-  }
-
-  if (!resposta.bytes) return
-  const bytes = Uint8Array.from(atob(resposta.bytes), (c) => c.charCodeAt(0))
-  await enviarWorker({ tipo: 'restaurar', bytes })
-  notificarDadosAlterados()
-}
-
-/** Envia os eventos locais para a BD central (fusão dos dados antes de emparelhar). */
-async function enviarEventosLocais(codigo: string): Promise<void> {
-  const eventos = await listarEventos(0)
-  if (!eventos.length) return
-  await $fetch('/api/bd', {
-    method: 'POST',
-    body: { codigo, tipo: 'aplicar-eventos', eventos },
-  })
-}
-
-/** Verdadeiro se a BD local tem registos (contas ou planos). */
-async function localTemDados(): Promise<boolean> {
-  const resposta = await enviarWorker({ tipo: 'tem-dados' })
-  return resposta.temDados === true
-}
-
-function bytesParaBase64(bytes: Uint8Array): string {
-  let binario = ''
-  for (let i = 0; i < bytes.length; i++) binario += String.fromCharCode(bytes[i])
-  return btoa(binario)
-}
-
-/** Versão (mtime) da BD central — para o polling da sincronização automática. */
-export async function obterVersao(codigo: string): Promise<number> {
-  const resposta = await $fetch<{ versao: number }>('/api/bd', {
-    method: 'POST',
-    body: { codigo, tipo: 'versao' },
-  })
-  return resposta.versao ?? 0
-}
-
-/** Envia uma operação à base central e refresca a réplica local. */
-async function enviarServidor(mensagem: Record<string, unknown>): Promise<Resposta> {
-  const codigo = obterCodigoPartilha()
-  const resposta = await $fetch<Resposta>('/api/bd', {
-    method: 'POST',
-    body: { codigo, ...mensagem },
-  })
-  // Após uma escrita, refresca a réplica local (para a consulta offline).
-  if (ehEscritaServidor(mensagem.tipo)) {
-    await sincronizarReplica(codigo)
-  }
-  return resposta
-}
-
-/** Encaminha uma mensagem: escrita emparelhada vai ao servidor; leitura à réplica. */
-async function enviar(mensagem: Record<string, unknown>): Promise<Resposta> {
-  const emparelhado = obterParesEstado().length > 0
-  if (!emparelhado) return enviarWorker(mensagem)
-
-  // Escrita: exige estar online (emparelhado + offline = só-leitura).
-  if (ehEscritaServidor(mensagem.tipo)) {
-    if (!obterOnline()) {
-      throw new Error('Sem internet — modo só-leitura. A escrita está desativada.')
-    }
-    return enviarServidor(mensagem)
-  }
-
-  // Leitura de recursos: online lê do servidor (fonte de verdade); offline lê da réplica.
-  if (LEITURAS_SERVIDOR.has(mensagem.tipo) && obterOnline()) {
-    return enviarServidor(mensagem)
-  }
-
-  return enviarWorker(mensagem)
+/** Código (ID) deste dispositivo. */
+function obterIdDispositivo(): string | null {
+  if (typeof localStorage === 'undefined') return null
+  return localStorage.getItem(CHAVE_DISPOSITIVO)
 }
 
 function lancarErro(resposta: Resposta): void {
   if (resposta.erro) throw new Error(resposta.erro)
 }
 
-/** Bloqueia operações de escrita quando o dispositivo está emparelhado e offline. */
+/** Bloqueia operações de escrita quando o par está a escrever (bloqueio soft). */
 function garantirEscrita(): void {
-  const { online, pares } = obterConexao()
-  if (pares.length > 0 && !online) {
-    throw new Error('Sem internet — modo só-leitura. A escrita está desativada.')
-  }
   if (bloqueado()) {
     throw new Error('O outro dispositivo está a escrever. Aguarda e tenta de novo.')
   }
@@ -209,14 +91,14 @@ function garantirEscrita(): void {
 
 /** Lista linhas de um recurso (filtros permitidos pela whitelist do repositório). */
 export async function listar(recurso: string, filtros: Filtros = {}): Promise<Linha[]> {
-  const resposta = await enviar({ tipo: 'listar', recurso, filtros })
+  const resposta = await enviarWorker({ tipo: 'listar', recurso, filtros })
   lancarErro(resposta)
   return resposta.linhas ?? []
 }
 
 /** Obtém uma linha por chave. */
 export async function obter(recurso: string, chave: string | number): Promise<Linha> {
-  const resposta = await enviar({ tipo: 'obter', recurso, chave })
+  const resposta = await enviarWorker({ tipo: 'obter', recurso, chave })
   lancarErro(resposta)
   return resposta.linha!
 }
@@ -224,7 +106,7 @@ export async function obter(recurso: string, chave: string | number): Promise<Li
 /** Cria e devolve o registo criado. */
 export async function criar(recurso: string, corpo: Corpo): Promise<Linha> {
   garantirEscrita()
-  const resposta = await executarComBloqueio(() => enviar({ tipo: 'criar', recurso, corpo }))
+  const resposta = await executarComBloqueio(() => enviarWorker({ tipo: 'criar', recurso, corpo }))
   lancarErro(resposta)
   return resposta.linha!
 }
@@ -232,7 +114,9 @@ export async function criar(recurso: string, corpo: Corpo): Promise<Linha> {
 /** Atualiza campos enviados e devolve o registo. */
 export async function atualizar(recurso: string, chave: string | number, corpo: Corpo): Promise<Linha> {
   garantirEscrita()
-  const resposta = await executarComBloqueio(() => enviar({ tipo: 'atualizar', recurso, chave, corpo }))
+  const resposta = await executarComBloqueio(() =>
+    enviarWorker({ tipo: 'atualizar', recurso, chave, corpo }),
+  )
   lancarErro(resposta)
   return resposta.linha!
 }
@@ -240,7 +124,7 @@ export async function atualizar(recurso: string, chave: string | number, corpo: 
 /** Remove um registo (a BD recusa se houver dependências). */
 export async function remover(recurso: string, chave: string | number): Promise<{ ok: boolean }> {
   garantirEscrita()
-  const resposta = await executarComBloqueio(() => enviar({ tipo: 'remover', recurso, chave }))
+  const resposta = await executarComBloqueio(() => enviarWorker({ tipo: 'remover', recurso, chave }))
   lancarErro(resposta)
   return { ok: resposta.ok ?? true }
 }
@@ -259,7 +143,7 @@ export type ResultadoTransferencia = {
 /** Investe em ações numa conta de investimento (decrementa saldo, incrementa investido). */
 export async function investir(corpo: Corpo): Promise<ResultadoInvestir> {
   garantirEscrita()
-  const resposta = await executarComBloqueio(() => enviar({ tipo: 'investir', corpo }))
+  const resposta = await executarComBloqueio(() => enviarWorker({ tipo: 'investir', corpo }))
   lancarErro(resposta)
   return { ok: resposta.ok ?? true }
 }
@@ -267,7 +151,7 @@ export async function investir(corpo: Corpo): Promise<ResultadoInvestir> {
 /** Resgata (total ou parcialmente) o valor investido de uma conta de investimento. */
 export async function resgatar(corpo: Corpo): Promise<ResultadoResgatar> {
   garantirEscrita()
-  const resposta = await executarComBloqueio(() => enviar({ tipo: 'resgatar', corpo }))
+  const resposta = await executarComBloqueio(() => enviarWorker({ tipo: 'resgatar', corpo }))
   lancarErro(resposta)
   return { ok: true, resgatado: resposta.resgatado ?? 0, movimento: resposta.movimento! }
 }
@@ -275,7 +159,7 @@ export async function resgatar(corpo: Corpo): Promise<ResultadoResgatar> {
 /** Transfere dinheiro entre duas contas (dois movimentos atómicos + taxa opcional). */
 export async function transferencia(corpo: Corpo): Promise<ResultadoTransferencia> {
   garantirEscrita()
-  const resposta = await executarComBloqueio(() => enviar({ tipo: 'transferencia', corpo }))
+  const resposta = await executarComBloqueio(() => enviarWorker({ tipo: 'transferencia', corpo }))
   lancarErro(resposta)
   return {
     ok: true,
@@ -289,7 +173,7 @@ export async function transferencia(corpo: Corpo): Promise<ResultadoTransferenci
 
 /** Executa uma query (SELECT) e devolve as linhas. */
 export async function consultar(sql: string, params: unknown[] = []): Promise<Linha[]> {
-  const resposta = await enviar({ tipo: 'query', sql, params })
+  const resposta = await enviarWorker({ tipo: 'query', sql, params })
   lancarErro(resposta)
   return resposta.linhas ?? []
 }
@@ -297,74 +181,176 @@ export async function consultar(sql: string, params: unknown[] = []): Promise<Li
 /** Executa um statement (INSERT/UPDATE/DELETE) e devolve o nº de linhas afetadas. */
 export async function executar(sql: string, params: unknown[] = []): Promise<number> {
   garantirEscrita()
-  const resposta = await executarComBloqueio(() => enviar({ tipo: 'exec', sql, params }))
+  const resposta = await executarComBloqueio(() => enviarWorker({ tipo: 'exec', sql, params }))
   lancarErro(resposta)
   return resposta.mudancas ?? 0
 }
 
 /** Persiste a base de dados no OPFS (as mutações já persistem automaticamente). */
 export async function salvar(): Promise<void> {
-  await enviar({ tipo: 'salvar' })
+  await enviarWorker({ tipo: 'salvar' })
 }
 
 /** Define o offset de IDs deste dispositivo (evita colisões na sincronização P2P). */
 export async function definirBase(offset: number): Promise<void> {
-  const resposta = await enviar({ tipo: 'definir-base', offset })
+  const resposta = await enviarWorker({ tipo: 'definir-base', offset })
   lancarErro(resposta)
 }
 
 /** Faz um snapshot (backup) da base de dados atual para o ficheiro de backup. */
 export async function fazerBackup(): Promise<void> {
-  const resposta = await enviar({ tipo: 'fazer-backup' })
+  const resposta = await enviarWorker({ tipo: 'fazer-backup' })
   lancarErro(resposta)
 }
 
 /** Devolve o histórico de backups/restauros automáticos. */
 export async function listarHistorico(): Promise<{ tipo: string; data: string }[]> {
-  const resposta = await enviar({ tipo: 'listar-historico' })
+  const resposta = await enviarWorker({ tipo: 'listar-historico' })
   lancarErro(resposta)
   return resposta.historico ?? []
 }
 
-/** Lista eventos de sincronização com ID superior a `depoisDe` (ordem crescente). */
-export async function listarEventos(depoisDe: number): Promise<Linha[]> {
-  const resposta = await enviar({ tipo: 'listar-eventos', depoisDe })
+/** Lista eventos de sincronização com ID superior a `depoisDe` (ordem crescente).
+ * `proprios` filtra apenas os eventos criados neste dispositivo. */
+export async function listarEventos(depoisDe: number, proprios = false): Promise<Linha[]> {
+  const resposta = await enviarWorker({ tipo: 'listar-eventos', depoisDe, proprios })
   lancarErro(resposta)
   return resposta.eventos ?? []
 }
 
 /** Aplica eventos recebidos de outro dispositivo (fusão local). */
 export async function aplicarEventos(eventos: Linha[]): Promise<void> {
-  const resposta = await enviar({ tipo: 'aplicar-eventos', eventos })
+  const resposta = await enviarWorker({ tipo: 'aplicar-eventos', eventos })
   lancarErro(resposta)
+}
+
+// --- Sincronização zero-knowledge -------------------------------------------
+
+/** Devolve a chave de sincronização (hex) ou null se ainda não existir. */
+export async function obterChaveSync(): Promise<string | null> {
+  const resposta = await enviarWorker({ tipo: 'obter-chave-sync' })
+  lancarErro(resposta)
+  return resposta.chaveSync ?? null
+}
+
+/** Define a chave de sincronização (hex) recebida de outro dispositivo. */
+export async function definirChaveSync(chaveSync: string): Promise<void> {
+  const resposta = await enviarWorker({ tipo: 'definir-chave-sync', chaveSync })
+  lancarErro(resposta)
+}
+
+/** Gera uma chave de sincronização nova (hex) e persiste-a. */
+export async function gerarChaveSync(): Promise<string> {
+  const resposta = await enviarWorker({ tipo: 'gerar-chave-sync' })
+  lancarErro(resposta)
+  return resposta.chaveSync ?? ''
+}
+
+/**
+ * Sincroniza este dispositivo com o grupo: envia os eventos locais (cifrados) e
+ * aplica os eventos recebidos. O servidor só guarda os payloads cifrados.
+ *
+ * Usa dois cursores (persistidos por grupo): `push` (maior `id_evento` próprio
+ * já enviado) e `pull` (maior `seq` já aplicado). Assim, cada ciclo só re-envia
+ * os eventos próprios novos e só descarrega/decifra os eventos novos do par.
+ * Idempotente: o servidor faz dedup por `id_evento` e a fusão local também.
+ */
+export async function sincronizar(): Promise<void> {
+  const codigo = obterCodigoPartilha()
+  if (!codigo) return
+  const id = obterIdDispositivo()
+  if (!id) return
+  const chaveSync = await obterChaveSync()
+  if (!chaveSync) return // ainda não foi gerada/partilhada a chave
+
+  const chave = await importarChaveSync(chaveSync)
+  const cursores = lerCursores(codigo)
+
+  // Push: cifra apenas os eventos próprios ainda não enviados.
+  const locais = await listarEventos(cursores.push, true)
+  const eventos = await Promise.all(
+    locais.map(async (evento) => ({
+      id_evento: Number(evento.id_evento),
+      payload: await cifrarTexto(chave, JSON.stringify(evento)),
+    })),
+  )
+
+  const resposta = await $fetch<{ eventos: EventoServidor[]; versao: number }>('/api/sync', {
+    method: 'POST',
+    body: { id, sala: codigo, desde: cursores.pull, eventos },
+  })
+
+  // Pull: desencripta e aplica os eventos novos (dedup por id_evento).
+  const claros: Linha[] = []
+  for (const remoto of resposta.eventos ?? []) {
+    claros.push(JSON.parse(await decifrarTexto(chave, remoto.payload)) as Linha)
+  }
+  if (claros.length) {
+    await aplicarEventos(claros)
+    notificarDadosAlterados()
+  }
+
+  const maxPush = locais.length ? Math.max(...locais.map((e) => Number(e.id_evento))) : cursores.push
+  gravarCursores(codigo, { push: maxPush, pull: resposta.versao ?? cursores.pull })
+}
+
+/** Cursores de sincronização (push por id_evento, pull por seq) por grupo. */
+type CursoresSync = { push: number; pull: number }
+
+function lerCursores(codigo: string): CursoresSync {
+  if (typeof localStorage === 'undefined') return { push: 0, pull: 0 }
+  try {
+    const dados = JSON.parse(localStorage.getItem(CHAVE_SYNC_VERSAO) ?? '{}') as Record<
+      string,
+      CursoresSync
+    >
+    const c = dados[codigo]
+    return { push: Number(c?.push) || 0, pull: Number(c?.pull) || 0 }
+  } catch {
+    return { push: 0, pull: 0 }
+  }
+}
+
+function gravarCursores(codigo: string, cursores: CursoresSync): void {
+  if (typeof localStorage === 'undefined') return
+  try {
+    const dados = JSON.parse(localStorage.getItem(CHAVE_SYNC_VERSAO) ?? '{}') as Record<
+      string,
+      CursoresSync
+    >
+    dados[codigo] = cursores
+    localStorage.setItem(CHAVE_SYNC_VERSAO, JSON.stringify(dados))
+  } catch {
+    // silencioso
+  }
 }
 
 // --- Backup / reset ----------------------------------------------------------
 
 /** Devolve o conteúdo atual da BD (cópia SQLite) para descarregar como backup. */
 export async function exportar(): Promise<Uint8Array> {
-  const resposta = await enviar({ tipo: 'exportar' })
+  const resposta = await enviarWorker({ tipo: 'exportar' })
   lancarErro(resposta)
   return resposta.bytes!
 }
 
 /** Substitui a BD atual pelo conteúdo de um ficheiro de backup (valida antes). */
 export async function restaurar(bytes: Uint8Array): Promise<{ ok: boolean; contas: number }> {
-  const resposta = await enviar({ tipo: 'restaurar', bytes })
+  const resposta = await enviarWorker({ tipo: 'restaurar', bytes })
   lancarErro(resposta)
   return { ok: resposta.ok ?? true, contas: resposta.contas ?? 0 }
 }
 
 /** Apaga todos os dados e cria uma BD nova e vazia (aplica o schema base). */
 export async function apagar(): Promise<void> {
-  const resposta = await enviar({ tipo: 'apagar' })
+  const resposta = await enviarWorker({ tipo: 'apagar' })
   lancarErro(resposta)
 }
 
 /** Apaga tudo exceto as contas bancárias; se `zerar`, remove também saldo/extrato. */
 export async function apagarMantendoContas(zerar: boolean): Promise<void> {
   garantirEscrita()
-  const resposta = await enviar({ tipo: 'apagar-mantendo-contas', zerar })
+  const resposta = await enviarWorker({ tipo: 'apagar-mantendo-contas', zerar })
   lancarErro(resposta)
 }
 
@@ -372,7 +358,7 @@ export async function apagarMantendoContas(zerar: boolean): Promise<void> {
 
 /** Indica se a BD tem password (está encriptada) e se está bloqueada (por desbloquear). */
 export async function estado(): Promise<{ encriptada: boolean; bloqueada: boolean }> {
-  const resposta = await enviar({ tipo: 'estado' })
+  const resposta = await enviarWorker({ tipo: 'estado' })
   lancarErro(resposta)
   return {
     encriptada: resposta.encriptada ?? false,
@@ -382,43 +368,43 @@ export async function estado(): Promise<{ encriptada: boolean; bloqueada: boolea
 
 /** Desbloqueia a BD com o PIN (deriva a chave e desencripta). */
 export async function desbloquear(password: string): Promise<void> {
-  const resposta = await enviar({ tipo: 'desbloquear', password })
+  const resposta = await enviarWorker({ tipo: 'desbloquear', password })
   lancarErro(resposta)
 }
 
 /** Recupera a BD com a chave de recuperação (sem o PIN). Depois usa definirPinNovo. */
 export async function recuperar(chaveRecuperacao: string): Promise<void> {
-  const resposta = await enviar({ tipo: 'recuperar', chaveRecuperacao })
+  const resposta = await enviarWorker({ tipo: 'recuperar', chaveRecuperacao })
   lancarErro(resposta)
 }
 
 /** Define o PIN (quando ainda não existe), encripta a BD e devolve a chave de recuperação. */
 export async function definirPassword(password: string): Promise<{ chaveRecuperacao: string }> {
-  const resposta = await enviar({ tipo: 'definir-password', password })
+  const resposta = await enviarWorker({ tipo: 'definir-password', password })
   lancarErro(resposta)
   return { chaveRecuperacao: resposta.chaveRecuperacao ?? '' }
 }
 
 /** Altera o PIN (re-embrulha a chave-mestre). A chave de recuperação mantém-se. */
 export async function alterarPassword(passwordAtual: string, passwordNova: string): Promise<void> {
-  const resposta = await enviar({ tipo: 'alterar-password', passwordAtual, passwordNova })
+  const resposta = await enviarWorker({ tipo: 'alterar-password', passwordAtual, passwordNova })
   lancarErro(resposta)
 }
 
 /** Define um PIN novo após a recuperação (sem exigir o PIN antigo). */
 export async function definirPinNovo(password: string): Promise<void> {
-  const resposta = await enviar({ tipo: 'definir-pin-novo', password })
+  const resposta = await enviarWorker({ tipo: 'definir-pin-novo', password })
   lancarErro(resposta)
 }
 
 /** Remove o PIN (a BD volta a ficar sem encriptação). */
 export async function removerPassword(passwordAtual: string): Promise<void> {
-  const resposta = await enviar({ tipo: 'remover-password', passwordAtual })
+  const resposta = await enviarWorker({ tipo: 'remover-password', passwordAtual })
   lancarErro(resposta)
 }
 
 /** Bloqueia a BD (limpa a chave da memória); o próximo acesso exige desbloquear. */
 export async function bloquear(): Promise<void> {
-  const resposta = await enviar({ tipo: 'bloquear' })
+  const resposta = await enviarWorker({ tipo: 'bloquear' })
   lancarErro(resposta)
 }

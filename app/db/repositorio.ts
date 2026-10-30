@@ -30,6 +30,8 @@ export interface ContextoBD {
   consultar(sql: string, params?: unknown[]): Record<string, unknown>[]
   executar(sql: string, params?: unknown[]): { mudancas: number; ultimoId: number }
   transacao<T>(fn: () => T): T
+  /** Próximo ID a usar numa tabela AUTOINCREMENT (0 = usar o AUTOINCREMENT da BD). */
+  proximoId(tabela: string, chave: string): number
 }
 
 export type Linha = Record<string, unknown>
@@ -331,6 +333,17 @@ function prepararValores(
 export function criarRecurso(ctx: ContextoBD, config: ConfigRecurso, corpo: Record<string, unknown>): Linha {
   return comBaseDados(() => {
     const { colunas, valores } = prepararValores(config, corpo, false)
+    // Chave AUTOINCREMENT (não está nas colunas escrevíveis): gera o ID
+    // explicitamente para o manter no intervalo deste dispositivo. Aplicar
+    // eventos de outros dispositivos (com IDs mais altos) não pode empurrar a
+    // sequência local para fora do intervalo.
+    if (!config.colunas.includes(config.chave)) {
+      const id = ctx.proximoId(config.tabela, config.chave)
+      if (id > 0) {
+        colunas.push(config.chave)
+        valores.push(id)
+      }
+    }
     const marcadores = colunas.map(() => '?').join(', ')
     const info = ctx.executar(
       `INSERT INTO ${config.tabela} (${colunas.join(', ')}) VALUES (${marcadores})`,

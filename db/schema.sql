@@ -211,10 +211,15 @@ END;
 -- Gasto/Rendimento criam, sincronizam e apagam o Movimento correspondente.
 -- O saldo da Conta passa a ser mantido apenas pelo Movimento (fonte única de verdade),
 -- que debita/credita a conta e recusa saldo insuficiente.
+-- Os movimentos derivados usam `id_movimento` NEGATIVO e determinístico, fora do
+-- espaço de IDs positivos dos movimentos sincronizados/criados manualmente — evita
+-- colisões de IDs ao importar eventos de outros dispositivos. A paridade separa os
+-- dois tipos: Gasto -> par (-id*2), Rendimento -> ímpar (-(id*2+1)).
 CREATE TRIGGER IF NOT EXISTS trg_gasto_criar_movimento AFTER INSERT ON Gasto
 BEGIN
-  INSERT INTO Movimento (id_conta, tipo_operacao, data, descricao, valor, origem, origem_id)
+  INSERT INTO Movimento (id_movimento, id_conta, tipo_operacao, data, descricao, valor, origem, origem_id)
   VALUES (
+    -NEW.id_gasto * 2,
     NEW.id_conta,
     'Pagamento',
     COALESCE(NEW.data, substr(NEW.mes_ano, 4, 4) || '-' || substr(NEW.mes_ano, 1, 2) || '-01'),
@@ -242,8 +247,9 @@ END;
 
 CREATE TRIGGER IF NOT EXISTS trg_rendimento_criar_movimento AFTER INSERT ON Rendimento
 BEGIN
-  INSERT INTO Movimento (id_conta, tipo_operacao, data, descricao, valor, origem, origem_id)
+  INSERT INTO Movimento (id_movimento, id_conta, tipo_operacao, data, descricao, valor, origem, origem_id)
   VALUES (
+    -(NEW.id_rendimento * 2 + 1),
     NEW.id_conta,
     'Depósito',
     COALESCE(NEW.data, substr(NEW.mes_ano, 4, 4) || '-' || substr(NEW.mes_ano, 1, 2) || '-01'),

@@ -1,5 +1,5 @@
 /**
- * IDs globalmente únicos entre dispositivos (evita colisões na sincronização P2P).
+ * IDs globalmente únicos entre dispositivos (evita colisões na sincronização).
  *
  * Cada dispositivo tem um `offset` (`base * ESPACAMENTO`); os IDs dos registos e
  * dos eventos ficam `offset + sequência local`. Como os offsets são disjuntos,
@@ -7,6 +7,11 @@
  *
  * `ESPACAMENTO` = 1 000 000: cada dispositivo tem 1 milhão de IDs disponíveis e o
  * valor máximo (~10^15) fica dentro da precisão segura dos inteiros em JS (2^53).
+ *
+ * Os IDs dos registos criados pelo dispositivo são gerados explicitamente
+ * (via `ContextoBD.proximoId`), não pelo AUTOINCREMENT do SQLite — assim, aplicar
+ * eventos vindos de outro dispositivo (com IDs mais altos, de outro offset) não
+ * empurra a sequência local para fora do intervalo deste dispositivo.
  */
 import type { ContextoBD } from './repositorio'
 

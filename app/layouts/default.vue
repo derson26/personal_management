@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { somenteLeitura } = useEstadoConexao()
+const { offlineEmparelhado } = useEstadoConexao()
 const { t } = useI18n()
 </script>
 
@@ -10,7 +10,7 @@ const { t } = useI18n()
     <InstalarPwa />
     <AvisoSincronizacao />
 
-    <div v-if="somenteLeitura" class="aviso-offline" role="status">
+    <div v-if="offlineEmparelhado" class="aviso-offline" role="status">
       {{ t('layout.semInternet') }}
     </div>
 

@@ -5,7 +5,9 @@
 Nuxt 4 PWA (Vue 3 + TypeScript) offline-first, **SPA puro** (`ssr: false`). Cada
 utilizador tem a sua própria base de dados **SQLite WASM** (sql.js) no dispositivo,
 guardada no **OPFS** num Web Worker e **encriptada whole-file** (AES-GCM + PBKDF2)
-derivada da password. Não há servidor de dados — o Nitro serve apenas os assets.
+derivada da password. Não há base de dados partilhada no servidor: o Nitro serve os
+assets e apenas uma API de emparelhamento/sincronização **zero-knowledge** (guarda
+só blocos cifrados, nunca os dados).
 
 Package manager: **npm**. Convenções: Conventional Commits; feature branches -> PR
 into `main`.
@@ -32,11 +34,14 @@ into `main`.
       persistência no OPFS (encriptada quando há password).
     - `cliente.ts` - cliente RPC do worker (`listar/criar/atualizar/remover`,
       `investir/resgatar/transferencia`, `exportar/restaurar/apagar`,
-      `desbloquear/definirPassword/...`).
+      `desbloquear/definirPassword/...`, `sincronizar` e gestão da chave de sincronização).
     - `repositorio.ts` - CRUD genérico (whitelist de recursos/colunas), desacoplado da
       BD via `ContextoBD` (testável em Node com sql.js).
     - `operacoes.ts` - investir/resgatar/transferência (regras nos triggers).
     - `cifra.ts` - PBKDF2-SHA256 + AES-GCM (whole-file, chave-mestre + chave de recuperação).
+    - `chave-sync.ts` - chave de sincronização (AES-256) + cifra ponta-a-ponta dos eventos.
+    - `sincronizacao.ts` - fusão idempotente de eventos recebidos (dedup por `id_evento`).
+    - `ids.ts` - IDs globais (`offset * ESPACAMENTO`) e `proximoId` (IDs explícitos no intervalo próprio).
     - `storage.ts` - interface `Storage` + `OpfsStorage` (persistência no OPFS do browser).
     - `contexto-sqljs.ts` - adaptador `ContextoBD` -> sql.js.
   - `app/middleware/entrar.global.ts` - bloqueio de sessão (verifica se a BD está
@@ -89,6 +94,33 @@ into `main`.
 - Sem PIN, a BD fica guardada crua no OPFS (`pm.db`). Com PIN, fica encriptada
   (a primeira marca `versão=2` distingue os dois casos). O email de recuperação é
   guardado em claro em `pm.email` (acessível sem desbloquear).
+
+## Sincronização (zero-knowledge)
+
+- Cada mutação local gera um **evento** na tabela `Evento` (a `_sync_log`), com
+  `id_evento` monotónico (`offset + sequência`, via `ids.ts`). O offset por
+  dispositivo torna os IDs globalmente únicos.
+- Os eventos são **cifrados ponta-a-ponta** com uma **chave de sincronização**
+  (AES-256, hex de 64 chars, `chave-sync.ts`) antes de irem para o servidor. O
+  servidor (`server/api/sync`) guarda apenas `{ id_evento, seq, payload }` — nunca
+  vê o conteúdo.
+- A chave de sincronização é **dedicada** (independente do PIN/recuperação),
+  gerada no primeiro dispositivo do grupo e transferida manualmente (código/QR)
+  para os restantes durante o emparelhamento. Fica guardada no OPFS (`pm.sync`),
+  cifrada com a chave-mestre quando existe PIN.
+- A sincronização é **offline-first**: as escritas vão sempre para a réplica local;
+  `sincronizar()` (`cliente.ts`) empurra/aplica eventos em segundo plano via
+  `/api/sync`, com dois cursores persistidos (`push` por `id_evento` próprio,
+  `pull` por `seq`). O servidor dedup por `id_evento`; a fusão local
+  (`sincronizacao.ts`) também.
+- Os IDs dos registos criados localmente são gerados **explicitamente** no intervalo
+  do dispositivo (`ContextoBD.proximoId`), não pelo AUTOINCREMENT — assim, aplicar
+  eventos com IDs de outros offsets não empurra a sequência local para fora do
+  intervalo próprio.
+- Os movimentos **derivados** de Gasto/Rendimento (criados por trigger) usam
+  `id_movimento` **negativo e determinístico** — par (`-id*2`) para Gasto, ímpar
+  (`-(id*2+1)`) para Rendimento — ficando fora do espaço de IDs positivos dos
+  movimentos sincronizados/criados manualmente (evita colisões entre dispositivos).
 
 ## Commands
 

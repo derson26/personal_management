@@ -269,8 +269,13 @@ const movimentosProtegidos = computed(() => {
 
   const protegidos = new Set<number>()
   for (const movs of porConta.values()) {
-    // Ordena pela ordem de inserção (id = ordem do registo).
-    const ordenados = [...movs].sort((a, b) => a.id_movimento - b.id_movimento)
+    // Ordena por data e, dentro do dia, por id — como o `saldo_apos` da BD.
+    const ordenados = [...movs].sort((a, b) => {
+      const da = a.data ?? ''
+      const db2 = b.data ?? ''
+      if (da !== db2) return da < db2 ? -1 : 1
+      return a.id_movimento - b.id_movimento
+    })
     // Percorre do fim para o início, acumulando o net dos movimentos seguintes.
     let netPosterior = 0
     for (let i = ordenados.length - 1; i >= 0; i--) {

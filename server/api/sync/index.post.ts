@@ -1,30 +1,39 @@
-import { estaoEmparelhados } from '../../utils/conexoes'
+import { obterCodigoGrupo } from '../../utils/conexoes'
 import { guardarEventosServidor, type EventoServidor } from '../../utils/eventos'
 
 /**
- * Sincronização central (push + pull numa única chamada).
+ * Sincronização central (push + pull numa única chamada) — zero-knowledge.
  *
- * O dispositivo envia os seus eventos (cifrados) e recebe de volta TODOS os
- * eventos da sala (os seus e os do par). A dedup por `id_evento` é feita no
- * cliente. O servidor só vê o `id_evento` e o `payload` cifrado.
+ * A `sala` é o código de partilha do grupo (todos os dispositivos do mesmo
+ * grupo partilham a mesma sala). O dispositivo envia os seus eventos (já
+ * cifrados ponta-a-ponta) e recebe de volta os eventos novos da sala. A dedup
+ * por `id_evento` é feita no servidor (guardar) e no cliente (aplicar). O
+ * servidor só vê o `id_evento` e o `payload` cifrado — nunca o conteúdo.
+ *
+ * O filtro `desde` permite ao cliente pedir apenas os eventos com `seq`
+ * superior ao último que aplicou.
  */
 export default defineEventHandler(async (evento) => {
   const corpo = await readBody(evento)
   const id = typeof corpo.id === 'string' ? corpo.id.trim().toUpperCase() : ''
-  const sala = typeof corpo.sala === 'string' ? corpo.sala : ''
-  const eventos = Array.isArray(corpo.eventos) ? (corpo.eventos as EventoServidor[]) : []
+  const sala = typeof corpo.sala === 'string' ? corpo.sala.trim().toUpperCase() : ''
 
-  const [a, b] = sala.split(':')
-  if (!a || !b || a === b) {
-    throw createError({ statusCode: 400, statusMessage: 'Sala inválida.' })
+  if (!id || !sala) {
+    throw createError({ statusCode: 400, statusMessage: 'Indica o teu código e o código do par.' })
   }
-  if (id !== a && id !== b) {
+
+  // A sala é o código de partilha do grupo; o dispositivo tem de lhe pertencer.
+  const grupo = await obterCodigoGrupo(id)
+  if (grupo !== sala) {
     throw createError({ statusCode: 403, statusMessage: 'Não fazes parte desta sala.' })
   }
-  if (!(await estaoEmparelhados(a, b))) {
-    throw createError({ statusCode: 403, statusMessage: 'Os dispositivos não estão emparelhados.' })
-  }
+
+  const eventos = Array.isArray(corpo.eventos) ? (corpo.eventos as EventoServidor[]) : []
+  const desde = typeof corpo.desde === 'number' && corpo.desde >= 0 ? corpo.desde : 0
 
   const todos = guardarEventosServidor(sala, eventos)
-  return { eventos: todos }
+  const versao = todos.reduce((max, e) => Math.max(max, e.seq ?? e.id_evento ?? 0), 0)
+  const novos = todos.filter((e) => (e.seq ?? e.id_evento ?? 0) > desde)
+
+  return { eventos: novos, versao }
 })

@@ -7,6 +7,8 @@ import {
   estaOnline,
   type DispositivoConexao,
 } from '~/composables/useConexao'
+import { obterChaveSync, gerarChaveSync, definirChaveSync } from '~/db/cliente'
+import { ehChaveSyncValida } from '~/db/chave-sync'
 
 const { t, lingua } = useI18n()
 
@@ -21,6 +23,11 @@ const sucesso = ref('')
 const aProcessar = ref(false)
 const aGuardarNome = ref(false)
 const intervalo = ref<number | null>(null)
+
+const chaveSync = ref('')
+const chaveSyncInput = ref('')
+const aGerarChave = ref(false)
+const aGuardarChave = ref(false)
 
 const { conexoes, presenca, sincronizar, remover: removerSala } = useSync()
 const { pares: paresGlobais, codigo: codigoPartilha } = useEstadoConexao()
@@ -64,6 +71,13 @@ onMounted(async () => {
     ativarPresencaDosPares()
   } catch (e) {
     erro.value = mensagemDeErro(e)
+  }
+
+  // Carrega a chave de sincronização (se já existir).
+  try {
+    chaveSync.value = (await obterChaveSync()) ?? ''
+  } catch {
+    // sem chave (ou base bloqueada) — o utilizador pode gerar/importar abaixo
   }
 
   // Verifica periodicamente novos emparelhamentos (o outro lado pode emparelhar).
@@ -117,6 +131,48 @@ async function guardarNomeLocal() {
   } finally {
     aGuardarNome.value = false
   }
+}
+
+async function gerarChave() {
+  erro.value = ''
+  sucesso.value = ''
+  aGerarChave.value = true
+  try {
+    chaveSync.value = await gerarChaveSync()
+    sucesso.value = t('conexao.chaveGerada')
+  } catch (e) {
+    erro.value = mensagemDeErro(e)
+  } finally {
+    aGerarChave.value = false
+  }
+}
+
+async function guardarChave() {
+  erro.value = ''
+  sucesso.value = ''
+  const valor = chaveSyncInput.value.trim()
+  if (!ehChaveSyncValida(valor)) {
+    erro.value = t('conexao.chaveInvalida')
+    return
+  }
+  aGuardarChave.value = true
+  try {
+    await definirChaveSync(valor)
+    chaveSync.value = valor.toLowerCase()
+    chaveSyncInput.value = ''
+    sucesso.value = t('conexao.chaveGuardada')
+    sincronizar()
+  } catch (e) {
+    erro.value = mensagemDeErro(e)
+  } finally {
+    aGuardarChave.value = false
+  }
+}
+
+function copiarChave() {
+  if (!chaveSync.value) return
+  navigator.clipboard.writeText(chaveSync.value)
+  sucesso.value = t('conexao.chaveCopiada')
 }
 
 async function emparelhar() {
@@ -221,6 +277,43 @@ async function remover(par: DispositivoConexao) {
   </section>
 
   <section class="cartao">
+    <h2>{{ t('conexao.chaveSync') }}</h2>
+    <p class="fraco">{{ t('conexao.chaveSyncDescricao') }}</p>
+
+    <div v-if="chaveSync" class="linha">
+      <code class="codigo-conexao codigo-chave-sync">{{ chaveSync }}</code>
+      <button class="btn" type="button" @click="copiarChave">
+        {{ t('conexao.copiar') }}
+      </button>
+    </div>
+    <button v-else class="btn" type="button" :disabled="aGerarChave" @click="gerarChave">
+      {{ aGerarChave ? t('conexao.aGerar') : t('conexao.gerarChave') }}
+    </button>
+
+    <div class="campo" style="margin-top: 0.75rem">
+      <label for="conexao-chave">{{ t('conexao.chaveSyncOutro') }}</label>
+      <div class="linha">
+        <input
+          id="conexao-chave"
+          v-model="chaveSyncInput"
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          :placeholder="t('conexao.placeholderChaveSync')"
+        />
+        <button
+          class="btn"
+          type="button"
+          :disabled="!chaveSyncInput.trim() || aGuardarChave"
+          @click="guardarChave"
+        >
+          {{ aGuardarChave ? t('conexao.aGuardar') : t('conexao.importarChave') }}
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="cartao">
     <h2>{{ t('conexao.dispositivosLigados') }}</h2>
     <p v-if="!pares.length" class="fraco">{{ t('conexao.semDispositivos') }}</p>
 
@@ -271,6 +364,15 @@ async function remover(par: DispositivoConexao) {
   font-size: 1.4rem;
   letter-spacing: 0.15em;
   padding: 0.3rem 0.6rem;
+}
+
+/* A chave de sincronização (64 hex) é longa: reduz a fonte e quebra em ecrãs pequenos. */
+.codigo-chave-sync {
+  font-size: 0.8rem;
+  letter-spacing: 0.03em;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+  flex: 1;
 }
 
 /* Em ecrãs pequenos o código e o botão "Copiar" empilham — dá espaço entre eles. */

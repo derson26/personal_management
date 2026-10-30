@@ -1,11 +1,16 @@
 import type { Database } from 'sql.js'
 import type { ContextoBD } from './repositorio'
+import { ESPACAMENTO } from './ids'
 
 /**
  * Adaptador que liga a interface `ContextoBD` do repositório ao sql.js.
  * Usado no worker e nos testes unitários (Node) — em ambos o sql.js corre in-memory.
+ *
+ * `offset` é o primeiro ID deste dispositivo (para gerar IDs explícitos no
+ * intervalo próprio); quando é 0, `proximoId` devolve 0 e o repositório usa o
+ * AUTOINCREMENT normal do SQLite.
  */
-export function criarContextoSqlJs(db: Database): ContextoBD {
+export function criarContextoSqlJs(db: Database, offset = 0): ContextoBD {
   function consultar(sql: string, params: unknown[] = []): Record<string, unknown>[] {
     const stmt = db.prepare(sql)
     try {
@@ -48,5 +53,18 @@ export function criarContextoSqlJs(db: Database): ContextoBD {
     }
   }
 
-  return { consultar, executar, transacao }
+  function proximoId(tabela: string, chave: string): number {
+    if (!offset) return 0
+    // Maior ID próprio (dentro do intervalo deste dispositivo) + 1. IDs
+    // importados de outros dispositivos ficam noutros intervalos e são ignorados.
+    const maxLocal = Number(
+      consultar(
+        `SELECT COALESCE(MAX(${chave}), 0) AS m FROM ${tabela} WHERE ${chave} > ? AND ${chave} <= ?`,
+        [offset, offset + ESPACAMENTO],
+      )[0]?.m ?? 0,
+    )
+    return Math.max(offset, maxLocal) + 1
+  }
+
+  return { consultar, executar, transacao, proximoId }
 }

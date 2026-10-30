@@ -45,7 +45,7 @@ const pt = {
 
   // Layout
   'layout.semInternet':
-    'Sem internet — modo só-leitura. A escrita fica disponível quando voltares a ter ligação.',
+    'Sem internet — as alterações ficam guardadas neste dispositivo e sincronizam quando voltares a ter ligação.',
 
   // Ações comuns
   'comum.salvar': 'Salvar',
@@ -168,7 +168,7 @@ const pt = {
   'informacao.privacidade': 'Privacidade',
   'informacao.privacidade1': '<strong>Esta aplicação não utiliza cookies nem recolhe dados pessoais.</strong>',
   'informacao.privacidade2':
-    'Não há contas, rastreio nem publicidade: toda a tua informação fica guardada no <strong>teu dispositivo</strong>, protegida por encriptação <code>AES-GCM</code>. Se emparelhares dispositivos, a sincronização passa por uma base central cifrada em repouso. Podes apagar tudo a qualquer momento através da página de Backup.',
+    'Não há contas, rastreio nem publicidade: toda a tua informação fica guardada no <strong>teu dispositivo</strong>, protegida por encriptação <code>AES-GCM</code>. Se emparelhares dispositivos, a sincronização é zero-knowledge: o servidor guarda apenas blocos cifrados, nunca os teus dados. Podes apagar tudo a qualquer momento através da página de Backup.',
   'informacao.termos': 'Termos de utilização',
   'informacao.termos1':
     'A <strong>Personal Management</strong> é fornecida «tal como está», sem garantias. É uma ferramenta de apoio à gestão das tuas finanças pessoais — não é um serviço de aconselhamento financeiro.',
@@ -179,7 +179,7 @@ const pt = {
   // Conexão
   'conexao.titulo': 'Conexão',
   'conexao.descricao':
-    'Sincroniza os teus dados com outros dispositivos através de uma base central no servidor, cifrada em repouso (AES-256-GCM).',
+    'Sincroniza os teus dados com outros dispositivos de forma zero-knowledge: cada alteração é cifrada no teu dispositivo (AES-256-GCM) antes de ir para o servidor, que guarda apenas os blocos cifrados.',
   'conexao.aCorrer': 'A correr em',
   'conexao.teuCodigo': 'O teu código',
   'conexao.partilhaCodigo': 'Partilha este código com quem queres sincronizar.',
@@ -210,6 +210,18 @@ const pt = {
   'conexao.emparelhados': 'Dispositivos emparelhados.',
   'conexao.removido': 'Emparelhamento removido.',
   'conexao.confirmarRemover': 'Deixar de partilhar dados com {nome} ({id})?',
+  'conexao.chaveSync': 'Chave de sincronização',
+  'conexao.chaveSyncDescricao':
+    'Chave partilhada que cifra os teus dados antes de irem para o servidor. Gera-a num dispositivo e introduz-a nos outros.',
+  'conexao.gerarChave': 'Gerar chave',
+  'conexao.aGerar': 'A gerar…',
+  'conexao.importarChave': 'Guardar chave',
+  'conexao.chaveSyncOutro': 'Chave de sincronização do outro dispositivo',
+  'conexao.placeholderChaveSync': '64 caracteres hex',
+  'conexao.chaveGerada': 'Chave de sincronização gerada. Guarda-a e introduz-a no outro dispositivo.',
+  'conexao.chaveGuardada': 'Chave de sincronização guardada.',
+  'conexao.chaveInvalida': 'Chave de sincronização inválida.',
+  'conexao.chaveCopiada': 'Chave de sincronização copiada.',
 
   // Painel
   'painel.titulo': 'Painel',
@@ -650,6 +662,7 @@ const pt = {
   'erros.naoFazParteSala': 'Não fazes parte desta sala.',
   'erros.naoEmparelhados': 'Os dispositivos não estão emparelhados.',
   'erros.desafioMoedaExistente': 'Já existe um desafio nesta moeda.',
+  'erros.chaveSyncInvalida': 'Chave de sincronização inválida.',
   'erros.inesperado': 'Ocorreu um erro inesperado.',
 } satisfies Record<string, string>
 
@@ -677,7 +690,7 @@ const en: Record<ChaveMensagem, string> = {
   'nav.lingua': 'Language',
 
   'layout.semInternet':
-    'Offline — read-only mode. Writing becomes available once you are connected again.',
+    'Offline — changes stay saved on this device and sync once you are connected again.',
 
   'comum.salvar': 'Save',
   'comum.cancelar': 'Cancel',
@@ -795,7 +808,7 @@ const en: Record<ChaveMensagem, string> = {
   'informacao.privacidade': 'Privacy',
   'informacao.privacidade1': '<strong>This application does not use cookies or collect personal data.</strong>',
   'informacao.privacidade2':
-    'There are no accounts, tracking or advertising: all your information stays <strong>on your device</strong>, protected by <code>AES-GCM</code> encryption. If you pair devices, synchronisation goes through a central database encrypted at rest. You can delete everything at any time via the Backup page.',
+    'There are no accounts, tracking or advertising: all your information stays <strong>on your device</strong>, protected by <code>AES-GCM</code> encryption. If you pair devices, synchronisation is zero-knowledge: the server only stores encrypted blocks, never your data. You can delete everything at any time via the Backup page.',
   'informacao.termos': 'Terms of use',
   'informacao.termos1':
     '<strong>Personal Management</strong> is provided "as is", without warranties. It is a support tool for managing your personal finances — it is not a financial advice service.',
@@ -805,7 +818,7 @@ const en: Record<ChaveMensagem, string> = {
 
   'conexao.titulo': 'Connection',
   'conexao.descricao':
-    'Sync your data with other devices through a central database on the server, encrypted at rest (AES-256-GCM).',
+    'Sync your data with other devices in a zero-knowledge way: every change is encrypted on your device (AES-256-GCM) before it goes to the server, which only stores the encrypted blocks.',
   'conexao.aCorrer': 'Running on',
   'conexao.teuCodigo': 'Your code',
   'conexao.partilhaCodigo': 'Share this code with whoever you want to sync with.',
@@ -836,6 +849,18 @@ const en: Record<ChaveMensagem, string> = {
   'conexao.emparelhados': 'Devices paired.',
   'conexao.removido': 'Pairing removed.',
   'conexao.confirmarRemover': 'Stop sharing data with {nome} ({id})?',
+  'conexao.chaveSync': 'Sync key',
+  'conexao.chaveSyncDescricao':
+    'Shared key that encrypts your data before it goes to the server. Generate it on one device and enter it on the others.',
+  'conexao.gerarChave': 'Generate key',
+  'conexao.aGerar': 'Generating…',
+  'conexao.importarChave': 'Save key',
+  'conexao.chaveSyncOutro': "Other device's sync key",
+  'conexao.placeholderChaveSync': '64 hex characters',
+  'conexao.chaveGerada': 'Sync key generated. Save it and enter it on the other device.',
+  'conexao.chaveGuardada': 'Sync key saved.',
+  'conexao.chaveInvalida': 'Invalid sync key.',
+  'conexao.chaveCopiada': 'Sync key copied.',
 
   'painel.titulo': 'Dashboard',
   'painel.plano': 'Plan',
@@ -1269,6 +1294,7 @@ const en: Record<ChaveMensagem, string> = {
   'erros.naoFazParteSala': 'You are not part of this room.',
   'erros.naoEmparelhados': 'The devices are not paired.',
   'erros.desafioMoedaExistente': 'A challenge already exists for this currency.',
+  'erros.chaveSyncInvalida': 'Invalid sync key.',
   'erros.inesperado': 'An unexpected error occurred.',
 }
 
@@ -1293,7 +1319,7 @@ const fr: Record<ChaveMensagem, string> = {
   'nav.lingua': 'Langue',
 
   'layout.semInternet':
-    'Hors ligne — mode lecture seule. L\u2019écriture sera disponible dès que vous serez reconnecté.',
+    'Hors ligne — les modifications restent enregistrées sur cet appareil et se synchronisent dès que vous êtes reconnecté.',
 
   'comum.salvar': 'Enregistrer',
   'comum.cancelar': 'Annuler',
@@ -1412,7 +1438,7 @@ const fr: Record<ChaveMensagem, string> = {
   'informacao.privacidade1':
     '<strong>Cette application n\u2019utilise ni cookies ni collecte de données personnelles.</strong>',
   'informacao.privacidade2':
-    'Pas de comptes, de suivi ni de publicité : toutes tes informations restent <strong>sur ton appareil</strong>, protégées par un chiffrement <code>AES-GCM</code>. Si tu jumelles des appareils, la synchronisation passe par une base centrale chiffrée au repos. Tu peux tout supprimer à tout moment via la page Sauvegarde.',
+    'Pas de comptes, de suivi ni de publicité : toutes tes informations restent <strong>sur ton appareil</strong>, protégées par un chiffrement <code>AES-GCM</code>. Si tu jumelles des appareils, la synchronisation est zero-knowledge : le serveur ne stocke que des blocs chiffrés, jamais tes données. Tu peux tout supprimer à tout moment via la page Sauvegarde.',
   'informacao.termos': 'Conditions d\u2019utilisation',
   'informacao.termos1':
     '<strong>Personal Management</strong> est fournie « telle quelle », sans garantie. C\u2019est un outil d\u2019aide à la gestion de tes finances personnelles — ce n\u2019est pas un service de conseil financier.',
@@ -1422,7 +1448,7 @@ const fr: Record<ChaveMensagem, string> = {
 
   'conexao.titulo': 'Connexion',
   'conexao.descricao':
-    'Synchronise tes données avec d\u2019autres appareils via une base centrale sur le serveur, chiffrée au repos (AES-256-GCM).',
+    'Synchronise tes données avec d\u2019autres appareils de manière zero-knowledge : chaque modification est chiffrée sur ton appareil (AES-256-GCM) avant d\u2019aller sur le serveur, qui ne stocke que les blocs chiffrés.',
   'conexao.aCorrer': 'Exécuté sur',
   'conexao.teuCodigo': 'Ton code',
   'conexao.partilhaCodigo': 'Partage ce code avec qui tu veux synchroniser.',
@@ -1453,6 +1479,18 @@ const fr: Record<ChaveMensagem, string> = {
   'conexao.emparelhados': 'Appareils jumelés.',
   'conexao.removido': 'Jumelage supprimé.',
   'conexao.confirmarRemover': 'Ne plus partager les données avec {nome} ({id}) ?',
+  'conexao.chaveSync': 'Clé de synchronisation',
+  'conexao.chaveSyncDescricao':
+    'Clé partagée qui chiffre tes données avant qu\u2019elles ne partent vers le serveur. Génère-la sur un appareil et saisis-la sur les autres.',
+  'conexao.gerarChave': 'Générer la clé',
+  'conexao.aGerar': 'Génération…',
+  'conexao.importarChave': 'Enregistrer la clé',
+  'conexao.chaveSyncOutro': 'Clé de synchronisation de l\u2019autre appareil',
+  'conexao.placeholderChaveSync': '64 caractères hex',
+  'conexao.chaveGerada': 'Clé de synchronisation générée. Conserve-la et saisis-la sur l\u2019autre appareil.',
+  'conexao.chaveGuardada': 'Clé de synchronisation enregistrée.',
+  'conexao.chaveInvalida': 'Clé de synchronisation invalide.',
+  'conexao.chaveCopiada': 'Clé de synchronisation copiée.',
 
   'painel.titulo': 'Tableau de bord',
   'painel.plano': 'Plan',
@@ -1916,6 +1954,7 @@ const fr: Record<ChaveMensagem, string> = {
   'erros.naoFazParteSala': 'Tu ne fais pas partie de cette salle.',
   'erros.naoEmparelhados': 'Les appareils ne sont pas jumelés.',
   'erros.desafioMoedaExistente': 'Un défi existe déjà pour cette devise.',
+  'erros.chaveSyncInvalida': 'Clé de synchronisation invalide.',
   'erros.inesperado': 'Une erreur inattendue est survenue.',
 }
 
@@ -1940,7 +1979,7 @@ const de: Record<ChaveMensagem, string> = {
   'nav.lingua': 'Sprache',
 
   'layout.semInternet':
-    'Offline — schreibgeschützter Modus. Schreiben ist wieder verfügbar, sobald du verbunden bist.',
+    'Offline — Änderungen bleiben auf diesem Gerät gespeichert und werden synchronisiert, sobald du wieder verbunden bist.',
 
   'comum.salvar': 'Speichern',
   'comum.cancelar': 'Abbrechen',
@@ -2059,7 +2098,7 @@ const de: Record<ChaveMensagem, string> = {
   'informacao.privacidade1':
     '<strong>Diese Anwendung verwendet keine Cookies und erhebt keine personenbezogenen Daten.</strong>',
   'informacao.privacidade2':
-    'Keine Konten, kein Tracking, keine Werbung: Alle deine Informationen bleiben <strong>auf deinem Gerät</strong>, geschützt durch <code>AES-GCM</code>-Verschlüsselung. Wenn du Geräte koppelst, läuft die Synchronisierung über eine zentrale, ruhend verschlüsselte Datenbank. Du kannst jederzeit über die Backup-Seite alles löschen.',
+    'Keine Konten, kein Tracking, keine Werbung: Alle deine Informationen bleiben <strong>auf deinem Gerät</strong>, geschützt durch <code>AES-GCM</code>-Verschlüsselung. Wenn du Geräte koppelst, ist die Synchronisierung Zero-Knowledge: Der Server speichert nur verschlüsselte Blöcke, niemals deine Daten. Du kannst jederzeit über die Backup-Seite alles löschen.',
   'informacao.termos': 'Nutzungsbedingungen',
   'informacao.termos1':
     '<strong>Personal Management</strong> wird „wie besehen\u201C ohne Gewährleistung bereitgestellt. Es ist ein Hilfsmittel zur Verwaltung deiner persönlichen Finanzen — kein Finanzberatungsdienst.',
@@ -2069,7 +2108,7 @@ const de: Record<ChaveMensagem, string> = {
 
   'conexao.titulo': 'Verbindung',
   'conexao.descricao':
-    'Synchronisiere deine Daten mit anderen Geräten über eine zentrale Datenbank auf dem Server, ruhend verschlüsselt (AES-256-GCM).',
+    'Synchronisiere deine Daten mit anderen Geräten auf Zero-Knowledge-Basis: jede Änderung wird auf deinem Gerät (AES-256-GCM) verschlüsselt, bevor sie zum Server geht, der nur die verschlüsselten Blöcke speichert.',
   'conexao.aCorrer': 'Läuft auf',
   'conexao.teuCodigo': 'Dein Code',
   'conexao.partilhaCodigo': 'Teile diesen Code mit den Personen, mit denen du synchronisieren möchtest.',
@@ -2100,6 +2139,18 @@ const de: Record<ChaveMensagem, string> = {
   'conexao.emparelhados': 'Geräte gekoppelt.',
   'conexao.removido': 'Kopplung entfernt.',
   'conexao.confirmarRemover': 'Datenfreigabe mit {nome} ({id}) beenden?',
+  'conexao.chaveSync': 'Synchronisierungsschlüssel',
+  'conexao.chaveSyncDescricao':
+    'Gemeinsamer Schlüssel, der deine Daten verschlüsselt, bevor sie zum Server gehen. Erzeuge ihn auf einem Gerät und gib ihn auf den anderen ein.',
+  'conexao.gerarChave': 'Schlüssel erzeugen',
+  'conexao.aGerar': 'Wird erzeugt…',
+  'conexao.importarChave': 'Schlüssel speichern',
+  'conexao.chaveSyncOutro': 'Synchronisierungsschlüssel des anderen Geräts',
+  'conexao.placeholderChaveSync': '64 Hex-Zeichen',
+  'conexao.chaveGerada': 'Synchronisierungsschlüssel erzeugt. Bewahre ihn auf und gib ihn auf dem anderen Gerät ein.',
+  'conexao.chaveGuardada': 'Synchronisierungsschlüssel gespeichert.',
+  'conexao.chaveInvalida': 'Ungültiger Synchronisierungsschlüssel.',
+  'conexao.chaveCopiada': 'Synchronisierungsschlüssel kopiert.',
 
   'painel.titulo': 'Übersicht',
   'painel.plano': 'Plan',
@@ -2559,6 +2610,7 @@ const de: Record<ChaveMensagem, string> = {
   'erros.naoFazParteSala': 'Du gehörst nicht zu diesem Raum.',
   'erros.naoEmparelhados': 'Die Geräte sind nicht gekoppelt.',
   'erros.desafioMoedaExistente': 'Für diese Währung existiert bereits eine Herausforderung.',
+  'erros.chaveSyncInvalida': 'Ungültiger Synchronisierungsschlüssel.',
   'erros.inesperado': 'Ein unerwarteter Fehler ist aufgetreten.',
 }
 
@@ -2639,4 +2691,5 @@ export const MAPA_ERROS: Record<string, ChaveMensagem> = {
   'Não fazes parte desta sala.': 'erros.naoFazParteSala',
   'Os dispositivos não estão emparelhados.': 'erros.naoEmparelhados',
   'Já existe um desafio nesta moeda.': 'erros.desafioMoedaExistente',
+  'Chave de sincronização inválida.': 'erros.chaveSyncInvalida',
 }
