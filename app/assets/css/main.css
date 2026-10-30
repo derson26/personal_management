@@ -94,11 +94,6 @@ code {
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--borda);
   padding-top: env(safe-area-inset-top);
-  transition: transform 0.3s ease;
-}
-
-.topo--oculto {
-  transform: translateY(-100%);
 }
 
 .topo__linha {
@@ -258,13 +253,6 @@ code {
   overflow-x: auto;
   scrollbar-width: none;
   box-shadow: 0 10px 26px rgba(2, 6, 18, 0.4);
-  transition: transform 0.3s ease, opacity 0.3s ease;
-}
-
-.subnav--oculto {
-  transform: translateY(calc(-1 * (var(--altura-topo) + env(safe-area-inset-top, 0px) + 0.75rem)));
-  opacity: 0;
-  pointer-events: none;
 }
 
 .subnav::-webkit-scrollbar {
