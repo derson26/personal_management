@@ -24,6 +24,7 @@ const aberto = ref(false)
 const segurancaAberto = ref(false)
 const linguaAberto = ref(false)
 const topoRef = ref<HTMLElement | null>(null)
+const { oculto, repor } = useScrollOcultar()
 
 /** Rótulo do atalho de bloqueio conforme a plataforma. */
 const rotuloAtalho = computed(() =>
@@ -37,6 +38,7 @@ watch(
     aberto.value = false
     segurancaAberto.value = false
     linguaAberto.value = false
+    repor()
   },
 )
 
@@ -77,7 +79,7 @@ function escolherLingua(nova: Lingua) {
 </script>
 
 <template>
-  <header ref="topoRef" class="topo">
+  <header ref="topoRef" class="topo" :class="{ 'topo--oculto': oculto }">
     <div class="topo__linha">
       <NuxtLink to="/" class="topo__marca">
         <strong>{{ t('marca.nome') }}</strong>

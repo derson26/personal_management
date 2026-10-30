@@ -5,14 +5,21 @@ defineProps<{
 }>()
 
 const route = useRoute()
+const { oculto, repor } = useScrollOcultar()
 
 function estaAtivo(to: string): boolean {
   return route.path === to
 }
+
+// Ao mudar de aba (Ver -> Inserir) mostra o submenu de novo.
+watch(
+  () => route.path,
+  () => repor(),
+)
 </script>
 
 <template>
-  <nav class="subnav" aria-label="Ver ou inserir">
+  <nav class="subnav" :class="{ 'subnav--oculto': oculto }" aria-label="Ver ou inserir">
     <NuxtLink
       v-for="item in itens"
       :key="item.to"
