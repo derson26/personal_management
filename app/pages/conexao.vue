@@ -191,23 +191,40 @@ function copiarChave() {
   sucesso.value = t('conexao.chaveCopiada')
 }
 
-/** Importa a chave lida por QR code (a câmara devolve o texto). */
-async function importarChaveQr(texto: string) {
+/** Importa a chave (hex) e devolve true em caso de sucesso. */
+async function importarChave(texto: string): Promise<boolean> {
   const chave = texto.trim().toLowerCase()
   if (!ehChaveSyncValida(chave)) {
-    aLerQr.value = false
     erro.value = t('conexao.chaveInvalida')
-    return
+    return false
   }
   try {
     await definirChaveSync(chave)
     chaveSync.value = chave
-    aLerQr.value = false
     sucesso.value = t('conexao.chaveGuardada')
     sincronizar()
+    return true
   } catch (e) {
-    aLerQr.value = false
     erro.value = mensagemDeErro(e)
+    return false
+  }
+}
+
+/** Importa a chave lida por QR code (a câmara devolve o texto). */
+async function importarChaveQr(texto: string) {
+  aLerQr.value = false
+  await importarChave(texto)
+}
+
+/** Importa a chave diretamente do clipboard (útil entre dois computadores). */
+async function colarChave() {
+  erro.value = ''
+  sucesso.value = ''
+  try {
+    const texto = await navigator.clipboard.readText()
+    if (await importarChave(texto)) chaveSyncInput.value = ''
+  } catch {
+    erro.value = t('conexao.erroClipboard')
   }
 }
 
@@ -335,9 +352,14 @@ async function remover(par: DispositivoConexao) {
     </button>
 
     <div class="campo" style="margin-top: 0.75rem">
-      <button class="btn" type="button" @click="aLerQr = true">
-        📷 {{ t('conexao.lerQr') }}
-      </button>
+      <div class="linha">
+        <button class="btn" type="button" @click="aLerQr = true">
+          📷 {{ t('conexao.lerQr') }}
+        </button>
+        <button class="btn" type="button" @click="colarChave">
+          📋 {{ t('conexao.colar') }}
+        </button>
+      </div>
     </div>
 
     <div class="campo" style="margin-top: 0.75rem">

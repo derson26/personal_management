@@ -225,6 +225,8 @@ const pt = {
   'conexao.lerQr': 'Ler QR code',
   'conexao.erroCamera': 'Não foi possível aceder à câmara. Usa a colagem manual.',
   'conexao.qrAlt': 'QR code da chave de sincronização',
+  'conexao.colar': 'Colar',
+  'conexao.erroClipboard': 'Não foi possível ler o clipboard. Cola a chave manualmente.',
 
   // Painel
   'painel.titulo': 'Painel',
@@ -868,6 +870,8 @@ const en: Record<ChaveMensagem, string> = {
   'conexao.lerQr': 'Scan QR code',
   'conexao.erroCamera': 'Could not access the camera. Use manual paste instead.',
   'conexao.qrAlt': 'Sync key QR code',
+  'conexao.colar': 'Paste',
+  'conexao.erroClipboard': 'Could not read the clipboard. Paste the key manually.',
 
   'painel.titulo': 'Dashboard',
   'painel.plano': 'Plan',
@@ -1502,6 +1506,8 @@ const fr: Record<ChaveMensagem, string> = {
   'conexao.lerQr': 'Scanner le QR code',
   'conexao.erroCamera': 'Impossible d\u2019accéder à la caméra. Utilise le collage manuel.',
   'conexao.qrAlt': 'QR code de la clé de synchronisation',
+  'conexao.colar': 'Coller',
+  'conexao.erroClipboard': 'Impossible de lire le presse-papiers. Colle la clé manuellement.',
 
   'painel.titulo': 'Tableau de bord',
   'painel.plano': 'Plan',
@@ -2166,6 +2172,8 @@ const de: Record<ChaveMensagem, string> = {
   'conexao.lerQr': 'QR-Code scannen',
   'conexao.erroCamera': 'Kein Zugriff auf die Kamera. Nutze das manuelle Einfügen.',
   'conexao.qrAlt': 'QR-Code des Synchronisierungsschlüssels',
+  'conexao.colar': 'Einfügen',
+  'conexao.erroClipboard': 'Zwischenablage konnte nicht gelesen werden. Füge den Schlüssel manuell ein.',
 
   'painel.titulo': 'Übersicht',
   'painel.plano': 'Plan',
