@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Conta } from '~/types/dominio'
 import { formatarMontante } from '~/utils/formato'
+import { ehContaInvestimento } from '~/utils/dominio'
 import { gerarPdfAnalise, nomeAnalise, type ColunaAnalise, type LinhaAnalise } from '~/utils/analise'
 import { descarregar } from '~/utils/download'
 
@@ -19,6 +20,11 @@ const colunas = computed<ColunaAnalise[]>(() => [
 
 const ORDEM_TIPOS = ['Ordem', 'Poupança', 'Investimento', 'Refeição']
 
+/** Valor total de uma conta: saldo líquido + valor atual (contas de investimento). */
+function valorTotalDaConta(conta: Conta): number {
+  return ehContaInvestimento(conta) ? conta.valor + (conta.valor_atual ?? 0) : conta.valor
+}
+
 const contas = computed(() =>
   [...(lista.value ?? [])].sort((a, b) => {
     const ta = ORDEM_TIPOS.indexOf(a.tipo_de_conta)
@@ -32,7 +38,7 @@ const linhas = computed<LinhaAnalise[]>(() =>
   contas.value.map((c) => ({
     conta: c.nome,
     tipo: c.tipo_de_conta,
-    saldo: formatarMontante(c.valor, c.sigla_da_moeda),
+    saldo: formatarMontante(valorTotalDaConta(c), c.sigla_da_moeda),
   })),
 )
 
@@ -40,7 +46,7 @@ const linhas = computed<LinhaAnalise[]>(() =>
 const totais = computed<LinhaAnalise[]>(() => {
   const porMoeda = new Map<string, number>()
   for (const c of contas.value) {
-    porMoeda.set(c.sigla_da_moeda, (porMoeda.get(c.sigla_da_moeda) ?? 0) + c.valor)
+    porMoeda.set(c.sigla_da_moeda, (porMoeda.get(c.sigla_da_moeda) ?? 0) + valorTotalDaConta(c))
   }
   return [...porMoeda.entries()].map(([sigla, total]) => ({
     conta: `${t('comum.total')} ${sigla}`,
