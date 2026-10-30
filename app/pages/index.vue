@@ -6,10 +6,16 @@ import type {
   Plano,
   Rendimento,
 } from '~/types/dominio'
+import { ehContaInvestimento } from '~/utils/dominio'
 
 const { t } = useI18n()
 
 useHead({ title: computed(() => `${t('painel.titulo')} — Personal Management`) })
+
+/** Valor total de uma conta: saldo líquido + valor atual (contas de investimento). */
+function valorTotalDaConta(conta: Conta): number {
+  return ehContaInvestimento(conta) ? conta.valor + (conta.valor_atual ?? 0) : conta.valor
+}
 
 const { data: planos, pending } = useDados<Plano>('planos')
 const { data: percentagens } = useDados<PercentagensPlano>('percentagens-plano')
@@ -289,7 +295,7 @@ const categoriasDoPlanoSelecionado = computed(() => {
               · {{ conta.iban_id }}
             </small>
           </span>
-          <span class="item__valor">{{ formatarDinheiro(conta.valor, conta.sigla_da_moeda) }}</span>
+          <span class="item__valor">{{ formatarDinheiro(valorTotalDaConta(conta), conta.sigla_da_moeda) }}</span>
         </li>
       </ul>
       <p v-else class="vazio">{{ t('painel.semContas') }}</p>
