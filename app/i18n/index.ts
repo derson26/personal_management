@@ -222,6 +222,9 @@ const pt = {
   'conexao.chaveGuardada': 'Chave de sincronização guardada.',
   'conexao.chaveInvalida': 'Chave de sincronização inválida.',
   'conexao.chaveCopiada': 'Chave de sincronização copiada.',
+  'conexao.lerQr': 'Ler QR code',
+  'conexao.erroCamera': 'Não foi possível aceder à câmara. Usa a colagem manual.',
+  'conexao.qrAlt': 'QR code da chave de sincronização',
 
   // Painel
   'painel.titulo': 'Painel',
@@ -862,6 +865,9 @@ const en: Record<ChaveMensagem, string> = {
   'conexao.chaveGuardada': 'Sync key saved.',
   'conexao.chaveInvalida': 'Invalid sync key.',
   'conexao.chaveCopiada': 'Sync key copied.',
+  'conexao.lerQr': 'Scan QR code',
+  'conexao.erroCamera': 'Could not access the camera. Use manual paste instead.',
+  'conexao.qrAlt': 'Sync key QR code',
 
   'painel.titulo': 'Dashboard',
   'painel.plano': 'Plan',
@@ -1493,6 +1499,9 @@ const fr: Record<ChaveMensagem, string> = {
   'conexao.chaveGuardada': 'Clé de synchronisation enregistrée.',
   'conexao.chaveInvalida': 'Clé de synchronisation invalide.',
   'conexao.chaveCopiada': 'Clé de synchronisation copiée.',
+  'conexao.lerQr': 'Scanner le QR code',
+  'conexao.erroCamera': 'Impossible d\u2019accéder à la caméra. Utilise le collage manuel.',
+  'conexao.qrAlt': 'QR code de la clé de synchronisation',
 
   'painel.titulo': 'Tableau de bord',
   'painel.plano': 'Plan',
@@ -2154,6 +2163,9 @@ const de: Record<ChaveMensagem, string> = {
   'conexao.chaveGuardada': 'Synchronisierungsschlüssel gespeichert.',
   'conexao.chaveInvalida': 'Ungültiger Synchronisierungsschlüssel.',
   'conexao.chaveCopiada': 'Synchronisierungsschlüssel kopiert.',
+  'conexao.lerQr': 'QR-Code scannen',
+  'conexao.erroCamera': 'Kein Zugriff auf die Kamera. Nutze das manuelle Einfügen.',
+  'conexao.qrAlt': 'QR-Code des Synchronisierungsschlüssels',
 
   'painel.titulo': 'Übersicht',
   'painel.plano': 'Plan',

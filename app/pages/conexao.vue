@@ -9,6 +9,7 @@ import {
 } from '~/composables/useConexao'
 import { obterChaveSync, gerarChaveSync, definirChaveSync } from '~/db/cliente'
 import { ehChaveSyncValida } from '~/db/chave-sync'
+import QRCode from 'qrcode'
 
 const { t, lingua } = useI18n()
 
@@ -28,6 +29,21 @@ const chaveSync = ref('')
 const chaveSyncInput = ref('')
 const aGerarChave = ref(false)
 const aGuardarChave = ref(false)
+const aLerQr = ref(false)
+const qrDataUrl = ref('')
+
+// Gera o QR code da chave para o outro dispositivo ler com a câmara.
+watch(chaveSync, async (chave) => {
+  if (!chave) {
+    qrDataUrl.value = ''
+    return
+  }
+  try {
+    qrDataUrl.value = await QRCode.toDataURL(chave, { width: 280, margin: 1 })
+  } catch {
+    qrDataUrl.value = ''
+  }
+}, { immediate: true })
 
 const { conexoes, presenca, sincronizar, remover: removerSala } = useSync()
 const { pares: paresGlobais, codigo: codigoPartilha } = useEstadoConexao()
@@ -175,6 +191,26 @@ function copiarChave() {
   sucesso.value = t('conexao.chaveCopiada')
 }
 
+/** Importa a chave lida por QR code (a câmara devolve o texto). */
+async function importarChaveQr(texto: string) {
+  const chave = texto.trim().toLowerCase()
+  if (!ehChaveSyncValida(chave)) {
+    aLerQr.value = false
+    erro.value = t('conexao.chaveInvalida')
+    return
+  }
+  try {
+    await definirChaveSync(chave)
+    chaveSync.value = chave
+    aLerQr.value = false
+    sucesso.value = t('conexao.chaveGuardada')
+    sincronizar()
+  } catch (e) {
+    aLerQr.value = false
+    erro.value = mensagemDeErro(e)
+  }
+}
+
 async function emparelhar() {
   erro.value = ''
   sucesso.value = ''
@@ -280,15 +316,29 @@ async function remover(par: DispositivoConexao) {
     <h2>{{ t('conexao.chaveSync') }}</h2>
     <p class="fraco">{{ t('conexao.chaveSyncDescricao') }}</p>
 
-    <div v-if="chaveSync" class="linha">
-      <code class="codigo-conexao codigo-chave-sync">{{ chaveSync }}</code>
-      <button class="btn" type="button" @click="copiarChave">
-        {{ t('conexao.copiar') }}
-      </button>
+    <div v-if="chaveSync" class="chave-sync">
+      <img
+        v-if="qrDataUrl"
+        :src="qrDataUrl"
+        class="chave-sync__qr"
+        :alt="t('conexao.qrAlt')"
+      />
+      <div class="linha">
+        <code class="codigo-conexao codigo-chave-sync">{{ chaveSync }}</code>
+        <button class="btn" type="button" @click="copiarChave">
+          {{ t('conexao.copiar') }}
+        </button>
+      </div>
     </div>
     <button v-else class="btn" type="button" :disabled="aGerarChave" @click="gerarChave">
       {{ aGerarChave ? t('conexao.aGerar') : t('conexao.gerarChave') }}
     </button>
+
+    <div class="campo" style="margin-top: 0.75rem">
+      <button class="btn" type="button" @click="aLerQr = true">
+        📷 {{ t('conexao.lerQr') }}
+      </button>
+    </div>
 
     <div class="campo" style="margin-top: 0.75rem">
       <label for="conexao-chave">{{ t('conexao.chaveSyncOutro') }}</label>
@@ -312,6 +362,8 @@ async function remover(par: DispositivoConexao) {
       </div>
     </div>
   </section>
+
+  <LeitorQr v-if="aLerQr" @detetado="importarChaveQr" @fechar="aLerQr = false" />
 
   <section class="cartao">
     <h2>{{ t('conexao.dispositivosLigados') }}</h2>
@@ -373,6 +425,23 @@ async function remover(par: DispositivoConexao) {
   word-break: break-all;
   overflow-wrap: anywhere;
   flex: 1;
+}
+
+/* QR code da chave: centrado, com fundo branco para boa leitura. */
+.chave-sync {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.chave-sync__qr {
+  width: 12rem;
+  max-width: 100%;
+  height: auto;
+  border-radius: 10px;
+  background: #fff;
+  padding: 0.5rem;
 }
 
 /* Em ecrãs pequenos o código e o botão "Copiar" empilham — dá espaço entre eles. */
