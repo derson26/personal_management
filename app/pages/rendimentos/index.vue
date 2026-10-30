@@ -14,7 +14,7 @@ const filtroMes = ref('')
 const filtroConta = ref('')
 const filtroTipo = ref('')
 
-const { data: lista, refresh } = useDados<Rendimento>('rendimentos', {
+const { data: lista, refresh, pending } = useDados<Rendimento>('rendimentos', {
   mes_ano: filtroMes,
   id_conta: filtroConta,
   tipo_de_rendimento: filtroTipo,
@@ -173,7 +173,9 @@ async function apagar(rendimento: Rendimento) {
       </select>
     </div>
 
-    <ul v-if="lista?.length" class="lista">
+    <Carregando v-if="pending && !lista" />
+
+    <ul v-else-if="lista?.length" class="lista">
       <li v-for="rendimento in lista" :key="rendimento.id_rendimento" class="item">
         <span class="item__principal">
           <span>{{ rendimento.descricao }}</span>

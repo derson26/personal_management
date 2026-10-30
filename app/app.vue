@@ -10,6 +10,11 @@ useHead({
     lang: computed(() => lingua.value),
   },
 })
+
+// Remove o ecrã de carregamento (splash) mostrado pelo plugin `00.splash.client`.
+onMounted(() => {
+  document.querySelector('.splash')?.remove()
+})
 </script>
 
 <template>

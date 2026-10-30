@@ -11,7 +11,7 @@ const { t } = useI18n()
 
 useHead({ title: computed(() => `${t('painel.titulo')} — Personal Management`) })
 
-const { data: planos } = useDados<Plano>('planos')
+const { data: planos, pending } = useDados<Plano>('planos')
 const { data: percentagens } = useDados<PercentagensPlano>('percentagens-plano')
 const { data: gastos } = useDados<Gasto>('gastos')
 const { data: rendimentos } = useDados<Rendimento>('rendimentos')
@@ -143,7 +143,9 @@ const categoriasDoPlanoSelecionado = computed(() => {
     </div>
   </section>
 
-  <p v-if="!planos?.length" class="aviso aviso--erro">
+  <Carregando v-if="pending && !planos" />
+
+  <p v-else-if="!planos?.length" class="aviso aviso--erro">
     {{ t('painel.semPlanos') }}
     <NuxtLink to="/planos/inserir">{{ t('painel.criaPrimeiro') }}</NuxtLink>.
   </p>

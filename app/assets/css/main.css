@@ -1031,6 +1031,66 @@ optgroup {
   padding: 0.75rem;
 }
 
+/* ---------- Indicador de carregamento ---------- */
+
+/* Ecrã de carregamento global no arranque (splash). */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--fundo);
+}
+
+.splash__marca {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--texto);
+}
+
+.splash__logo {
+  font-size: 2rem;
+}
+
+.splash__spinner {
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid var(--borda);
+  border-top-color: var(--primaria);
+  border-radius: 50%;
+  animation: carregando-girar 0.7s linear infinite;
+}
+
+.carregando {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 2.5rem 1rem;
+  color: var(--texto-fraco);
+  font-size: 0.9rem;
+}
+
+.carregando__spinner {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  border: 2px solid var(--borda);
+  border-top-color: var(--primaria);
+  border-radius: 50%;
+  animation: carregando-girar 0.7s linear infinite;
+}
+
+@keyframes carregando-girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .cabecalho-seccao {
   display: flex;
   align-items: flex-end;

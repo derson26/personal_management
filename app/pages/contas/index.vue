@@ -10,7 +10,7 @@ const movimentos = useRecursos<Movimento>('movimentos')
 const gastos = useRecursos<Gasto>('gastos')
 const rendimentos = useRecursos<Rendimento>('rendimentos')
 
-const { data: lista, refresh } = useDados<Conta>('contas')
+const { data: lista, refresh, pending } = useDados<Conta>('contas')
 const { data: listaPosicoes, refresh: refreshPosicoes } = useDados<PosicaoInvestimento>(
   'posicoes-investimento',
 )
@@ -424,6 +424,8 @@ function setaVariacao(valor: number): string {
   </section>
 
   <section class="cartao">
+    <Carregando v-if="pending && !lista" />
+    <template v-else>
     <div v-for="tipo in ORDEM_TIPOS" :key="tipo" class="grupo-contas">
       <h2>{{ TITULOS_TIPO[tipo] }}</h2>
 
@@ -661,6 +663,7 @@ function setaVariacao(valor: number): string {
       </ul>
       <p v-else class="vazio">{{ t('contas.semContasTipo') }}</p>
     </div>
+    </template>
   </section>
 
   <!-- Modal: atualizar valor atual -->

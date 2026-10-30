@@ -5,7 +5,7 @@ const { t } = useI18n()
 
 const planos = useRecursos<Plano>('planos')
 
-const { data: lista, refresh } = useDados<Plano>('planos')
+const { data: lista, refresh, pending } = useDados<Plano>('planos')
 const { data: listaPercentagens } = useDados<PercentagensPlano>('percentagens-plano')
 const { data: listaRendimentos } = useDados<Rendimento>('rendimentos')
 const { data: listaGastos } = useDados<Gasto>('gastos')
@@ -182,7 +182,9 @@ async function apagar(mesAno: string) {
       <NuxtLink class="btn btn--pequeno btn--primario" to="/planos/inserir">{{ t('planos.novo') }}</NuxtLink>
     </div>
 
-    <ul v-if="lista?.length" class="lista">
+    <Carregando v-if="pending && !lista" />
+
+    <ul v-else-if="lista?.length" class="lista">
       <li v-for="plano in planosPaginados" :key="plano.mes_ano" class="item" style="align-items: flex-start">
         <div class="item__principal" style="flex: 1 1 14rem">
           <span>

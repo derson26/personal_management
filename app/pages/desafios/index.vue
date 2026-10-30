@@ -5,7 +5,7 @@ const { t } = useI18n()
 
 const desafios = useRecursos<Desafio>('desafios')
 
-const { data: lista, refresh } = useDados<Desafio>('desafios')
+const { data: lista, refresh, pending } = useDados<Desafio>('desafios')
 const { moedas } = useValorBase()
 
 const erro = ref('')
@@ -58,6 +58,8 @@ async function apagar(desafio: Desafio) {
 
 <template>
   <Avisos :erro="erro" :sucesso="sucesso" />
+
+  <Carregando v-if="pending && !lista" />
 
   <section v-for="desafio in lista" :key="desafio.id_desafio" class="cartao">
     <div class="cartao__topo">
@@ -132,7 +134,7 @@ async function apagar(desafio: Desafio) {
     </div>
   </section>
 
-  <p v-if="!lista?.length" class="cartao vazio">
+  <p v-if="!pending && !lista?.length" class="cartao vazio">
     {{ t('desafios.semSimulacoes') }}
     <NuxtLink to="/desafios/inserir">{{ t('desafios.criarPrimeira') }}</NuxtLink>.
   </p>
