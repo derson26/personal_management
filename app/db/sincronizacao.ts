@@ -41,17 +41,12 @@ function aplicarEvento(ctx: ContextoBD, evento: Linha): void {
     )
     config.aposMudanca?.(ctx)
   } else if (tipo === 'atualizar') {
-    try {
-      atualizarRecurso(ctx, configRecurso(recurso), String(evento.chave), dados)
-    } catch (erro) {
-      if (!(erro instanceof ErroRecurso && erro.statusCode === 404)) throw erro
-    }
+    // Lança 404 se o registo ainda não existe — o `aplicarEventos` adia o
+    // evento para depois do `criar` correspondente (evita perder a atualização
+    // quando os eventos chegam fora de ordem).
+    atualizarRecurso(ctx, configRecurso(recurso), String(evento.chave), dados)
   } else if (tipo === 'remover') {
-    try {
-      removerRecurso(ctx, configRecurso(recurso), String(evento.chave))
-    } catch (erro) {
-      if (!(erro instanceof ErroRecurso && erro.statusCode === 404)) throw erro
-    }
+    removerRecurso(ctx, configRecurso(recurso), String(evento.chave))
   } else if (tipo === 'investir') {
     investir(ctx, dados)
   } else if (tipo === 'resgatar') {
@@ -80,7 +75,12 @@ export function aplicarEventos(ctx: ContextoBD, eventos: Linha[]): number {
 
       // Sem `id_evento` (fusão manual/testes): aplica sem dedup nem registo.
       if (!Number.isFinite(idEvento)) {
-        aplicarEvento(ctx, evento)
+        try {
+          aplicarEvento(ctx, evento)
+        } catch (erro) {
+          // atualizar/remover de registo inexistente é no-op na fusão manual.
+          if (!(erro instanceof ErroRecurso && erro.statusCode === 404)) throw erro
+        }
         aplicados += 1
         progresso = true
         continue

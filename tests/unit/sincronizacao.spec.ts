@@ -301,4 +301,29 @@ describe('sincronização (fusão de eventos)', () => {
     expect(poupanca).toBeDefined()
     expect(poupanca.id_conta_mae).toBe(5)
   })
+
+  it('adia atualizações que chegam antes do "criar" correspondente (não perde a atualização)', () => {
+    // O "atualizar" (renomear) chega ANTES do "criar" da conta — deve ser
+    // adiado e aplicado depois, preservando a alteração (sem a perder em 404).
+    aplicarEventos(ctx, [
+      {
+        id_evento: 2_000_001,
+        tipo: 'atualizar',
+        recurso: 'contas',
+        chave: '5',
+        dados: JSON.stringify({ nome: 'Renomeada' }),
+      } as never,
+      {
+        id_evento: 2_000_002,
+        tipo: 'criar',
+        recurso: 'contas',
+        chave: '5',
+        dados: JSON.stringify({ id_conta: 5, ...contaBase('Original') }),
+      } as never,
+    ])
+
+    const contas = listarRecurso(ctx, configRecurso('contas'), {})
+    expect(contas).toHaveLength(1)
+    expect(contas[0].nome).toBe('Renomeada')
+  })
 })
