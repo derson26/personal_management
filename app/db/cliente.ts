@@ -3,7 +3,7 @@ import type { Linha } from './repositorio'
 import { bloqueado, executarComBloqueio } from '~/composables/useBloqueioEscrita'
 import { obterConexao, notificarDadosAlterados } from './contexto-conexao'
 import { importarChaveSync, cifrarTexto, decifrarTexto } from './chave-sync'
-import { CHAVE_DISPOSITIVO } from '~/utils/chaves'
+import { CHAVE_DISPOSITIVO, CHAVE_SYNC_EPOCH, CHAVE_SYNC_VERSAO } from '~/utils/chaves'
 
 export type Filtros = Record<string, unknown>
 export type Corpo = Record<string, unknown>
@@ -279,10 +279,27 @@ export async function sincronizar(): Promise<void> {
     })),
   )
 
-  const resposta = await $fetch<{ eventos: EventoServidor[]; versao: number }>('/api/sync', {
-    method: 'POST',
-    body: { id, sala: codigo, desde: cursores.pull, eventos },
-  })
+  const resposta = await $fetch<{ eventos: EventoServidor[]; versao: number; epoch?: string }>(
+    '/api/sync',
+    {
+      method: 'POST',
+      body: { id, sala: codigo, desde: cursores.pull, eventos },
+    },
+  )
+
+  // O servidor reiniciou (perdeu o log de eventos, ex.: deploy sem disco
+  // persistente) ou este dispositivo ainda não conhecia o epoch: repõe os
+  // cursores para reenviar todo o histórico próprio e re-descarregar tudo.
+  // Idempotente (dedup por id_evento no servidor e local). Cobre também o
+  // estado atual (dispositivos com cursores altos e servidor vazio).
+  const epochGuardado = lerEpoch()
+  if (resposta.epoch && resposta.epoch !== epochGuardado) {
+    gravarEpoch(resposta.epoch)
+    gravarCursores(codigo, { push: 0, pull: 0 })
+    await sincronizar()
+    return
+  }
+  gravarEpoch(resposta.epoch)
 
   // Pull: desencripta e aplica os eventos novos (dedup por id_evento).
   const claros: Linha[] = []
@@ -296,6 +313,17 @@ export async function sincronizar(): Promise<void> {
 
   const maxPush = locais.length ? Math.max(...locais.map((e) => Number(e.id_evento))) : cursores.push
   gravarCursores(codigo, { push: maxPush, pull: resposta.versao ?? cursores.pull })
+}
+
+/** Epoch do servidor (identifica o "tempo de vida" do log de eventos). */
+function lerEpoch(): string {
+  if (typeof localStorage === 'undefined') return ''
+  return localStorage.getItem(CHAVE_SYNC_EPOCH) ?? ''
+}
+
+function gravarEpoch(epoch: string | undefined): void {
+  if (typeof localStorage === 'undefined' || !epoch) return
+  localStorage.setItem(CHAVE_SYNC_EPOCH, epoch)
 }
 
 /** Cursores de sincronização (push por id_evento, pull por seq) por grupo. */

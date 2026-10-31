@@ -100,4 +100,18 @@ describe('armazenamento de eventos do servidor (append-only)', () => {
     expect(depois.startsWith(antes.trimEnd())).toBe(true)
     expect(depois.split('\n').filter(Boolean)).toHaveLength(2)
   })
+
+  it('gera um epoch estável por diretório e novo quando o diretório é novo', () => {
+    const dir = criarDir()
+    const a1 = criarArmazenamentoEventos(dir)
+    const a2 = criarArmazenamentoEventos(dir)
+    // Mesmo diretório -> mesmo epoch (o servidor não "reiniciou").
+    expect(a1.epoch).toBeTruthy()
+    expect(a2.epoch).toBe(a1.epoch)
+
+    // Diretório novo (disco perdido) -> epoch diferente (sinaliza reenvio total).
+    const outra = criarDir()
+    const b = criarArmazenamentoEventos(outra)
+    expect(b.epoch).not.toBe(a1.epoch)
+  })
 })

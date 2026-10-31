@@ -128,6 +128,11 @@ into `main`.
   `/api/sync`, com dois cursores persistidos (`push` por `id_evento` próprio,
   `pull` por `seq`). O servidor dedup por `id_evento`; a fusão local
   (`sincronizacao.ts`) também.
+- O servidor guarda os eventos em `.data/` (**disco efémero**). Como um deploy
+  (Render free) apaga esse diretório, o servidor mantém um **`epoch`** (gerado
+  uma vez em `.data/epoch`); quando o `epoch` muda, os clientes **reposicionam os
+  cursores a 0 e reenviam todo o histórico próprio** (idempotente) — reconstruindo
+  o log e curando dispositivos que ficaram "a zero" após um deploy.
 - Os IDs dos registos criados localmente são gerados **explicitamente** no intervalo
   do dispositivo (`ContextoBD.proximoId`), não pelo AUTOINCREMENT — assim, aplicar
   eventos com IDs de outros offsets não empurra a sequência local para fora do

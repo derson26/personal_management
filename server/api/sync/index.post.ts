@@ -1,5 +1,5 @@
 import { obterCodigoGrupo } from '../../utils/conexoes'
-import { guardarEventosServidor, type EventoServidor } from '../../utils/eventos'
+import { guardarEventosServidor, obterEpochServidor, type EventoServidor } from '../../utils/eventos'
 
 /**
  * Sincronização central (push + pull numa única chamada) — zero-knowledge.
@@ -35,5 +35,5 @@ export default defineEventHandler(async (evento) => {
   const versao = todos.reduce((max, e) => Math.max(max, e.seq ?? e.id_evento ?? 0), 0)
   const novos = todos.filter((e) => (e.seq ?? e.id_evento ?? 0) > desde)
 
-  return { eventos: novos, versao }
+  return { eventos: novos, versao, epoch: obterEpochServidor() }
 })

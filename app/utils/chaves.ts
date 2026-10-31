@@ -18,6 +18,7 @@ export const CHAVE_DISPOSITIVO_NOME = 'pm.dispositivo.nome'
 export const CHAVE_DISPOSITIVO_PARES = 'pm.dispositivo.pares'
 export const CHAVE_BASE = 'pm.base'
 export const CHAVE_SYNC_VERSAO = 'pm.sync.versao'
+export const CHAVE_SYNC_EPOCH = 'pm.sync.epoch'
 
 // --- Armazenamento de sessão (sessionStorage) ----------------------------
 export const CHAVE_DESBLOQUEADO = 'pm.desbloqueado'

@@ -14,7 +14,8 @@
  * tornava a sincronização cada vez mais lenta). Migra automaticamente o formato
  * antigo (`eventos.json`) para o novo na primeira execução.
  */
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { randomBytes } from 'node:crypto'
 import { join } from 'node:path'
 
 export type EventoServidor = { id_evento: number; seq?: number; payload: string }
@@ -29,7 +30,31 @@ function ordenar(eventos: EventoServidor[]): EventoServidor[] {
 export function criarArmazenamentoEventos(diretorio: string) {
   const ficheiro = join(diretorio, 'eventos.ndjson')
   const ficheiroLegado = join(diretorio, 'eventos.json')
+  const ficheiroEpoch = join(diretorio, 'epoch')
   const indice: Indice = new Map()
+
+  // O `epoch` identifica o "tempo de vida" do armazenamento. É gerado uma vez e
+  // persistido; quando o diretório é perdido (deploy sem disco persistente, ex.:
+  // Render free) gera-se um novo — os clientes detetam a mudança e reenviam todo
+  // o histórico (idempotente), reconstruindo o log de eventos no servidor.
+  let epoch = ''
+  try {
+    if (existsSync(ficheiroEpoch)) {
+      const lido = readFileSync(ficheiroEpoch, 'utf-8').trim()
+      if (lido) epoch = lido
+    }
+  } catch {
+    // ficheiro ilegível: gera novo abaixo
+  }
+  if (!epoch) {
+    epoch = randomBytes(16).toString('hex')
+    try {
+      if (!existsSync(diretorio)) mkdirSync(diretorio, { recursive: true })
+      writeFileSync(ficheiroEpoch, epoch, 'utf-8')
+    } catch {
+      // sem persistência do epoch, a deteção de perda fica por conta do restart
+    }
+  }
 
   function anexar(linhas: string[]): void {
     if (!linhas.length) return
@@ -83,6 +108,9 @@ export function criarArmazenamentoEventos(diretorio: string) {
   migrarLegado()
 
   return {
+    /** Identificador do "tempo de vida" do armazenamento (muda se o disco foi perdido). */
+    epoch,
+
     /** Devolve todos os eventos (cifrados) de uma sala, ordenados por `seq`. */
     listar(sala: string): EventoServidor[] {
       return ordenar([...(indice.get(sala)?.values() ?? [])])
@@ -126,4 +154,9 @@ export function listarEventosServidor(sala: string): EventoServidor[] {
 /** Guarda/atualiza eventos (dedup por `id_evento`) e devolve a lista completa. */
 export function guardarEventosServidor(sala: string, eventos: EventoServidor[]): EventoServidor[] {
   return padrao.guardar(sala, eventos)
+}
+
+/** Devolve o epoch atual do armazenamento (muda quando o log de eventos é perdido). */
+export function obterEpochServidor(): string {
+  return padrao.epoch
 }
