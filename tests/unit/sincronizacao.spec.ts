@@ -326,4 +326,41 @@ describe('sincronização (fusão de eventos)', () => {
     expect(contas).toHaveLength(1)
     expect(contas[0].nome).toBe('Renomeada')
   })
+
+  it('mantém o plano criado localmente quando chega um "remover" antigo do mesmo mes_ano', () => {
+    // O dispositivo criou o plano localmente (evento já aplicado).
+    aplicarEventos(ctx, [
+      {
+        id_evento: 500_001,
+        tipo: 'criar',
+        recurso: 'planos',
+        chave: '10-2026',
+        dados: JSON.stringify({ mes_ano: '10-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' }),
+      } as never,
+    ])
+    expect(listarRecurso(ctx, configRecurso('planos'), {})).toHaveLength(1)
+
+    // Depois puxa um "remover" antigo (de outro dispositivo) + o próprio "criar"
+    // (o mais recente). O plano deve ficar criado (o "criar" vence).
+    aplicarEventos(ctx, [
+      {
+        id_evento: 100_001,
+        tipo: 'remover',
+        recurso: 'planos',
+        chave: '10-2026',
+        dados: '{}',
+      } as never,
+      {
+        id_evento: 500_001,
+        tipo: 'criar',
+        recurso: 'planos',
+        chave: '10-2026',
+        dados: JSON.stringify({ mes_ano: '10-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' }),
+      } as never,
+    ])
+
+    const planos = listarRecurso(ctx, configRecurso('planos'), {})
+    expect(planos).toHaveLength(1)
+    expect(planos[0].mes_ano).toBe('10-2026')
+  })
 })

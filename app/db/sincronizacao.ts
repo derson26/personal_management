@@ -46,7 +46,14 @@ function aplicarEvento(ctx: ContextoBD, evento: Linha): void {
     // quando os eventos chegam fora de ordem).
     atualizarRecurso(ctx, configRecurso(recurso), String(evento.chave), dados)
   } else if (tipo === 'remover') {
-    removerRecurso(ctx, configRecurso(recurso), String(evento.chave))
+    try {
+      removerRecurso(ctx, configRecurso(recurso), String(evento.chave))
+    } catch (erro) {
+      // Remover um registo já inexistente é no-op (idempotente). O
+      // `aplicarEventos` aplica criar/remover sempre em ordem de seq (o último
+      // vence), por isso um "remover" antigo não pode apagar um "criar" recente.
+      if (!(erro instanceof ErroRecurso && erro.statusCode === 404)) throw erro
+    }
   } else if (tipo === 'investir') {
     investir(ctx, dados)
   } else if (tipo === 'resgatar') {
@@ -72,13 +79,13 @@ export function aplicarEventos(ctx: ContextoBD, eventos: Linha[]): number {
 
     for (const evento of pendentes) {
       const idEvento = Number(evento.id_evento)
+      const tipo = String(evento.tipo)
 
       // Sem `id_evento` (fusão manual/testes): aplica sem dedup nem registo.
       if (!Number.isFinite(idEvento)) {
         try {
           aplicarEvento(ctx, evento)
         } catch (erro) {
-          // atualizar/remover de registo inexistente é no-op na fusão manual.
           if (!(erro instanceof ErroRecurso && erro.statusCode === 404)) throw erro
         }
         aplicados += 1
@@ -89,6 +96,38 @@ export function aplicarEventos(ctx: ContextoBD, eventos: Linha[]): number {
       // Idempotência: se já temos este evento, salta (já foi aplicado).
       const jaExiste =
         ctx.consultar('SELECT 1 AS x FROM Evento WHERE id_evento = ?', [idEvento]).length > 0
+
+      // `criar`/`remover` determinam a EXISTÊNCIA de um registo e são
+      // idempotentes. Aplicam-se SEMPRE (em ordem de seq) — assim o evento com
+      // maior seq (o mais recente) vence, mesmo que um `criar` já aplicado
+      // tenha sido desfeito por um `remover` antigo de outro dispositivo
+      // (ex.: plano com o mesmo mes_ano apagado e recriado).
+      if (tipo === 'criar' || tipo === 'remover') {
+        try {
+          aplicarEvento(ctx, evento)
+        } catch (erro) {
+          // `criar` pode falhar por dependência ainda não aplicada (FK/trigger).
+          ultimoErro = erro
+          adiados.push(evento)
+          continue
+        }
+        if (!jaExiste) {
+          ctx.executar(
+            'INSERT OR IGNORE INTO Evento (id_evento, tipo, recurso, chave, dados) VALUES (?, ?, ?, ?, ?)',
+            [
+              idEvento,
+              tipo,
+              String(evento.recurso),
+              evento.chave != null ? String(evento.chave) : null,
+              String(evento.dados ?? '{}'),
+            ],
+          )
+          aplicados += 1
+        }
+        progresso = true
+        continue
+      }
+
       if (jaExiste) {
         progresso = true
         continue
@@ -99,10 +138,10 @@ export function aplicarEventos(ctx: ContextoBD, eventos: Linha[]): number {
 
         // Regista o evento localmente para o encaminhar aos restantes pares.
         ctx.executar(
-          'INSERT INTO Evento (id_evento, tipo, recurso, chave, dados) VALUES (?, ?, ?, ?, ?)',
+          'INSERT OR IGNORE INTO Evento (id_evento, tipo, recurso, chave, dados) VALUES (?, ?, ?, ?, ?)',
           [
             idEvento,
-            String(evento.tipo),
+            tipo,
             String(evento.recurso),
             evento.chave != null ? String(evento.chave) : null,
             String(evento.dados ?? '{}'),
