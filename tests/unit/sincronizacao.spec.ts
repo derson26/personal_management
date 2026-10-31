@@ -267,4 +267,38 @@ describe('sincronização (fusão de eventos)', () => {
 
     expect(listarRecurso(ctx, configRecurso('contas'), {})).toHaveLength(1)
   })
+
+  it('adia eventos que dependem de outros ainda não aplicados (Poupança antes da Ordem)', () => {
+    // A Poupança referencia a conta à Ordem 5, que chega DEPOIS no lote — a
+    // trigger recusaria a inserção; a fusão deve adiá-la e aplicá-la a seguir.
+    aplicarEventos(ctx, [
+      {
+        id_evento: 1_000_001,
+        tipo: 'criar',
+        recurso: 'contas',
+        chave: '6',
+        dados: JSON.stringify({
+          id_conta: 6,
+          ...contaBase('Poupança'),
+          tipo_de_conta: 'Poupança',
+          subtipo_de_conta: 'Poupança Normal',
+          id_conta_mae: 5,
+        }),
+      } as never,
+      {
+        id_evento: 1_000_002,
+        tipo: 'criar',
+        recurso: 'contas',
+        chave: '5',
+        dados: JSON.stringify({ id_conta: 5, ...contaBase('Ordem') }),
+      } as never,
+    ])
+
+    const contas = listarRecurso(ctx, configRecurso('contas'), {})
+    expect(contas).toHaveLength(2)
+
+    const poupanca = contas.find((c) => c.id_conta === 6)
+    expect(poupanca).toBeDefined()
+    expect(poupanca.id_conta_mae).toBe(5)
+  })
 })

@@ -64,35 +64,71 @@ function aplicarEvento(ctx: ContextoBD, evento: Linha): void {
 /** Aplica eventos recebidos de outro dispositivo e encaminha-os (fusão). */
 export function aplicarEventos(ctx: ContextoBD, eventos: Linha[]): number {
   let aplicados = 0
-  for (const evento of eventos) {
-    const idEvento = Number(evento.id_evento)
+  let pendentes = eventos
+  let ultimoErro: unknown = null
 
-    // Sem `id_evento` (fusão manual/testes): aplica sem dedup nem registo.
-    if (!Number.isFinite(idEvento)) {
-      aplicarEvento(ctx, evento)
-      aplicados += 1
-      continue
+  // Aplica em várias passagens: um evento que depende de outro ainda não
+  // aplicado (ex.: uma conta Poupança cujo `id_conta_mae` — conta à Ordem —
+  // ainda não chegou) dispara uma trigger e é adiado para a passagem seguinte,
+  // em vez de abortar a sincronização inteira (que ficaria presa num erro).
+  while (pendentes.length > 0) {
+    const adiados: Linha[] = []
+    let progresso = false
+
+    for (const evento of pendentes) {
+      const idEvento = Number(evento.id_evento)
+
+      // Sem `id_evento` (fusão manual/testes): aplica sem dedup nem registo.
+      if (!Number.isFinite(idEvento)) {
+        aplicarEvento(ctx, evento)
+        aplicados += 1
+        progresso = true
+        continue
+      }
+
+      // Idempotência: se já temos este evento, salta (já foi aplicado).
+      const jaExiste =
+        ctx.consultar('SELECT 1 AS x FROM Evento WHERE id_evento = ?', [idEvento]).length > 0
+      if (jaExiste) {
+        progresso = true
+        continue
+      }
+
+      try {
+        aplicarEvento(ctx, evento)
+
+        // Regista o evento localmente para o encaminhar aos restantes pares.
+        ctx.executar(
+          'INSERT INTO Evento (id_evento, tipo, recurso, chave, dados) VALUES (?, ?, ?, ?, ?)',
+          [
+            idEvento,
+            String(evento.tipo),
+            String(evento.recurso),
+            evento.chave != null ? String(evento.chave) : null,
+            String(evento.dados ?? '{}'),
+          ],
+        )
+        aplicados += 1
+        progresso = true
+      } catch (erro) {
+        // Dependência ainda não aplicada: adia para a próxima passagem.
+        ultimoErro = erro
+        adiados.push(evento)
+      }
     }
 
-    // Idempotência: se já temos este evento, salta (já foi aplicado).
-    const jaExiste =
-      ctx.consultar('SELECT 1 AS x FROM Evento WHERE id_evento = ?', [idEvento]).length > 0
-    if (jaExiste) continue
+    if (adiados.length === 0) break
 
-    aplicarEvento(ctx, evento)
+    if (!progresso) {
+      // Nenhum evento avançou: os restantes falham por outro motivo (dados
+      // inválidos). Lança o erro original em vez de entrar em loop infinito.
+      throw ultimoErro instanceof Error
+        ? ultimoErro
+        : new Error('Não foi possível aplicar alguns eventos de sincronização.')
+    }
 
-    // Regista o evento localmente para o encaminhar aos restantes pares.
-    ctx.executar(
-      'INSERT INTO Evento (id_evento, tipo, recurso, chave, dados) VALUES (?, ?, ?, ?, ?)',
-      [
-        idEvento,
-        String(evento.tipo),
-        String(evento.recurso),
-        evento.chave != null ? String(evento.chave) : null,
-        String(evento.dados ?? '{}'),
-      ],
-    )
-    aplicados += 1
+    pendentes = adiados
   }
+
   return aplicados
 }
