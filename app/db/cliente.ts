@@ -261,7 +261,11 @@ export async function sincronizar(): Promise<void> {
   const id = obterIdDispositivo()
   if (!id) return
   const chaveSync = await obterChaveSync()
-  if (!chaveSync) return // ainda não foi gerada/partilhada a chave
+  if (!chaveSync) {
+    // Emparelhado mas sem chave de sincronização: sem ela é impossível
+    // decifrar os eventos do grupo. Sinaliza em vez de falhar em silêncio.
+    throw new Error('Chave de sincronização em falta. Importa-a na página Conexão.')
+  }
 
   const chave = await importarChaveSync(chaveSync)
   const cursores = lerCursores(codigo)

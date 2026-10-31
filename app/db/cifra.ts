@@ -234,6 +234,15 @@ export async function desencriptarComRecuperacao(
   }
 }
 
+/** Desencripta a BD com a chave-mestre já desembrulhada (sessão persistente). */
+export async function desencriptarComMk(blob: Uint8Array, mk: CryptoKey): Promise<Uint8Array> {
+  const nonceDb = blob.slice(OFF_NONCE_DB, OFF_NONCE_DB + NONCE_BYTES)
+  const ciphertextDb = blob.slice(CABECALHO)
+  return new Uint8Array(
+    await crypto.subtle.decrypt({ ...ALGORITMO_AES_GCM, iv: nonceDb }, mk, ciphertextDb),
+  )
+}
+
 /** Re-embrulha a MK com um PIN novo, mantendo a BD e a chave de recuperação. */
 export async function reaplicarPin(
   blob: Uint8Array,

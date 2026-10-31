@@ -73,6 +73,9 @@ const ROTULO_ESTADO = computed<Record<string, string>>(() => ({
   desligado: t('conexao.estadoDesligado'),
 }))
 
+/** Emparelhado mas sem chave de sincronização neste dispositivo. */
+const semChave = computed(() => pares.length > 0 && !chaveSync.value)
+
 /** Domínio/endereço onde a app está a correr (servidor de sinalização). */
 const dominio = computed(() => window.location.host)
 
@@ -276,6 +279,12 @@ async function remover(par: DispositivoConexao) {
   </section>
 
   <Avisos :erro="erro" :sucesso="sucesso" />
+
+  <section v-if="semChave" class="cartao" style="border-color: var(--erro)">
+    <p class="fraco" style="margin: 0; color: var(--erro)">
+      ⚠️ {{ t('conexao.semChaveAviso') }}
+    </p>
+  </section>
 
   <section class="cartao">
     <h2>{{ t('conexao.teuCodigo') }}</h2>

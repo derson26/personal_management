@@ -26,6 +26,23 @@ export default defineNuxtConfig({
       routes: ['/'],
       crawlLinks: false,
     },
+    // Cabeçalhos de segurança (CSP + hardening) em todas as respostas. Ver
+    // `server/middleware/seguranca.ts` para a justificação de cada diretiva.
+    routeRules: {
+      '/**': {
+        headers: {
+          'Content-Security-Policy':
+            "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; " +
+            "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; " +
+            "img-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; " +
+            "manifest-src 'self'; font-src 'self' data:",
+          'X-Content-Type-Options': 'nosniff',
+          'X-Frame-Options': 'DENY',
+          'Referrer-Policy': 'no-referrer',
+          'Permissions-Policy': 'camera=(self), geolocation=(), microphone=()',
+        },
+      },
+    },
     // O geoip-lite traz ~150 MB de dados de cidades que não usamos (só o país).
     // Excluímos esses ficheiros do trace para o build não os copiar para o output.
     externals: {

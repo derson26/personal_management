@@ -213,6 +213,8 @@ const pt = {
   'conexao.chaveSync': 'Chave de sincronização',
   'conexao.chaveSyncDescricao':
     'Chave partilhada que cifra os teus dados antes de irem para o servidor. Gera-a num dispositivo e introduz-a nos outros.',
+  'conexao.semChaveAviso':
+    'Tens dispositivos ligados, mas falta a chave de sincronização neste dispositivo. Importa a chave do outro dispositivo (QR ou colar) para os dados ficarem atualizados.',
   'conexao.gerarChave': 'Gerar chave',
   'conexao.aGerar': 'A gerar…',
   'conexao.importarChave': 'Guardar chave',
@@ -858,6 +860,8 @@ const en: Record<ChaveMensagem, string> = {
   'conexao.chaveSync': 'Sync key',
   'conexao.chaveSyncDescricao':
     'Shared key that encrypts your data before it goes to the server. Generate it on one device and enter it on the others.',
+  'conexao.semChaveAviso':
+    'You have connected devices, but the sync key is missing on this device. Import the key from the other device (QR or paste) to keep the data up to date.',
   'conexao.gerarChave': 'Generate key',
   'conexao.aGerar': 'Generating…',
   'conexao.importarChave': 'Save key',
@@ -1494,6 +1498,8 @@ const fr: Record<ChaveMensagem, string> = {
   'conexao.chaveSync': 'Clé de synchronisation',
   'conexao.chaveSyncDescricao':
     'Clé partagée qui chiffre tes données avant qu\u2019elles ne partent vers le serveur. Génère-la sur un appareil et saisis-la sur les autres.',
+  'conexao.semChaveAviso':
+    'Tu as des appareils connectés, mais la clé de synchronisation manque sur cet appareil. Importe la clé de l\u2019autre appareil (QR ou collage) pour garder les données à jour.',
   'conexao.gerarChave': 'Générer la clé',
   'conexao.aGerar': 'Génération…',
   'conexao.importarChave': 'Enregistrer la clé',
@@ -2160,6 +2166,8 @@ const de: Record<ChaveMensagem, string> = {
   'conexao.chaveSync': 'Synchronisierungsschlüssel',
   'conexao.chaveSyncDescricao':
     'Gemeinsamer Schlüssel, der deine Daten verschlüsselt, bevor sie zum Server gehen. Erzeuge ihn auf einem Gerät und gib ihn auf den anderen ein.',
+  'conexao.semChaveAviso':
+    'Du hast verbundene Geräte, aber der Synchronisierungsschlüssel fehlt auf diesem Gerät. Importiere den Schlüssel vom anderen Gerät (QR oder Einfügen), damit die Daten aktuell bleiben.',
   'conexao.gerarChave': 'Schlüssel erzeugen',
   'conexao.aGerar': 'Wird erzeugt…',
   'conexao.importarChave': 'Schlüssel speichern',

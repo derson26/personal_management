@@ -46,12 +46,14 @@ export function marcarParAEscrever(valor: boolean): void {
   }
 }
 
-/** Executa uma escrita: bloqueia o par, escreve, sincroniza e desbloqueia. */
+/** Executa uma escrita: escreve e dispara a sincronização em segundo plano. */
 export async function executarComBloqueio<T>(operacao: () => Promise<T>): Promise<T> {
   enviar?.({ tipo: 'bloqueio-escrita' })
   try {
     const resultado = await operacao()
-    await sincronizarAposEscrita?.()
+    // A sincronização é lançada em segundo plano (não bloqueia a escrita): os
+    // eventos já ficaram persistidos localmente e o polling volta a tentar.
+    void sincronizarAposEscrita?.()
     return resultado
   } finally {
     enviar?.({ tipo: 'desbloqueio-escrita' })

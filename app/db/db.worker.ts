@@ -26,6 +26,7 @@ import {
 import {
   desencriptarComPin,
   desencriptarComRecuperacao,
+  desencriptarComMk,
   encriptarComChave,
   encriptarComPin,
   reaplicarPin,
@@ -34,6 +35,7 @@ import {
   extrairSalt,
   ehPinValido,
 } from './cifra'
+import { guardarMk, obterMk, limparMk } from './sessao'
 import { OpfsStorage, type Storage } from './storage'
 
 const NOME_FICHEIRO = 'pm.db'
@@ -74,6 +76,14 @@ let inicializarPromise: Promise<void> | null = null
 let fila: Promise<void> = Promise.resolve()
 let offsetIds = 0 // offset de IDs deste dispositivo (evita colisões entre dispositivos)
 let backupTimer: ReturnType<typeof setTimeout> | null = null
+let sujo = false // há escritas ainda não persistidas no OPFS
+let persistirTimer: ReturnType<typeof setTimeout> | null = null
+
+// As mutações são persistidas em lote (debounce), em vez de a cada escrita fazer
+// `db.export()` + encriptação whole-file + escrita no OPFS — que era O(n) por
+// operação e dominava a latência. O debounce agrega escritas rápidas e liberta a
+// UI imediatamente; operações explícitas (salvar/restaurar/bloquear/...) forçam.
+const ATRASO_PERSISTIR_MS = 250
 
 /** Inicializa o sql.js exatamente uma vez (partilha a promise para evitar race). */
 function obterSql(): Promise<SqlJsStatic> {
@@ -154,7 +164,11 @@ function agendarBackup(): void {
   }, 1000)
 }
 
-async function persistir(): Promise<void> {
+async function persistirAgora(): Promise<void> {
+  if (persistirTimer) {
+    clearTimeout(persistirTimer)
+    persistirTimer = null
+  }
   const bytes = exportarDb()
   if (chave && blobAtual) {
     blobAtual = await encriptarComChave(blobAtual, chave, bytes)
@@ -162,8 +176,21 @@ async function persistir(): Promise<void> {
   } else {
     await storage.gravar(NOME_FICHEIRO, bytes)
   }
+  sujo = false
   // Cópia de segurança em segundo plano após cada mutação (insert/update/delete).
   agendarBackup()
+}
+
+/** Marca a BD como "suja" e agenda a persistência (debounce) para daqui a pouco. */
+function marcarSujo(): void {
+  sujo = true
+  if (persistirTimer) clearTimeout(persistirTimer)
+  persistirTimer = setTimeout(() => {
+    persistirTimer = null
+    // Enfileira a persistência na mesma fila das mensagens para não correr em
+    // paralelo com uma operação que esteja a usar `db` (evita corridas no export).
+    fila = fila.then(() => persistirAgora()).catch(() => {})
+  }, ATRASO_PERSISTIR_MS)
 }
 
 /** Lê a chave de sincronização (hex). Devolve null se ainda não existir. */
@@ -326,6 +353,29 @@ function responder(id: number, dados: Record<string, unknown>) {
   self.postMessage({ tipo: 'resultado', id, ...dados })
 }
 
+/**
+ * Tenta desbloquear com a sessão persistente (chave-mestre embrulhada no
+ * IndexedDB). Se a MK estiver disponível e válida (a tag GCM valida ao
+ * desencriptar a BD), carrega a BD sem pedir o PIN. Em caso de erro (chave
+ * adulterada/desatualizada), descarta a sessão e mantém a BD bloqueada.
+ */
+async function tentarAutoDesbloquear(blob: Uint8Array): Promise<void> {
+  try {
+    const mk = await obterMk()
+    if (!mk) return
+    const dbBytes = await desencriptarComMk(blob, mk)
+    const sql = await obterSql()
+    db?.close()
+    db = new sql.Database(dbBytes)
+    garantirSchemaSync(db)
+    db.run('PRAGMA foreign_keys = ON')
+    chave = mk
+    blobAtual = blob
+  } catch {
+    await limparMk().catch(() => {})
+  }
+}
+
 type MensagemSeguranca = Extract<
   Mensagem,
   | { tipo: 'estado' }
@@ -344,8 +394,10 @@ async function lidarSeguranca(mensagem: MensagemSeguranca): Promise<void> {
       const blob = await storage.ler(NOME_FICHEIRO)
       const encriptada = blob ? estaEncriptado(blob) : false
       // Sem PIN garante a BD carregada para reportar corretamente o estado de
-      // bloqueio (db === null). Com PIN, db fica null até `desbloquear`.
+      // bloqueio (db === null). Com PIN, tenta a sessão persistente; se não
+      // existir, db fica null até `desbloquear` (pede o PIN).
       if (!encriptada && !db) await inicializar()
+      else if (encriptada && !db) await tentarAutoDesbloquear(blob)
       responder(mensagem.id, { encriptada, bloqueada: db === null })
       break
     }
@@ -366,6 +418,8 @@ async function lidarSeguranca(mensagem: MensagemSeguranca): Promise<void> {
       db.run('PRAGMA foreign_keys = ON')
       chave = mk
       blobAtual = blob
+      // Sessão persistente: embrulha a MK para sobreviver a reloads.
+      await guardarMk(mk).catch(() => {})
       responder(mensagem.id, { ok: true })
       break
     }
@@ -383,6 +437,7 @@ async function lidarSeguranca(mensagem: MensagemSeguranca): Promise<void> {
       db.run('PRAGMA foreign_keys = ON')
       chave = mk
       blobAtual = blob
+      await guardarMk(mk).catch(() => {})
       responder(mensagem.id, { ok: true })
       break
     }
@@ -398,6 +453,7 @@ async function lidarSeguranca(mensagem: MensagemSeguranca): Promise<void> {
       await storage.gravar(NOME_FICHEIRO, blob)
       chave = mk
       blobAtual = blob
+      await guardarMk(mk).catch(() => {})
       responder(mensagem.id, { ok: true, chaveRecuperacao })
       break
     }
@@ -435,16 +491,22 @@ async function lidarSeguranca(mensagem: MensagemSeguranca): Promise<void> {
       await storage.gravar(NOME_FICHEIRO, exportarDb()) // guarda cru (sem encriptação)
       chave = null
       blobAtual = null
+      await limparMk().catch(() => {})
       responder(mensagem.id, { ok: true })
       break
     }
     case 'bloquear': {
+      // Persiste escritas pendentes antes de limpar (com o debounce da
+      // persistência, uma escrita recente pode ainda não estar no OPFS).
+      if (db && sujo) await persistirAgora()
       // Limpa a chave e a BD da memória; o próximo acesso exige desbloquear.
       db?.close()
       db = null
       chave = null
       blobAtual = null
       inicializarPromise = null
+      // Apaga a sessão persistente (a MK embrulhada) para exigir o PIN a seguir.
+      await limparMk().catch(() => {})
       responder(mensagem.id, { ok: true })
       break
     }
@@ -529,9 +591,7 @@ async function lidar(mensagem: Mensagem): Promise<void> {
         // para a sincronização não reaplicar as conversões (ex.: % → decimal).
         const dados = { ...linha, ...mensagem.corpo }
         registarEvento(ctx, 'criar', mensagem.recurso, String(linha[config.chave]), dados)
-        // Persiste antes de responder para o cliente só considerar a operação
-        // concluída quando já estiver gravada no OPFS (sem race com reload).
-        await persistir()
+        marcarSujo()
         responder(mensagem.id, { linha })
         break
       }
@@ -539,7 +599,7 @@ async function lidar(mensagem: Mensagem): Promise<void> {
         const config = configRecurso(mensagem.recurso)
         const linha = atualizarRecurso(ctx, config, mensagem.chave, mensagem.corpo)
         registarEvento(ctx, 'atualizar', mensagem.recurso, String(mensagem.chave), mensagem.corpo)
-        await persistir()
+        marcarSujo()
         responder(mensagem.id, { linha })
         break
       }
@@ -547,7 +607,7 @@ async function lidar(mensagem: Mensagem): Promise<void> {
         const config = configRecurso(mensagem.recurso)
         const resultado = removerRecurso(ctx, config, mensagem.chave)
         registarEvento(ctx, 'remover', mensagem.recurso, String(mensagem.chave), {})
-        await persistir()
+        marcarSujo()
         responder(mensagem.id, resultado)
         break
       }
@@ -557,12 +617,12 @@ async function lidar(mensagem: Mensagem): Promise<void> {
       }
       case 'exec': {
         const resultado = ctx.executar(mensagem.sql, mensagem.params ?? [])
-        await persistir()
+        marcarSujo()
         responder(mensagem.id, { mudancas: resultado.mudancas })
         break
       }
       case 'salvar': {
-        await persistir()
+        await persistirAgora()
         responder(mensagem.id, {})
         break
       }
@@ -580,28 +640,28 @@ async function lidar(mensagem: Mensagem): Promise<void> {
       }
       case 'aplicar-eventos': {
         aplicarEventos(ctx, mensagem.eventos)
-        await persistir()
+        marcarSujo()
         responder(mensagem.id, { ok: true })
         break
       }
       case 'investir': {
         const resultado = investir(ctx, mensagem.corpo)
         registarEvento(ctx, 'investir', 'movimentos', null, mensagem.corpo)
-        await persistir()
+        marcarSujo()
         responder(mensagem.id, resultado)
         break
       }
       case 'resgatar': {
         const resultado = resgatar(ctx, mensagem.corpo)
         registarEvento(ctx, 'resgatar', 'movimentos', null, mensagem.corpo)
-        await persistir()
+        marcarSujo()
         responder(mensagem.id, resultado)
         break
       }
       case 'transferencia': {
         const resultado = transferencia(ctx, mensagem.corpo)
         registarEvento(ctx, 'transferencia', 'movimentos', null, mensagem.corpo)
-        await persistir()
+        marcarSujo()
         responder(mensagem.id, resultado)
         break
       }
@@ -616,7 +676,7 @@ async function lidar(mensagem: Mensagem): Promise<void> {
         db = new sql.Database(mensagem.bytes)
         garantirSchemaSync(db)
         db.run('PRAGMA foreign_keys = ON')
-        await persistir()
+        await persistirAgora()
         const ctxNovo = criarContextoSqlJs(db)
         const contas = Number(ctxNovo.consultar('SELECT COUNT(*) AS n FROM Conta')[0]?.n ?? 0)
         responder(mensagem.id, { ok: true, contas })
@@ -632,6 +692,7 @@ async function lidar(mensagem: Mensagem): Promise<void> {
         // Reset nuclear: remove também o PIN (a BD volta a ficar crua).
         chave = null
         blobAtual = null
+        await limparMk().catch(() => {})
         await storage.gravar(NOME_FICHEIRO, exportarDb())
         responder(mensagem.id, { ok: true })
         break
@@ -668,7 +729,7 @@ async function lidar(mensagem: Mensagem): Promise<void> {
           for (const pl of planos) registarEvento(ctx, 'remover', 'planos', String(pl.mes_ano), {})
           for (const m of movimentos) registarEvento(ctx, 'remover', 'movimentos', String(m.id_movimento), {})
         })
-        await persistir()
+        await persistirAgora()
         responder(mensagem.id, { ok: true })
         break
       }

@@ -4,9 +4,11 @@ import {
   derivarChave,
   desencriptarComPin,
   desencriptarComRecuperacao,
+  desencriptarComMk,
   ehPinValido,
   encriptarComPin,
   estaEncriptado,
+  gerarChaveMestre,
   gerarSalt,
   reaplicarPin,
 } from '../../app/db/cifra'
@@ -30,6 +32,18 @@ describe('cifra (chave-mestre + PIN + chave de recuperação)', () => {
     const { blob, chaveRecuperacao } = await encriptarComPin(dados(), '123456')
     const { dbBytes } = await desencriptarComRecuperacao(blob, chaveRecuperacao)
     expect(new TextDecoder().decode(dbBytes)).toBe('conteúdo sensível')
+  })
+
+  it('desencripta com a chave-mestre desembrulhada (sessão persistente)', async () => {
+    const { blob, mk } = await encriptarComPin(dados(), '123456')
+    const dbBytes = await desencriptarComMk(blob, mk)
+    expect(new TextDecoder().decode(dbBytes)).toBe('conteúdo sensível')
+  })
+
+  it('falha ao desencriptar com uma chave-mestre errada (tag GCM)', async () => {
+    const { blob } = await encriptarComPin(dados(), '123456')
+    const outra = await gerarChaveMestre()
+    await expect(desencriptarComMk(blob, outra)).rejects.toThrow()
   })
 
   it('falha com PIN incorreto', async () => {

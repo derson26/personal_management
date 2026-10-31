@@ -86,8 +86,23 @@ into `main`.
   PBKDF2) e com uma **chave de recuperação** (hex, 128 bits), ambas guardadas
   localmente (`app/db/cifra.ts`, formato versão 2).
 - O PIN **nunca é guardado**: `desbloquear` deriva a chave e tenta desembrulhar a
-  MK; se a tag GCM validar, o PIN está correto. A chave fica **só em memória** no
-  worker (limpa ao `bloquear`).
+  MK; se a tag GCM validar, o PIN está correto.
+- **Sessão persistente** (`app/db/sessao.ts`): após o desbloqueio, a MK é
+  **embrulhada** com uma chave de sessão (PUK, CryptoKey não-extraível) via Web
+  Crypto (AES-GCM) e o resultado (nunca a MK em claro) é guardado no IndexedDB.
+  Assim um reload/update do service worker **não volta a pedir o PIN**. Os dados
+  lidos do IndexedDB são validados (versão/tipo/tamanho + tag GCM) antes de usar.
+  `bloquear` (menu/inatividade), `apagar` e `remover-password` apagam a MK
+  embrulhada. Trade-off aceite: a PUK e a MK embrulhada vivem no mesmo origin,
+  por isso um XSS conseguiria desembrulhar a MK (para esse cenário só o PIN em
+  cada acesso protege).
+- **CSP/hardening** (`nuxt.config.ts` → `nitro.routeRules`): CSP estrita onde dá
+  (`object-src none`, `frame-ancestors none`, `connect-src 'self'`), mantendo o
+  que o Nuxt 4 (importmap inline) e o sql.js (WASM) exigem (`script-src
+  'unsafe-inline' 'wasm-unsafe-eval'`). Mais `X-Content-Type-Options: nosniff`,
+  `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` e
+  `Permissions-Policy`. O `v-html` é usado **só** em strings i18n estáticas
+  (nunca com input do utilizador); todo o resto passa pelo escaping do Vue.
 - **Recuperação**: ao definir o PIN é gerada uma chave de recuperação (mostrada ao
   utilizador e enviada por email); `recuperar` desembrulha a MK com ela e permite
   definir um PIN novo (`definir-pin-novo`) sem perder os dados.
@@ -155,6 +170,14 @@ assíncrono `getFile`/`createWritable` para Safari mais antigo.
   para OPFS. `PRAGMA foreign_keys = ON` é reaplicado após cada `export()` (que
   fecha/reabre a ligação). As mensagens do worker são processadas **em fila** para
   evitar corridas.
+- A persistência no OPFS é **debounced** (`marcarSujo`/`persistirAgora` em
+  `db.worker.ts`, ~250 ms): as mutações não bloqueiam em `db.export()` + encriptação
+  whole-file a cada escrita. Operações explícitas (`salvar`, `restaurar`,
+  `bloquear`, `apagar`, `exportar`) e o `visibilitychange` forçam o flush imediato.
+- Os eventos do servidor são guardados em **append-only NDJSON**
+  (`.data/eventos.ndjson`) com índice em memória (`server/utils/eventos.ts`), não
+  num JSON reescrito a cada sincronização. Migra o formato antigo
+  (`eventos.json`) automaticamente.
 - O schema (tabelas + triggers + índices) está em `db/schema.sql` (aplicado pelo worker
   via `?raw`). **Não há migration tooling**: altera o schema diretamente e mantém os
   testes unitários (sql.js em Node) em `tests/unit/` alinhados.
