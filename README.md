@@ -32,8 +32,26 @@ npm run dev   # http://localhost:3000
 | `npm run test:e2e` | testes end-to-end (playwright) |
 | `npm run offline:smoke` | smoke test de offline (serve a build e verifica o service worker) |
 | `npm run icons` | regenera os ícones PWA |
+| `npm run release` | publica uma release via `semantic-release` (CI) |
 
 Produção (PWA): `node .output/server/index.mjs` a partir da raiz do repo.
+
+## Versionamento
+
+O versionamento é **automático** com
+[`semantic-release`](https://semantic-release.gitbook.io/) — sem versões escritas à
+mão. A versão é lida do campo `version` do `package.json` (gerido pelo
+semantic-release) e injetada no build (`runtimeConfig.public.appVersion`), que a
+mostra no rodapé de **/informacao**.
+
+- A config está em `.releaserc.json` (analisa commits *Conventional Commits*,
+  gera `CHANGELOG.md`, atualiza `package.json`/`package-lock.json` e cria a tag +
+  GitHub Release).
+- O fluxo corre em **GitHub Actions** (`.github/workflows/release.yml`) a cada
+  push para `main`: `feat:` → *minor*, `fix:` → *patch*, `BREAKING CHANGE:` →
+  *major*.
+- A app está em `0.x`; o primeiro release parte do tag `v0.1.0` (o tag tem de
+  existir para o semantic-release não saltar direto para `1.0.0`).
 
 ## Base de dados
 

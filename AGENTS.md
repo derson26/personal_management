@@ -129,6 +129,19 @@ into `main`.
 - `npm test` (vitest) / `npm run test:e2e` (playwright)
 - `npm run offline:smoke` - smoke test de offline: serve a build de produção e
   verifica que a app abre e navega offline (service worker + navigateFallback)
+- `npm run release` - publica uma release com `semantic-release` (ver «Versionamento»)
+
+## Versionamento
+
+- Versão **automática** via **semantic-release** (`.releaserc.json`): analisa
+  commits *Conventional Commits* no `main`, gera `CHANGELOG.md`, atualiza
+  `package.json`/`package-lock.json` e cria a tag + GitHub Release.
+- A versão lida do campo `version` do `package.json` é injetada no build em
+  `runtimeConfig.public.appVersion` (`nuxt.config.ts`) e mostrada no rodapé de
+  `/informacao` (`appVersion` no `app/pages/informacao.vue`). Não escrever a
+  versão à mão em lado nenhum.
+- CI: `.github/workflows/release.yml` corre no push para `main`. O primeiro
+  release parte do tag `v0.1.0` (sem ele, o semantic-release salta para `1.0.0`).
 
 Safari: a validação em WebKit (Playwright) não é possível neste ambiente
 (macOS 14 — browser "frozen" e incompatível, erro `Page.overrideSetting:

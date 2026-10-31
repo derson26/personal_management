@@ -1,7 +1,20 @@
+import { readFileSync } from 'node:fs'
+
+// A versão é gerida pelo semantic-release (campo `version` do package.json) e
+// injetada aqui no build para a app a mostrar no rodapé (/informacao), sem
+// manutenção manual.
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8'))
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
+
+  runtimeConfig: {
+    public: {
+      appVersion: pkg.version,
+    },
+  },
 
   // SPA puro: os dados vivem no dispositivo (SQLite WASM + OPFS), sem servidor.
   ssr: false,

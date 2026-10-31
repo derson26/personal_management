@@ -174,7 +174,7 @@ const pt = {
     'A <strong>Personal Management</strong> é fornecida «tal como está», sem garantias. É uma ferramenta de apoio à gestão das tuas finanças pessoais — não é um serviço de aconselhamento financeiro.',
   'informacao.termos2':
     'És responsável por guardar a tua chave mestre e por manter o acesso aos teus dados. Como a informação fica apenas no teu dispositivo, recomendamos que faças cópias de segurança regulares através da página de Backup.',
-  'informacao.rodape': '© 2026 Derson Ussuale · Personal Management v0.1.0',
+  'informacao.rodape': '© 2026 Derson Ussuale · Personal Management v{versao}',
 
   // Conexão
   'conexao.titulo': 'Conexão',
@@ -820,7 +820,7 @@ const en: Record<ChaveMensagem, string> = {
     '<strong>Personal Management</strong> is provided "as is", without warranties. It is a support tool for managing your personal finances — it is not a financial advice service.',
   'informacao.termos2':
     'You are responsible for keeping your master key and for maintaining access to your data. As the information stays only on your device, we recommend making regular backups via the Backup page.',
-  'informacao.rodape': '© 2026 Derson Ussuale · Personal Management v0.1.0',
+  'informacao.rodape': '© 2026 Derson Ussuale · Personal Management v{versao}',
 
   'conexao.titulo': 'Connection',
   'conexao.descricao':
@@ -1456,7 +1456,7 @@ const fr: Record<ChaveMensagem, string> = {
     '<strong>Personal Management</strong> est fournie « telle quelle », sans garantie. C\u2019est un outil d\u2019aide à la gestion de tes finances personnelles — ce n\u2019est pas un service de conseil financier.',
   'informacao.termos2':
     'Tu es responsable de conserver ta clé principale et de garder l\u2019accès à tes données. Comme l\u2019information reste uniquement sur ton appareil, nous recommandons de faire des sauvegardes régulières via la page Sauvegarde.',
-  'informacao.rodape': '© 2026 Derson Ussuale · Personal Management v0.1.0',
+  'informacao.rodape': '© 2026 Derson Ussuale · Personal Management v{versao}',
 
   'conexao.titulo': 'Connexion',
   'conexao.descricao':
@@ -2122,7 +2122,7 @@ const de: Record<ChaveMensagem, string> = {
     '<strong>Personal Management</strong> wird „wie besehen\u201C ohne Gewährleistung bereitgestellt. Es ist ein Hilfsmittel zur Verwaltung deiner persönlichen Finanzen — kein Finanzberatungsdienst.',
   'informacao.termos2':
     'Du bist dafür verantwortlich, deinen Hauptschlüssel aufzubewahren und den Zugriff auf deine Daten zu erhalten. Da die Informationen nur auf deinem Gerät bleiben, empfehlen wir regelmäßige Backups über die Backup-Seite.',
-  'informacao.rodape': '© 2026 Derson Ussuale · Personal Management v0.1.0',
+  'informacao.rodape': '© 2026 Derson Ussuale · Personal Management v{versao}',
 
   'conexao.titulo': 'Verbindung',
   'conexao.descricao':

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { t } = useI18n()
+const versao = useRuntimeConfig().public.appVersion
 
 useHead({ title: computed(() => `${t('informacao.titulo')} — Personal Management`) })
 </script>
@@ -51,6 +52,6 @@ useHead({ title: computed(() => `${t('informacao.titulo')} — Personal Manageme
   </section>
 
   <footer class="fraco" style="margin-top: 1.5rem; text-align: center; font-size: 0.9rem">
-    {{ t('informacao.rodape') }}
+    {{ t('informacao.rodape', { versao }) }}
   </footer>
 </template>
