@@ -46,14 +46,10 @@ function aplicarEvento(ctx: ContextoBD, evento: Linha): void {
     // quando os eventos chegam fora de ordem).
     atualizarRecurso(ctx, configRecurso(recurso), String(evento.chave), dados)
   } else if (tipo === 'remover') {
-    try {
-      removerRecurso(ctx, configRecurso(recurso), String(evento.chave))
-    } catch (erro) {
-      // Remover um registo já inexistente é no-op (idempotente). O
-      // `aplicarEventos` aplica criar/remover sempre em ordem de seq (o último
-      // vence), por isso um "remover" antigo não pode apagar um "criar" recente.
-      if (!(erro instanceof ErroRecurso && erro.statusCode === 404)) throw erro
-    }
+    // Lança 404 se o registo ainda não existe — o `aplicarEventos` adia o
+    // "remover" para depois do "criar" correspondente (chave auto-increment),
+    // garantindo que o ciclo criar→remover é respeitado mesmo fora de ordem.
+    removerRecurso(ctx, configRecurso(recurso), String(evento.chave))
   } else if (tipo === 'investir') {
     investir(ctx, dados)
   } else if (tipo === 'resgatar') {
@@ -80,6 +76,8 @@ export function aplicarEventos(ctx: ContextoBD, eventos: Linha[]): number {
     for (const evento of pendentes) {
       const idEvento = Number(evento.id_evento)
       const tipo = String(evento.tipo)
+      const recurso = String(evento.recurso)
+      const chave = evento.chave != null ? String(evento.chave) : null
 
       // Sem `id_evento` (fusão manual/testes): aplica sem dedup nem registo.
       if (!Number.isFinite(idEvento)) {
@@ -97,30 +95,27 @@ export function aplicarEventos(ctx: ContextoBD, eventos: Linha[]): number {
       const jaExiste =
         ctx.consultar('SELECT 1 AS x FROM Evento WHERE id_evento = ?', [idEvento]).length > 0
 
-      // `criar`/`remover` determinam a EXISTÊNCIA de um registo e são
-      // idempotentes. Aplicam-se SEMPRE (em ordem de seq) — assim o evento com
-      // maior seq (o mais recente) vence, mesmo que um `criar` já aplicado
-      // tenha sido desfeito por um `remover` antigo de outro dispositivo
-      // (ex.: plano com o mesmo mes_ano apagado e recriado).
-      if (tipo === 'criar' || tipo === 'remover') {
+      // Chave natural reutilizável (ex.: planos/mes_ano): o mesmo valor pode ser
+      // apagado e recriado. `criar`/`remover` aplicam-se SEMPRE em ordem de seq —
+      // o mais recente vence (um "remover" antigo não apaga um "criar" recente).
+      const config = configRecurso(recurso)
+      const chaveNatural = config.colunas.includes(config.chave)
+
+      if (chaveNatural && (tipo === 'criar' || tipo === 'remover')) {
         try {
           aplicarEvento(ctx, evento)
         } catch (erro) {
-          // `criar` pode falhar por dependência ainda não aplicada (FK/trigger).
-          ultimoErro = erro
-          adiados.push(evento)
-          continue
+          if (!(erro instanceof ErroRecurso && erro.statusCode === 404)) {
+            ultimoErro = erro
+            adiados.push(evento)
+            continue
+          }
+          // "remover" de um valor ainda inexistente: no-op (o "criar" vem a seguir).
         }
         if (!jaExiste) {
           ctx.executar(
             'INSERT OR IGNORE INTO Evento (id_evento, tipo, recurso, chave, dados) VALUES (?, ?, ?, ?, ?)',
-            [
-              idEvento,
-              tipo,
-              String(evento.recurso),
-              evento.chave != null ? String(evento.chave) : null,
-              String(evento.dados ?? '{}'),
-            ],
+            [idEvento, tipo, recurso, chave, String(evento.dados ?? '{}')],
           )
           aplicados += 1
         }
@@ -139,13 +134,7 @@ export function aplicarEventos(ctx: ContextoBD, eventos: Linha[]): number {
         // Regista o evento localmente para o encaminhar aos restantes pares.
         ctx.executar(
           'INSERT OR IGNORE INTO Evento (id_evento, tipo, recurso, chave, dados) VALUES (?, ?, ?, ?, ?)',
-          [
-            idEvento,
-            tipo,
-            String(evento.recurso),
-            evento.chave != null ? String(evento.chave) : null,
-            String(evento.dados ?? '{}'),
-          ],
+          [idEvento, tipo, recurso, chave, String(evento.dados ?? '{}')],
         )
         aplicados += 1
         progresso = true

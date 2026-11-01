@@ -363,4 +363,87 @@ describe('sincronização (fusão de eventos)', () => {
     expect(planos).toHaveLength(1)
     expect(planos[0].mes_ano).toBe('10-2026')
   })
+
+  it('não recria um registo apagado quando o "criar" é adiado por FK e o "remover" chega fora de ordem', () => {
+    // Reenvio fora de ordem (epoch): o "criar" e o "remover" do rendimento chegam
+    // antes do plano/conta que referenciam. O "remover" tem de ser adiado com o
+    // "criar", para o ciclo criar→remover terminar em "removido" (e não recriar).
+    aplicarEventos(ctx, [
+      {
+        id_evento: 500_001,
+        tipo: 'criar',
+        recurso: 'rendimentos',
+        chave: '7',
+        dados: JSON.stringify({
+          id_rendimento: 7,
+          mes_ano: '10-2026',
+          id_conta: 1,
+          moeda: 'Euro',
+          sigla_da_moeda: 'EUR',
+          tipo_de_rendimento: 'Salario',
+          valor: 100000,
+          descricao: 'Salário',
+          data: '2026-10-01',
+        }),
+      } as never,
+      {
+        id_evento: 500_002,
+        tipo: 'remover',
+        recurso: 'rendimentos',
+        chave: '7',
+        dados: '{}',
+      } as never,
+      {
+        id_evento: 100_001,
+        tipo: 'criar',
+        recurso: 'planos',
+        chave: '10-2026',
+        dados: JSON.stringify({ mes_ano: '10-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' }),
+      } as never,
+      {
+        id_evento: 100_002,
+        tipo: 'criar',
+        recurso: 'contas',
+        chave: '1',
+        dados: JSON.stringify({ id_conta: 1, ...contaBase() }),
+      } as never,
+    ])
+
+    const rendimentos = listarRecurso(ctx, configRecurso('rendimentos'), {})
+    expect(rendimentos).toHaveLength(0)
+  })
+
+  it('não recria um desafio apagado quando o "remover" chega antes do "criar" (fora de ordem)', () => {
+    // O desafio não tem FK, mas o "remover" pode chegar antes do "criar" entre
+    // dispositivos (reenvio fora de ordem). Deve ser adiado e o desafio removido.
+    aplicarEventos(ctx, [
+      {
+        id_evento: 200_001,
+        tipo: 'remover',
+        recurso: 'desafios',
+        chave: '9',
+        dados: '{}',
+      } as never,
+      {
+        id_evento: 100_001,
+        tipo: 'criar',
+        recurso: 'desafios',
+        chave: '9',
+        dados: JSON.stringify({
+          id_desafio: 9,
+          moeda: 'Euro',
+          sigla_da_moeda: 'EUR',
+          percentagem: 10,
+          data_fim: '2030-12-31',
+          valor_base: 0,
+          duracao: 0,
+          valor_retorno: 0,
+          total_vencimento: 0,
+        }),
+      } as never,
+    ])
+
+    const desafios = listarRecurso(ctx, configRecurso('desafios'), {})
+    expect(desafios).toHaveLength(0)
+  })
 })
