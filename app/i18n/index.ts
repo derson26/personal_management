@@ -603,6 +603,9 @@ const pt = {
     'No iPhone/iPad, toca em Partilhar e escolhe "Adicionar ao ecrã principal".',
   'pwa.funcionaOffline': 'Funciona offline e abre como uma aplicação normal.',
   'pwa.instalar': 'Instalar a app',
+  'pwa.atualizacaoDisponivel': 'Nova versão disponível',
+  'pwa.atualizar': 'Atualizar',
+  'pwa.aAtualizar': 'A atualizar…',
 
   // Erros (BD, triggers, operações, servidor)
   'erros.somaPercentagens': 'A soma das percentagens deve ser 100%',
@@ -1245,6 +1248,9 @@ const en: Record<ChaveMensagem, string> = {
     'On iPhone/iPad, tap Share and choose "Add to Home Screen".',
   'pwa.funcionaOffline': 'Works offline and opens like a normal app.',
   'pwa.instalar': 'Install the app',
+  'pwa.atualizacaoDisponivel': 'New version available',
+  'pwa.atualizar': 'Update',
+  'pwa.aAtualizar': 'Updating…',
 
   'erros.somaPercentagens': 'The sum of the percentages must be 100%',
   'erros.contaDeInvestimento': 'The account must be an investment account',
@@ -1908,6 +1914,9 @@ const fr: Record<ChaveMensagem, string> = {
   'pwa.funcionaOffline':
     'Fonctionne hors ligne et s\u2019ouvre comme une application normale.',
   'pwa.instalar': 'Installer l\u2019app',
+  'pwa.atualizacaoDisponivel': 'Nouvelle version disponible',
+  'pwa.atualizar': 'Mettre à jour',
+  'pwa.aAtualizar': 'Mise à jour…',
 
   'erros.somaPercentagens': 'La somme des pourcentages doit être de 100 %',
   'erros.contaDeInvestimento': 'Le compte doit être un compte d\u2019investissement',
@@ -2573,6 +2582,9 @@ const de: Record<ChaveMensagem, string> = {
   'pwa.funcionaOffline':
     'Funktioniert offline und öffnet sich wie eine normale App.',
   'pwa.instalar': 'App installieren',
+  'pwa.atualizacaoDisponivel': 'Neue Version verfügbar',
+  'pwa.atualizar': 'Aktualisieren',
+  'pwa.aAtualizar': 'Aktualisiere…',
 
   'erros.somaPercentagens': 'Die Summe der Prozentsätze muss 100 % ergeben',
   'erros.contaDeInvestimento': 'Das Konto muss ein Investmentkonto sein',

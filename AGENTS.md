@@ -197,7 +197,10 @@ assíncrono `getFile`/`createWritable` para Safari mais antigo.
   shell) para o service worker o precachear; `workbox.navigateFallback` serve-o nas
   navegações offline. O `sql-wasm.wasm` também é precacheado (`globPatterns` inclui
   `wasm`).
-- Service worker registado automaticamente (`registerType: 'autoUpdate'`); `sw.js` +
+- Service worker registado automaticamente (`registerType: 'prompt'` + `client.
+  periodicSyncForUpdates: 60`); quando há uma versão nova, a app mostra um aviso
+  (`AtualizacaoDisponivel.vue` via `$pwa.needRefresh`/`$pwa.updateServiceWorker`) em
+  vez de recarregar sozinha — evita o telemóvel ficar preso em cache. `sw.js` +
   `manifest.webmanifest` são emitidos no build.
 
 ## npm 12 install scripts

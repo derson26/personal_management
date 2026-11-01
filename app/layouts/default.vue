@@ -8,6 +8,7 @@ const { t } = useI18n()
     <NavApp />
     <ConfirmacaoModal />
     <InstalarPwa />
+    <AtualizacaoDisponivel />
     <AvisoSincronizacao />
 
     <div v-if="offlineEmparelhado" class="aviso-offline" role="status">

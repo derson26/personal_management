@@ -74,7 +74,14 @@ export default defineNuxtConfig({
   },
 
   pwa: {
-    registerType: 'autoUpdate',
+    // 'prompt' em vez de 'autoUpdate': a app avisa quando há uma nova versão e
+    // deixa o utilizador atualizar (evita o telemóvel ficar preso em cache).
+    registerType: 'prompt',
+    client: {
+      // Verifica por novas versões em segundo plano (a cada 60 s), mesmo sem
+      // navegar/reabrir — importante em PWAs instaladas que ficam abertas.
+      periodicSyncForUpdates: 60,
+    },
     manifest: {
       name: 'Personal Management',
       short_name: 'Personal',
