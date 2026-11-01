@@ -63,14 +63,13 @@ function aplicarEvento(ctx: ContextoBD, evento: Linha): void {
 export function aplicarEventos(ctx: ContextoBD, eventos: Linha[]): number {
   let aplicados = 0
   let pendentes = eventos
-  let ultimoErro: unknown = null
 
   // Aplica em várias passagens: um evento que depende de outro ainda não
   // aplicado (ex.: uma conta Poupança cujo `id_conta_mae` — conta à Ordem —
   // ainda não chegou) dispara uma trigger e é adiado para a passagem seguinte,
   // em vez de abortar a sincronização inteira (que ficaria presa num erro).
   while (pendentes.length > 0) {
-    const adiados: Linha[] = []
+    const adiados: { evento: Linha; erro: unknown }[] = []
     let progresso = false
 
     for (const evento of pendentes) {
@@ -105,12 +104,12 @@ export function aplicarEventos(ctx: ContextoBD, eventos: Linha[]): number {
         try {
           aplicarEvento(ctx, evento)
         } catch (erro) {
-          if (!(erro instanceof ErroRecurso && erro.statusCode === 404)) {
-            ultimoErro = erro
-            adiados.push(evento)
+          if (erro instanceof ErroRecurso && erro.statusCode === 404) {
+            // "remover" de um valor ainda inexistente: no-op (o "criar" vem a seguir).
+          } else {
+            adiados.push({ evento, erro })
             continue
           }
-          // "remover" de um valor ainda inexistente: no-op (o "criar" vem a seguir).
         }
         if (!jaExiste) {
           ctx.executar(
@@ -140,22 +139,41 @@ export function aplicarEventos(ctx: ContextoBD, eventos: Linha[]): number {
         progresso = true
       } catch (erro) {
         // Dependência ainda não aplicada: adia para a próxima passagem.
-        ultimoErro = erro
-        adiados.push(evento)
+        adiados.push({ evento, erro })
       }
     }
 
     if (adiados.length === 0) break
 
     if (!progresso) {
-      // Nenhum evento avançou: os restantes falham por outro motivo (dados
-      // inválidos). Lança o erro original em vez de entrar em loop infinito.
-      throw ultimoErro instanceof Error
-        ? ultimoErro
-        : new Error('Não foi possível aplicar alguns eventos de sincronização.')
+      // Nenhum evento avançou: os restantes falham por um motivo que não se
+      // resolve por reordenação. Se é só "registo não encontrado" (404), são
+      // no-ops legítimos (o registo foi apagado/nunca existiu) — regista-os
+      // para encaminhamento e segue, em vez de bloquear a sincronização.
+      const erroReal = adiados.find(
+        ({ erro }) => !(erro instanceof ErroRecurso && erro.statusCode === 404),
+      )
+      if (erroReal) {
+        throw erroReal.erro instanceof Error
+          ? erroReal.erro
+          : new Error('Não foi possível aplicar alguns eventos de sincronização.')
+      }
+      for (const { evento } of adiados) {
+        ctx.executar(
+          'INSERT OR IGNORE INTO Evento (id_evento, tipo, recurso, chave, dados) VALUES (?, ?, ?, ?, ?)',
+          [
+            Number(evento.id_evento),
+            String(evento.tipo),
+            String(evento.recurso),
+            evento.chave != null ? String(evento.chave) : null,
+            String(evento.dados ?? '{}'),
+          ],
+        )
+      }
+      break
     }
 
-    pendentes = adiados
+    pendentes = adiados.map(({ evento }) => evento)
   }
 
   return aplicados

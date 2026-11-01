@@ -111,6 +111,57 @@ describe('sincronização (fusão de eventos)', () => {
     ).not.toThrow()
   })
 
+  it('não bloqueia a sincronização com "atualizar"/"remover" de registos inexistentes (com id_evento)', () => {
+    // Um "atualizar"/"remover" cujo registo nunca chegou a ser criado é um no-op:
+    // não deve lançar (e travar a sincronização), mas fica registado para
+    // encaminhamento aos restantes pares.
+    aplicarEventos(ctx, [
+      {
+        id_evento: 700_001,
+        tipo: 'atualizar',
+        recurso: 'contas',
+        chave: '999',
+        dados: JSON.stringify({ nome: 'X' }),
+      } as never,
+      {
+        id_evento: 700_002,
+        tipo: 'remover',
+        recurso: 'contas',
+        chave: '999',
+        dados: '{}',
+      } as never,
+    ])
+
+    const registados = ctx.consultar('SELECT id_evento FROM Evento ORDER BY id_evento')
+    expect(registados.map((r) => Number(r.id_evento))).toEqual([700_001, 700_002])
+    expect(listarRecurso(ctx, configRecurso('contas'), {})).toHaveLength(0)
+  })
+
+  it('funde planos de meses diferentes sem erro de "data anterior" (merge)', () => {
+    // Dois dispositivos criaram planos de meses diferentes. A fusão deve unir
+    // ambos (a regra de data anterior é do frontend, não da BD) — sem bloquear.
+    aplicarEventos(ctx, [
+      {
+        id_evento: 1_000_001,
+        tipo: 'criar',
+        recurso: 'planos',
+        chave: '12-2026',
+        dados: JSON.stringify({ mes_ano: '12-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' }),
+      } as never,
+      {
+        id_evento: 2_000_001,
+        tipo: 'criar',
+        recurso: 'planos',
+        chave: '11-2026',
+        dados: JSON.stringify({ mes_ano: '11-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' }),
+      } as never,
+    ])
+
+    const planos = listarRecurso(ctx, configRecurso('planos'), {})
+    expect(planos).toHaveLength(2)
+    expect(planos.map((p) => p.mes_ano).sort()).toEqual(['11-2026', '12-2026'])
+  })
+
   it('salta eventos já aplicados (dedup por id_evento)', () => {
     const eventos = [
       {

@@ -338,16 +338,11 @@ BEGIN
     AND EXISTS (SELECT 1 FROM Conta WHERE id_conta_mae = OLD.id_conta);
 END;
 
--- Não criar um plano com data anterior ao plano ativo (o mais recente).
-CREATE TRIGGER IF NOT EXISTS trg_plano_nao_anterior BEFORE INSERT ON Plano
-BEGIN
-  SELECT RAISE(ABORT, 'Não podes criar um plano com data anterior ao plano ativo')
-  WHERE EXISTS (
-    SELECT 1 FROM Plano
-    WHERE (substr(mes_ano, 4, 4) * 12 + substr(mes_ano, 1, 2))
-        > (substr(NEW.mes_ano, 4, 4) * 12 + substr(NEW.mes_ano, 1, 2))
-  );
-END;
+-- Nota: a regra de não criar um plano com data anterior ao plano ativo é
+-- aplicada no frontend (planos/inserir.vue), não na BD — um trigger aqui
+-- bloquearia a fusão de planos durante a sincronização (dois dispositivos com
+-- planos de meses diferentes entrariam em conflito). Os estados
+-- Ativo/Anterior/Arquivado são mantidos por `atualizarEstadosPlano` (repositório).
 
 -- Movimento: credita/debita a conta e recalcula os saldos corridos (saldo_apos).
 -- O saldo_apos de cada movimento = saldo atual da conta - soma de todos os movimentos

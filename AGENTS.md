@@ -155,6 +155,16 @@ into `main`.
   `id_movimento` **negativo e determinístico** — par (`-id*2`) para Gasto, ímpar
   (`-(id*2+1)`) para Rendimento — ficando fora do espaço de IDs positivos dos
   movimentos sincronizados/criados manualmente (evita colisões entre dispositivos).
+- A fusão (`sincronizacao.ts`) aplica eventos em **várias passagens**, adiando os
+  que dependem de outros ainda não aplicados (ex.: FK / trigger). Se no fim um
+  evento continua a falhar apenas com **"registo não encontrado" (404)**, é um
+  **no-op** (registo apagado/nunca existiu): é registado para encaminhamento e a
+  sincronização **não fica presa**. Erros reais (trigger/validação) são lançados.
+- A regra de **não criar plano com data anterior** é do **frontend**
+  (`planos/inserir.vue`), não da BD — o trigger `trg_plano_nao_anterior` foi
+  removido (migração em `garantirSchemaSync`), porque bloqueava a fusão de planos
+  de meses diferentes entre dispositivos. Os estados Ativo/Anterior/Arquivado são
+  mantidos por `atualizarEstadosPlano` (repositório).
 
 ## Commands
 

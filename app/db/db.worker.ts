@@ -324,6 +324,10 @@ function garantirSchemaSync(db: Database): void {
       );
     END;
   `)
+  // Migração: remove o trigger que impedia criar planos com data anterior — a
+  // regra passou a ser do frontend (planos/inserir.vue), porque na sincronização
+  // ele bloqueava a fusão de planos de meses diferentes entre dispositivos.
+  db.run('DROP TRIGGER IF EXISTS trg_plano_nao_anterior;')
 }
 
 /** Cabeçalho de ficheiro SQLite: "SQLite format 3\0" (16 bytes). */
