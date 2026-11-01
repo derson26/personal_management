@@ -115,6 +115,14 @@ async function apagar(rendimento: Rendimento) {
   <section class="cartao">
     <div class="cartao__topo">
       <h2>{{ t('rendimentos.registados') }}</h2>
+      <div class="acoes">
+        <button class="btn btn--pequeno" @click="navigateTo('/rendimentos/analise')">
+          {{ t('comum.analise') }}
+        </button>
+        <NuxtLink class="btn btn--pequeno btn--primario" to="/rendimentos/inserir">
+          {{ t('rendimentos.inserirRendimento') }}
+        </NuxtLink>
+      </div>
       <span class="item__valor item__valor--credito">
         {{ t('comum.total') }}: {{ formatarDinheiro(total, sigla) }}
       </span>

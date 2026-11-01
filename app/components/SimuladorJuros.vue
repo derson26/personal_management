@@ -11,6 +11,16 @@ const props = defineProps<{
   contas: ContaBase[]
 }>()
 
+const desafios = useRecursos<Desafio>('desafios')
+const { refresh } = useDados<Desafio>('desafios')
+
+// Pré-requisito ao criar um desafio: conta + plano ativo.
+const { garantir } = usePrerequisitos()
+
+const erro = ref('')
+const sucesso = ref('')
+const aProcessar = ref(false)
+
 const anos = ref(5)
 const taxas = ref<number[]>([])
 
@@ -33,30 +43,197 @@ watch(anos, (novo) => {
   taxas.value = Array.from({ length: n }, (_, i) => taxas.value[i] ?? pct)
 })
 
-/** Juros compostos: cada ano acumula sobre o valor do ano anterior. */
-const linhas = computed(() => simularJurosCompostos(props.base, taxas.value, percentagem.value))
+// --- valor inicial (fixo) vs valor atual (reativo) ---------------------------
+const valorInicial = computed(() => props.desafio?.valor_base ?? 0)
+const valorAtual = computed(() => props.base)
+const variacao = computed(() => valorAtual.value - valorInicial.value)
+
+function setaVariacao(valor: number): string {
+  if (valor > 0) return '↑'
+  if (valor < 0) return '↓'
+  return '→'
+}
+
+/** Juros compostos: cada ano acumula sobre o valor do ano anterior (valor inicial). */
+const linhas = computed(() =>
+  simularJurosCompostos(valorInicial.value, taxas.value, percentagem.value),
+)
 
 const totalFinal = computed(() => {
   const atual = linhas.value
-  return atual.length ? atual[atual.length - 1].acumulado : props.base
+  return atual.length ? atual[atual.length - 1].acumulado : valorInicial.value
 })
 
-const jurosTotal = computed(() => totalFinal.value - props.base)
+const jurosTotal = computed(() => totalFinal.value - valorInicial.value)
+
+// --- criar/editar o desafio inline ------------------------------------------
+const form = reactive({ percentagem: 10, data_fim: '' })
+
+watch(
+  () => props.desafio,
+  (desafio) => {
+    if (desafio) {
+      form.percentagem = desafio.percentagem
+      form.data_fim = desafio.data_fim
+    }
+  },
+  { immediate: true },
+)
+
+async function guardar() {
+  erro.value = ''
+  sucesso.value = ''
+  if (!(form.percentagem > 0)) {
+    erro.value = t('desafios.erroPercentagem')
+    return
+  }
+  if (!form.data_fim) {
+    erro.value = t('desafios.erroDataFim')
+    return
+  }
+  const duracao = mesesAteData(form.data_fim)
+  if (duracao <= 0) {
+    erro.value = t('desafios.erroFuturo')
+    return
+  }
+
+  // Pré-requisito ao criar: conta + plano ativo.
+  if (!props.desafio) {
+    const ok = await garantir('desafio')
+    if (!ok) return
+  }
+
+  // Ao criar usa a poupança atual; ao editar mantém o valor inicial fixo.
+  const base = props.desafio ? valorInicial.value : valorAtual.value
+  const retorno = Math.round(base * (form.percentagem / 100))
+
+  const corpo = {
+    moeda: props.moeda,
+    sigla_da_moeda: props.sigla,
+    percentagem: Number(form.percentagem),
+    data_fim: form.data_fim,
+    valor_base: base,
+    duracao,
+    valor_retorno: retorno,
+    total_vencimento: base + retorno,
+  }
+
+  aProcessar.value = true
+  try {
+    if (props.desafio) {
+      await desafios.atualizar(props.desafio.id_desafio, corpo)
+    } else {
+      await desafios.criar(corpo)
+    }
+    await refresh()
+    sucesso.value = t('desafios.simulacaoGuardada')
+  } catch (e) {
+    erro.value = mensagemDeErro(e)
+  } finally {
+    aProcessar.value = false
+  }
+}
+
+// --- rebase: atualizar o valor inicial para a poupança atual -----------------
+const aRebasar = ref(false)
+
+async function rebasar() {
+  if (!props.desafio) return
+  erro.value = ''
+  sucesso.value = ''
+  aProcessar.value = true
+  try {
+    const retorno = Math.round(valorAtual.value * (percentagem.value / 100))
+    await desafios.atualizar(props.desafio.id_desafio, {
+      valor_base: valorAtual.value,
+      valor_retorno: retorno,
+      total_vencimento: valorAtual.value + retorno,
+    })
+    await refresh()
+    aRebasar.value = false
+    sucesso.value = t('desafios.rebasarSucesso')
+  } catch (e) {
+    erro.value = mensagemDeErro(e)
+  } finally {
+    aProcessar.value = false
+  }
+}
 </script>
 
 <template>
   <section class="cartao">
-    <h2>{{ moeda }} <span class="badge">{{ sigla }}</span></h2>
+    <div class="cartao__topo">
+      <h2>{{ moeda }} <span class="badge">{{ sigla }}</span></h2>
+    </div>
+
+    <Avisos :erro="erro" :sucesso="sucesso" />
+
+    <form @submit.prevent="guardar">
+      <div class="linha">
+        <div class="campo">
+          <label :for="`desafio-pct-${sigla}`">{{ t('desafios.percentagemAlvo') }}</label>
+          <input
+            :id="`desafio-pct-${sigla}`"
+            v-model.number="form.percentagem"
+            type="number"
+            step="0.01"
+            min="0.01"
+          />
+        </div>
+        <div class="campo">
+          <label :for="`desafio-data-${sigla}`">{{ t('desafios.dataFim') }}</label>
+          <input
+            :id="`desafio-data-${sigla}`"
+            v-model="form.data_fim"
+            type="date"
+            :min="dataHoje()"
+          />
+        </div>
+      </div>
+
+      <div class="acoes" style="margin-top: 0.5rem">
+        <button class="btn btn--primario" type="submit" :disabled="aProcessar">
+          {{ aProcessar ? t('comum.aGuardar') : desafio ? t('comum.guardarAlteracoes') : t('desafios.criarSimulacao') }}
+        </button>
+        <button
+          v-if="desafio"
+          class="btn"
+          type="button"
+          :disabled="aProcessar"
+          @click="aRebasar = true"
+        >
+          {{ t('desafios.rebasar') }}
+        </button>
+      </div>
+    </form>
 
     <template v-if="desafio">
-      <p class="fraco">
-        {{
-          t('desafios.simuladorDescricao', {
-            percentagem: formatarNumero(desafio.percentagem, 2),
-            data: formatarData(desafio.data_fim),
-          })
-        }}
-      </p>
+      <div class="grelha" style="margin-top: 0.75rem">
+        <div class="indicador indicador--desafio">
+          <span class="indicador__rotulo">{{ t('desafios.valorInicial') }}</span>
+          <span class="indicador__valor">{{ formatarDinheiro(valorInicial, sigla) }}</span>
+        </div>
+        <div class="indicador indicador--desafio">
+          <span class="indicador__rotulo">{{ t('desafios.valorAtual') }}</span>
+          <span class="indicador__valor">{{ formatarDinheiro(valorAtual, sigla) }}</span>
+        </div>
+        <div class="indicador indicador--desafio">
+          <span class="indicador__rotulo">{{ t('desafios.variacao') }}</span>
+          <span
+            class="indicador__valor"
+            :class="variacao >= 0 ? 'indicador__valor--ok' : 'indicador__valor--erro'"
+          >
+            {{ setaVariacao(variacao) }}
+            {{ formatarDinheiro(Math.abs(variacao), sigla) }}
+          </span>
+        </div>
+      </div>
+
+      <ul class="lista-base">
+        <li v-for="conta in contas" :key="conta.id_conta">
+          {{ conta.nome }} {{ formatarDinheiro(conta.base, sigla) }}
+        </li>
+      </ul>
 
       <div class="campo">
         <label :for="`simular-anos-${sigla}`">{{ t('desafios.numeroAnos') }}</label>
@@ -69,19 +246,6 @@ const jurosTotal = computed(() => totalFinal.value - props.base)
           step="1"
         />
       </div>
-
-      <div class="grelha" style="margin-top: 0.75rem">
-        <div class="indicador">
-          <span class="indicador__rotulo">{{ t('desafios.valorInicial') }}</span>
-          <span class="indicador__valor">{{ formatarDinheiro(base, sigla) }}</span>
-        </div>
-      </div>
-
-      <ul class="lista-base">
-        <li v-for="conta in contas" :key="conta.id_conta">
-          {{ conta.nome }} {{ formatarDinheiro(conta.base, sigla) }}
-        </li>
-      </ul>
 
       <div class="juros">
         <div v-for="(linha, i) in linhas" :key="linha.ano" class="juros__ano">
@@ -123,12 +287,23 @@ const jurosTotal = computed(() => totalFinal.value - props.base)
         </div>
       </div>
     </template>
-
-    <p v-else class="aviso aviso--info">
-      {{ t('desafios.bloqueada', { moeda }) }}
-      <NuxtLink :to="`/desafios/inserir?moeda=${encodeURIComponent(moeda)}`">
-        {{ t('desafios.criarDesafio') }}
-      </NuxtLink>.
-    </p>
   </section>
+
+  <!-- Modal: rebase -->
+  <div v-if="aRebasar" class="modal-fundo" @click.self="aRebasar = false">
+    <div class="modal">
+      <h2>{{ t('desafios.rebasar') }}</h2>
+      <p class="fraco">{{ t('desafios.rebasarDescricao') }}</p>
+      <div class="indicador">
+        <span class="indicador__rotulo">{{ t('desafios.valorAtual') }}</span>
+        <span class="indicador__valor">{{ formatarDinheiro(valorAtual, sigla) }}</span>
+      </div>
+      <div class="acoes" style="margin-top: 1rem">
+        <button class="btn btn--primario" type="button" :disabled="aProcessar" @click="rebasar">
+          {{ t('comum.confirmar') }}
+        </button>
+        <button class="btn" type="button" @click="aRebasar = false">{{ t('comum.cancelar') }}</button>
+      </div>
+    </div>
+  </div>
 </template>

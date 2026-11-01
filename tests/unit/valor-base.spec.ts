@@ -79,4 +79,16 @@ describe('agruparValorBase', () => {
     expect(grupos[0].contas).toEqual([])
     expect(grupos[0].valor_base).toBe(0)
   })
+
+  it('exclui contas Ordem e Refeição da base do desafio', () => {
+    const grupos = agruparValorBase([
+      conta({ id_conta: 1, tipo_de_conta: 'Poupança', subtipo_de_conta: 'Poupança Normal', valor: 300000 }),
+      conta({ id_conta: 2, tipo_de_conta: 'Ordem', subtipo_de_conta: null, valor: 500000 }),
+      conta({ id_conta: 3, tipo_de_conta: 'Refeição', subtipo_de_conta: null, valor: 100000 }),
+    ])
+    expect(grupos).toHaveLength(1)
+    expect(grupos[0].valor_base).toBe(300000)
+    expect(grupos[0].contas).toHaveLength(1)
+    expect(grupos[0].contas[0].id_conta).toBe(1)
+  })
 })

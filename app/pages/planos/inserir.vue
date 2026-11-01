@@ -20,6 +20,21 @@ const aProcessar = ref(false)
 const mesEdicao = computed(() => (typeof route.query.mes === 'string' ? route.query.mes : ''))
 const emEdicao = computed(() => Boolean(mesEdicao.value))
 
+/** Para onde voltar depois de criar (quando encaminhado com ?return=). */
+const retorno = computed(() => (typeof route.query.return === 'string' ? route.query.return : ''))
+
+// Pré-requisito: criar um plano requer uma conta bancária.
+const { carregado, garantir } = usePrerequisitos()
+
+watch(
+  carregado,
+  async (pronto) => {
+    if (!pronto || emEdicao.value) return
+    await garantir('plano')
+  },
+  { immediate: true },
+)
+
 const percentagensPorMes = computed(() => {
   const mapa: Record<string, PercentagensPlano> = {}
   for (const linha of listaPercentagens.value ?? []) {
@@ -119,7 +134,7 @@ async function guardar() {
       } else {
         await percentagens.criar({ mes_ano: mesEdicao.value, ...corpoPercentagens })
       }
-      await navigateTo('/planos')
+      await navigateTo(retorno.value || '/planos')
       return
     }
 
@@ -131,7 +146,7 @@ async function guardar() {
     })
     await percentagens.criar({ mes_ano: mesAno, ...corpoPercentagens })
 
-    await navigateTo('/planos')
+    await navigateTo(retorno.value || '/planos')
   } catch (e) {
     erro.value = mensagemDeErro(e)
   } finally {

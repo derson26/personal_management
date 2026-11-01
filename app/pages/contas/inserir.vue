@@ -17,6 +17,9 @@ const aProcessar = ref(false)
 const id = computed(() => (route.query.id ? Number(route.query.id) : null))
 const emEdicao = computed(() => id.value !== null)
 
+/** Para onde voltar depois de criar (quando o user foi encaminhado com ?return=). */
+const retorno = computed(() => (typeof route.query.return === 'string' ? route.query.return : ''))
+
 // --- Formulário de conta ----------------------------------------------------
 const form = reactive({
   nome: '',
@@ -166,7 +169,7 @@ async function guardarConta() {
     } else {
       await contas.criar(corpo)
     }
-    await navigateTo('/contas')
+    await navigateTo(retorno.value || '/contas')
   } catch (e) {
     erro.value = mensagemDeErro(e)
   } finally {
@@ -208,7 +211,7 @@ async function guardarAcao() {
   aProcessar.value = true
   try {
     await posicoes.criar(corpo)
-    await navigateTo('/contas')
+    await navigateTo(retorno.value || '/contas')
   } catch (e) {
     erro.value = mensagemDeErro(e)
   } finally {

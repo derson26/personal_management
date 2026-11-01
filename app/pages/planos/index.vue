@@ -260,6 +260,17 @@ async function apagar(mesAno: string) {
             {{ t('planos.editarPercentagens') }}
           </button>
           <button
+            class="btn btn--pequeno"
+            :disabled="plano.estado !== 'Ativo'"
+            :title="plano.estado !== 'Ativo' ? t('planos.erroSoAtivoAlterar') : ''"
+            @click="navigateTo('/planos/reforcar')"
+          >
+            {{ t('comum.reforcar') }}
+          </button>
+          <button class="btn btn--pequeno" @click="navigateTo('/planos/analise')">
+            {{ t('comum.analise') }}
+          </button>
+          <button
             class="btn btn--pequeno btn--perigo"
             :disabled="plano.estado !== 'Ativo'"
             :title="plano.estado !== 'Ativo' ? t('planos.erroSoAtivoApagar') : ''"

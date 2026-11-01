@@ -14,7 +14,7 @@ const inserir: Seccao[] = [
   { rotulo: 'nav.contas', to: '/contas/inserir', icone: '🏦' },
   { rotulo: 'nav.rendimentos', to: '/rendimentos/inserir', icone: '💰' },
   { rotulo: 'nav.gastos', to: '/gastos/inserir', icone: '💸' },
-  { rotulo: 'nav.desafios', to: '/desafios/inserir', icone: '🎯' },
+  { rotulo: 'nav.desafios', to: '/desafios', icone: '🎯' },
 ]
 
 // Submenu "Ver".
@@ -147,6 +147,7 @@ function escolherLingua(nova: Lingua) {
           to="/"
           class="menu__link"
           :class="{ 'menu__link--ativo': estaAtiva('/') }"
+          @click="fecharTudo"
         >
           <span aria-hidden="true">📊</span>
           <span>{{ t('nav.painel') }}</span>
@@ -171,6 +172,7 @@ function escolherLingua(nova: Lingua) {
             :to="seccao.to"
             class="menu__link"
             :class="{ 'menu__link--ativo': estaAtiva(seccao.to) }"
+            @click="fecharTudo"
           >
             <span aria-hidden="true">{{ seccao.icone }}</span>
             <span>{{ t(seccao.rotulo) }}</span>
@@ -196,6 +198,7 @@ function escolherLingua(nova: Lingua) {
             :to="seccao.to"
             class="menu__link"
             :class="{ 'menu__link--ativo': estaAtiva(seccao.to) }"
+            @click="fecharTudo"
           >
             <span aria-hidden="true">{{ seccao.icone }}</span>
             <span>{{ t(seccao.rotulo) }}</span>
@@ -221,6 +224,7 @@ function escolherLingua(nova: Lingua) {
             :to="seccao.to"
             class="menu__link"
             :class="{ 'menu__link--ativo': estaAtiva(seccao.to) }"
+            @click="fecharTudo"
           >
             <span aria-hidden="true">{{ seccao.icone }}</span>
             <span>{{ t(seccao.rotulo) }}</span>
@@ -243,6 +247,7 @@ function escolherLingua(nova: Lingua) {
           to="/informacao"
           class="menu__link"
           :class="{ 'menu__link--ativo': estaAtiva('/informacao') }"
+          @click="fecharTudo"
         >
           <span aria-hidden="true">ℹ️</span>
           <span>{{ t('nav.informacao') }}</span>

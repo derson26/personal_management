@@ -12,6 +12,16 @@ const { t } = useI18n()
 
 useHead({ title: computed(() => `${t('seguranca.titulo')} — Personal Management`) })
 
+// Destino para onde voltar depois de definir o PIN (quando o utilizador foi
+// encaminhado para cá a partir de uma página de escrita, ex.: inserir).
+const route = useRoute()
+const redirect = computed(() => (typeof route.query.redirect === 'string' ? route.query.redirect : ''))
+
+function jaGuardei() {
+  chaveRecuperacaoGerada.value = ''
+  if (redirect.value) navigateTo(redirect.value)
+}
+
 const encriptada = ref(false)
 const erro = ref('')
 const sucesso = ref('')
@@ -120,7 +130,7 @@ async function bloquear() {
       <code class="chave-recuperacao">{{ chaveRecuperacaoGerada }}</code>
       <button class="btn" type="button" @click="copiarChave">{{ t('seguranca.copiar') }}</button>
     </div>
-    <button class="btn" type="button" @click="chaveRecuperacaoGerada = ''">
+    <button class="btn" type="button" @click="jaGuardei">
       {{ t('seguranca.jaGuardei') }}
     </button>
   </section>

@@ -54,6 +54,14 @@ async function apagar(gasto: Gasto) {
   <section class="cartao">
     <div class="cartao__topo">
       <h2>{{ t('gastos.movimentos') }}</h2>
+      <div class="acoes">
+        <button class="btn btn--pequeno" @click="navigateTo('/gastos/analise')">
+          {{ t('comum.analise') }}
+        </button>
+        <NuxtLink class="btn btn--pequeno btn--primario" to="/gastos/inserir">
+          {{ t('gastos.inserirGasto') }}
+        </NuxtLink>
+      </div>
       <span class="item__valor item__valor--debito">
         {{ t('comum.total') }}: {{ formatarDinheiro(total, sigla) }}
       </span>

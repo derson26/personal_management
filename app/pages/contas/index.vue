@@ -385,6 +385,14 @@ function setaVariacao(valor: number): string {
   <section class="cartao">
     <div class="cartao__topo">
       <h2>{{ t('contas.resumoCategoria') }}</h2>
+      <div class="acoes">
+        <NuxtLink class="btn btn--pequeno btn--primario" to="/contas/inserir">
+          {{ t('contas.novaConta') }}
+        </NuxtLink>
+        <button class="btn btn--pequeno" @click="navigateTo('/contas/analise')">
+          {{ t('comum.analise') }}
+        </button>
+      </div>
     </div>
 
     <div class="grelha grelha--categorias">

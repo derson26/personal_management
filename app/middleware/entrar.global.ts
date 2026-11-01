@@ -14,7 +14,8 @@ export default defineNuxtRouteMiddleware(async (destino) => {
   const definida = await existePassword()
 
   if (ehEscrita && !definida) {
-    return navigateTo('/seguranca')
+    // Guarda o destino para, depois de definir o PIN, voltar à página de escrita.
+    return navigateTo(`/seguranca?redirect=${encodeURIComponent(destino.fullPath)}`)
   }
 
   if (definida && !(await baseAcessivel())) {

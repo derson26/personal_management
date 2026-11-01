@@ -1,4 +1,5 @@
 import type { ContaBase, ValorBasePorMoeda } from '~/types/dominio'
+import { ehContaPoupancaOuInvestimento } from './dominio'
 
 /** Linha de conta usada para calcular a base de cálculo (poupança + investimento). */
 export type ContaValorBase = {
@@ -14,6 +15,7 @@ export type ContaValorBase = {
 
 /**
  * Agrupa por moeda o valor poupado/investido de cada conta.
+ * - Só entram contas **Poupança** ou **Investimento** (exclui Ordem e Refeição);
  * - Poupanças "normais" (Poupança Normal / Seguro) contribuem com `valor`;
  * - Contas de investimento (tipo `Investimento` ou Poupança do subtipo
  *   `Poupança Investimento`) contribuem com `valor + valor_atual`
@@ -25,6 +27,9 @@ export function agruparValorBase(contas: ContaValorBase[]): ValorBasePorMoeda[] 
   const porMoeda = new Map<string, ValorBasePorMoeda>()
 
   for (const conta of contas) {
+    // A base do desafio considera apenas poupança/investimento.
+    if (!ehContaPoupancaOuInvestimento(conta)) continue
+
     const ehInvestimento =
       conta.tipo_de_conta === 'Investimento' ||
       (conta.tipo_de_conta === 'Poupança' && conta.subtipo_de_conta === 'Poupança Investimento')

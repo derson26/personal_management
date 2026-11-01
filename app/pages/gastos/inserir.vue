@@ -18,6 +18,21 @@ const aProcessar = ref(false)
 const id = computed(() => (route.query.id ? Number(route.query.id) : null))
 const emEdicao = computed(() => id.value !== null)
 
+/** Para onde voltar depois de criar (quando encaminhado com ?return=). */
+const retorno = computed(() => (typeof route.query.return === 'string' ? route.query.return : ''))
+
+// Pré-requisito: criar um gasto requer uma conta e um plano ativo.
+const { carregado, garantir } = usePrerequisitos()
+
+watch(
+  carregado,
+  async (pronto) => {
+    if (!pronto || emEdicao.value) return
+    await garantir('gasto')
+  },
+  { immediate: true },
+)
+
 const semPlano = computed(() => !(planos.value ?? []).length)
 const semConta = computed(() => !(contas.value ?? []).length)
 
@@ -92,7 +107,7 @@ async function guardar() {
     } else {
       await gastos.criar(corpo)
     }
-    await navigateTo('/gastos')
+    await navigateTo(retorno.value || '/gastos')
   } catch (e) {
     erro.value = mensagemDeErro(e)
   } finally {
