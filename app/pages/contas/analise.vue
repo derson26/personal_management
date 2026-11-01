@@ -73,14 +73,17 @@ async function descarregarAnalise() {
   <section class="cartao">
     <div class="cartao__topo">
       <h2>{{ t('contas.saldoPorConta') }}</h2>
-      <button
-        class="btn btn--primario"
-        type="button"
-        :disabled="aDescarregar || !contas.length"
-        @click="descarregarAnalise"
-      >
-        {{ aDescarregar ? t('comum.aGerar') : t('comum.descargarPdf') }}
-      </button>
+      <div class="acoes">
+        <NuxtLink class="btn" to="/contas">{{ t('contas.verContas') }}</NuxtLink>
+        <button
+          class="btn btn--primario"
+          type="button"
+          :disabled="aDescarregar || !contas.length"
+          @click="descarregarAnalise"
+        >
+          {{ aDescarregar ? t('comum.aGerar') : t('comum.descargarPdf') }}
+        </button>
+      </div>
     </div>
 
     <p v-if="!contas.length" class="fraco">{{ t('contas.semContasAnalise') }}</p>
