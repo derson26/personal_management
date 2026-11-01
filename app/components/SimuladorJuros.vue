@@ -212,6 +212,7 @@ async function rebasar() {
         <div class="indicador indicador--desafio">
           <span class="indicador__rotulo">{{ t('desafios.valorInicial') }}</span>
           <span class="indicador__valor">{{ formatarDinheiro(valorInicial, sigla) }}</span>
+          <small class="fraco">{{ t('desafios.valorInicialInfo') }}</small>
         </div>
         <div class="indicador indicador--desafio">
           <span class="indicador__rotulo">{{ t('desafios.valorAtual') }}</span>

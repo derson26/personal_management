@@ -591,6 +591,8 @@ const pt = {
   'desafios.simuladorDescricao': 'Desafio de {percentagem}% até {data}.',
   'desafios.numeroAnos': 'Número de anos (renovar)',
   'desafios.valorInicial': 'Valor inicial',
+  'desafios.valorInicialInfo':
+    'Registado na criação do desafio. Usa "Atualizar valor inicial" para repor.',
   'desafios.valorAtual': 'Valor atual',
   'desafios.variacao': 'Variação',
   'desafios.rebasar': 'Atualizar valor inicial',
@@ -1248,6 +1250,8 @@ const en: Record<ChaveMensagem, string> = {
   'desafios.simuladorDescricao': 'Challenge of {percentagem}% until {data}.',
   'desafios.numeroAnos': 'Number of years (renew)',
   'desafios.valorInicial': 'Initial value',
+  'desafios.valorInicialInfo':
+    'Recorded when the challenge was created. Use "Update initial value" to reset.',
   'desafios.valorAtual': 'Current value',
   'desafios.variacao': 'Variation',
   'desafios.rebasar': 'Update initial value',
@@ -1922,6 +1926,8 @@ const fr: Record<ChaveMensagem, string> = {
   'desafios.simuladorDescricao': 'Défi de {percentagem} % jusqu\u2019au {data}.',
   'desafios.numeroAnos': 'Nombre d\u2019années (renouveler)',
   'desafios.valorInicial': 'Valeur initiale',
+  'desafios.valorInicialInfo':
+    'Enregistrée à la création du défi. Utilise « Mettre à jour la valeur initiale » pour la réinitialiser.',
   'desafios.valorAtual': 'Valeur actuelle',
   'desafios.variacao': 'Variation',
   'desafios.rebasar': 'Mettre à jour la valeur initiale',
@@ -2601,6 +2607,8 @@ const de: Record<ChaveMensagem, string> = {
   'desafios.simuladorDescricao': 'Herausforderung von {percentagem} % bis {data}.',
   'desafios.numeroAnos': 'Anzahl der Jahre (erneuern)',
   'desafios.valorInicial': 'Anfangswert',
+  'desafios.valorInicialInfo':
+    'Bei Erstellung der Herausforderung gespeichert. Nutze „Anfangswert aktualisieren“ zum Zurücksetzen.',
   'desafios.valorAtual': 'Aktueller Wert',
   'desafios.variacao': 'Veränderung',
   'desafios.rebasar': 'Anfangswert aktualisieren',
