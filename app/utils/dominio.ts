@@ -1,5 +1,7 @@
 /** Valores permitidos pelo schema (CHECK constraints da base de dados). */
 
+import type { Movimento } from '~/types/dominio'
+
 export const TIPOS_DE_CONTA = ['Ordem', 'Poupança', 'Refeição', 'Investimento'] as const
 
 /** Subtipos de uma conta Poupança (obrigatório ao criar/editar uma Poupança). */
@@ -124,4 +126,38 @@ export function agruparContasPorTipo<T extends { tipo_de_conta: string }>(
   }
 
   return grupos
+}
+
+/**
+ * IDs dos créditos "protegidos": têm, na MESMA conta, débitos posteriores que
+ * ainda não foram repostos (o "net" dos movimentos seguintes é negativo). Não
+ * podem ser apagados nem reduzidos sem antes repor o saldo.
+ *
+ * O saldo é por conta, por isso os movimentos são agrupados por `id_conta` (um
+ * débito noutra conta não protege um crédito desta). A proteção é calculada
+ * percorrendo a conta do fim para o início, acumulando o net posterior.
+ */
+export function calcularMovimentosProtegidos(movimentos: Movimento[]): Set<number> {
+  const porConta = new Map<number, Movimento[]>()
+  for (const mov of movimentos) {
+    porConta.set(mov.id_conta, [...(porConta.get(mov.id_conta) ?? []), mov])
+  }
+
+  const protegidos = new Set<number>()
+  for (const movs of porConta.values()) {
+    // Ordena por data e, dentro do dia, por id — como o `saldo_apos` da BD.
+    const ordenados = [...movs].sort((a, b) => {
+      const da = a.data ?? ''
+      const db = b.data ?? ''
+      if (da !== db) return da < db ? -1 : 1
+      return a.id_movimento - b.id_movimento
+    })
+    let netPosterior = 0
+    for (let i = ordenados.length - 1; i >= 0; i--) {
+      const mov = ordenados[i]
+      if (mov.valor > 0 && netPosterior < 0) protegidos.add(mov.id_movimento)
+      netPosterior += mov.valor
+    }
+  }
+  return protegidos
 }

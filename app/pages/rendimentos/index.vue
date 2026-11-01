@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Conta, Movimento, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
+import { calcularMovimentosProtegidos } from '~/utils/dominio'
 
 const { t } = useI18n()
 
@@ -74,30 +75,11 @@ const subdivisoes = computed(() => {
   return mapa
 })
 
-/** Rendimentos protegidos (têm um débito posterior no mesmo plano/mês). */
+/** Rendimentos protegidos (têm um débito posterior na MESMA conta). */
 const rendimentosProtegidos = computed(() => {
   const movimentos = listaMovimentos.value ?? []
-  // Agrupa por plano (mês = `data` YYYY-MM), independentemente da conta bancária.
-  const porMes: Record<string, Movimento[]> = {}
-  for (const mov of movimentos) {
-    const mes = mov.data.slice(0, 7)
-    porMes[mes] = [...(porMes[mes] ?? []), mov]
-  }
-
-  const protegidos = new Set<number>()
-  for (const mes of Object.keys(porMes)) {
-    // Ordena pela ordem de inserção (id = ordem do timestamp `criado_em`).
-    const movs = porMes[mes].sort((a, b) => a.id_movimento - b.id_movimento)
-    for (let i = 0; i < movs.length; i++) {
-      if (movs[i].valor <= 0) continue
-      for (let j = i + 1; j < movs.length; j++) {
-        if (movs[j].valor < 0) {
-          protegidos.add(movs[i].id_movimento)
-          break
-        }
-      }
-    }
-  }
+  // Créditos protegidos: usa a mesma regra do extrato de /contas (por conta).
+  const protegidos = calcularMovimentosProtegidos(movimentos)
 
   const mapa: Record<number, boolean> = {}
   for (const mov of movimentos) {

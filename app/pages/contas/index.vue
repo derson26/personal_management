@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Conta, Gasto, Movimento, PosicaoInvestimento, Rendimento } from '~/types/dominio'
 import { investir, resgatar } from '~/db/cliente'
+import { calcularMovimentosProtegidos } from '~/utils/dominio'
 
 const { t } = useI18n()
 
@@ -261,31 +262,7 @@ const anosDisponiveis = computed(() => {
  * de resgatar (repor o saldo), o net volta a zero e a transferência pode ser
  * apagada.
  */
-const movimentosProtegidos = computed(() => {
-  const porConta = new Map<number, Movimento[]>()
-  for (const mov of listaMovimentos.value ?? []) {
-    porConta.set(mov.id_conta, [...(porConta.get(mov.id_conta) ?? []), mov])
-  }
-
-  const protegidos = new Set<number>()
-  for (const movs of porConta.values()) {
-    // Ordena por data e, dentro do dia, por id — como o `saldo_apos` da BD.
-    const ordenados = [...movs].sort((a, b) => {
-      const da = a.data ?? ''
-      const db2 = b.data ?? ''
-      if (da !== db2) return da < db2 ? -1 : 1
-      return a.id_movimento - b.id_movimento
-    })
-    // Percorre do fim para o início, acumulando o net dos movimentos seguintes.
-    let netPosterior = 0
-    for (let i = ordenados.length - 1; i >= 0; i--) {
-      const mov = ordenados[i]
-      if (mov.valor > 0 && netPosterior < 0) protegidos.add(mov.id_movimento)
-      netPosterior += mov.valor
-    }
-  }
-  return protegidos
-})
+const movimentosProtegidos = computed(() => calcularMovimentosProtegidos(listaMovimentos.value ?? []))
 
 function ehProtegido(mov: Movimento): boolean {
   return movimentosProtegidos.value.has(mov.id_movimento)
