@@ -585,6 +585,16 @@ optgroup {
   }
 }
 
+/* Desafio: em ecrãs pequenos os botões "Guardar alterações" e "Atualizar valor
+   inicial" empilham (um por baixo do outro, a toda a largura) em vez de ficarem
+   lado a lado espremidos. */
+@media (max-width: 639px) {
+  .acoes--desafio {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
 .extrato {
   flex-basis: 100%;
   margin-top: 0.5rem;
@@ -953,13 +963,18 @@ optgroup {
   display: flex;
   justify-content: space-between;
   gap: 0.75rem;
-  flex-wrap: wrap;
   margin-top: 0.4rem;
   padding-top: 0.4rem;
   border-top: 1px dashed var(--borda);
   color: var(--texto-fraco);
   font-size: 0.85rem;
   font-variant-numeric: tabular-nums;
+}
+
+/* Juros e Acumulado ficam lado a lado; o valor não parte a meio — evita
+   quebras desnecessárias quando há muitos dígitos. */
+.juros__detalhe > span {
+  white-space: nowrap;
 }
 
 /* Saldo mostrado por baixo de um <select> de conta (operações bancárias). */

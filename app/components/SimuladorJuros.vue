@@ -191,7 +191,7 @@ async function rebasar() {
         </div>
       </div>
 
-      <div class="acoes" style="margin-top: 0.5rem">
+      <div class="acoes acoes--desafio" style="margin-top: 0.5rem">
         <button class="btn btn--primario" type="submit" :disabled="aProcessar">
           {{ aProcessar ? t('comum.aGuardar') : desafio ? t('comum.guardarAlteracoes') : t('desafios.criarSimulacao') }}
         </button>
