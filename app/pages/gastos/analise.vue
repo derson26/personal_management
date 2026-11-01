@@ -86,14 +86,17 @@ async function descarregarAnalise() {
   <section class="cartao">
     <div class="cartao__topo">
       <h2>{{ t('gastos.porPlano') }}</h2>
-      <button
-        class="btn btn--primario"
-        type="button"
-        :disabled="aDescarregar || !grupos.length"
-        @click="descarregarAnalise"
-      >
-        {{ aDescarregar ? t('comum.aGerar') : t('comum.descargarPdf') }}
-      </button>
+      <div class="acoes">
+        <NuxtLink class="btn" to="/gastos">{{ t('gastos.verGastos') }}</NuxtLink>
+        <button
+          class="btn btn--primario"
+          type="button"
+          :disabled="aDescarregar || !grupos.length"
+          @click="descarregarAnalise"
+        >
+          {{ aDescarregar ? t('comum.aGerar') : t('comum.descargarPdf') }}
+        </button>
+      </div>
     </div>
 
     <p v-if="!grupos.length" class="fraco">{{ t('gastos.semGastosAnalise') }}</p>
