@@ -130,6 +130,13 @@ into `main`.
   A transferência manual (código/QR/colar) continua disponível como alternativa.
   A chave fica guardada no OPFS (`pm.sync`), cifrada com a chave-mestre quando
   existe PIN; o par de chaves RSA fica em `pm.chave-dispositivo`.
+- **Emparelhamento persistente**: a lista de pares fica no `localStorage`
+  (`pm.dispositivo.pares`, objetos completos) como **fonte de verdade** — o
+  servidor (`.data/`, efémero) é apenas o espelho. Se o servidor perder o
+  registo num deploy, o dispositivo re-regista com o MESMO id e re-estabelece
+  os pares guardados no browser; se a rede falhar, mostra a lista em cache em
+  vez de vazia. A presença (online/offline) vem do `visto_em` (heartbeat de 5s
+  via `/api/conexao/estado`), com limiar de 15s em `estaOnline()`.
 - A sincronização é **offline-first**: as escritas vão sempre para a réplica local;
   `sincronizar()` (`cliente.ts`) empurra/aplica eventos em segundo plano via
   `/api/sync`, com dois cursores persistidos (`push` por `id_evento` próprio,

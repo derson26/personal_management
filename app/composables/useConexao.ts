@@ -82,20 +82,42 @@ function guardarNomeLocal(nome: string): void {
   localStorage.setItem(CHAVE_NOME, nome)
 }
 
-function obterParesLocal(): string[] {
+function obterParesLocal(): DispositivoConexao[] {
   if (typeof localStorage === 'undefined') return []
   try {
     const cru = localStorage.getItem(CHAVE_PARES)
     const arr = cru ? (JSON.parse(cru) as unknown) : []
-    return Array.isArray(arr) ? arr.filter((x): x is string => typeof x === 'string') : []
+    if (!Array.isArray(arr)) return []
+    // Suporta o formato antigo (array de IDs) e o novo (array de objetos).
+    return arr
+      .map((x) => (typeof x === 'string' ? { id: x, nome: '', criado_em: '' } : x))
+      .filter((x): x is DispositivoConexao => !!x && typeof x.id === 'string')
   } catch {
     return []
   }
 }
 
-function guardarParesLocal(ids: string[]): void {
+function guardarParesLocal(pares: DispositivoConexao[]): void {
   if (typeof localStorage === 'undefined') return
-  localStorage.setItem(CHAVE_PARES, JSON.stringify(ids))
+  localStorage.setItem(CHAVE_PARES, JSON.stringify(pares))
+}
+
+/** Acrescenta (ou atualiza) um par na lista local, sem duplicar. */
+function adicionarParLocal(par: DispositivoConexao): void {
+  guardarParesLocal([...obterParesLocal().filter((p) => p.id !== par.id), par])
+}
+
+/** Remove um par da lista local (desemparelhamento). */
+function removerParLocal(id: string): void {
+  guardarParesLocal(obterParesLocal().filter((p) => p.id !== id))
+}
+
+/** Une as duas listas por `id`; a do servidor vence (dados mais frescos). */
+export function mesclarPares(locais: DispositivoConexao[], servidor: DispositivoConexao[]): DispositivoConexao[] {
+  const porId = new Map<string, DispositivoConexao>()
+  for (const p of locais) porId.set(p.id, p)
+  for (const p of servidor) porId.set(p.id, p)
+  return [...porId.values()]
 }
 
 export async function obterEstado(id: string): Promise<EstadoConexao> {
@@ -129,17 +151,21 @@ export async function emparelharCom(id: string, codigo: string): Promise<Disposi
     method: 'POST',
     body: { id, codigo },
   })
+  // Guarda logo localmente para o emparelhamento persistir mesmo que a
+  // re-leitura seguinte falhe (rede).
+  adicionarParLocal(resposta.par)
   return resposta.par
 }
 
 /** Remove o emparelhamento com o dispositivo indicado (deixa de partilhar dados). */
 export async function desemparelharDe(id: string, codigo: string): Promise<void> {
   await $fetch('/api/conexao/desemparelhar', { method: 'POST', body: { id, codigo } })
+  removerParLocal(codigo)
 }
 
-/** Guarda no browser a lista de pares (para re-emparelhar após o servidor perder estado). */
+/** Guarda no browser a lista de pares (fonte de verdade para re-emparelhar). */
 export function persistirPares(pares: DispositivoConexao[]): void {
-  guardarParesLocal(pares.map((p) => p.id))
+  guardarParesLocal(pares)
 }
 
 /** Guarda no estado partilhado o código de partilha do grupo (chave da BD central). */
@@ -155,10 +181,10 @@ function definirCodigoPartilha(codigo: string): void {
  * re-emparelhamento acontece quando o outro lado voltar a abrir a app.
  */
 async function restabelecerEmparelhamentos(id: string): Promise<void> {
-  for (const parId of obterParesLocal()) {
-    if (parId === id) continue
+  for (const par of obterParesLocal()) {
+    if (par.id === id) continue
     try {
-      await emparelharCom(id, parId)
+      await emparelharCom(id, par.id)
     } catch {
       // O par pode ainda não estar registado — o outro lado re-emparelha ao abrir.
     }
@@ -181,39 +207,62 @@ export async function obterOuRegistarConexao(nome: string): Promise<ResultadoCon
   const idLocal = obterIdLocal()
 
   if (!idLocal) {
+    try {
+      const dispositivo = await $fetch<DispositivoConexao>('/api/conexao/registar', {
+        method: 'POST',
+        body: { nome: obterNomeLocal() || nome },
+      })
+      guardarIdLocal(dispositivo.id)
+      guardarNomeLocal(dispositivo.nome)
+      definirCodigoPartilha(dispositivo.id)
+      return { dispositivo, pares: [], codigo: dispositivo.id }
+    } catch {
+      // Sem rede e ainda sem código: não há estado para mostrar.
+      return { dispositivo: null, pares: [], codigo: '' }
+    }
+  }
+
+  try {
+    const estado = await obterEstado(idLocal)
+
+    if (estado.dispositivo) {
+      // O servidor ainda tem o dispositivo: confia na lista de pares do servidor
+      // (um par em falta aqui é um desemparelhamento deliberado, não um deploy).
+      persistirPares(estado.pares ?? [])
+      definirCodigoPartilha(estado.codigo)
+      return { dispositivo: estado.dispositivo, pares: estado.pares ?? [], codigo: estado.codigo }
+    }
+
+    // O servidor perdeu o registo (deploy): re-regista com o MESMO id e
+    // re-estabelece os pares guardados no browser.
     const dispositivo = await $fetch<DispositivoConexao>('/api/conexao/registar', {
       method: 'POST',
-      body: { nome: obterNomeLocal() || nome },
+      body: { nome: obterNomeLocal() || nome, id: idLocal },
     })
     guardarIdLocal(dispositivo.id)
     guardarNomeLocal(dispositivo.nome)
-    definirCodigoPartilha(dispositivo.id)
-    return { dispositivo, pares: [], codigo: dispositivo.id }
-  }
 
-  const estado = await obterEstado(idLocal)
-  if (estado.dispositivo) {
-    persistirPares(estado.pares ?? [])
-    definirCodigoPartilha(estado.codigo)
-    return { dispositivo: estado.dispositivo, pares: estado.pares ?? [], codigo: estado.codigo }
-  }
-
-  // O servidor perdeu o registo (deploy): re-regista com o MESMO id e
-  // re-estabelece os pares que ficaram guardados no browser.
-  const dispositivo = await $fetch<DispositivoConexao>('/api/conexao/registar', {
-    method: 'POST',
-    body: { nome: obterNomeLocal() || nome, id: idLocal },
-  })
-  guardarIdLocal(dispositivo.id)
-  guardarNomeLocal(dispositivo.nome)
-
-  await restabelecerEmparelhamentos(dispositivo.id)
-  const atualizado = await obterEstado(dispositivo.id)
-  persistirPares(atualizado.pares ?? [])
-  definirCodigoPartilha(atualizado.codigo)
-  return {
-    dispositivo: atualizado.dispositivo,
-    pares: atualizado.pares ?? [],
-    codigo: atualizado.codigo,
+    await restabelecerEmparelhamentos(dispositivo.id)
+    const atualizado = await obterEstado(dispositivo.id)
+    // Mantém os pares locais ainda não re-estabelecidos (o par pode não ter
+    // re-aberto a app desde o deploy) em vez de os perder.
+    const pares = mesclarPares(obterParesLocal(), atualizado.pares ?? [])
+    persistirPares(pares)
+    definirCodigoPartilha(atualizado.codigo)
+    return {
+      dispositivo: atualizado.dispositivo ?? dispositivo,
+      pares,
+      codigo: atualizado.codigo,
+    }
+  } catch {
+    // Sem rede: devolve o estado em cache (pares marcados offline) em vez de
+    // mostrar a lista vazia — o emparelhamento mantém-se persistente.
+    const pares = obterParesLocal()
+    definirCodigoPartilha(idLocal)
+    return {
+      dispositivo: { id: idLocal, nome: obterNomeLocal() || 'Dispositivo', criado_em: '' },
+      pares,
+      codigo: idLocal,
+    }
   }
 }
