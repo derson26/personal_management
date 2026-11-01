@@ -31,8 +31,12 @@ function garantirSchema(): Promise<void> {
            visto_em TIMESTAMPTZ,
            browser TEXT,
            ip TEXT,
-           pais TEXT
+           pais TEXT,
+           chave_publica TEXT,
+           chave_sync_cifrada TEXT
          );
+         ALTER TABLE dispositivos ADD COLUMN IF NOT EXISTS chave_publica TEXT;
+         ALTER TABLE dispositivos ADD COLUMN IF NOT EXISTS chave_sync_cifrada TEXT;
          CREATE TABLE IF NOT EXISTS emparelhamentos (
            a TEXT NOT NULL,
            b TEXT NOT NULL,
@@ -60,6 +64,8 @@ function linhaParaDispositivo(linha: Record<string, unknown>): Dispositivo {
     browser: (linha.browser as string | null) ?? undefined,
     ip: (linha.ip as string | null) ?? undefined,
     pais: (linha.pais as string | null) ?? undefined,
+    chave_publica: (linha.chave_publica as string | null) ?? undefined,
+    chave_sync_cifrada: (linha.chave_sync_cifrada as string | null) ?? undefined,
   }
 }
 
@@ -125,6 +131,24 @@ export async function guardarNome(id: string, nome: string): Promise<void> {
   const { rowCount } = await obterPool().query(
     'UPDATE dispositivos SET nome = $1 WHERE id = $2',
     [nome.trim() || 'Dispositivo', id],
+  )
+  if ((rowCount ?? 0) === 0) throw new Error('Dispositivo não encontrado.')
+}
+
+export async function definirChavePublica(id: string, chavePublica: string): Promise<void> {
+  await garantirSchema()
+  const { rowCount } = await obterPool().query(
+    'UPDATE dispositivos SET chave_publica = $1 WHERE id = $2',
+    [chavePublica, id],
+  )
+  if ((rowCount ?? 0) === 0) throw new Error('Dispositivo não encontrado.')
+}
+
+export async function definirChaveSyncCifrada(para: string, chave: string): Promise<void> {
+  await garantirSchema()
+  const { rowCount } = await obterPool().query(
+    'UPDATE dispositivos SET chave_sync_cifrada = $1 WHERE id = $2',
+    [chave, para],
   )
   if ((rowCount ?? 0) === 0) throw new Error('Dispositivo não encontrado.')
 }

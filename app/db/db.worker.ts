@@ -24,6 +24,15 @@ import {
   decifrarTexto,
 } from './chave-sync'
 import {
+  gerarParChaves,
+  exportarChavePublica,
+  exportarChavePrivada,
+  importarChavePrivada,
+  importarChavePublica,
+  cifrarChaveSync,
+  decifrarChaveSync,
+} from './chave-dispositivo'
+import {
   desencriptarComPin,
   desencriptarComRecuperacao,
   desencriptarComMk,
@@ -210,6 +219,36 @@ async function gravarChaveSync(hex: string): Promise<void> {
   await storage.gravar(NOME_SYNC, new TextEncoder().encode(conteudo))
 }
 
+// --- par de chaves RSA do dispositivo (partilha automática da chave) ---------
+
+const NOME_CHAVE_PRIVADA = 'pm.chave-dispositivo'
+const NOME_CHAVE_PUBLICA = 'pm.chave-dispositivo-pub'
+
+/** Lê (ou gera e persiste) a chave privada RSA do dispositivo. */
+async function obterChavePrivada(): Promise<CryptoKey> {
+  const blob = await storage.ler(NOME_CHAVE_PRIVADA)
+  if (blob) {
+    try {
+      return await importarChavePrivada(new TextDecoder().decode(blob))
+    } catch {
+      // chave corrompida: regenera abaixo
+    }
+  }
+  const par = await gerarParChaves()
+  await storage.gravar(NOME_CHAVE_PRIVADA, new TextEncoder().encode(await exportarChavePrivada(par.privateKey)))
+  await storage.gravar(NOME_CHAVE_PUBLICA, new TextEncoder().encode(await exportarChavePublica(par.publicKey)))
+  return par.privateKey
+}
+
+/** Devolve a chave pública RSA (SPKI, base64), gerando o par se necessário. */
+async function obterChavePublicaLocal(): Promise<string> {
+  const blob = await storage.ler(NOME_CHAVE_PUBLICA)
+  if (blob) return new TextDecoder().decode(blob)
+  await obterChavePrivada()
+  const novo = await storage.ler(NOME_CHAVE_PUBLICA)
+  return new TextDecoder().decode(novo!)
+}
+
 /** Regista um evento de mutação na tabela `Evento` (para sincronização P2P). */
 function registarEvento(
   ctx: ContextoBD,
@@ -348,6 +387,9 @@ type Mensagem =
   | { tipo: 'obter-chave-sync'; id: number }
   | { tipo: 'definir-chave-sync'; chaveSync: string; id: number }
   | { tipo: 'gerar-chave-sync'; id: number }
+  | { tipo: 'obter-chave-publica'; id: number }
+  | { tipo: 'partilhar-chave-sync'; publicaPar: string; id: number }
+  | { tipo: 'importar-chave-sync-partilhada'; cifrado: string; id: number }
 
 function responder(id: number, dados: Record<string, unknown>) {
   self.postMessage({ tipo: 'resultado', id, ...dados })
@@ -531,6 +573,10 @@ async function lidar(mensagem: Mensagem): Promise<void> {
         responder(mensagem.id, { historico: await lerHistorico() })
         return
       }
+      case 'obter-chave-publica': {
+        responder(mensagem.id, { chavePublica: await obterChavePublicaLocal() })
+        return
+      }
       case 'estado':
       case 'desbloquear':
       case 'definir-password':
@@ -577,6 +623,23 @@ async function lidar(mensagem: Mensagem): Promise<void> {
         const chaveSync = gerarChaveSyncHex()
         await gravarChaveSync(chaveSync)
         responder(mensagem.id, { chaveSync })
+        break
+      }
+      case 'partilhar-chave-sync': {
+        const chaveSync = await lerChaveSync()
+        if (!chaveSync) throw new ErroRecurso('Chave de sincronização em falta.')
+        const publicaPar = await importarChavePublica(mensagem.publicaPar)
+        responder(mensagem.id, { cifrado: await cifrarChaveSync(chaveSync, publicaPar) })
+        break
+      }
+      case 'importar-chave-sync-partilhada': {
+        const privada = await obterChavePrivada()
+        const chaveSync = await decifrarChaveSync(mensagem.cifrado, privada)
+        if (!ehChaveSyncValida(chaveSync)) {
+          throw new ErroRecurso('Chave de sincronização inválida.')
+        }
+        await gravarChaveSync(chaveSync.toLowerCase())
+        responder(mensagem.id, { ok: true })
         break
       }
       case 'obter': {

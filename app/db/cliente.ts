@@ -29,6 +29,8 @@ type Resposta = {
   bloqueada?: boolean
   chaveRecuperacao?: string
   chaveSync?: string | null
+  chavePublica?: string
+  cifrado?: string
   historico?: { tipo: string; data: string }[]
   temDados?: boolean
 }
@@ -244,6 +246,26 @@ export async function gerarChaveSync(): Promise<string> {
   const resposta = await enviarWorker({ tipo: 'gerar-chave-sync' })
   lancarErro(resposta)
   return resposta.chaveSync ?? ''
+}
+
+/** Devolve a chave pública RSA (SPKI, base64) deste dispositivo. */
+export async function obterChavePublica(): Promise<string> {
+  const resposta = await enviarWorker({ tipo: 'obter-chave-publica' })
+  lancarErro(resposta)
+  return resposta.chavePublica ?? ''
+}
+
+/** Cifra a chave de sincronização com a chave pública do par (base64). */
+export async function partilharChaveSync(publicaPar: string): Promise<string> {
+  const resposta = await enviarWorker({ tipo: 'partilhar-chave-sync', publicaPar })
+  lancarErro(resposta)
+  return resposta.cifrado ?? ''
+}
+
+/** Decifra e guarda a chave de sincronização partilhada pelo par. */
+export async function importarChaveSyncPartilhada(cifrado: string): Promise<void> {
+  const resposta = await enviarWorker({ tipo: 'importar-chave-sync-partilhada', cifrado })
+  lancarErro(resposta)
 }
 
 /**

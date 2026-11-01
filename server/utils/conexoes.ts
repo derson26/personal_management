@@ -14,6 +14,8 @@ import { gerarCodigo } from './codigo'
 import { obterCodigoGrupoDe, obterComponenteDe } from '../lib/grupo'
 import {
   desemparelhar as desemparelharPg,
+  definirChavePublica as definirChavePublicaPg,
+  definirChaveSyncCifrada as definirChaveSyncCifradaPg,
   emparelhar as emparelharPg,
   estaoEmparelhados as estaoEmparelhadosPg,
   guardarNome as guardarNomePg,
@@ -32,6 +34,10 @@ export type Dispositivo = {
   browser?: string
   ip?: string
   pais?: string
+  /** Chave pública RSA (SPKI, base64) para partilha automática da chave de sincronização. */
+  chave_publica?: string
+  /** Chave de sincronização cifrada com a chave pública deste dispositivo (relay). */
+  chave_sync_cifrada?: string
 }
 
 export type MetaDispositivo = { browser?: string; ip?: string; pais?: string }
@@ -123,6 +129,22 @@ function obterParesJson(id: string): Dispositivo[] {
   return idsPar
     .map((pid) => dados.dispositivos.find((d) => d.id === pid))
     .filter((d): d is Dispositivo => d != null)
+}
+
+function definirChavePublicaJson(id: string, chavePublica: string): void {
+  const dados = ler()
+  const dispositivo = dados.dispositivos.find((d) => d.id === id)
+  if (!dispositivo) throw new Error('Dispositivo não encontrado.')
+  dispositivo.chave_publica = chavePublica
+  gravar(dados)
+}
+
+function definirChaveSyncCifradaJson(para: string, chave: string): void {
+  const dados = ler()
+  const dispositivo = dados.dispositivos.find((d) => d.id === para)
+  if (!dispositivo) throw new Error('Dispositivo não encontrado.')
+  dispositivo.chave_sync_cifrada = chave
+  gravar(dados)
 }
 
 function desemparelharJson(id: string, codigo: string): void {
@@ -220,4 +242,16 @@ export async function emparelhar(id: string, codigo: string): Promise<Dispositiv
 /** Código de partilha do grupo (chave da BD central) para um dispositivo. */
 export async function obterCodigoGrupo(id: string): Promise<string> {
   return USAR_POSTGRES ? obterCodigoGrupoPg(id) : obterCodigoGrupoJson(id)
+}
+
+/** Regista a chave pública RSA (SPKI, base64) do dispositivo no servidor. */
+export async function definirChavePublica(id: string, chavePublica: string): Promise<void> {
+  if (USAR_POSTGRES) return definirChavePublicaPg(id, chavePublica)
+  definirChavePublicaJson(id, chavePublica)
+}
+
+/** Guarda a chave de sincronização cifrada com a chave pública de `para` (relay). */
+export async function definirChaveSyncCifrada(para: string, chave: string): Promise<void> {
+  if (USAR_POSTGRES) return definirChaveSyncCifradaPg(para, chave)
+  definirChaveSyncCifradaJson(para, chave)
 }

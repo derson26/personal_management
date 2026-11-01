@@ -231,6 +231,8 @@ const pt = {
   'conexao.qrAlt': 'QR code da chave de sincronização',
   'conexao.colar': 'Colar',
   'conexao.erroClipboard': 'Não foi possível ler o clipboard. Cola a chave manualmente.',
+  'conexao.chavePartilhada': 'Chave de sincronização partilhada automaticamente com o par.',
+  'conexao.chaveRecebida': 'Chave de sincronização recebida do par.',
 
   // Painel
   'painel.titulo': 'Painel',
@@ -894,6 +896,8 @@ const en: Record<ChaveMensagem, string> = {
   'conexao.qrAlt': 'Sync key QR code',
   'conexao.colar': 'Paste',
   'conexao.erroClipboard': 'Could not read the clipboard. Paste the key manually.',
+  'conexao.chavePartilhada': 'Sync key automatically shared with the peer.',
+  'conexao.chaveRecebida': 'Sync key received from the peer.',
 
   'painel.titulo': 'Dashboard',
   'painel.plano': 'Plan',
@@ -1548,6 +1552,8 @@ const fr: Record<ChaveMensagem, string> = {
   'conexao.qrAlt': 'QR code de la clé de synchronisation',
   'conexao.colar': 'Coller',
   'conexao.erroClipboard': 'Impossible de lire le presse-papiers. Colle la clé manuellement.',
+  'conexao.chavePartilhada': 'Clé de synchronisation partagée automatiquement avec le pair.',
+  'conexao.chaveRecebida': 'Clé de synchronisation reçue du pair.',
 
   'painel.titulo': 'Tableau de bord',
   'painel.plano': 'Plan',
@@ -2232,6 +2238,8 @@ const de: Record<ChaveMensagem, string> = {
   'conexao.qrAlt': 'QR-Code des Synchronisierungsschlüssels',
   'conexao.colar': 'Einfügen',
   'conexao.erroClipboard': 'Zwischenablage konnte nicht gelesen werden. Füge den Schlüssel manuell ein.',
+  'conexao.chavePartilhada': 'Synchronisierungsschlüssel automatisch mit dem Gerät geteilt.',
+  'conexao.chaveRecebida': 'Synchronisierungsschlüssel vom Gerät empfangen.',
 
   'painel.titulo': 'Übersicht',
   'painel.plano': 'Plan',

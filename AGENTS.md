@@ -40,6 +40,7 @@ into `main`.
     - `operacoes.ts` - investir/resgatar/transferência (regras nos triggers).
     - `cifra.ts` - PBKDF2-SHA256 + AES-GCM (whole-file, chave-mestre + chave de recuperação).
     - `chave-sync.ts` - chave de sincronização (AES-256) + cifra ponta-a-ponta dos eventos.
+    - `chave-dispositivo.ts` - par de chaves RSA-OAEP do dispositivo (partilha automática da chave de sincronização durante o emparelhamento).
     - `sincronizacao.ts` - fusão idempotente de eventos recebidos (dedup por `id_evento`).
     - `ids.ts` - IDs globais (`offset * ESPACAMENTO`) e `proximoId` (IDs explícitos no intervalo próprio).
     - `storage.ts` - interface `Storage` + `OpfsStorage` (persistência no OPFS do browser).
@@ -120,9 +121,15 @@ into `main`.
   servidor (`server/api/sync`) guarda apenas `{ id_evento, seq, payload }` — nunca
   vê o conteúdo.
 - A chave de sincronização é **dedicada** (independente do PIN/recuperação),
-  gerada no primeiro dispositivo do grupo e transferida manualmente (código/QR)
-  para os restantes durante o emparelhamento. Fica guardada no OPFS (`pm.sync`),
-  cifrada com a chave-mestre quando existe PIN.
+  gerada no primeiro dispositivo do grupo. Durante o emparelhamento é
+  **partilhada automaticamente** entre os dispositivos (zero-knowledge): cada
+  dispositivo tem um par de chaves RSA-OAEP (`chave-dispositivo.ts`), a chave
+  pública fica registada no servidor e o dono da chave de sincronização
+  cifra-a com a chave pública do par (`/api/conexao/chave-sync`, relé que só
+  guarda o blob cifrado); o par decifra com a sua chave privada e guarda-a.
+  A transferência manual (código/QR/colar) continua disponível como alternativa.
+  A chave fica guardada no OPFS (`pm.sync`), cifrada com a chave-mestre quando
+  existe PIN; o par de chaves RSA fica em `pm.chave-dispositivo`.
 - A sincronização é **offline-first**: as escritas vão sempre para a réplica local;
   `sincronizar()` (`cliente.ts`) empurra/aplica eventos em segundo plano via
   `/api/sync`, com dois cursores persistidos (`push` por `id_evento` próprio,

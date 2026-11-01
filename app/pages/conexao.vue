@@ -5,9 +5,18 @@ import {
   desemparelharDe,
   guardarNome,
   estaOnline,
+  registarChavePublica,
+  enviarChaveCifrada,
   type DispositivoConexao,
 } from '~/composables/useConexao'
-import { obterChaveSync, gerarChaveSync, definirChaveSync } from '~/db/cliente'
+import {
+  obterChaveSync,
+  gerarChaveSync,
+  definirChaveSync,
+  obterChavePublica,
+  partilharChaveSync,
+  importarChaveSyncPartilhada,
+} from '~/db/cliente'
 import { ehChaveSyncValida } from '~/db/chave-sync'
 import QRCode from 'qrcode'
 
@@ -88,6 +97,8 @@ onMounted(async () => {
     // Pré-preenche o nome (se já tiver um nome próprio, senão fica vazio).
     nome.value = d?.nome && d.nome !== 'Dispositivo' ? d.nome : ''
     ativarPresencaDosPares()
+    // Regista a chave pública para os pares poderem partilhar a chave de forma automática.
+    await registarChavePublicaLocal()
   } catch (e) {
     erro.value = mensagemDeErro(e)
   }
@@ -98,6 +109,9 @@ onMounted(async () => {
   } catch {
     // sem chave (ou base bloqueada) — o utilizador pode gerar/importar abaixo
   }
+
+  // Importa uma chave partilhada por um par (se ainda não tivermos chave).
+  await importarChavePendente(dispositivo.value)
 
   // Verifica periodicamente novos emparelhamentos (o outro lado pode emparelhar).
   intervalo.value = window.setInterval(async () => {
@@ -119,10 +133,60 @@ async function atualizarEstado() {
   if (!dispositivo.value) return
   // Re-lê o estado com a mesma lógica de recuperação do plugin (re-regista e
   // re-emparelha se o servidor perdeu o registo num deploy).
-  const { pares: novos } = await obterOuRegistarConexao('Dispositivo')
+  const { dispositivo: d, pares: novos } = await obterOuRegistarConexao('Dispositivo')
+  dispositivo.value = d
   pares.value = novos
   paresGlobais.value = novos
   ativarPresencaDosPares()
+  await importarChavePendente(d)
+  await partilharChaveComPares()
+}
+
+/** Regista a chave pública deste dispositivo no servidor (para partilha automática). */
+async function registarChavePublicaLocal() {
+  if (!dispositivo.value) return
+  try {
+    const publica = await obterChavePublica()
+    if (publica) await registarChavePublica(dispositivo.value.id, publica)
+  } catch {
+    // silencioso — o par pode importar a chave manualmente
+  }
+}
+
+/** Se o par partilhou a chave connosco, decifra e guarda (uma única vez). */
+async function importarChavePendente(d: DispositivoConexao | null) {
+  if (!d?.chave_sync_cifrada || chaveSync.value) return
+  try {
+    await importarChaveSyncPartilhada(d.chave_sync_cifrada)
+    chaveSync.value = (await obterChaveSync()) ?? ''
+    sucesso.value = t('conexao.chaveRecebida')
+    sincronizar()
+  } catch {
+    // a chave cifrada pode ser de outra altura ou inválida — mantém o estado
+  }
+}
+
+/** Pares com quem já partilhámos a chave (para não repetir a cada poll). */
+const jaPartilhada = ref<Set<string>>(new Set())
+
+/**
+ * Partilha a chave de sincronização (cifrada com a chave pública de cada par)
+ * com os pares que ainda não a receberam. Idempotente: o relé do servidor só
+ * guarda o blob cifrado, e re-partilhar não faz mal.
+ */
+async function partilharChaveComPares() {
+  if (!chaveSync.value || !dispositivo.value) return
+  for (const par of pares.value) {
+    if (!par.chave_publica || jaPartilhada.value.has(par.id)) continue
+    try {
+      const cifrado = await partilharChaveSync(par.chave_publica)
+      await enviarChaveCifrada(dispositivo.value.id, par.id, cifrado)
+      jaPartilhada.value = new Set(jaPartilhada.value).add(par.id)
+      sucesso.value = t('conexao.chavePartilhada')
+    } catch {
+      // silencioso — o poll seguinte tenta de novo (ou o par importa manualmente)
+    }
+  }
 }
 
 /** Ativa a presença do grupo (para receber sincronizações automáticas). */

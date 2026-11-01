@@ -1,6 +1,13 @@
-import { obterOuRegistarConexao } from '~/composables/useConexao'
+import { obterOuRegistarConexao, registarChavePublica } from '~/composables/useConexao'
 import { useSync } from '~/composables/useSync'
-import { definirBase, fazerBackup, sincronizar as sincronizarEventos } from '~/db/cliente'
+import {
+  definirBase,
+  fazerBackup,
+  sincronizar as sincronizarEventos,
+  obterChavePublica,
+  obterChaveSync,
+  importarChaveSyncPartilhada,
+} from '~/db/cliente'
 import { configurarContextoConexao } from '~/db/contexto-conexao'
 import { obterOffsetIds } from '~/utils/base'
 import { baseAcessivel } from '~/utils/desbloqueio'
@@ -40,6 +47,28 @@ export default defineNuxtPlugin(async () => {
     return a.some((p) => !ids.has(p.id))
   }
 
+  /** Garante que a chave pública deste dispositivo está registada no servidor. */
+  async function garantirChavePublica(d: { id: string; chave_publica?: string } | null) {
+    if (!d) return
+    try {
+      const publica = await obterChavePublica()
+      if (publica && d.chave_publica !== publica) await registarChavePublica(d.id, publica)
+    } catch {
+      // silencioso — o par pode importar a chave manualmente
+    }
+  }
+
+  /** Importa uma chave de sincronização partilhada por um par (se ainda não a tivermos). */
+  async function importarChavePendente(d: { chave_sync_cifrada?: string } | null) {
+    if (!d?.chave_sync_cifrada) return
+    try {
+      if (await obterChaveSync()) return // já tem chave (lança se a base estiver bloqueada)
+      await importarChaveSyncPartilhada(d.chave_sync_cifrada)
+    } catch {
+      // base bloqueada ou chave inválida — o poll seguinte tenta de novo
+    }
+  }
+
   async function verificarEmparelhamento() {
     const idLocal = localStorage.getItem(CHAVE_DISPOSITIVO)
     if (!idLocal) {
@@ -49,8 +78,10 @@ export default defineNuxtPlugin(async () => {
     try {
       // Regista (idempotente) e recupera os emparelhamentos perdidos num deploy
       // (o /estado também marca a presença — heartbeat).
-      const { pares: novos } = await obterOuRegistarConexao('Dispositivo')
+      const { dispositivo, pares: novos } = await obterOuRegistarConexao('Dispositivo')
       pares.value = novos
+      garantirChavePublica(dispositivo)
+      importarChavePendente(dispositivo)
     } catch {
       // Mantém o último estado conhecido (não limpar: uma falha transitória não
       // deve disparar re-emparelhamentos indevidos).
@@ -114,6 +145,8 @@ export default defineNuxtPlugin(async () => {
         if (!dispositivo) return
         const mudou = paresDiferentes(pares.value, novos)
         pares.value = novos
+        garantirChavePublica(dispositivo)
+        importarChavePendente(dispositivo)
         if (mudou) {
           ativarPresenca()
           sincronizarAutomaticamente()

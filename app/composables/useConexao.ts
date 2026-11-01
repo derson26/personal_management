@@ -30,6 +30,10 @@ export type DispositivoConexao = {
   browser?: string
   ip?: string
   pais?: string
+  /** Chave pública RSA (SPKI, base64) para partilha automática da chave de sincronização. */
+  chave_publica?: string
+  /** Chave de sincronização cifrada com a chave pública deste dispositivo (relay). */
+  chave_sync_cifrada?: string
 }
 
 export type EstadoConexao = {
@@ -107,6 +111,16 @@ export async function guardarNome(id: string, nome: string): Promise<void> {
 /** Envia um heartbeat de presença ao servidor (marca este dispositivo como online). */
 export async function marcarPresenca(id: string): Promise<void> {
   await $fetch('/api/conexao/presenca', { method: 'POST', body: { id } })
+}
+
+/** Regista a chave pública RSA deste dispositivo (para os pares partilharem a chave). */
+export async function registarChavePublica(id: string, chavePublica: string): Promise<void> {
+  await $fetch('/api/conexao/chave-publica', { method: 'POST', body: { id, chavePublica } })
+}
+
+/** Envia a chave de sincronização cifrada com a chave pública de `para` (relay). */
+export async function enviarChaveCifrada(de: string, para: string, chave: string): Promise<void> {
+  await $fetch('/api/conexao/chave-sync', { method: 'POST', body: { de, para, chave } })
 }
 
 /** Emparelha este dispositivo (`id`) com o dispositivo do código indicado. */
