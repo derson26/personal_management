@@ -42,6 +42,8 @@ const pt = {
   'nav.bloquear': 'Bloquear',
   'nav.definirPin': 'Definir / alterar PIN',
   'nav.lingua': 'Idioma',
+  'nav.inserir': 'Inserir',
+  'nav.ver': 'Ver',
 
   // Layout
   'layout.semInternet':
@@ -699,6 +701,8 @@ const en: Record<ChaveMensagem, string> = {
   'nav.bloquear': 'Lock',
   'nav.definirPin': 'Set / change PIN',
   'nav.lingua': 'Language',
+  'nav.inserir': 'Add',
+  'nav.ver': 'View',
 
   'layout.semInternet':
     'Offline — changes stay saved on this device and sync once you are connected again.',
@@ -1339,6 +1343,8 @@ const fr: Record<ChaveMensagem, string> = {
   'nav.bloquear': 'Verrouiller',
   'nav.definirPin': 'Définir / modifier le code',
   'nav.lingua': 'Langue',
+  'nav.inserir': 'Ajouter',
+  'nav.ver': 'Voir',
 
   'layout.semInternet':
     'Hors ligne — les modifications restent enregistrées sur cet appareil et se synchronisent dès que vous êtes reconnecté.',
@@ -2010,6 +2016,8 @@ const de: Record<ChaveMensagem, string> = {
   'nav.bloquear': 'Sperren',
   'nav.definirPin': 'PIN festlegen / ändern',
   'nav.lingua': 'Sprache',
+  'nav.inserir': 'Hinzufügen',
+  'nav.ver': 'Anzeigen',
 
   'layout.semInternet':
     'Offline — Änderungen bleiben auf diesem Gerät gespeichert und werden synchronisiert, sobald du wieder verbunden bist.',

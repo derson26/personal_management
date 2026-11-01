@@ -8,19 +8,34 @@ type Seccao = { rotulo: ChaveMensagem; to: string; icone: string }
 const { t, lingua, definirLingua } = useI18n()
 const route = useRoute()
 
-const seccoes: Seccao[] = [
-  { rotulo: 'nav.painel', to: '/', icone: '📊' },
+// Submenu "Inserir".
+const inserir: Seccao[] = [
+  { rotulo: 'nav.plano', to: '/planos/inserir', icone: '📅' },
+  { rotulo: 'nav.contas', to: '/contas/inserir', icone: '🏦' },
+  { rotulo: 'nav.rendimentos', to: '/rendimentos/inserir', icone: '💰' },
+  { rotulo: 'nav.gastos', to: '/gastos/inserir', icone: '💸' },
+  { rotulo: 'nav.desafios', to: '/desafios/inserir', icone: '🎯' },
+]
+
+// Submenu "Ver".
+const ver: Seccao[] = [
   { rotulo: 'nav.plano', to: '/planos', icone: '📅' },
   { rotulo: 'nav.contas', to: '/contas', icone: '🏦' },
-  { rotulo: 'nav.gastos', to: '/gastos', icone: '💸' },
   { rotulo: 'nav.rendimentos', to: '/rendimentos', icone: '💰' },
+  { rotulo: 'nav.gastos', to: '/gastos', icone: '💸' },
   { rotulo: 'nav.desafios', to: '/desafios', icone: '🎯' },
-  { rotulo: 'nav.backup', to: '/backup', icone: '💾' },
+]
+
+// Submenu "Segurança" (ligações; o botão "Bloquear" é adicionado no template).
+const seguranca: Seccao[] = [
   { rotulo: 'nav.conexao', to: '/conexao', icone: '🔗' },
-  { rotulo: 'nav.informacao', to: '/informacao', icone: 'ℹ️' },
+  { rotulo: 'nav.backup', to: '/backup', icone: '💾' },
+  { rotulo: 'nav.definirPin', to: '/seguranca', icone: '🔑' },
 ]
 
 const aberto = ref(false)
+const inserirAberto = ref(false)
+const verAberto = ref(false)
 const segurancaAberto = ref(false)
 const linguaAberto = ref(false)
 const topoRef = ref<HTMLElement | null>(null)
@@ -30,20 +45,21 @@ const rotuloAtalho = computed(() =>
   typeof navigator !== 'undefined' && navigator.userAgent.includes('Mac') ? '⌘L' : 'Ctrl+L',
 )
 
+function fecharTudo() {
+  aberto.value = false
+  inserirAberto.value = false
+  verAberto.value = false
+  segurancaAberto.value = false
+  linguaAberto.value = false
+}
+
 // Fechar o painel sempre que muda de página.
-watch(
-  () => route.fullPath,
-  () => {
-    aberto.value = false
-    segurancaAberto.value = false
-    linguaAberto.value = false
-  },
-)
+watch(() => route.fullPath, fecharTudo)
 
 // Fechar ao clicar fora do cabeçalho (menu hambúrguer).
 function aoClicarFora(evento: MouseEvent) {
   if (aberto.value && topoRef.value && !topoRef.value.contains(evento.target as Node)) {
-    aberto.value = false
+    fecharTudo()
   }
 }
 
@@ -65,8 +81,7 @@ function atualizar() {
 }
 
 async function bloquear() {
-  aberto.value = false
-  segurancaAberto.value = false
+  fecharTudo()
   await bloquearApp()
 }
 
@@ -101,47 +116,7 @@ function escolherLingua(nova: Lingua) {
         :class="{ 'menu--aberto': aberto }"
         :aria-label="t('nav.menu')"
       >
-        <NuxtLink
-          v-for="seccao in seccoes"
-          :key="seccao.to"
-          :to="seccao.to"
-          class="menu__link"
-          :class="{ 'menu__link--ativo': estaAtiva(seccao.to) }"
-        >
-          <span aria-hidden="true">{{ seccao.icone }}</span>
-          <span>{{ t(seccao.rotulo) }}</span>
-        </NuxtLink>
-
-        <!-- Segurança (com sub-menu) -->
-        <button
-          class="menu__link menu__link--botao"
-          type="button"
-          :aria-expanded="segurancaAberto"
-          @click="segurancaAberto = !segurancaAberto"
-        >
-          <span aria-hidden="true">🔒</span>
-          <span>{{ t('nav.seguranca') }}</span>
-          <span class="menu__seta" :class="{ 'menu__seta--aberta': segurancaAberto }" aria-hidden="true">▾</span>
-        </button>
-
-        <div v-if="segurancaAberto" class="menu__submenu">
-          <NuxtLink class="menu__link" to="/seguranca">
-            <span aria-hidden="true">🔑</span>
-            <span>{{ t('nav.definirPin') }}</span>
-          </NuxtLink>
-          <button class="menu__link menu__link--botao" type="button" @click="bloquear">
-            <span aria-hidden="true">🔒</span>
-            <span>{{ t('nav.bloquear') }}</span>
-            <span class="menu__atalho" aria-hidden="true">{{ rotuloAtalho }}</span>
-          </button>
-        </div>
-
-        <button class="menu__link menu__link--botao" type="button" @click="atualizar">
-          <span aria-hidden="true">🔄</span>
-          <span>{{ t('nav.atualizar') }}</span>
-        </button>
-
-        <!-- Língua (com sub-menu) -->
+        <!-- Idioma (submenu) -->
         <button
           class="menu__link menu__link--botao"
           type="button"
@@ -166,6 +141,112 @@ function escolherLingua(nova: Lingua) {
             <span>{{ opcao.nome }}</span>
           </button>
         </div>
+
+        <!-- Painel -->
+        <NuxtLink
+          to="/"
+          class="menu__link"
+          :class="{ 'menu__link--ativo': estaAtiva('/') }"
+        >
+          <span aria-hidden="true">📊</span>
+          <span>{{ t('nav.painel') }}</span>
+        </NuxtLink>
+
+        <!-- Inserir (submenu) -->
+        <button
+          class="menu__link menu__link--botao"
+          type="button"
+          :aria-expanded="inserirAberto"
+          @click="inserirAberto = !inserirAberto"
+        >
+          <span aria-hidden="true">➕</span>
+          <span>{{ t('nav.inserir') }}</span>
+          <span class="menu__seta" :class="{ 'menu__seta--aberta': inserirAberto }" aria-hidden="true">▾</span>
+        </button>
+
+        <div v-if="inserirAberto" class="menu__submenu">
+          <NuxtLink
+            v-for="seccao in inserir"
+            :key="seccao.to"
+            :to="seccao.to"
+            class="menu__link"
+            :class="{ 'menu__link--ativo': estaAtiva(seccao.to) }"
+          >
+            <span aria-hidden="true">{{ seccao.icone }}</span>
+            <span>{{ t(seccao.rotulo) }}</span>
+          </NuxtLink>
+        </div>
+
+        <!-- Ver (submenu) -->
+        <button
+          class="menu__link menu__link--botao"
+          type="button"
+          :aria-expanded="verAberto"
+          @click="verAberto = !verAberto"
+        >
+          <span aria-hidden="true">👁️</span>
+          <span>{{ t('nav.ver') }}</span>
+          <span class="menu__seta" :class="{ 'menu__seta--aberta': verAberto }" aria-hidden="true">▾</span>
+        </button>
+
+        <div v-if="verAberto" class="menu__submenu">
+          <NuxtLink
+            v-for="seccao in ver"
+            :key="seccao.to"
+            :to="seccao.to"
+            class="menu__link"
+            :class="{ 'menu__link--ativo': estaAtiva(seccao.to) }"
+          >
+            <span aria-hidden="true">{{ seccao.icone }}</span>
+            <span>{{ t(seccao.rotulo) }}</span>
+          </NuxtLink>
+        </div>
+
+        <!-- Segurança (submenu) -->
+        <button
+          class="menu__link menu__link--botao"
+          type="button"
+          :aria-expanded="segurancaAberto"
+          @click="segurancaAberto = !segurancaAberto"
+        >
+          <span aria-hidden="true">🔒</span>
+          <span>{{ t('nav.seguranca') }}</span>
+          <span class="menu__seta" :class="{ 'menu__seta--aberta': segurancaAberto }" aria-hidden="true">▾</span>
+        </button>
+
+        <div v-if="segurancaAberto" class="menu__submenu">
+          <NuxtLink
+            v-for="seccao in seguranca"
+            :key="seccao.to"
+            :to="seccao.to"
+            class="menu__link"
+            :class="{ 'menu__link--ativo': estaAtiva(seccao.to) }"
+          >
+            <span aria-hidden="true">{{ seccao.icone }}</span>
+            <span>{{ t(seccao.rotulo) }}</span>
+          </NuxtLink>
+          <button class="menu__link menu__link--botao" type="button" @click="bloquear">
+            <span aria-hidden="true">🔒</span>
+            <span>{{ t('nav.bloquear') }}</span>
+            <span class="menu__atalho" aria-hidden="true">{{ rotuloAtalho }}</span>
+          </button>
+        </div>
+
+        <!-- Atualizar -->
+        <button class="menu__link menu__link--botao" type="button" @click="atualizar">
+          <span aria-hidden="true">🔄</span>
+          <span>{{ t('nav.atualizar') }}</span>
+        </button>
+
+        <!-- Informação -->
+        <NuxtLink
+          to="/informacao"
+          class="menu__link"
+          :class="{ 'menu__link--ativo': estaAtiva('/informacao') }"
+        >
+          <span aria-hidden="true">ℹ️</span>
+          <span>{{ t('nav.informacao') }}</span>
+        </NuxtLink>
       </nav>
     </div>
   </header>
