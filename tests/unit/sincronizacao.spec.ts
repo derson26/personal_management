@@ -162,6 +162,68 @@ describe('sincronização (fusão de eventos)', () => {
     expect(planos.map((p) => p.mes_ano).sort()).toEqual(['11-2026', '12-2026'])
   })
 
+  it('funde planos e percentagens de dois dispositivos sem perder nenhum', () => {
+    // Dispositivo A: plano 10-2026 + percentagem.
+    aplicarEventos(ctx, [
+      {
+        id_evento: 1_000_001,
+        tipo: 'criar',
+        recurso: 'planos',
+        chave: '10-2026',
+        dados: JSON.stringify({ mes_ano: '10-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' }),
+      } as never,
+      {
+        id_evento: 1_000_002,
+        tipo: 'criar',
+        recurso: 'percentagens-plano',
+        chave: '1000001',
+        dados: JSON.stringify({
+          id_percentagem_plano: 1_000_001,
+          mes_ano: '10-2026',
+          percentagem_lazer: 30,
+          percentagem_poupanca: 20,
+          percentagem_necessidade: 50,
+          reforco_lazer: 0,
+          reforco_poupanca: 0,
+          reforco_necessidade: 0,
+        }),
+      } as never,
+    ])
+
+    // Dispositivo B: plano 11-2026 + percentagem.
+    aplicarEventos(ctx, [
+      {
+        id_evento: 2_000_001,
+        tipo: 'criar',
+        recurso: 'planos',
+        chave: '11-2026',
+        dados: JSON.stringify({ mes_ano: '11-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' }),
+      } as never,
+      {
+        id_evento: 2_000_002,
+        tipo: 'criar',
+        recurso: 'percentagens-plano',
+        chave: '2000001',
+        dados: JSON.stringify({
+          id_percentagem_plano: 2_000_001,
+          mes_ano: '11-2026',
+          percentagem_lazer: 40,
+          percentagem_poupanca: 30,
+          percentagem_necessidade: 30,
+          reforco_lazer: 0,
+          reforco_poupanca: 0,
+          reforco_necessidade: 0,
+        }),
+      } as never,
+    ])
+
+    const planos = listarRecurso(ctx, configRecurso('planos'), {})
+    expect(planos).toHaveLength(2)
+
+    const pp = ctx.consultar('SELECT mes_ano FROM Percentagem_Plano ORDER BY mes_ano')
+    expect(pp.map((r) => r.mes_ano)).toEqual(['10-2026', '11-2026'])
+  })
+
   it('salta eventos já aplicados (dedup por id_evento)', () => {
     const eventos = [
       {
