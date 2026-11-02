@@ -151,6 +151,12 @@ const pt = {
   'backup.confirmarManter':
     'Apagar tudo, mantendo as contas bancárias com saldo e extrato? Esta operação é irreversível.',
   'backup.sucessoManter': 'Dados apagados mantendo as contas bancárias. A recarregar…',
+  'backup.recuperarHistorico': 'Recuperar dados do histórico',
+  'backup.descricaoRecuperar':
+    'Reconstrói planos, percentagens, gastos e rendimentos que tenham sido apagados por engano (ex.: numa sincronização), a partir do histórico de eventos. Os registos que ainda existem não são alterados.',
+  'backup.confirmarRecuperar':
+    'Recuperar planos, percentagens, gastos e rendimentos a partir do histórico? Os registos apagados voltam a aparecer.',
+  'backup.sucessoRecuperar': 'Recuperação concluída ({aplicados} evento(s) reaplicado(s)). A recarregar…',
 
   // Informação
   'informacao.titulo': 'Informação',
@@ -818,6 +824,12 @@ const en: Record<ChaveMensagem, string> = {
   'backup.confirmarManter':
     'Delete everything, keeping the bank accounts with balance and statement? This operation is irreversible.',
   'backup.sucessoManter': 'Data deleted keeping the bank accounts. Reloading…',
+  'backup.recuperarHistorico': 'Recover data from history',
+  'backup.descricaoRecuperar':
+    'Rebuilds plans, percentages, expenses and income that were deleted by mistake (e.g. during a sync) from the event history. Existing records are left untouched.',
+  'backup.confirmarRecuperar':
+    'Recover plans, percentages, expenses and income from history? Deleted records will reappear.',
+  'backup.sucessoRecuperar': 'Recovery complete ({aplicados} event(s) re-applied). Reloading…',
 
   'informacao.titulo': 'Information',
   'informacao.subtitulo': 'About this application, its author and its purpose.',
@@ -1473,6 +1485,12 @@ const fr: Record<ChaveMensagem, string> = {
   'backup.confirmarManter':
     'Tout supprimer, en conservant les comptes bancaires avec solde et extrait ? Cette opération est irréversible.',
   'backup.sucessoManter': 'Données supprimées en conservant les comptes bancaires. Rechargement…',
+  'backup.recuperarHistorico': 'Récupérer les données depuis l\u2019historique',
+  'backup.descricaoRecuperar':
+    'Reconstruit les plans, pourcentages, dépenses et revenus supprimés par erreur (ex. lors d\u2019une synchronisation) depuis l\u2019historique des événements. Les enregistrements existants ne sont pas modifiés.',
+  'backup.confirmarRecuperar':
+    'Récupérer les plans, pourcentages, dépenses et revenus depuis l\u2019historique ? Les enregistrements supprimés réapparaîtront.',
+  'backup.sucessoRecuperar': 'Récupération terminée ({aplicados} événement(s) réappliqué(s)). Rechargement…',
 
   'informacao.titulo': 'Informations',
   'informacao.subtitulo': 'À propos de cette application, de son auteur et de son objectif.',
@@ -2159,6 +2177,12 @@ const de: Record<ChaveMensagem, string> = {
   'backup.confirmarManter':
     'Alles löschen und die Bankkonten mit Saldo und Kontoauszug behalten? Dieser Vorgang ist unumkehrbar.',
   'backup.sucessoManter': 'Daten gelöscht, Bankkonten behalten. Wird neu geladen…',
+  'backup.recuperarHistorico': 'Daten aus dem Verlauf wiederherstellen',
+  'backup.descricaoRecuperar':
+    'Stellt versehentlich gelöschte Pläne, Prozentsätze, Ausgaben und Einkünfte (z. B. bei einer Synchronisierung) aus dem Ereignisverlauf wieder her. Vorhandene Datensätze bleiben unverändert.',
+  'backup.confirmarRecuperar':
+    'Pläne, Prozentsätze, Ausgaben und Einkünfte aus dem Verlauf wiederherstellen? Gelöschte Datensätze erscheinen wieder.',
+  'backup.sucessoRecuperar': 'Wiederherstellung abgeschlossen ({aplicados} Ereignis(se) erneut angewendet). Wird neu geladen…',
 
   'informacao.titulo': 'Informationen',
   'informacao.subtitulo': 'Über diese Anwendung, ihren Autor und ihren Zweck.',

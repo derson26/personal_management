@@ -16,6 +16,7 @@ type Resposta = {
   eventos?: Linha[]
   linha?: Linha
   mudancas?: number
+  aplicados?: number
   ok?: boolean
   erro?: string
   resgatado?: number
@@ -224,6 +225,17 @@ export async function listarEventos(depoisDe: number, proprios = false): Promise
 export async function aplicarEventos(eventos: Linha[]): Promise<void> {
   const resposta = await enviarWorker({ tipo: 'aplicar-eventos', eventos })
   lancarErro(resposta)
+}
+
+/**
+ * Recupera registos apagados reaplicando os eventos `criar`/`atualizar` do
+ * histórico (ignorando `remover`) para os recursos indicados. Devolve quantos
+ * eventos foram reaplicados.
+ */
+export async function reconstruirHistorico(recursos: string[]): Promise<number> {
+  const resposta = await enviarWorker({ tipo: 'reconstruir-historico', recursos })
+  lancarErro(resposta)
+  return resposta.aplicados ?? 0
 }
 
 // --- Sincronização zero-knowledge -------------------------------------------
