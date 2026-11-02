@@ -156,19 +156,23 @@ async function guardarDeposito() {
     erro.value = t('comum.erroData')
     return
   }
-  if (paraCentimos(deposito.valor) <= 0) {
+  const valorCentimos = paraCentimos(deposito.valor)
+  if (valorCentimos === 0) {
     erro.value = t('comum.erroValorZero')
     return
   }
+  // Valor negativo = acerto (debitar uma conta com saldo a mais). Valor positivo
+  // = depósito normal.
+  const negativo = valorCentimos < 0
 
   aProcessar.value = true
   try {
     await movimentos.criar({
       id_conta: Number(deposito.id_conta),
-      tipo_operacao: 'Depósito',
+      tipo_operacao: negativo ? 'Acerto' : 'Depósito',
       data: deposito.data,
-      descricao: deposito.descricao.trim() || 'Depósito',
-      valor: paraCentimos(deposito.valor),
+      descricao: deposito.descricao.trim() || (negativo ? 'Acerto' : 'Depósito'),
+      valor: valorCentimos,
     })
     sucesso.value = t('contas.depositoRegistado')
     deposito.valor = 0
@@ -283,7 +287,8 @@ async function guardarTransferencia() {
           </div>
           <div class="campo">
             <label for="dep-valor">{{ t('comum.valorSigla', { sigla }) }}</label>
-            <input id="dep-valor" v-model.number="deposito.valor" type="number" step="0.01" min="0.01" placeholder="10,00" />
+            <input id="dep-valor" v-model.number="deposito.valor" type="number" step="0.01" placeholder="10,00" />
+            <small class="fraco">{{ t('contas.descricaoAcerto') }}</small>
           </div>
         </div>
 

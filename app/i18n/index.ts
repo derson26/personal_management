@@ -427,6 +427,12 @@ const pt = {
   'contas.confirmarApagarGasto': 'Apagar o gasto “{rotulo}”?',
   'contas.confirmarApagarRendimento': 'Apagar o rendimento “{rotulo}”?',
   'contas.confirmarApagarMovimento': 'Apagar o movimento “{rotulo}”?',
+  'contas.confirmarAnularTransferencia':
+    'Anular a transferência “{rotulo}”? As duas contas voltam ao estado anterior (o valor é devolvido à conta de origem).',
+  'contas.recebidoDe': 'recebido de',
+  'contas.enviadoPara': 'enviado para',
+  'contas.descricaoAcerto':
+    'Valor negativo debita a conta (acerto, ex.: saldo a mais).',
   'contas.apagado': 'Apagado.',
   'contas.confirmarApagarConta': 'Apagar a conta “{nome}”?',
   'contas.contaApagada': 'Conta apagada.',
@@ -1095,6 +1101,11 @@ const en: Record<ChaveMensagem, string> = {
   'contas.confirmarApagarGasto': 'Delete the expense “{rotulo}”?',
   'contas.confirmarApagarRendimento': 'Delete the income “{rotulo}”?',
   'contas.confirmarApagarMovimento': 'Delete the movement “{rotulo}”?',
+  'contas.confirmarAnularTransferencia':
+    'Cancel the transfer “{rotulo}”? Both accounts return to their previous state (the value is returned to the source account).',
+  'contas.recebidoDe': 'received from',
+  'contas.enviadoPara': 'sent to',
+  'contas.descricaoAcerto': 'A negative value debits the account (adjustment, e.g. excess balance).',
   'contas.apagado': 'Deleted.',
   'contas.confirmarApagarConta': 'Delete the account “{nome}”?',
   'contas.contaApagada': 'Account deleted.',
@@ -1767,6 +1778,12 @@ const fr: Record<ChaveMensagem, string> = {
   'contas.confirmarApagarGasto': 'Supprimer la dépense « {rotulo} » ?',
   'contas.confirmarApagarRendimento': 'Supprimer le revenu « {rotulo} » ?',
   'contas.confirmarApagarMovimento': 'Supprimer le mouvement « {rotulo} » ?',
+  'contas.confirmarAnularTransferencia':
+    'Annuler le virement « {rotulo} » ? Les deux comptes reviennent à leur état précédent (la valeur est rendue au compte source).',
+  'contas.recebidoDe': 'reçu de',
+  'contas.enviadoPara': 'envoyé vers',
+  'contas.descricaoAcerto':
+    'Une valeur négative débite le compte (ajustement, ex. solde en trop).',
   'contas.apagado': 'Supprimé.',
   'contas.confirmarApagarConta': 'Supprimer le compte « {nome} » ?',
   'contas.contaApagada': 'Compte supprimé.',
@@ -2460,6 +2477,11 @@ const de: Record<ChaveMensagem, string> = {
   'contas.confirmarApagarGasto': 'Ausgabe „{rotulo}“ löschen?',
   'contas.confirmarApagarRendimento': 'Einnahme „{rotulo}“ löschen?',
   'contas.confirmarApagarMovimento': 'Bewegung „{rotulo}“ löschen?',
+  'contas.confirmarAnularTransferencia':
+    'Überweisung „{rotulo}“ stornieren? Beide Konten kehren zum vorherigen Stand zurück (der Wert wird dem Quellkonto zurückgegeben).',
+  'contas.recebidoDe': 'erhalten von',
+  'contas.enviadoPara': 'gesendet an',
+  'contas.descricaoAcerto': 'Ein negativer Wert belastet das Konto (Korrektur, z. B. zu hoher Saldo).',
   'contas.apagado': 'Gelöscht.',
   'contas.confirmarApagarConta': 'Konto „{nome}“ löschen?',
   'contas.contaApagada': 'Konto gelöscht.',

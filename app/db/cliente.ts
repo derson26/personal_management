@@ -24,6 +24,7 @@ type Resposta = {
   origem?: Linha
   destino?: Linha
   gasto?: Linha | null
+  id_transferencia?: number
   bytes?: Uint8Array
   contas?: number
   encriptada?: boolean
@@ -141,6 +142,7 @@ export type ResultadoTransferencia = {
   origem: Linha
   destino: Linha
   gasto: Linha | null
+  id_transferencia?: number
 }
 
 /** Investe em ações numa conta de investimento (decrementa saldo, incrementa investido). */
@@ -169,7 +171,17 @@ export async function transferencia(corpo: Corpo): Promise<ResultadoTransferenci
     origem: resposta.origem!,
     destino: resposta.destino!,
     gasto: resposta.gasto ?? null,
+    id_transferencia: resposta.id_transferencia,
   }
+}
+
+/** Anula uma transferência por inteiro (desfaz as duas pernas, devolvendo o valor à origem). */
+export async function anularTransferencia(idMovimento: number): Promise<void> {
+  garantirEscrita()
+  const resposta = await executarComBloqueio(() =>
+    enviarWorker({ tipo: 'anular-transferencia', idMovimento }),
+  )
+  lancarErro(resposta)
 }
 
 // --- Acesso SQL de baixo nível ----------------------------------------------

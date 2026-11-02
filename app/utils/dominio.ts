@@ -65,6 +65,7 @@ export const TIPOS_OPERACAO = [
   'Débito Direto',
   'Juros',
   'Comissão',
+  'Acerto',
   'Outro',
 ] as const
 

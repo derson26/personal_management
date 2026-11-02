@@ -111,6 +111,8 @@ export type Movimento = {
   origem: 'Gasto' | 'Rendimento' | null
   origem_id: number | null
   origem_investimento: number
+  id_conta_contraparte: number | null
+  id_transferencia: number | null
 }
 
 export type ResumoPorTipo = {

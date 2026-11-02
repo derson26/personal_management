@@ -14,7 +14,7 @@ import {
   type ContextoBD,
   type Linha,
 } from './repositorio'
-import { investir, resgatar, transferencia } from './operacoes'
+import { investir, resgatar, transferencia, anularTransferencia } from './operacoes'
 import { aplicarEventos, reconstruirHistorico } from './sincronizacao'
 import { definirBaseIds, ESPACAMENTO } from './ids'
 import {
@@ -45,6 +45,7 @@ import {
   ehPinValido,
 } from './cifra'
 import { guardarMk, obterMk, limparMk } from './sessao'
+import { migrarMovimento } from './migracoes'
 import { OpfsStorage, type Storage } from './storage'
 
 const NOME_FICHEIRO = 'pm.db'
@@ -312,6 +313,8 @@ function registarEvento(
 
 /** Migração: garante que a tabela de eventos existe em bases de dados antigas. */
 function garantirSchemaSync(db: Database): void {
+  migrarMovimento(db, SCHEMA_SQL)
+
   db.run(`
     CREATE TABLE IF NOT EXISTS Evento (
       id_evento INTEGER PRIMARY KEY,
@@ -410,6 +413,7 @@ type Mensagem =
   | { tipo: 'investir'; corpo: Record<string, unknown>; id: number }
   | { tipo: 'resgatar'; corpo: Record<string, unknown>; id: number }
   | { tipo: 'transferencia'; corpo: Record<string, unknown>; id: number }
+  | { tipo: 'anular-transferencia'; idMovimento: number; id: number }
   | { tipo: 'exportar'; id: number }
   | { tipo: 'restaurar'; bytes: Uint8Array; id: number }
   | { tipo: 'apagar'; id: number }
@@ -774,7 +778,21 @@ async function lidar(mensagem: Mensagem): Promise<void> {
       }
       case 'transferencia': {
         const resultado = transferencia(ctx, mensagem.corpo)
-        registarEvento(ctx, 'transferencia', 'movimentos', null, mensagem.corpo)
+        // O id da transferência viaja no evento para a anulação ser sincronizada
+        // com o MESMO identificador estável nos dois dispositivos.
+        registarEvento(ctx, 'transferencia', 'movimentos', null, {
+          ...mensagem.corpo,
+          id_transferencia: resultado.id_transferencia,
+        })
+        marcarSujo()
+        responder(mensagem.id, resultado)
+        break
+      }
+      case 'anular-transferencia': {
+        const resultado = anularTransferencia(ctx, mensagem.idMovimento)
+        // Propaga a anulação como um "remover" do pseudo-recurso `transferencias`,
+        // chaveado pelo id estável da transferência.
+        registarEvento(ctx, 'remover', 'transferencias', String(resultado.id_transferencia), {})
         marcarSujo()
         responder(mensagem.id, resultado)
         break
