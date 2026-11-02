@@ -160,7 +160,11 @@ CREATE TABLE IF NOT EXISTS Evento (
   recurso TEXT NOT NULL,
   chave TEXT,
   dados TEXT NOT NULL DEFAULT '{}',
-  criado_em TEXT NOT NULL DEFAULT (datetime('now'))
+  criado_em TEXT NOT NULL DEFAULT (datetime('now')),
+  -- Relógio lógico (Lamport): ordem causal total entre eventos de dispositivos
+  -- diferentes. Usado para a fusão de chaves naturais (planos/mes_ano) ser
+  -- determinística — independente da ordem de chegada (seq) ao servidor.
+  relogio INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE INDEX IF NOT EXISTS idx_percentagem_plano_mes_ano ON Percentagem_Plano(mes_ano);

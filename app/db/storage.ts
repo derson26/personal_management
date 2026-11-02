@@ -6,6 +6,10 @@ export interface Storage {
   ler(nome: string): Promise<Uint8Array | null>
   /** Grava um ficheiro. */
   gravar(nome: string, bytes: Uint8Array): Promise<void>
+  /** Apaga um ficheiro (ignora se não existir). */
+  apagar(nome: string): Promise<void>
+  /** Lista os nomes dos ficheiros que começam pelo prefixo (ordem estável). */
+  listar(prefixo: string): Promise<string[]>
 }
 
 /** Implementação sobre o OPFS do browser (PWA). */
@@ -58,6 +62,28 @@ export class OpfsStorage implements Storage {
       await gravador.write(bytes)
     } finally {
       await gravador.close()
+    }
+  }
+
+  async apagar(nome: string): Promise<void> {
+    try {
+      const root = await navigator.storage.getDirectory()
+      await root.removeEntry(nome)
+    } catch {
+      // ficheiro inexistente: ignora
+    }
+  }
+
+  async listar(prefixo: string): Promise<string[]> {
+    try {
+      const root = await navigator.storage.getDirectory()
+      const nomes: string[] = []
+      for await (const [nome] of root.entries()) {
+        if (nome.startsWith(prefixo)) nomes.push(nome)
+      }
+      return nomes.sort()
+    } catch {
+      return []
     }
   }
 }

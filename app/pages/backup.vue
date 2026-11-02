@@ -7,6 +7,7 @@ import {
   apagarMantendoContas,
   restaurar as restaurarBackup,
   listarHistorico,
+  reconstruirHistorico,
 } from '~/db/cliente'
 import { gerarRelatorio, nomeRelatorio } from '~/utils/relatorio'
 import { descarregar } from '~/utils/download'
@@ -144,6 +145,29 @@ async function apagarMantendo(zerar: boolean) {
   }
 }
 
+async function recuperarHistorico() {
+  erro.value = ''
+  sucesso.value = ''
+
+  if (!(await confirmar(t('backup.confirmarRecuperar')))) return
+
+  aProcessar.value = true
+  try {
+    const aplicados = await reconstruirHistorico([
+      'planos',
+      'percentagens-plano',
+      'gastos',
+      'rendimentos',
+    ])
+    sucesso.value = t('backup.sucessoRecuperar', { aplicados })
+    setTimeout(() => window.location.reload(), 1200)
+  } catch (e) {
+    erro.value = mensagemDeErro(e)
+  } finally {
+    aProcessar.value = false
+  }
+}
+
 function dataHistorico(data: string): string {
   return new Date(data).toLocaleString(lingua.value)
 }
@@ -202,6 +226,21 @@ function dataHistorico(data: string): string {
         @click="restaurar"
       >
         {{ aProcessar ? t('backup.aRestaurar') : t('backup.restaurarBackup') }}
+      </button>
+    </div>
+  </section>
+
+  <section class="cartao">
+    <h2>{{ t('backup.recuperarHistorico') }}</h2>
+    <p class="fraco" v-html="t('backup.descricaoRecuperar')"></p>
+    <div class="acoes">
+      <button
+        class="btn"
+        type="button"
+        :disabled="aProcessar"
+        @click="recuperarHistorico"
+      >
+        {{ aProcessar ? t('backup.aRestaurar') : t('backup.recuperarHistorico') }}
       </button>
     </div>
   </section>

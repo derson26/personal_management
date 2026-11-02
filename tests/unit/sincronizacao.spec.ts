@@ -3,7 +3,7 @@ import initSqlJs from 'sql.js'
 import type { SqlJsStatic } from 'sql.js'
 import { SCHEMA_SQL } from '../../app/db/schema'
 import { criarContextoSqlJs } from '../../app/db/contexto-sqljs'
-import { aplicarEventos } from '../../app/db/sincronizacao'
+import { aplicarEventos, reconstruirHistorico } from '../../app/db/sincronizacao'
 import { configRecurso, criarRecurso, listarRecurso, type ContextoBD } from '../../app/db/repositorio'
 
 let SQL: SqlJsStatic
@@ -440,7 +440,7 @@ describe('sincronização (fusão de eventos)', () => {
     expect(contas[0].nome).toBe('Renomeada')
   })
 
-  it('mantém o plano criado localmente quando chega um "remover" antigo do mesmo mes_ano', () => {
+  it('um "remover" novo (não reentregue) apaga o plano, mesmo que o "criar" já aplicado volte a ser entregue', () => {
     // O dispositivo criou o plano localmente (evento já aplicado).
     aplicarEventos(ctx, [
       {
@@ -453,8 +453,9 @@ describe('sincronização (fusão de eventos)', () => {
     ])
     expect(listarRecurso(ctx, configRecurso('planos'), {})).toHaveLength(1)
 
-    // Depois puxa um "remover" antigo (de outro dispositivo) + o próprio "criar"
-    // (o mais recente). O plano deve ficar criado (o "criar" vence).
+    // Chega um "remover" de outro dispositivo (evento NOVO, nunca aplicado) e o
+    // próprio "criar" (já aplicado) volta a ser entregue no mesmo lote. O "remover"
+    // tem de apagar o plano; o "criar" reentregue é idempotente (não ressuscita).
     aplicarEventos(ctx, [
       {
         id_evento: 100_001,
@@ -473,8 +474,76 @@ describe('sincronização (fusão de eventos)', () => {
     ])
 
     const planos = listarRecurso(ctx, configRecurso('planos'), {})
-    expect(planos).toHaveLength(1)
-    expect(planos[0].mes_ano).toBe('10-2026')
+    expect(planos).toHaveLength(0)
+  })
+
+  it('um "remover" de plano já aplicado (reentregue) não apaga o plano recriado entretanto', () => {
+    // Dispositivo A: cria plano + percentagem + rendimento e depois apaga o plano.
+    aplicarEventos(ctx, [
+      {
+        id_evento: 100_001,
+        tipo: 'criar',
+        recurso: 'planos',
+        chave: '10-2026',
+        dados: JSON.stringify({ mes_ano: '10-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' }),
+      } as never,
+      {
+        id_evento: 100_002,
+        tipo: 'criar',
+        recurso: 'percentagens-plano',
+        chave: '1000001',
+        dados: JSON.stringify({
+          id_percentagem_plano: 1_000_001,
+          mes_ano: '10-2026',
+          percentagem_lazer: 30,
+          percentagem_poupanca: 20,
+          percentagem_necessidade: 50,
+          reforco_lazer: 0,
+          reforco_poupanca: 0,
+          reforco_necessidade: 0,
+        }),
+      } as never,
+    ])
+    aplicarEventos(ctx, [
+      { id_evento: 100_003, tipo: 'remover', recurso: 'planos', chave: '10-2026', dados: '{}' } as never,
+    ])
+    expect(listarRecurso(ctx, configRecurso('planos'), {})).toHaveLength(0)
+
+    // Dispositivo B recria o mesmo plano (outro offset) com novas percentagens.
+    aplicarEventos(ctx, [
+      {
+        id_evento: 500_001,
+        tipo: 'criar',
+        recurso: 'planos',
+        chave: '10-2026',
+        dados: JSON.stringify({ mes_ano: '10-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' }),
+      } as never,
+      {
+        id_evento: 500_002,
+        tipo: 'criar',
+        recurso: 'percentagens-plano',
+        chave: '2000001',
+        dados: JSON.stringify({
+          id_percentagem_plano: 2_000_001,
+          mes_ano: '10-2026',
+          percentagem_lazer: 40,
+          percentagem_poupanca: 30,
+          percentagem_necessidade: 30,
+          reforco_lazer: 0,
+          reforco_poupanca: 0,
+          reforco_necessidade: 0,
+        }),
+      } as never,
+    ])
+
+    // Re-pull (epoch reset): o "remover" antigo de A volta a ser entregue. Como já
+    // foi aplicado (jaExiste), tem de ser ignorado e NÃO apagar o que B recriou.
+    aplicarEventos(ctx, [
+      { id_evento: 100_003, tipo: 'remover', recurso: 'planos', chave: '10-2026', dados: '{}' } as never,
+    ])
+
+    expect(listarRecurso(ctx, configRecurso('planos'), {})).toHaveLength(1)
+    expect(listarRecurso(ctx, configRecurso('percentagens-plano'), {})).toHaveLength(1)
   })
 
   it('não recria um registo apagado quando o "criar" é adiado por FK e o "remover" chega fora de ordem', () => {
@@ -558,5 +627,163 @@ describe('sincronização (fusão de eventos)', () => {
 
     const desafios = listarRecurso(ctx, configRecurso('desafios'), {})
     expect(desafios).toHaveLength(0)
+  })
+
+  it('ordena por relógio lógico (relogio), não pela ordem de chegada', () => {
+    // Dois dispositivos em conflito sobre o mesmo plano: um cria (relogio 1),
+    // outro apaga (relogio 2). O "remover" é mais recente no relógio lógico e
+    // tem de vencer, mesmo que chegue no meio do lote.
+    aplicarEventos(ctx, [
+      {
+        id_evento: 500_001,
+        relogio: 1,
+        tipo: 'criar',
+        recurso: 'planos',
+        chave: '10-2026',
+        dados: JSON.stringify({ mes_ano: '10-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' }),
+      } as never,
+      {
+        id_evento: 100_002,
+        relogio: 2,
+        tipo: 'remover',
+        recurso: 'planos',
+        chave: '10-2026',
+        dados: '{}',
+      } as never,
+      {
+        id_evento: 100_001,
+        relogio: 1,
+        tipo: 'criar',
+        recurso: 'planos',
+        chave: '10-2026',
+        dados: JSON.stringify({ mes_ano: '10-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' }),
+      } as never,
+    ])
+
+    // O "remover" (relogio 2) vence, mesmo que o "criar" (relogio 1) chegue depois.
+    expect(listarRecurso(ctx, configRecurso('planos'), {})).toHaveLength(0)
+  })
+
+  it('reconstrói planos/percentagens/rendimentos a partir do histórico (ignora "remover")', () => {
+    // Dispositivo A: cria plano + percentagem + rendimento e depois apaga o plano
+    // (cascata apaga percentagem e rendimento).
+    aplicarEventos(ctx, [
+      {
+        id_evento: 100_001,
+        relogio: 1,
+        tipo: 'criar',
+        recurso: 'planos',
+        chave: '10-2026',
+        dados: JSON.stringify({ mes_ano: '10-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' }),
+      } as never,
+      {
+        id_evento: 100_002,
+        relogio: 2,
+        tipo: 'criar',
+        recurso: 'percentagens-plano',
+        chave: '1',
+        dados: JSON.stringify({
+          id_percentagem_plano: 1,
+          mes_ano: '10-2026',
+          percentagem_lazer: 30,
+          percentagem_poupanca: 20,
+          percentagem_necessidade: 50,
+          reforco_lazer: 0,
+          reforco_poupanca: 0,
+          reforco_necessidade: 0,
+        }),
+      } as never,
+      {
+        id_evento: 100_003,
+        relogio: 3,
+        tipo: 'remover',
+        recurso: 'planos',
+        chave: '10-2026',
+        dados: '{}',
+      } as never,
+    ])
+
+    expect(listarRecurso(ctx, configRecurso('planos'), {})).toHaveLength(0)
+    expect(listarRecurso(ctx, configRecurso('percentagens-plano'), {})).toHaveLength(0)
+
+    // Recuperação: reaplica "criar" ignorando o "remover".
+    const aplicados = reconstruirHistorico(ctx, ['planos', 'percentagens-plano'])
+    expect(aplicados).toBe(2)
+
+    expect(listarRecurso(ctx, configRecurso('planos'), {})).toHaveLength(1)
+    const pp = listarRecurso(ctx, configRecurso('percentagens-plano'), {})
+    expect(pp).toHaveLength(1)
+    expect(Number(pp[0].percentagem_lazer)).toBeCloseTo(0.3)
+  })
+
+  it('reconstrói rendimentos apagados recriando o movimento derivado e o saldo', () => {
+    // Conta + plano + rendimento, tudo sincronizado.
+    aplicarEventos(ctx, [
+      {
+        id_evento: 100_000,
+        relogio: 1,
+        tipo: 'criar',
+        recurso: 'contas',
+        chave: '1',
+        dados: JSON.stringify({
+          id_conta: 1,
+          moeda: 'Euro',
+          sigla_da_moeda: 'EUR',
+          tipo_de_conta: 'Ordem',
+          subtipo_de_conta: null,
+          iban_id: 'PT50',
+          valor: 0,
+          valor_investido: 0,
+          valor_atual: 0,
+          nome: 'Conta',
+          id_conta_mae: null,
+        }),
+      } as never,
+      {
+        id_evento: 100_001,
+        relogio: 2,
+        tipo: 'criar',
+        recurso: 'planos',
+        chave: '10-2026',
+        dados: JSON.stringify({ mes_ano: '10-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' }),
+      } as never,
+      {
+        id_evento: 100_002,
+        relogio: 3,
+        tipo: 'criar',
+        recurso: 'rendimentos',
+        chave: '1',
+        dados: JSON.stringify({
+          id_rendimento: 1,
+          mes_ano: '10-2026',
+          id_conta: 1,
+          moeda: 'Euro',
+          sigla_da_moeda: 'EUR',
+          tipo_de_rendimento: 'Salario',
+          valor: 100000,
+          descricao: 'Salário',
+          data: '2026-10-01',
+        }),
+      } as never,
+      {
+        id_evento: 100_003,
+        relogio: 4,
+        tipo: 'remover',
+        recurso: 'planos',
+        chave: '10-2026',
+        dados: '{}',
+      } as never,
+    ])
+
+    // O apagar do plano levou o rendimento (cascata) e reverteu o saldo.
+    expect(listarRecurso(ctx, configRecurso('rendimentos'), {})).toHaveLength(0)
+    expect(Number(ctx.consultar('SELECT valor FROM Conta WHERE id_conta = 1')[0].valor)).toBe(0)
+
+    // Recuperação: reaplica criar do plano e do rendimento (ignora o remover).
+    reconstruirHistorico(ctx, ['planos', 'rendimentos'])
+
+    expect(listarRecurso(ctx, configRecurso('rendimentos'), {})).toHaveLength(1)
+    // O trigger recriou o movimento derivado e voltou a creditar o saldo.
+    expect(Number(ctx.consultar('SELECT valor FROM Conta WHERE id_conta = 1')[0].valor)).toBe(100000)
   })
 })

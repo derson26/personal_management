@@ -15,7 +15,7 @@ import {
   type Linha,
 } from './repositorio'
 import { investir, resgatar, transferencia } from './operacoes'
-import { aplicarEventos } from './sincronizacao'
+import { aplicarEventos, reconstruirHistorico } from './sincronizacao'
 import { definirBaseIds, ESPACAMENTO } from './ids'
 import {
   gerarChaveSyncHex,
@@ -48,7 +48,9 @@ import { guardarMk, obterMk, limparMk } from './sessao'
 import { OpfsStorage, type Storage } from './storage'
 
 const NOME_FICHEIRO = 'pm.db'
-const NOME_BACKUP = 'pm.backup.db'
+const NOME_BACKUP = 'pm.backup.db' // legado: primeiro snapshot (migra para o esquema rotativo)
+const PREFIXO_BACKUP = 'pm.backup.'
+const MAX_BACKUPS = 5
 const NOME_HISTORICO = 'pm.historico.json'
 const NOME_SYNC = 'pm.sync'
 
@@ -114,13 +116,17 @@ async function inicializarImpl(): Promise<void> {
     blobAtual = blob
   } else if (blob) {
     if (!carregarBlob(sql, blob)) {
-      // BD principal corrompida: tenta restaurar do backup automático.
-      const backup = await storage.ler(NOME_BACKUP)
-      if (backup && carregarBlob(sql, backup)) {
-        registarHistorico('restauro').catch(() => {})
-      } else {
-        criarNovaBase(sql)
+      // BD principal corrompida: tenta restaurar do snapshot mais recente.
+      let restaurado = false
+      for (const nome of await listarSnapshots()) {
+        const backup = await storage.ler(nome)
+        if (backup && carregarBlob(sql, backup)) {
+          registarHistorico('restauro').catch(() => {})
+          restaurado = true
+          break
+        }
       }
+      if (!restaurado) criarNovaBase(sql)
     }
   } else {
     criarNovaBase(sql)
@@ -155,13 +161,37 @@ function exportarDb(): Uint8Array {
   return bytes
 }
 
-/** Copia a BD persistida para o ficheiro de backup automático (snapshot leve). */
+/**
+ * Devolve os snapshots de backup existentes, do mais recente para o mais antigo
+ * (inclui o legado `pm.backup.db` como o mais antigo, se ainda existir).
+ */
+async function listarSnapshots(): Promise<string[]> {
+  const nomes = await storage.listar(PREFIXO_BACKUP)
+  const comTimestamp = nomes
+    .filter((nome) => /^pm\.backup\.\d+\.db$/.test(nome))
+    .sort(
+      (a, b) =>
+        Number(b.slice(PREFIXO_BACKUP.length, -3)) - Number(a.slice(PREFIXO_BACKUP.length, -3)),
+    )
+  if (nomes.includes(NOME_BACKUP)) comTimestamp.push(NOME_BACKUP)
+  return comTimestamp
+}
+
+/**
+ * Copia a BD persistida para um snapshot de backup automático (rotação: mantém
+ * apenas os últimos `MAX_BACKUPS`). O snapshot é uma cópia do ficheiro já
+ * persistido (cru ou encriptado, conforme o estado da BD).
+ */
 async function fazerBackupImpl(): Promise<void> {
   const blob = await storage.ler(NOME_FICHEIRO)
-  if (blob) {
-    await storage.gravar(NOME_BACKUP, blob)
-    await registarHistorico('backup')
+  if (!blob) return
+  await storage.gravar(`${PREFIXO_BACKUP}${Date.now()}.db`, blob)
+  // Podagem: apaga os snapshots mais antigos além do limite.
+  const snapshots = await listarSnapshots()
+  for (const nome of snapshots.slice(MAX_BACKUPS)) {
+    await storage.apagar(nome)
   }
+  await registarHistorico('backup')
 }
 
 /** Agenda um backup (debounced) após uma mutação — snapshot em segundo plano. */
@@ -267,13 +297,17 @@ function registarEvento(
     )[0]?.m ?? offsetIds,
   )
   const idEvento = maxProprio + 1
-  ctx.executar('INSERT INTO Evento (id_evento, tipo, recurso, chave, dados) VALUES (?, ?, ?, ?, ?)', [
-    idEvento,
-    tipo,
-    recurso,
-    chave,
-    JSON.stringify(dados),
-  ])
+  // Relógio lógico (Lamport): máximo relógio já visto (incluindo eventos
+  // encaminhados de outros dispositivos) + 1. Garante ordem causal total e
+  // determinística entre dispositivos.
+  const maxRelogio = Number(
+    ctx.consultar('SELECT COALESCE(MAX(relogio), 0) AS m FROM Evento')[0]?.m ?? 0,
+  )
+  const relogio = maxRelogio + 1
+  ctx.executar(
+    'INSERT INTO Evento (id_evento, tipo, recurso, chave, dados, relogio) VALUES (?, ?, ?, ?, ?, ?)',
+    [idEvento, tipo, recurso, chave, JSON.stringify(dados), relogio],
+  )
 }
 
 /** Migração: garante que a tabela de eventos existe em bases de dados antigas. */
@@ -285,9 +319,15 @@ function garantirSchemaSync(db: Database): void {
       recurso TEXT NOT NULL,
       chave TEXT,
       dados TEXT NOT NULL DEFAULT '{}',
-      criado_em TEXT NOT NULL DEFAULT (datetime('now'))
+      criado_em TEXT NOT NULL DEFAULT (datetime('now')),
+      relogio INTEGER NOT NULL DEFAULT 0
     )
   `)
+  // Migração: adiciona a coluna `relogio` (relógio lógico) a bases antigas que
+  // ainda não a têm (criadas antes da ordenação determinística da fusão).
+  const colunas = db.exec("PRAGMA table_info('Evento')")
+  const temRelogio = (colunas[0]?.values ?? []).some((linha) => linha[1] === 'relogio')
+  if (!temRelogio) db.run('ALTER TABLE Evento ADD COLUMN relogio INTEGER NOT NULL DEFAULT 0')
   // Migração: os movimentos derivados de Gasto/Rendimento passam a usar
   // `id_movimento` negativo (par para Gasto, ímpar para Rendimento) para não
   // colidirem com os IDs positivos dos movimentos sincronizados. Recria os
@@ -383,6 +423,7 @@ type Mensagem =
   | { tipo: 'definir-pin-novo'; password: string; id: number }
   | { tipo: 'listar-eventos'; depoisDe: number; proprios?: boolean; id: number }
   | { tipo: 'aplicar-eventos'; eventos: Linha[]; id: number }
+  | { tipo: 'reconstruir-historico'; recursos: string[]; id: number }
   | { tipo: 'definir-base'; offset: number; id: number }
   | { tipo: 'fazer-backup'; id: number }
   | { tipo: 'listar-historico'; id: number }
@@ -694,7 +735,7 @@ async function lidar(mensagem: Mensagem): Promise<void> {
         break
       }
       case 'listar-eventos': {
-        let sql = 'SELECT id_evento, tipo, recurso, chave, dados, criado_em FROM Evento WHERE id_evento > ?'
+        let sql = 'SELECT id_evento, tipo, recurso, chave, dados, criado_em, relogio FROM Evento WHERE id_evento > ?'
         const params: unknown[] = [mensagem.depoisDe]
         if (mensagem.proprios) {
           // Apenas os eventos criados por este dispositivo (intervalo próprio).
@@ -709,6 +750,12 @@ async function lidar(mensagem: Mensagem): Promise<void> {
         aplicarEventos(ctx, mensagem.eventos)
         marcarSujo()
         responder(mensagem.id, { ok: true })
+        break
+      }
+      case 'reconstruir-historico': {
+        const aplicados = reconstruirHistorico(ctx, mensagem.recursos)
+        marcarSujo()
+        responder(mensagem.id, { ok: true, aplicados })
         break
       }
       case 'investir': {
