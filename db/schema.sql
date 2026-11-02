@@ -128,7 +128,7 @@ CREATE TABLE IF NOT EXISTS Movimento (
   id_conta INTEGER NOT NULL REFERENCES Conta(id_conta),
   tipo_operacao TEXT NOT NULL CHECK (tipo_operacao IN (
     'Transferência', 'Depósito', 'Levantamento', 'Pagamento',
-    'Débito Direto', 'Juros', 'Comissão', 'Outro'
+    'Débito Direto', 'Juros', 'Comissão', 'Acerto', 'Outro'
   )),
   data TEXT NOT NULL CHECK (
     length(data) = 10
@@ -142,7 +142,13 @@ CREATE TABLE IF NOT EXISTS Movimento (
   origem_id INTEGER,
   -- 1 = movimento de investimento (saldo líquido -> carteira); usado pelo trigger
   -- que reverte o `valor_investido` quando o movimento é apagado.
-  origem_investimento INTEGER NOT NULL DEFAULT 0
+  origem_investimento INTEGER NOT NULL DEFAULT 0,
+  -- Conta contraparte (para transferências: a outra conta da operação). NULL para
+  -- movimentos que não são transferências.
+  id_conta_contraparte INTEGER,
+  -- Identificador estável da transferência (partilhado pelas duas pernas, débito e
+  -- crédito). Usado para anular a transferência por inteiro e para a sincronização.
+  id_transferencia INTEGER
 );
 
 CREATE TABLE IF NOT EXISTS Seguranca (

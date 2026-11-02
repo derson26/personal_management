@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Conta, Gasto, Movimento, PosicaoInvestimento, Rendimento } from '~/types/dominio'
-import { investir, resgatar } from '~/db/cliente'
+import { investir, resgatar, anularTransferencia } from '~/db/cliente'
 import { calcularMovimentosProtegidos } from '~/utils/dominio'
 
 const { t } = useI18n()
@@ -347,16 +347,25 @@ function linkMovimento(mov: Movimento): string {
   return `/contas/movimento-inserir?id=${mov.id_movimento}${min}`
 }
 
+/** Nome da conta contraparte de uma transferência (ou null). */
+function nomeContraparte(mov: Movimento): string | null {
+  if (mov.id_conta_contraparte == null) return null
+  return nomeDaConta.value(mov.id_conta_contraparte)
+}
+
 async function apagarMovimento(mov: Movimento) {
   fecharMenu()
   if (ehProtegido(mov)) return
   const rotulo = mov.descricao || mov.tipo_operacao
+  const ehTransferencia = mov.tipo_operacao === 'Transferência'
   const chave =
     mov.origem === 'Gasto'
       ? 'contas.confirmarApagarGasto'
       : mov.origem === 'Rendimento'
         ? 'contas.confirmarApagarRendimento'
-        : 'contas.confirmarApagarMovimento'
+        : ehTransferencia
+          ? 'contas.confirmarAnularTransferencia'
+          : 'contas.confirmarApagarMovimento'
   if (!(await confirmar(t(chave, { rotulo })))) return
   erro.value = ''
   sucesso.value = ''
@@ -365,6 +374,8 @@ async function apagarMovimento(mov: Movimento) {
       await gastos.remover(mov.origem_id as number)
     } else if (mov.origem === 'Rendimento') {
       await rendimentos.remover(mov.origem_id as number)
+    } else if (ehTransferencia) {
+      await anularTransferencia(mov.id_movimento)
     } else {
       await movimentos.remover(mov.id_movimento)
     }
@@ -576,7 +587,12 @@ function setaVariacao(valor: number): string {
                     <span v-if="mov.origem" class="badge">{{ mov.origem }}</span>
                   </span>
                   <small>
-                    {{ mov.tipo_operacao }} · {{ formatarData(mov.data) }} · {{ t('comum.saldo') }}
+                    {{ mov.tipo_operacao }} · {{ formatarData(mov.data) }}
+                    <template v-if="nomeContraparte(mov)">
+                      · {{ mov.valor >= 0 ? t('contas.recebidoDe') : t('contas.enviadoPara') }}
+                      {{ nomeContraparte(mov) }}
+                    </template>
+                    · {{ t('comum.saldo') }}
                     {{ formatarDinheiro(mov.saldo_apos, siglaDaConta(mov.id_conta)) }}
                   </small>
                 </span>

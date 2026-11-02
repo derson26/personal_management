@@ -205,9 +205,11 @@ export const RECURSOS: Record<string, ConfigRecurso> = {
     // `saldo_apos`, `criado_em`, `origem` e `origem_id` são calculados pela BD
     // (triggers/default) e ficam fora da lista de colunas escrevíveis; continuam a
     // ser lidos (SELECT *). `origem_investimento` marca os movimentos de investir.
-    colunas: ['id_conta', 'tipo_operacao', 'data', 'descricao', 'valor', 'origem_investimento'],
+    // `id_conta_contraparte`/`id_transferencia` identificam a contraparte e a
+    // transferência (para anular a operação por inteiro).
+    colunas: ['id_conta', 'tipo_operacao', 'data', 'descricao', 'valor', 'origem_investimento', 'id_conta_contraparte', 'id_transferencia'],
     obrigatorios: ['id_conta', 'tipo_operacao', 'data', 'valor'],
-    inteiros: ['id_conta', 'valor', 'origem_investimento'],
+    inteiros: ['id_conta', 'valor', 'origem_investimento', 'id_conta_contraparte', 'id_transferencia'],
     decimais: [],
     filtros: ['id_conta', 'tipo_operacao', 'data'],
     ordem: 'data DESC, id_movimento DESC',

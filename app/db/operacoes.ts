@@ -150,7 +150,7 @@ type ContaTransferencia = {
 export function transferencia(
   ctx: ContextoBD,
   corpo: Record<string, unknown>,
-): { ok: true; origem: Linha; destino: Linha; gasto: Linha | null } {
+): { ok: true; origem: Linha; destino: Linha; gasto: Linha | null; id_transferencia: number } {
   const config = configRecurso('movimentos')
 
   const idOrigem = Number(corpo.id_conta_origem)
@@ -159,6 +159,10 @@ export function transferencia(
   const taxa = Math.round(Number(corpo.taxa ?? 0))
   const data = typeof corpo.data === 'string' ? corpo.data : ''
   const descricao = typeof corpo.descricao === 'string' ? corpo.descricao.trim() : ''
+  // Identificador estável da transferência (partilhado pelas duas pernas), para
+  // poder anulá-la por inteiro e sincronizar a anulação. Se veio no corpo (replay
+  // de uma sincronização), preserva-o; caso contrário gera um novo.
+  const idTransferencia = obterIdTransferencia(ctx, corpo)
 
   if (!Number.isInteger(idOrigem) || !Number.isInteger(idDestino)) {
     throw erro('Escolhe as contas de origem e destino.')
@@ -222,6 +226,8 @@ export function transferencia(
     data,
     descricao: descricao || `Transferência para ${destino.nome}`,
     valor: -valor,
+    id_conta_contraparte: idDestino,
+    id_transferencia: idTransferencia,
   }
   const movimentoDestino = {
     id_conta: idDestino,
@@ -229,6 +235,8 @@ export function transferencia(
     data,
     descricao: descricao || `Transferência de ${origem.nome}`,
     valor,
+    id_conta_contraparte: idOrigem,
+    id_transferencia: idTransferencia,
   }
 
   const configGastos = configRecurso('gastos')
@@ -254,5 +262,83 @@ export function transferencia(
     return { origem: resOrigem, destino: resDestino, gasto }
   })
 
-  return { ok: true, ...resultado }
+  return { ok: true, id_transferencia: idTransferencia, ...resultado }
+}
+
+/**
+ * Devolve o identificador estável de uma transferência: usa o que já veio no
+ * `corpo` (replay de sincronização) ou gera um novo (no intervalo do dispositivo
+ * quando há offset; caso contrário, máximo local + 1 — usados nos testes).
+ */
+function obterIdTransferencia(ctx: ContextoBD, corpo: Record<string, unknown>): number {
+  const dado = Number(corpo.id_transferencia)
+  if (Number.isInteger(dado) && dado > 0) return dado
+  const viaOffset = ctx.proximoId('Movimento', 'id_transferencia')
+  if (viaOffset > 0) return viaOffset
+  const max = Number(
+    ctx.consultar('SELECT COALESCE(MAX(id_transferencia), 0) AS m FROM Movimento')[0]?.m ?? 0,
+  )
+  return max + 1
+}
+
+/** Apaga as duas pernas de uma transferência, devolvendo o valor à origem. */
+function anularPorIdTransferencia(ctx: ContextoBD, idTransferencia: number): boolean {
+  const movimentos = ctx.consultar(
+    'SELECT id_movimento, id_conta, valor FROM Movimento WHERE id_transferencia = ?',
+    [idTransferencia],
+  ) as { id_movimento: number; id_conta: number; valor: number }[]
+
+  if (movimentos.length === 0) return false // já anulada (no-op)
+
+  const credito = movimentos.find((m) => Number(m.valor) > 0)
+  const debito = movimentos.find((m) => Number(m.valor) < 0)
+
+  // Segurança: o destino (crédito) tem de ter saldo para devolver o valor — se já
+  // houve saídas posteriores que consumiram parte, não é possível anular.
+  if (credito) {
+    const saldoDestino = Number(
+      ctx.consultar('SELECT valor FROM Conta WHERE id_conta = ?', [credito.id_conta])[0]?.valor ?? 0,
+    )
+    if (saldoDestino < Number(credito.valor)) {
+      throw erro(
+        'Não é possível anular: o valor recebido já não está totalmente disponível (há saídas posteriores).',
+      )
+    }
+  }
+
+  // Remove o crédito primeiro (débito no destino) e depois o débito (crédito na origem).
+  if (credito) ctx.executar('DELETE FROM Movimento WHERE id_movimento = ?', [credito.id_movimento])
+  if (debito) ctx.executar('DELETE FROM Movimento WHERE id_movimento = ?', [debito.id_movimento])
+  return true
+}
+
+/** Anula uma transferência a partir de um dos seus movimentos (ação do utilizador). */
+export function anularTransferencia(
+  ctx: ContextoBD,
+  idMovimento: number,
+): { ok: true; id_transferencia: number } {
+  return ctx.transacao(() => {
+    const mov = ctx.consultar('SELECT id_movimento, tipo_operacao, id_transferencia FROM Movimento WHERE id_movimento = ?', [
+      idMovimento,
+    ])[0] as { id_movimento: number; tipo_operacao: string; id_transferencia: number | null } | undefined
+
+    if (!mov) throw erro('Movimento não encontrado.')
+    if (mov.tipo_operacao !== 'Transferência') throw erro('Só as transferências podem ser anuladas.')
+    if (mov.id_transferencia == null) {
+      throw erro('Esta transferência foi criada antes da atualização e não pode ser anulada automaticamente.')
+    }
+
+    anularPorIdTransferencia(ctx, mov.id_transferencia)
+    return { ok: true, id_transferencia: mov.id_transferencia }
+  })
+}
+
+/**
+ * Anula uma transferência pelo seu ID estável (usado na sincronização, quando o
+ * evento de anulação chega de outro dispositivo). Idempotente.
+ */
+export function anularTransferenciaPorId(ctx: ContextoBD, idTransferencia: number): void {
+  ctx.transacao(() => {
+    anularPorIdTransferencia(ctx, idTransferencia)
+  })
 }

@@ -4,7 +4,7 @@ import type { SqlJsStatic } from 'sql.js'
 import { SCHEMA_SQL } from '../../app/db/schema'
 import { criarContextoSqlJs } from '../../app/db/contexto-sqljs'
 import { configRecurso, criarRecurso, obterRecurso, type ContextoBD } from '../../app/db/repositorio'
-import { investir, resgatar, transferencia } from '../../app/db/operacoes'
+import { investir, resgatar, transferencia, anularTransferencia, anularTransferenciaPorId } from '../../app/db/operacoes'
 
 let SQL: SqlJsStatic
 let ctx: ContextoBD
@@ -185,5 +185,113 @@ describe('operações financeiras (investir / resgatar / transferência)', () =>
     const gastos = ctx.consultar("SELECT * FROM Gasto WHERE subtipo = 'Financeiros / Obrigações'")
     expect(gastos).toHaveLength(1)
     expect(gastos[0].valor).toBe(1000)
+  })
+
+  it('transferência regista a conta contraparte e um id de transferência partilhado', () => {
+    const origem = criarConta({ nome: 'Origem', valor: 100000 })
+    const destino = criarConta({ nome: 'Destino', valor: 0 })
+
+    const resultado = transferencia(ctx, {
+      id_conta_origem: origem.id_conta,
+      id_conta_destino: destino.id_conta,
+      data: '2026-10-01',
+      valor: 30000,
+    })
+
+    const movimentos = ctx.consultar('SELECT * FROM Movimento ORDER BY id_movimento')
+    expect(movimentos).toHaveLength(2)
+    expect(movimentos[0].id_conta_contraparte).toBe(destino.id_conta)
+    expect(movimentos[1].id_conta_contraparte).toBe(origem.id_conta)
+    expect(movimentos[0].id_transferencia).toBe(resultado.id_transferencia)
+    expect(movimentos[1].id_transferencia).toBe(resultado.id_transferencia)
+  })
+
+  it('anular transferência desfaz as duas pernas e devolve o valor à origem', () => {
+    const origem = criarConta({ nome: 'Origem', valor: 100000 })
+    const destino = criarConta({ nome: 'Destino', valor: 0 })
+
+    transferencia(ctx, {
+      id_conta_origem: origem.id_conta,
+      id_conta_destino: destino.id_conta,
+      data: '2026-10-01',
+      valor: 30000,
+    })
+    const credito = ctx.consultar('SELECT id_movimento FROM Movimento WHERE id_conta = ?', [
+      destino.id_conta,
+    ])[0]
+
+    anularTransferencia(ctx, Number(credito.id_movimento))
+
+    // Ambas as contas voltam ao estado anterior e os movimentos desaparecem.
+    expect(obterRecurso(ctx, configRecurso('contas'), origem.id_conta).valor).toBe(100000)
+    expect(obterRecurso(ctx, configRecurso('contas'), destino.id_conta).valor).toBe(0)
+    expect(ctx.consultar('SELECT * FROM Movimento')).toHaveLength(0)
+  })
+
+  it('anular transferência recusa quando o destino já não tem o valor (saídas posteriores)', () => {
+    const origem = criarConta({ nome: 'Origem', valor: 100000 })
+    const destino = criarConta({ nome: 'Destino', valor: 0 })
+
+    transferencia(ctx, {
+      id_conta_origem: origem.id_conta,
+      id_conta_destino: destino.id_conta,
+      data: '2026-10-01',
+      valor: 30000,
+    })
+    // Saída posterior no destino (gasta parte do valor recebido).
+    criarRecurso(ctx, configRecurso('movimentos'), {
+      id_conta: destino.id_conta,
+      tipo_operacao: 'Pagamento',
+      data: '2026-10-02',
+      descricao: 'Compra',
+      valor: -10000,
+    })
+    const credito = ctx.consultar('SELECT id_movimento FROM Movimento WHERE id_conta = ? AND valor > 0', [
+      destino.id_conta,
+    ])[0]
+
+    expect(() => anularTransferencia(ctx, Number(credito.id_movimento))).toThrow(
+      /já não está totalmente disponível/,
+    )
+
+    // Nada foi alterado: os três movimentos continuam.
+    expect(ctx.consultar('SELECT * FROM Movimento')).toHaveLength(3)
+  })
+
+  it('anular transferência é idempotente (anular por id de transferência já inexistente)', () => {
+    const origem = criarConta({ nome: 'Origem', valor: 100000 })
+    const destino = criarConta({ nome: 'Destino', valor: 0 })
+
+    const r = transferencia(ctx, {
+      id_conta_origem: origem.id_conta,
+      id_conta_destino: destino.id_conta,
+      data: '2026-10-01',
+      valor: 30000,
+    })
+    const credito = ctx.consultar('SELECT id_movimento FROM Movimento WHERE id_conta = ?', [
+      destino.id_conta,
+    ])[0]
+
+    anularTransferencia(ctx, Number(credito.id_movimento))
+    // Reanular (ex.: evento reentregue na sincronização) não falha nem altera.
+    expect(() => anularTransferenciaPorId(ctx, r.id_transferencia)).not.toThrow()
+    expect(ctx.consultar('SELECT * FROM Movimento')).toHaveLength(0)
+  })
+
+  it('depósito negativo (Acerto) debita a conta', () => {
+    const conta = criarConta({ nome: 'Conta', valor: 100000 })
+
+    criarRecurso(ctx, configRecurso('movimentos'), {
+      id_conta: conta.id_conta,
+      tipo_operacao: 'Acerto',
+      data: '2026-10-01',
+      descricao: 'Acerto de saldo a mais',
+      valor: -25000,
+    })
+
+    expect(obterRecurso(ctx, configRecurso('contas'), conta.id_conta).valor).toBe(75000)
+    const mov = ctx.consultar('SELECT * FROM Movimento')[0]
+    expect(mov.tipo_operacao).toBe('Acerto')
+    expect(mov.valor).toBe(-25000)
   })
 })

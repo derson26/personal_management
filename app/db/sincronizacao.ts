@@ -17,7 +17,7 @@ import {
   type ContextoBD,
   type Linha,
 } from './repositorio'
-import { investir, resgatar, transferencia } from './operacoes'
+import { investir, resgatar, transferencia, anularTransferenciaPorId } from './operacoes'
 
 /** Aplica a mutação de um único evento. */
 function aplicarEvento(ctx: ContextoBD, evento: Linha): void {
@@ -46,10 +46,14 @@ function aplicarEvento(ctx: ContextoBD, evento: Linha): void {
     // quando os eventos chegam fora de ordem).
     atualizarRecurso(ctx, configRecurso(recurso), String(evento.chave), dados)
   } else if (tipo === 'remover') {
-    // Lança 404 se o registo ainda não existe — o `aplicarEventos` adia o
-    // "remover" para depois do "criar" correspondente (chave auto-increment),
-    // garantindo que o ciclo criar→remover é respeitado mesmo fora de ordem.
-    removerRecurso(ctx, configRecurso(recurso), String(evento.chave))
+    // A anulação de uma transferência é propagada como um "remover" do
+    // pseudo-recurso `transferencias`, chaveado pelo `id_transferencia` (estável
+    // entre dispositivos) — não pelo id do movimento, que é local a cada um.
+    if (recurso === 'transferencias') {
+      anularTransferenciaPorId(ctx, Number(evento.chave))
+    } else {
+      removerRecurso(ctx, configRecurso(recurso), String(evento.chave))
+    }
   } else if (tipo === 'investir') {
     investir(ctx, dados)
   } else if (tipo === 'resgatar') {
