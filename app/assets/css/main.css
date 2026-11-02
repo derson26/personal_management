@@ -645,7 +645,10 @@ optgroup {
 
 .menu__lista {
   position: absolute;
-  right: 0;
+  /* Por omissão abre para a direita do botão; o JS acrescenta
+     `.menu__lista--direita` quando não há espaço à direita, para o menu
+     abrir para a esquerda e nunca sair do ecrã. */
+  left: 0;
   top: calc(100% + 0.35rem);
   z-index: 20;
   min-width: 11rem;
@@ -657,6 +660,11 @@ optgroup {
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
+}
+
+.menu__lista--direita {
+  left: auto;
+  right: 0;
 }
 
 .menu__lista a,

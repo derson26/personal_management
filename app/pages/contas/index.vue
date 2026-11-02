@@ -280,11 +280,43 @@ const menuMovimentoId = ref<number | null>(null)
 function alternarMenu(idConta: number) {
   menuMovimentoId.value = null
   menuAbertoId.value = menuAbertoId.value === idConta ? null : idConta
+  void posicionarMenu()
 }
 
 function alternarMenuMovimento(idMovimento: number) {
   menuAbertoId.value = null
   menuMovimentoId.value = menuMovimentoId.value === idMovimento ? null : idMovimento
+  void posicionarMenu()
+}
+
+/**
+ * Alinha o menu aberto para que nunca saia dos limites do ecrã: por omissão
+ * abre para a direita do botão; se não houver espaço à direita, abre para a
+ * esquerda. Como só existe um menu aberto de cada vez, basta o `.menu__lista`
+ * presente no DOM.
+ */
+async function posicionarMenu() {
+  await nextTick()
+  const lista = document.querySelector<HTMLElement>('.menu__lista')
+  if (!lista) return
+  const botao = lista.parentElement?.querySelector<HTMLElement>('button')
+  if (!botao) return
+
+  lista.classList.remove('menu__lista--direita')
+  const largura = lista.getBoundingClientRect().width
+  const rectBotao = botao.getBoundingClientRect()
+  const espacoDireita = window.innerWidth - rectBotao.right
+  const espacoEsquerda = rectBotao.left
+
+  // Cabe à direita? Alinhar à esquerda (comportamento por omissão).
+  if (largura <= espacoDireita) return
+  // Não cabe à direita mas cabe à esquerda? Alinhar à direita.
+  if (largura <= espacoEsquerda) {
+    lista.classList.add('menu__lista--direita')
+    return
+  }
+  // Não cabe de nenhum dos lados: alinhar ao lado com mais espaço.
+  if (espacoEsquerda > espacoDireita) lista.classList.add('menu__lista--direita')
 }
 
 function fecharMenu() {
