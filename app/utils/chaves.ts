@@ -16,6 +16,10 @@ export const CHAVE_LINGUA = 'pm.lingua'
 export const CHAVE_DISPOSITIVO = 'pm.dispositivo'
 export const CHAVE_DISPOSITIVO_NOME = 'pm.dispositivo.nome'
 export const CHAVE_DISPOSITIVO_PARES = 'pm.dispositivo.pares'
+/** Token secreto do dispositivo (só o hash vai para o servidor). */
+export const CHAVE_DISPOSITIVO_TOKEN = 'pm.dispositivo.token'
+/** Chaves públicas dos pares fixadas no primeiro contacto (id -> SPKI base64). */
+export const CHAVE_DISPOSITIVO_CHAVES_FIXADAS = 'pm.dispositivo.chaves-fixadas'
 export const CHAVE_BASE = 'pm.base'
 export const CHAVE_SYNC_VERSAO = 'pm.sync.versao'
 export const CHAVE_SYNC_EPOCH = 'pm.sync.epoch'

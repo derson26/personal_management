@@ -130,11 +130,29 @@ into `main`.
   A transferência manual (código/QR/colar) continua disponível como alternativa.
   A chave fica guardada no OPFS (`pm.sync`), cifrada com a chave-mestre quando
   existe PIN; o par de chaves RSA fica em `pm.chave-dispositivo`.
+- **Autenticação dos dispositivos**: cada browser gera um **token secreto**
+  (32 bytes, `pm.dispositivo.token` no `localStorage`); o servidor guarda só o
+  SHA-256 (`token_hash`). Todos os pedidos à API levam `x-pm-id` + `x-pm-token`
+  (`app/utils/credenciais.ts` → `server/utils/autenticacao.ts`), por isso
+  conhecer o ID de um dispositivo não chega para agir em seu nome. Dispositivos
+  anteriores aos tokens ficam com o primeiro token apresentado (migração).
+- **Emparelhar exige consentimento**: o dispositivo que já está no grupo gera um
+  **código de convite** (8 caracteres, uso único, válido 10 min,
+  `server/utils/convites.ts`, `/api/conexao/convite`) e o outro introduz-o em
+  `/api/conexao/emparelhar`. O ID do dispositivo já não serve para emparelhar.
+- **Chave pública fixada (TOFU)**: a chave pública de cada par fica fixada no
+  primeiro contacto (`pm.dispositivo.chaves-fixadas`). Se mudar, a chave de
+  sincronização **não** lhe é enviada automaticamente até o utilizador comparar a
+  **impressão digital** (SHA-256, mostrada em `/conexao`) e confiar na nova chave.
+- **Limite de pedidos** por IP em `/api/*` (`server/middleware/limite.ts`):
+  apertado em `emparelhar`/`registar`/`convite`, folgado no resto (polling).
 - **Emparelhamento persistente**: a lista de pares fica no `localStorage`
   (`pm.dispositivo.pares`, objetos completos) como **fonte de verdade** — o
   servidor (`.data/`, efémero) é apenas o espelho. Se o servidor perder o
-  registo num deploy, o dispositivo re-regista com o MESMO id e re-estabelece
-  os pares guardados no browser; se a rede falhar, mostra a lista em cache em
+  registo num deploy, o dispositivo re-regista com o MESMO id (com o mesmo
+  token) e pede para re-estabelecer os pares guardados no browser
+  (`/api/conexao/restabelecer`): o servidor só refaz cada ligação quando **os
+  dois lados** o pedem; se a rede falhar, mostra a lista em cache em
   vez de vazia. A presença (online/offline) vem do `visto_em` (heartbeat de 5s
   via `/api/conexao/estado`), com limiar de 15s em `estaOnline()`.
 - A sincronização é **offline-first**: as escritas vão sempre para a réplica local;

@@ -76,3 +76,14 @@ export async function decifrarChaveSync(base64: string, privada: CryptoKey): Pro
   const bytes = await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, privada, base64ParaBytes(base64))
   return bytesParaHex(new Uint8Array(bytes))
 }
+
+/**
+ * Impressão digital de uma chave pública (SPKI, base64): os primeiros 16 bytes
+ * do SHA-256 em hex, em grupos de 4 (ex.: "a1b2 c3d4 …"). Serve para o
+ * utilizador comparar, nos dois ecrãs, que a chave do par não foi trocada.
+ */
+export async function impressaoDigital(base64: string): Promise<string> {
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', base64ParaBytes(base64)))
+  const hex = bytesParaHex(hash.slice(0, 16))
+  return hex.match(/.{4}/g)!.join(' ')
+}

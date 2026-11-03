@@ -1,4 +1,5 @@
 import { obterCodigoGrupo } from '../../utils/conexoes'
+import { autenticar } from '../../utils/autenticacao'
 import { guardarEventosServidor, obterEpochServidor, type EventoServidor } from '../../utils/eventos'
 
 /**
@@ -14,12 +15,12 @@ import { guardarEventosServidor, obterEpochServidor, type EventoServidor } from 
  * superior ao último que aplicou.
  */
 export default defineEventHandler(async (evento) => {
-  const corpo = await readBody(evento)
-  const id = typeof corpo.id === 'string' ? corpo.id.trim().toUpperCase() : ''
+  const id = await autenticar(evento)
+  const corpo = (await readBody(evento)) ?? {}
   const sala = typeof corpo.sala === 'string' ? corpo.sala.trim().toUpperCase() : ''
 
-  if (!id || !sala) {
-    throw createError({ statusCode: 400, statusMessage: 'Indica o teu código e o código do par.' })
+  if (!sala) {
+    throw createError({ statusCode: 400, statusMessage: 'Indica o código do grupo.' })
   }
 
   // A sala é o código de partilha do grupo; o dispositivo tem de lhe pertencer.

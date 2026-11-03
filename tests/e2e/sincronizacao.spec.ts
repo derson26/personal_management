@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { esperarChaveSync, gerarChaveSync, gerarConvite } from './ajudantes'
 
 test('sincroniza dados entre dois dispositivos (base central + E2E)', async ({ browser }) => {
   const ctxA = await browser.newContext()
@@ -9,16 +10,9 @@ test('sincroniza dados entre dois dispositivos (base central + E2E)', async ({ b
   await pageA.goto('/conexao')
   await pageB.goto('/conexao')
 
-  // O código do dispositivo A (partilhado com B) — espera o registo assíncrono.
-  let codigoA = ''
-  await expect
-    .poll(async () => (codigoA = (await pageA.locator('.codigo-conexao').textContent())!.trim()), {
-      timeout: 15_000,
-    })
-    .toMatch(/^[A-Z2-9]{6}$/)
-
   // B emparelha com A.
-  await pageB.fill('#conexao-codigo', codigoA)
+  await gerarChaveSync(pageA)
+  await pageB.fill('#conexao-codigo', await gerarConvite(pageA))
   await pageB.click('button:has-text("Emparelhar")')
   await expect(pageB.locator('.conexao-par')).toHaveCount(1)
 
@@ -26,6 +20,8 @@ test('sincroniza dados entre dois dispositivos (base central + E2E)', async ({ b
   await pageA.reload()
   await pageA.waitForLoadState('networkidle')
   await expect(pageA.locator('.conexao-par')).toHaveCount(1)
+  // A partilha a chave de sincronização automaticamente com os pares.
+  await esperarChaveSync(pageB)
 
   // A cria uma conta (gera um evento de sincronização).
   await pageA.evaluate(async () => {
@@ -83,20 +79,16 @@ test('sincroniza automaticamente (polling) sem refresh manual', async ({ browser
   await pageA.goto('/conexao')
   await pageB.goto('/conexao')
 
-  let codigoA = ''
-  await expect
-    .poll(async () => (codigoA = (await pageA.locator('.codigo-conexao').textContent())!.trim()), {
-      timeout: 15_000,
-    })
-    .toMatch(/^[A-Z2-9]{6}$/)
-
-  await pageB.fill('#conexao-codigo', codigoA)
+  await gerarChaveSync(pageA)
+  await pageB.fill('#conexao-codigo', await gerarConvite(pageA))
   await pageB.click('button:has-text("Emparelhar")')
   await expect(pageB.locator('.conexao-par')).toHaveCount(1)
 
   await pageA.reload()
   await pageA.waitForLoadState('networkidle')
   await expect(pageA.locator('.conexao-par')).toHaveCount(1)
+  // A partilha a chave de sincronização automaticamente com os pares.
+  await esperarChaveSync(pageB)
 
   // A cria uma conta (vai para a base central).
   await pageA.evaluate(async () => {
@@ -137,20 +129,15 @@ test('sincroniza dados entre três dispositivos (grupo)', async ({ browser }) =>
   await pageC.goto('/conexao')
 
   // Código do dispositivo A (partilhado com B e C).
-  let codigoA = ''
-  await expect
-    .poll(async () => (codigoA = (await pageA.locator('.codigo-conexao').textContent())!.trim()), {
-      timeout: 15_000,
-    })
-    .toMatch(/^[A-Z2-9]{6}$/)
 
   // B e C emparelham com A. O emparelhamento é transitivo: ao emparelhar com A,
   // C fica automaticamente ligado também a B (que já estava emparelhado com A).
-  await pageB.fill('#conexao-codigo', codigoA)
+  await gerarChaveSync(pageA)
+  await pageB.fill('#conexao-codigo', await gerarConvite(pageA))
   await pageB.click('button:has-text("Emparelhar")')
   await expect(pageB.locator('.conexao-par')).toHaveCount(1)
 
-  await pageC.fill('#conexao-codigo', codigoA)
+  await pageC.fill('#conexao-codigo', await gerarConvite(pageA))
   await pageC.click('button:has-text("Emparelhar")')
   // C fica ligado a A e a B (transitivo).
   await expect(pageC.locator('.conexao-par')).toHaveCount(2)
@@ -159,6 +146,9 @@ test('sincroniza dados entre três dispositivos (grupo)', async ({ browser }) =>
   await pageA.reload()
   await pageA.waitForLoadState('networkidle')
   await expect(pageA.locator('.conexao-par')).toHaveCount(2)
+  // A partilha a chave de sincronização automaticamente com os pares.
+  await esperarChaveSync(pageB)
+  await esperarChaveSync(pageC)
 
   // A cria uma conta (vai para a base central do grupo).
   await pageA.evaluate(async () => {
@@ -206,26 +196,14 @@ test('emparelhamento transitivo: C liga a B e fica automaticamente ligado a A', 
   await pageB.goto('/conexao')
   await pageC.goto('/conexao')
 
-  let codigoA = ''
-  await expect
-    .poll(async () => (codigoA = (await pageA.locator('.codigo-conexao').textContent())!.trim()), {
-      timeout: 15_000,
-    })
-    .toMatch(/^[A-Z2-9]{6}$/)
-  let codigoB = ''
-  await expect
-    .poll(async () => (codigoB = (await pageB.locator('.codigo-conexao').textContent())!.trim()), {
-      timeout: 15_000,
-    })
-    .toMatch(/^[A-Z2-9]{6}$/)
 
   // A emparelha com B.
-  await pageA.fill('#conexao-codigo', codigoB)
+  await pageA.fill('#conexao-codigo', await gerarConvite(pageB))
   await pageA.click('button:has-text("Emparelhar")')
   await expect(pageA.locator('.conexao-par')).toHaveCount(1)
 
   // C emparelha com B: fica automaticamente ligado também a A (transitivo).
-  await pageC.fill('#conexao-codigo', codigoB)
+  await pageC.fill('#conexao-codigo', await gerarConvite(pageB))
   await pageC.click('button:has-text("Emparelhar")')
   await expect(pageC.locator('.conexao-par')).toHaveCount(2)
 
@@ -248,20 +226,16 @@ test('apaga um plano sincronizado e propaga a remoção', async ({ browser }) =>
   await pageA.goto('/conexao')
   await pageB.goto('/conexao')
 
-  let codigoA = ''
-  await expect
-    .poll(async () => (codigoA = (await pageA.locator('.codigo-conexao').textContent())!.trim()), {
-      timeout: 15_000,
-    })
-    .toMatch(/^[A-Z2-9]{6}$/)
-
-  await pageB.fill('#conexao-codigo', codigoA)
+  await gerarChaveSync(pageA)
+  await pageB.fill('#conexao-codigo', await gerarConvite(pageA))
   await pageB.click('button:has-text("Emparelhar")')
   await expect(pageB.locator('.conexao-par')).toHaveCount(1)
 
   await pageA.reload()
   await pageA.waitForLoadState('networkidle')
   await expect(pageA.locator('.conexao-par')).toHaveCount(1)
+  // A partilha a chave de sincronização automaticamente com os pares.
+  await esperarChaveSync(pageB)
 
   // A cria um plano (chave textual `mes_ano`).
   await pageA.evaluate(async () => {
@@ -336,19 +310,16 @@ test('funde dados criados antes de emparelhar (merge)', async ({ browser }) => {
   expect(await pageB.evaluate(async () => (await window.__db!.listar('contas')).length)).toBe(1)
 
   // B emparelha com A.
-  let codigoA = ''
-  await expect
-    .poll(async () => (codigoA = (await pageA.locator('.codigo-conexao').textContent())!.trim()), {
-      timeout: 15_000,
-    })
-    .toMatch(/^[A-Z2-9]{6}$/)
-  await pageB.fill('#conexao-codigo', codigoA)
+  await gerarChaveSync(pageA)
+  await pageB.fill('#conexao-codigo', await gerarConvite(pageA))
   await pageB.click('button:has-text("Emparelhar")')
   await expect(pageB.locator('.conexao-par')).toHaveCount(1)
 
   await pageA.reload()
   await pageA.waitForLoadState('networkidle')
   await expect(pageA.locator('.conexao-par')).toHaveCount(1)
+  // A partilha a chave de sincronização automaticamente com os pares.
+  await esperarChaveSync(pageB)
 
   // A sincronização é automática (merge): os dois passam a ter as duas contas.
   await expect

@@ -7,8 +7,13 @@ import {
   estaOnline,
   registarChavePublica,
   enviarChaveCifrada,
+  gerarConvite,
+  verificarChavePar,
+  confiarNovaChave,
   type DispositivoConexao,
+  type EstadoChavePar,
 } from '~/composables/useConexao'
+import { impressaoDigital } from '~/db/chave-dispositivo'
 import {
   obterChaveSync,
   gerarChaveSync,
@@ -40,6 +45,47 @@ const aGerarChave = ref(false)
 const aGuardarChave = ref(false)
 const aLerQr = ref(false)
 const qrDataUrl = ref('')
+
+// Convite de emparelhamento (uso único, com validade) gerado por este dispositivo.
+const convite = ref<{ codigo: string; expira_em: string } | null>(null)
+const aGerarConvite = ref(false)
+
+// Impressões digitais das chaves públicas (a deste dispositivo e as dos pares)
+// e o estado da chave de cada par face à que ficou fixada no emparelhamento.
+const minhaImpressao = ref('')
+const impressoes = ref<Record<string, string>>({})
+const estadosChave = ref<Record<string, EstadoChavePar>>({})
+
+async function atualizarImpressoes() {
+  const novas: Record<string, string> = {}
+  const estados: Record<string, EstadoChavePar> = {}
+  for (const par of pares.value) {
+    estados[par.id] = verificarChavePar(par)
+    if (par.chave_publica) {
+      try {
+        novas[par.id] = await impressaoDigital(par.chave_publica)
+      } catch {
+        // chave mal formada: fica sem impressão digital
+      }
+    }
+  }
+  impressoes.value = novas
+  estadosChave.value = estados
+}
+
+watch(pares, () => atualizarImpressoes(), { deep: true })
+
+/** Formata a hora de validade do convite na língua atual. */
+const validadeConvite = computed(() => {
+  if (!convite.value) return ''
+  try {
+    return new Intl.DateTimeFormat(lingua.value, { hour: '2-digit', minute: '2-digit' }).format(
+      new Date(convite.value.expira_em),
+    )
+  } catch {
+    return ''
+  }
+})
 
 // Gera o QR code da chave para o outro dispositivo ler com a câmara.
 watch(chaveSync, async (chave) => {
@@ -83,7 +129,7 @@ const ROTULO_ESTADO = computed<Record<string, string>>(() => ({
 }))
 
 /** Emparelhado mas sem chave de sincronização neste dispositivo. */
-const semChave = computed(() => pares.length > 0 && !chaveSync.value)
+const semChave = computed(() => pares.value.length > 0 && !chaveSync.value)
 
 /** Domínio/endereço onde a app está a correr (servidor de sinalização). */
 const dominio = computed(() => window.location.host)
@@ -147,7 +193,10 @@ async function registarChavePublicaLocal() {
   if (!dispositivo.value) return
   try {
     const publica = await obterChavePublica()
-    if (publica) await registarChavePublica(dispositivo.value.id, publica)
+    if (publica) {
+      minhaImpressao.value = await impressaoDigital(publica)
+      await registarChavePublica(publica)
+    }
   } catch {
     // silencioso — o par pode importar a chave manualmente
   }
@@ -178,9 +227,12 @@ async function partilharChaveComPares() {
   if (!chaveSync.value || !dispositivo.value) return
   for (const par of pares.value) {
     if (!par.chave_publica || jaPartilhada.value.has(par.id)) continue
+    // Só partilha com a chave fixada no emparelhamento: se mudou, pode ser
+    // alguém a tentar receber a chave de sincronização no lugar do par.
+    if (verificarChavePar(par) !== 'confiavel') continue
     try {
       const cifrado = await partilharChaveSync(par.chave_publica)
-      await enviarChaveCifrada(dispositivo.value.id, par.id, cifrado)
+      await enviarChaveCifrada(par.id, cifrado)
       jaPartilhada.value = new Set(jaPartilhada.value).add(par.id)
       sucesso.value = t('conexao.chavePartilhada')
     } catch {
@@ -206,7 +258,7 @@ async function guardarNomeLocal() {
   erro.value = ''
   sucesso.value = ''
   try {
-    await guardarNome(dispositivo.value.id, nome.value.trim())
+    await guardarNome(nome.value.trim())
     dispositivo.value.nome = nome.value.trim()
     sucesso.value = t('conexao.nomeGuardado')
   } catch (e) {
@@ -295,15 +347,42 @@ async function colarChave() {
   }
 }
 
+async function criarConvite() {
+  erro.value = ''
+  sucesso.value = ''
+  aGerarConvite.value = true
+  try {
+    convite.value = await gerarConvite()
+  } catch (e) {
+    erro.value = mensagemDeErro(e)
+  } finally {
+    aGerarConvite.value = false
+  }
+}
+
+function copiarConvite() {
+  if (!convite.value) return
+  navigator.clipboard.writeText(convite.value.codigo)
+  sucesso.value = t('conexao.conviteCopiado')
+}
+
+/** Aceita a nova chave de um par (o utilizador comparou a impressão digital). */
+async function confiarChave(par: DispositivoConexao) {
+  confiarNovaChave(par)
+  jaPartilhada.value = new Set([...jaPartilhada.value].filter((id) => id !== par.id))
+  await atualizarImpressoes()
+  sucesso.value = t('conexao.chaveConfiada')
+  await partilharChaveComPares()
+}
+
 async function emparelhar() {
   erro.value = ''
   sucesso.value = ''
-  const id = dispositivo.value?.id
-  if (!id || !codigo.value.trim()) return
+  if (!dispositivo.value || !codigo.value.trim()) return
 
   aProcessar.value = true
   try {
-    await emparelharCom(id, codigo.value.trim())
+    await emparelharCom(codigo.value.trim())
     await atualizarEstado()
     codigo.value = ''
     sincronizar()
@@ -322,7 +401,7 @@ async function remover(par: DispositivoConexao) {
   erro.value = ''
   sucesso.value = ''
   try {
-    await desemparelharDe(dispositivo.value.id, par.id)
+    await desemparelharDe(par.id)
     removerSala()
     await atualizarEstado()
     sucesso.value = t('conexao.removido')
@@ -359,6 +438,11 @@ async function remover(par: DispositivoConexao) {
         {{ t('conexao.copiar') }}
       </button>
     </div>
+    <p v-if="minhaImpressao" class="fraco impressao">
+      {{ t('conexao.impressaoDigital') }}: <code>{{ minhaImpressao }}</code>
+      <br />
+      <small>{{ t('conexao.impressaoDigitalAjuda') }}</small>
+    </p>
     <div class="campo" style="margin-top: 0.75rem">
       <label for="conexao-nome">{{ t('conexao.teuNome') }}</label>
       <div class="linha">
@@ -380,6 +464,25 @@ async function remover(par: DispositivoConexao) {
         </button>
       </div>
     </div>
+  </section>
+
+  <section class="cartao">
+    <h2>{{ t('conexao.convidar') }}</h2>
+    <p class="fraco">{{ t('conexao.convidarDescricao') }}</p>
+    <div v-if="convite" class="linha">
+      <code class="codigo-conexao codigo-convite">{{ convite.codigo }}</code>
+      <button class="btn" type="button" @click="copiarConvite">{{ t('conexao.copiar') }}</button>
+    </div>
+    <p v-if="convite" class="fraco">{{ t('conexao.conviteValidoAte', { hora: validadeConvite }) }}</p>
+    <button
+      id="gerar-convite"
+      class="btn"
+      type="button"
+      :disabled="!dispositivo || aGerarConvite"
+      @click="criarConvite"
+    >
+      {{ aGerarConvite ? t('conexao.aGerar') : t('conexao.gerarConvite') }}
+    </button>
   </section>
 
   <section class="cartao">
@@ -486,16 +589,27 @@ async function remover(par: DispositivoConexao) {
             <dt>{{ t('conexao.browser') }}</dt>
             <dd>{{ par.browser || '—' }}</dd>
           </div>
-          <div>
-            <dt>{{ t('conexao.ip') }}</dt>
-            <dd>{{ par.ip || '—' }}</dd>
+          <div v-if="impressoes[par.id]">
+            <dt>{{ t('conexao.impressaoDigital') }}</dt>
+            <dd><code>{{ impressoes[par.id] }}</code></dd>
           </div>
           <div>
             <dt>{{ t('conexao.pais') }}</dt>
             <dd>{{ nomeDoPais(par.pais) }}</dd>
           </div>
         </dl>
+        <p v-if="estadosChave[par.id] === 'alterada'" class="fraco" style="color: var(--erro); margin: 0">
+          ⚠️ {{ t('conexao.chaveAlterada') }}
+        </p>
         <div class="acoes">
+          <button
+            v-if="estadosChave[par.id] === 'alterada'"
+            class="btn"
+            type="button"
+            @click="confiarChave(par)"
+          >
+            {{ t('conexao.confiarChave') }}
+          </button>
           <button class="btn btn--perigo" type="button" @click="remover(par)">
             {{ t('conexao.remover') }}
           </button>
@@ -511,6 +625,11 @@ async function remover(par: DispositivoConexao) {
   font-size: 1.4rem;
   letter-spacing: 0.15em;
   padding: 0.3rem 0.6rem;
+}
+
+.impressao code {
+  font-size: 0.8rem;
+  word-break: break-all;
 }
 
 /* A chave de sincronização (64 hex) é longa: reduz a fonte e quebra em ecrãs pequenos. */

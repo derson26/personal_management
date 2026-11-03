@@ -3,7 +3,8 @@ import type { Linha } from './repositorio'
 import { bloqueado, executarComBloqueio } from '~/composables/useBloqueioEscrita'
 import { obterConexao, notificarDadosAlterados } from './contexto-conexao'
 import { importarChaveSync, cifrarTexto, decifrarTexto } from './chave-sync'
-import { CHAVE_DISPOSITIVO, CHAVE_SYNC_EPOCH, CHAVE_SYNC_VERSAO } from '~/utils/chaves'
+import { CHAVE_SYNC_EPOCH, CHAVE_SYNC_VERSAO } from '~/utils/chaves'
+import { cabecalhosDispositivo, obterIdDispositivo } from '~/utils/credenciais'
 
 export type Filtros = Record<string, unknown>
 export type Corpo = Record<string, unknown>
@@ -75,10 +76,6 @@ export function obterCodigoPartilha(): string {
 }
 
 /** Código (ID) deste dispositivo. */
-function obterIdDispositivo(): string | null {
-  if (typeof localStorage === 'undefined') return null
-  return localStorage.getItem(CHAVE_DISPOSITIVO)
-}
 
 function lancarErro(resposta: Resposta): void {
   if (resposta.erro) throw new Error(resposta.erro)
@@ -329,7 +326,8 @@ export async function sincronizar(): Promise<void> {
     '/api/sync',
     {
       method: 'POST',
-      body: { id, sala: codigo, desde: cursores.pull, eventos },
+      headers: cabecalhosDispositivo(),
+      body: { sala: codigo, desde: cursores.pull, eventos },
     },
   )
 

@@ -1,11 +1,12 @@
 import { guardarNome } from '../../utils/conexoes'
+import { autenticar, erroHttp } from '../../utils/autenticacao'
 
 export default defineEventHandler(async (evento) => {
-  const corpo = await readBody(evento)
-  const id = typeof corpo.id === 'string' ? corpo.id.trim().toUpperCase() : ''
-  const nome = typeof corpo.nome === 'string' ? corpo.nome.trim() : ''
+  const id = await autenticar(evento)
+  const corpo = (await readBody(evento)) ?? {}
+  const nome = typeof corpo.nome === 'string' ? corpo.nome.trim().slice(0, 40) : ''
 
-  if (!id || !nome) {
+  if (!nome) {
     throw createError({ statusCode: 400, statusMessage: 'Indica o nome.' })
   }
 
@@ -13,9 +14,6 @@ export default defineEventHandler(async (evento) => {
     await guardarNome(id, nome)
     return { ok: true }
   } catch (erro) {
-    throw createError({
-      statusCode: 400,
-      statusMessage: erro instanceof Error ? erro.message : 'Não foi possível guardar o nome.',
-    })
+    throw erroHttp(erro, 'Não foi possível guardar o nome.')
   }
 })

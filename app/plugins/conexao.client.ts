@@ -52,7 +52,7 @@ export default defineNuxtPlugin(async () => {
     if (!d) return
     try {
       const publica = await obterChavePublica()
-      if (publica && d.chave_publica !== publica) await registarChavePublica(d.id, publica)
+      if (publica && d.chave_publica !== publica) await registarChavePublica(publica)
     } catch {
       // silencioso — o par pode importar a chave manualmente
     }
