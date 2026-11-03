@@ -28,6 +28,11 @@ into `main`.
   - `app/composables/` - `useRecursos.ts` (CRUD genérico), `useDados.ts` (leitura
     reativa), `useMoedas.ts`, `useValorBase.ts`.
   - `app/types/dominio.ts` - tipos das linhas da BD.
+  - `app/i18n/` - traduções: um ficheiro por língua (`pt.ts` é a fonte de
+    verdade das chaves; `en.ts`, `fr.ts`, `de.ts`), `erros.ts` (mensagens de erro
+    PT -> chave) e `index.ts` (línguas + `mensagens`).
+  - `app/components/ConexaoChaveSync.vue` / `ConexaoPares.vue` - cartão da chave
+    de sincronização e lista de dispositivos da página `/conexao`.
   - `app/db/` - **camada de dados local**:
     - `schema.ts` - embute `db/schema.sql` via `?raw`.
     - `db.worker.ts` - Web Worker com o sql.js: CRUD, operações, backup, segurança e
@@ -44,6 +49,8 @@ into `main`.
     - `sincronizacao.ts` - fusão idempotente de eventos recebidos (dedup por `id_evento`).
     - `ids.ts` - IDs globais (`offset * ESPACAMENTO`) e `proximoId` (IDs explícitos no intervalo próprio).
     - `storage.ts` - interface `Storage` + `OpfsStorage` (persistência no OPFS do browser).
+    - `migracoes.ts` - migrações de schema (`garantirSchemaSync`), testáveis em Node.
+    - `backup.ts` - validação de ficheiros de backup (`validarBackup`).
     - `contexto-sqljs.ts` - adaptador `ContextoBD` -> sql.js.
   - `app/middleware/entrar.global.ts` - bloqueio de sessão (verifica se a BD está
     encriptada via o worker).

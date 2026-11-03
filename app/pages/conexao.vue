@@ -4,7 +4,6 @@ import {
   emparelharCom,
   desemparelharDe,
   guardarNome,
-  estaOnline,
   registarChavePublica,
   enviarChaveCifrada,
   gerarConvite,
@@ -23,7 +22,6 @@ import {
   importarChaveSyncPartilhada,
 } from '~/db/cliente'
 import { ehChaveSyncValida } from '~/db/chave-sync'
-import QRCode from 'qrcode'
 
 const { t, lingua } = useI18n()
 
@@ -40,11 +38,7 @@ const aGuardarNome = ref(false)
 const intervalo = ref<number | null>(null)
 
 const chaveSync = ref('')
-const chaveSyncInput = ref('')
 const aGerarChave = ref(false)
-const aGuardarChave = ref(false)
-const aLerQr = ref(false)
-const qrDataUrl = ref('')
 
 // Convite de emparelhamento (uso único, com validade) gerado por este dispositivo.
 const convite = ref<{ codigo: string; expira_em: string } | null>(null)
@@ -87,19 +81,6 @@ const validadeConvite = computed(() => {
   }
 })
 
-// Gera o QR code da chave para o outro dispositivo ler com a câmara.
-watch(chaveSync, async (chave) => {
-  if (!chave) {
-    qrDataUrl.value = ''
-    return
-  }
-  try {
-    qrDataUrl.value = await QRCode.toDataURL(chave, { width: 280, margin: 1 })
-  } catch {
-    qrDataUrl.value = ''
-  }
-}, { immediate: true })
-
 const { conexoes, presenca, sincronizar, remover: removerSala } = useSync()
 const { pares: paresGlobais, codigo: codigoPartilha } = useEstadoConexao()
 
@@ -110,23 +91,6 @@ function estadoDe(): 'desligado' | 'a-ligar' | 'ligado' | 'erro' {
 function erroDe(): string {
   return conexoes.value[codigoPartilha.value]?.erro ?? ''
 }
-
-/** Código ISO do país -> nome localizado (ex.: "PT" -> "Portugal"). */
-function nomeDoPais(codigo?: string): string {
-  if (!codigo) return '—'
-  try {
-    return new Intl.DisplayNames([lingua.value], { type: 'region' }).of(codigo) ?? codigo
-  } catch {
-    return codigo
-  }
-}
-
-const ROTULO_ESTADO = computed<Record<string, string>>(() => ({
-  'a-ligar': t('conexao.estadoALigar'),
-  ligado: t('conexao.estadoLigado'),
-  erro: t('conexao.estadoErro'),
-  desligado: t('conexao.estadoDesligado'),
-}))
 
 /** Emparelhado mas sem chave de sincronização neste dispositivo. */
 const semChave = computed(() => pares.value.length > 0 && !chaveSync.value)
@@ -282,36 +246,10 @@ async function gerarChave() {
   }
 }
 
-async function guardarChave() {
-  erro.value = ''
-  sucesso.value = ''
-  const valor = chaveSyncInput.value.trim()
-  if (!ehChaveSyncValida(valor)) {
-    erro.value = t('conexao.chaveInvalida')
-    return
-  }
-  aGuardarChave.value = true
-  try {
-    await definirChaveSync(valor)
-    chaveSync.value = valor.toLowerCase()
-    chaveSyncInput.value = ''
-    sucesso.value = t('conexao.chaveGuardada')
-    sincronizar()
-  } catch (e) {
-    erro.value = mensagemDeErro(e)
-  } finally {
-    aGuardarChave.value = false
-  }
-}
-
-function copiarChave() {
-  if (!chaveSync.value) return
-  navigator.clipboard.writeText(chaveSync.value)
-  sucesso.value = t('conexao.chaveCopiada')
-}
-
 /** Importa a chave (hex) e devolve true em caso de sucesso. */
 async function importarChave(texto: string): Promise<boolean> {
+  erro.value = ''
+  sucesso.value = ''
   const chave = texto.trim().toLowerCase()
   if (!ehChaveSyncValida(chave)) {
     erro.value = t('conexao.chaveInvalida')
@@ -326,24 +264,6 @@ async function importarChave(texto: string): Promise<boolean> {
   } catch (e) {
     erro.value = mensagemDeErro(e)
     return false
-  }
-}
-
-/** Importa a chave lida por QR code (a câmara devolve o texto). */
-async function importarChaveQr(texto: string) {
-  aLerQr.value = false
-  await importarChave(texto)
-}
-
-/** Importa a chave diretamente do clipboard (útil entre dois computadores). */
-async function colarChave() {
-  erro.value = ''
-  sucesso.value = ''
-  try {
-    const texto = await navigator.clipboard.readText()
-    if (await importarChave(texto)) chaveSyncInput.value = ''
-  } catch {
-    erro.value = t('conexao.erroClipboard')
   }
 }
 
@@ -505,119 +425,24 @@ async function remover(par: DispositivoConexao) {
     </form>
   </section>
 
-  <section class="cartao">
-    <h2>{{ t('conexao.chaveSync') }}</h2>
-    <p class="fraco">{{ t('conexao.chaveSyncDescricao') }}</p>
+  <ConexaoChaveSync
+    :chave="chaveSync"
+    :a-gerar="aGerarChave"
+    :importar="importarChave"
+    @gerar="gerarChave"
+    @sucesso="(m: string) => (sucesso = m)"
+    @erro="(m: string) => (erro = m)"
+  />
 
-    <div v-if="chaveSync" class="chave-sync">
-      <img
-        v-if="qrDataUrl"
-        :src="qrDataUrl"
-        class="chave-sync__qr"
-        :alt="t('conexao.qrAlt')"
-      />
-      <div class="linha">
-        <code class="codigo-conexao codigo-chave-sync">{{ chaveSync }}</code>
-        <button class="btn" type="button" @click="copiarChave">
-          {{ t('conexao.copiar') }}
-        </button>
-      </div>
-    </div>
-    <button v-else class="btn" type="button" :disabled="aGerarChave" @click="gerarChave">
-      {{ aGerarChave ? t('conexao.aGerar') : t('conexao.gerarChave') }}
-    </button>
-
-    <div class="campo" style="margin-top: 0.75rem">
-      <div class="linha">
-        <button class="btn" type="button" @click="aLerQr = true">
-          📷 {{ t('conexao.lerQr') }}
-        </button>
-        <button class="btn" type="button" @click="colarChave">
-          📋 {{ t('conexao.colar') }}
-        </button>
-      </div>
-    </div>
-
-    <div class="campo" style="margin-top: 0.75rem">
-      <label for="conexao-chave">{{ t('conexao.chaveSyncOutro') }}</label>
-      <div class="linha">
-        <input
-          id="conexao-chave"
-          v-model="chaveSyncInput"
-          type="text"
-          autocomplete="off"
-          spellcheck="false"
-          :placeholder="t('conexao.placeholderChaveSync')"
-        />
-        <button
-          class="btn"
-          type="button"
-          :disabled="!chaveSyncInput.trim() || aGuardarChave"
-          @click="guardarChave"
-        >
-          {{ aGuardarChave ? t('conexao.aGuardar') : t('conexao.importarChave') }}
-        </button>
-      </div>
-    </div>
-  </section>
-
-  <LeitorQr v-if="aLerQr" @detetado="importarChaveQr" @fechar="aLerQr = false" />
-
-  <section class="cartao">
-    <h2>{{ t('conexao.dispositivosLigados') }}</h2>
-    <p v-if="!pares.length" class="fraco">{{ t('conexao.semDispositivos') }}</p>
-
-    <ul v-if="pares.length" class="lista-base">
-      <li v-for="par in pares" :key="par.id" class="conexao-par">
-        <div class="conexao-par__info">
-          <span
-            class="presenca"
-            :class="estaOnline(par) ? 'presenca--online' : 'presenca--offline'"
-            :title="estaOnline(par) ? t('conexao.online') : t('conexao.offline')"
-            role="img"
-            :aria-label="estaOnline(par) ? t('conexao.online') : t('conexao.offline')"
-          ></span>
-          <strong>{{ par.nome }}</strong>
-          <span class="fraco">({{ par.id }})</span>
-          <span class="badge" :class="estadoDe() === 'ligado' ? 'badge--ativo' : 'badge--arquivado'">
-            {{ ROTULO_ESTADO[estadoDe()] }}
-          </span>
-          <span v-if="erroDe()" class="fraco" style="color: var(--erro)">{{ erroDe() }}</span>
-        </div>
-        <dl class="conexao-par__meta">
-          <div>
-            <dt>{{ t('conexao.browser') }}</dt>
-            <dd>{{ par.browser || '—' }}</dd>
-          </div>
-          <div v-if="impressoes[par.id]">
-            <dt>{{ t('conexao.impressaoDigital') }}</dt>
-            <dd><code>{{ impressoes[par.id] }}</code></dd>
-          </div>
-          <div>
-            <dt>{{ t('conexao.pais') }}</dt>
-            <dd>{{ nomeDoPais(par.pais) }}</dd>
-          </div>
-        </dl>
-        <p v-if="estadosChave[par.id] === 'alterada'" class="fraco" style="color: var(--erro); margin: 0">
-          ⚠️ {{ t('conexao.chaveAlterada') }}
-        </p>
-        <div class="acoes">
-          <button
-            v-if="estadosChave[par.id] === 'alterada'"
-            class="btn"
-            type="button"
-            @click="confiarChave(par)"
-          >
-            {{ t('conexao.confiarChave') }}
-          </button>
-          <button class="btn btn--perigo" type="button" @click="remover(par)">
-            {{ t('conexao.remover') }}
-          </button>
-        </div>
-      </li>
-    </ul>
-
-  </section>
+  <ConexaoPares
+    :pares="pares"
+    :impressoes="impressoes"
+    :estados-chave="estadosChave"
+    :estado="estadoDe()"
+    :erro="erroDe()"
+    @confiar="confiarChave"
+    @remover="remover"
+  />
 </template>
 
 <style scoped>
@@ -632,93 +457,9 @@ async function remover(par: DispositivoConexao) {
   word-break: break-all;
 }
 
-/* A chave de sincronização (64 hex) é longa: reduz a fonte e quebra em ecrãs pequenos. */
-.codigo-chave-sync {
-  font-size: 0.8rem;
-  letter-spacing: 0.03em;
-  word-break: break-all;
-  overflow-wrap: anywhere;
-  flex: 1;
-}
-
-/* QR code da chave: centrado, com fundo branco para boa leitura. */
-.chave-sync {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.chave-sync__qr {
-  width: 12rem;
-  max-width: 100%;
-  height: auto;
-  border-radius: 10px;
-  background: #fff;
-  padding: 0.5rem;
-}
-
 /* Em ecrãs pequenos o código e o botão "Copiar" empilham — dá espaço entre eles. */
 .linha {
   gap: 0.6rem;
 }
 
-.conexao-par {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  padding: 0.75rem 0;
-}
-
-.conexao-par + .conexao-par {
-  border-top: 1px solid var(--borda);
-}
-
-.conexao-par__info {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.conexao-par__meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 1.25rem;
-  margin: 0;
-}
-
-.conexao-par__meta > div {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.conexao-par__meta dt {
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--texto-fraco);
-}
-
-.conexao-par__meta dd {
-  margin: 0;
-  color: var(--texto);
-}
-
-.presenca {
-  width: 0.65rem;
-  height: 0.65rem;
-  border-radius: 50%;
-  flex: none;
-}
-
-.presenca--online {
-  background: var(--ok);
-  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.22);
-}
-
-.presenca--offline {
-  background: var(--erro);
-}
 </style>

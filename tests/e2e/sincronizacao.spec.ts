@@ -387,3 +387,27 @@ test('sincroniza históricos grandes em lotes (mais de 200 eventos)', async ({ b
   await ctxA.close()
   await ctxB.close()
 })
+
+test('importa a chave de sincronização à mão (e recusa chaves inválidas)', async ({ browser }) => {
+  const ctxA = await browser.newContext()
+  const ctxB = await browser.newContext()
+  const pageA = await ctxA.newPage()
+  const pageB = await ctxB.newPage()
+
+  await pageA.goto('/conexao')
+  await gerarChaveSync(pageA)
+  const chave = (await pageA.locator('.codigo-chave-sync').textContent())!.trim()
+
+  await pageB.goto('/conexao')
+  await pageB.fill('#conexao-chave', 'isto-nao-e-uma-chave')
+  await pageB.click('button:has-text("Guardar chave")')
+  await expect(pageB.locator('.codigo-chave-sync')).toHaveCount(0)
+
+  await pageB.fill('#conexao-chave', chave.toUpperCase())
+  await pageB.click('button:has-text("Guardar chave")')
+  await expect(pageB.locator('.codigo-chave-sync')).toHaveText(chave)
+  await expect(pageB.locator('#conexao-chave')).toHaveValue('')
+
+  await ctxA.close()
+  await ctxB.close()
+})
