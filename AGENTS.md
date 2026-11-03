@@ -238,10 +238,16 @@ assíncrono `getFile`/`createWritable` para Safari mais antigo.
   para OPFS. `PRAGMA foreign_keys = ON` é reaplicado após cada `export()` (que
   fecha/reabre a ligação). As mensagens do worker são processadas **em fila** para
   evitar corridas.
-- A persistência no OPFS é **debounced** (`marcarSujo`/`persistirAgora` em
-  `db.worker.ts`, ~250 ms): as mutações não bloqueiam em `db.export()` + encriptação
-  whole-file a cada escrita. Operações explícitas (`salvar`, `restaurar`,
-  `bloquear`, `apagar`, `exportar`) e o `visibilitychange` forçam o flush imediato.
+- **Escritas duráveis**: cada mutação do utilizador é gravada no OPFS antes de
+  o worker responder (`confirmarEscrita` em `db.worker.ts`). Numa rajada de
+  mensagens já em fila, só a última grava (as anteriores usam o debounce de
+  ~250 ms de `marcarSujo`). Antes, só havia o debounce e um reload/fecho logo a
+  seguir a gravar perdia a escrita.
+- **Gravação atómica** (`OpfsStorage.gravarSeguro`): escreve `<nome>.tmp`,
+  depois a marca `<nome>.tmp.ok`, depois o ficheiro e apaga ambos. Ao ler, com
+  marca usa a cópia (e repara o principal); sem marca ignora a cópia. Se o
+  `pm.db` faltar mas houver snapshots, o arranque restaura o mais recente em vez
+  de criar uma BD vazia.
 - Os eventos do servidor são guardados em **append-only NDJSON**
   (`.data/eventos.ndjson`) com índice em memória (`server/utils/eventos.ts`), não
   num JSON reescrito a cada sincronização. Migra o formato antigo

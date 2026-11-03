@@ -42,7 +42,6 @@ import {
   verificarPin,
   estaEncriptado,
   precisaMigrar,
-  extrairSalt,
   ehPinValido,
 } from './cifra'
 import { guardarMk, obterMk, limparMk } from './sessao'
@@ -131,6 +130,23 @@ async function inicializarImpl(): Promise<void> {
       if (!restaurado) criarNovaBase(sql)
     }
   } else {
+    // Sem ficheiro principal mas com snapshots (ex.: perdeu-se o ficheiro):
+    // recupera do snapshot mais recente em vez de começar com uma BD vazia.
+    for (const nome of await listarSnapshots()) {
+      const backup = await storage.ler(nome)
+      if (!backup) continue
+      if (estaEncriptado(backup)) {
+        blobAtual = backup
+        await storage.gravar(NOME_FICHEIRO, backup)
+        registarHistorico('restauro').catch(() => {})
+        return
+      }
+      if (carregarBlob(sql, backup)) {
+        await storage.gravar(NOME_FICHEIRO, backup)
+        registarHistorico('restauro').catch(() => {})
+        return
+      }
+    }
     criarNovaBase(sql)
   }
 }
@@ -220,6 +236,27 @@ async function persistirAgora(): Promise<void> {
   sujo = false
   // Cópia de segurança em segundo plano após cada mutação (insert/update/delete).
   agendarBackup()
+}
+
+/** Mensagens recebidas e ainda não processadas (inclui a que está a correr). */
+let pendentes = 0
+
+/**
+ * Confirma uma escrita do utilizador: grava já no OPFS antes de responder, para
+ * a alteração não se perder se a app for fechada logo a seguir. Numa rajada de
+ * mensagens (outras já na fila), adia para a última — que grava tudo de uma vez.
+ * Uma falha a gravar não desfaz a alteração em memória: volta a tentar depois.
+ */
+async function confirmarEscrita(): Promise<void> {
+  if (pendentes > 1) {
+    marcarSujo()
+    return
+  }
+  try {
+    await persistirAgora()
+  } catch {
+    marcarSujo()
+  }
 }
 
 /** Marca a BD como "suja" e agenda a persistência (debounce) para daqui a pouco. */
@@ -490,7 +527,7 @@ async function lidarSeguranca(mensagem: MensagemSeguranca): Promise<void> {
       // bloqueio (db === null). Com PIN, tenta a sessão persistente; se não
       // existir, db fica null até `desbloquear` (pede o PIN).
       if (!encriptada && !db) await inicializar()
-      else if (encriptada && !db) await tentarAutoDesbloquear(blob)
+      else if (encriptada && blob && !db) await tentarAutoDesbloquear(blob)
       responder(mensagem.id, { encriptada, bloqueada: db === null })
       break
     }
@@ -710,7 +747,7 @@ async function lidar(mensagem: Mensagem): Promise<void> {
         // para a sincronização não reaplicar as conversões (ex.: % → decimal).
         const dados = { ...linha, ...mensagem.corpo }
         registarEvento(ctx, 'criar', mensagem.recurso, String(linha[config.chave]), dados)
-        marcarSujo()
+        await confirmarEscrita()
         responder(mensagem.id, { linha })
         break
       }
@@ -718,7 +755,7 @@ async function lidar(mensagem: Mensagem): Promise<void> {
         const config = configRecurso(mensagem.recurso)
         const linha = atualizarRecurso(ctx, config, mensagem.chave, mensagem.corpo)
         registarEvento(ctx, 'atualizar', mensagem.recurso, String(mensagem.chave), mensagem.corpo)
-        marcarSujo()
+        await confirmarEscrita()
         responder(mensagem.id, { linha })
         break
       }
@@ -726,7 +763,7 @@ async function lidar(mensagem: Mensagem): Promise<void> {
         const config = configRecurso(mensagem.recurso)
         const resultado = removerRecurso(ctx, config, mensagem.chave)
         registarEvento(ctx, 'remover', mensagem.recurso, String(mensagem.chave), {})
-        marcarSujo()
+        await confirmarEscrita()
         responder(mensagem.id, resultado)
         break
       }
@@ -736,7 +773,7 @@ async function lidar(mensagem: Mensagem): Promise<void> {
       }
       case 'exec': {
         const resultado = ctx.executar(mensagem.sql, mensagem.params ?? [])
-        marcarSujo()
+        await confirmarEscrita()
         responder(mensagem.id, { mudancas: resultado.mudancas })
         break
       }
@@ -759,27 +796,27 @@ async function lidar(mensagem: Mensagem): Promise<void> {
       }
       case 'aplicar-eventos': {
         aplicarEventos(ctx, mensagem.eventos)
-        marcarSujo()
+        await confirmarEscrita()
         responder(mensagem.id, { ok: true })
         break
       }
       case 'reconstruir-historico': {
         const aplicados = reconstruirHistorico(ctx, mensagem.recursos)
-        marcarSujo()
+        await confirmarEscrita()
         responder(mensagem.id, { ok: true, aplicados })
         break
       }
       case 'investir': {
         const resultado = investir(ctx, mensagem.corpo)
         registarEvento(ctx, 'investir', 'movimentos', null, mensagem.corpo)
-        marcarSujo()
+        await confirmarEscrita()
         responder(mensagem.id, resultado)
         break
       }
       case 'resgatar': {
         const resultado = resgatar(ctx, mensagem.corpo)
         registarEvento(ctx, 'resgatar', 'movimentos', null, mensagem.corpo)
-        marcarSujo()
+        await confirmarEscrita()
         responder(mensagem.id, resultado)
         break
       }
@@ -791,7 +828,7 @@ async function lidar(mensagem: Mensagem): Promise<void> {
           ...mensagem.corpo,
           id_transferencia: resultado.id_transferencia,
         })
-        marcarSujo()
+        await confirmarEscrita()
         responder(mensagem.id, resultado)
         break
       }
@@ -800,7 +837,7 @@ async function lidar(mensagem: Mensagem): Promise<void> {
         // Propaga a anulação como um "remover" do pseudo-recurso `transferencias`,
         // chaveado pelo id estável da transferência.
         registarEvento(ctx, 'remover', 'transferencias', String(resultado.id_transferencia), {})
-        marcarSujo()
+        await confirmarEscrita()
         responder(mensagem.id, resultado)
         break
       }
@@ -883,7 +920,11 @@ self.onmessage = (evento: MessageEvent<Mensagem>) => {
 
   // Processa as mensagens em fila para evitar corridas entre operações
   // (em particular o `db.export()` em persistir fecha/reabre a ligação).
+  pendentes += 1
   fila = fila
     .then(() => lidar(mensagem))
     .catch(() => {})
+    .finally(() => {
+      pendentes -= 1
+    })
 }
