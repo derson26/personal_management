@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import initSqlJs from 'sql.js'
 import type { SqlJsStatic } from 'sql.js'
 import { SCHEMA_SQL } from '../../app/db/schema'
-import { migrarMovimento, migrarTriggerAcerto } from '../../app/db/migracoes'
+import { garantirSchemaSync, migrarMovimento, migrarTriggerAcerto } from '../../app/db/migracoes'
 
 /**
  * Esquema ANTIGO do Movimento (antes de `id_conta_contraparte`, `id_transferencia`
@@ -103,5 +103,106 @@ describe('migração do Movimento (base antiga)', () => {
     db.run("INSERT INTO Movimento (id_movimento, id_conta, tipo_operacao, data, descricao, valor) VALUES (1, 1, 'Acerto', '2026-10-01', 'Acerto', -10000)")
     const saldo = db.exec('SELECT valor FROM Conta WHERE id_conta = 1')
     expect(saldo[0].values[0][0]).toBe(-10000)
+  })
+})
+
+/**
+ * Base antiga REALISTA: o schema completo (com Gasto/Rendimento e os triggers
+ * que mexem no Movimento), mas com o Movimento ainda sem `id_conta_contraparte`,
+ * `id_transferencia` e o tipo "Acerto".
+ */
+function schemaAntigoCompleto(): string {
+  const antigo = SCHEMA_SQL.replace("'Comissão', 'Acerto', 'Outro'", "'Comissão', 'Outro'").replace(
+    /,\s*--[^\n]*\n\s*--[^\n]*\n\s*id_conta_contraparte INTEGER,\s*--[^\n]*\n\s*--[^\n]*\n\s*id_transferencia INTEGER/,
+    '',
+  )
+  expect(antigo).not.toContain('id_transferencia INTEGER')
+  return antigo
+}
+
+/** A migração antiga (com bug): renomeava o Movimento, partindo os triggers de outras tabelas. */
+function migracaoAntigaComBug(db: InstanceType<SqlJsStatic['Database']>): void {
+  db.run(`
+    DROP TRIGGER IF EXISTS trg_movimento_aplicar;
+    DROP TRIGGER IF EXISTS trg_movimento_reverter;
+    DROP TRIGGER IF EXISTS trg_movimento_reajustar;
+    DROP TRIGGER IF EXISTS trg_movimento_investimento_reverter;
+    ALTER TABLE Movimento RENAME TO Movimento_antigo;
+  `)
+  db.run(SCHEMA_SQL.match(/CREATE TABLE IF NOT EXISTS Movimento \([\s\S]*?\n\);/)![0])
+  db.run(`
+    INSERT INTO Movimento (id_movimento, id_conta, tipo_operacao, data, descricao, valor, saldo_apos, criado_em, origem, origem_id, origem_investimento)
+    SELECT id_movimento, id_conta, tipo_operacao, data, descricao, valor, saldo_apos, criado_em, origem, origem_id, origem_investimento FROM Movimento_antigo;
+    DROP TABLE Movimento_antigo;
+  `)
+  db.run(SCHEMA_SQL)
+}
+
+function triggersPartidos(db: InstanceType<SqlJsStatic['Database']>): unknown[] {
+  return db.exec("SELECT name FROM sqlite_master WHERE type = 'trigger' AND sql LIKE '%Movimento_antigo%'")[0]?.values ?? []
+}
+
+/** Cria dados e faz o que o "zerar contas" faz (apaga tudo e zera os saldos). */
+function zerar(db: InstanceType<SqlJsStatic['Database']>): void {
+  db.run("INSERT OR IGNORE INTO Plano (mes_ano, moeda, sigla_da_moeda) VALUES ('10-2026', 'Euro', 'EUR')")
+  db.run(
+    "INSERT OR IGNORE INTO Gasto (id_gasto, mes_ano, id_conta, moeda, sigla_da_moeda, tipo_de_gasto, subtipo, valor, descricao) VALUES (1, '10-2026', 1, 'Euro', 'EUR', 'Lazer', 'Outros', 500, 'Café')",
+  )
+  db.run('UPDATE Gasto SET valor = 700 WHERE id_gasto = 1')
+  db.run('DELETE FROM Gasto')
+  db.run('DELETE FROM Rendimento')
+  db.run('DELETE FROM Plano')
+  db.run('DELETE FROM Movimento')
+  db.run('UPDATE Conta SET valor = 0, valor_investido = 0, valor_atual = 0')
+}
+
+describe('migração do Movimento numa base completa (triggers de Gasto/Rendimento)', () => {
+  it('não deixa triggers a apontar para uma tabela inexistente', async () => {
+    SQL ??= await initSqlJs()
+    const db = new SQL.Database()
+    db.run(schemaAntigoCompleto())
+    db.run("INSERT INTO Conta (id_conta, moeda, sigla_da_moeda, tipo_de_conta, iban_id, valor, nome) VALUES (1, 'Euro', 'EUR', 'Ordem', 'PT50', 100000, 'Conta')")
+
+    garantirSchemaSync(db, SCHEMA_SQL)
+
+    expect(triggersPartidos(db)).toEqual([])
+    // Fica com os mesmos triggers que uma base criada de raiz.
+    const nova = new SQL.Database()
+    nova.run(SCHEMA_SQL)
+    garantirSchemaSync(nova, SCHEMA_SQL)
+    const nomes = (d: InstanceType<SqlJsStatic['Database']>) =>
+      (d.exec("SELECT name FROM sqlite_master WHERE type = 'trigger' ORDER BY name")[0]?.values ?? []).map((l) => l[0])
+    expect(nomes(db)).toEqual(nomes(nova))
+
+    expect(() => zerar(db)).not.toThrow()
+    expect(db.exec('SELECT valor FROM Conta')[0]!.values[0]![0]).toBe(0)
+  })
+
+  it('repara uma base já partida pela migração antiga ("no such table: main.Movimento_antigo")', async () => {
+    SQL ??= await initSqlJs()
+    const db = new SQL.Database()
+    db.run(schemaAntigoCompleto())
+    db.run("INSERT INTO Conta (id_conta, moeda, sigla_da_moeda, tipo_de_conta, iban_id, valor, nome) VALUES (1, 'Euro', 'EUR', 'Ordem', 'PT50', 100000, 'Conta')")
+    migracaoAntigaComBug(db)
+
+    // Reproduz o erro reportado.
+    expect(triggersPartidos(db).length).toBeGreaterThan(0)
+    expect(() => zerar(db)).toThrow(/Movimento_antigo/)
+
+    // Ao abrir a base, a reparação recria os triggers.
+    garantirSchemaSync(db, SCHEMA_SQL)
+    expect(triggersPartidos(db)).toEqual([])
+    expect(() => zerar(db)).not.toThrow()
+
+    // Os triggers voltam a funcionar: apagar um gasto apaga o movimento dele.
+    db.run("INSERT INTO Plano (mes_ano, moeda, sigla_da_moeda) VALUES ('11-2026', 'Euro', 'EUR')")
+    db.run("UPDATE Conta SET valor = 1000")
+    db.run(
+      "INSERT INTO Gasto (id_gasto, mes_ano, id_conta, moeda, sigla_da_moeda, tipo_de_gasto, subtipo, valor, descricao) VALUES (2, '11-2026', 1, 'Euro', 'EUR', 'Lazer', 'Outros', 300, 'Jantar')",
+    )
+    expect(db.exec('SELECT COUNT(*) FROM Movimento')[0]!.values[0]![0]).toBe(1)
+    db.run('DELETE FROM Gasto WHERE id_gasto = 2')
+    expect(db.exec('SELECT COUNT(*) FROM Movimento')[0]!.values[0]![0]).toBe(0)
+    expect(db.exec('SELECT valor FROM Conta')[0]!.values[0]![0]).toBe(1000)
   })
 })
