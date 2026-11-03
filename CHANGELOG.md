@@ -1,3 +1,10 @@
+## [0.2.1](https://github.com/derson26/personal_management/compare/v0.2.0...v0.2.1) (2026-11-03)
+
+
+### Bug Fixes
+
+* **bd:** zerar contas falhava com "no such table: main.Movimento_antigo" ([366563e](https://github.com/derson26/personal_management/commit/366563edf69130fec624096f088d315b48d9910a))
+
 # [0.2.0](https://github.com/derson26/personal_management/compare/v0.1.0...v0.2.0) (2026-11-03)
 
 
