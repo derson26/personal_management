@@ -5,9 +5,10 @@ import {
   listar,
   apagar,
   apagarMantendoContas,
-  restaurar as restaurarBackup,
-  listarHistorico,
-  reconstruirHistorico,
+  restaurar as restaurarFicheiro,
+  listarBackups,
+  restaurarBackup,
+  type BackupServidor,
 } from '~/db/cliente'
 import { gerarRelatorio, nomeRelatorio } from '~/utils/relatorio'
 import { descarregar } from '~/utils/download'
@@ -20,24 +21,38 @@ const erro = ref('')
 const sucesso = ref('')
 const aProcessar = ref(false)
 const ficheiro = ref<File | null>(null)
-const historico = ref<{ tipo: string; data: string }[]>([])
+const backups = ref<BackupServidor[]>([])
 const mostrarOpcoesContas = ref(false)
+const { ehDono } = useConta()
+const { online } = useEstadoConexao()
 
-async function carregarHistorico() {
+/** Backups automáticos guardados no servidor (os 10 mais recentes). */
+async function carregarBackups() {
+  if (!navigator.onLine) return
   try {
-    historico.value = await listarHistorico()
+    backups.value = await listarBackups()
   } catch {
     // silencioso
   }
 }
 
-onMounted(carregarHistorico)
+onMounted(carregarBackups)
 
-// Mostra apenas o último backup automático (não é preciso a lista completa).
-const ultimoBackup = computed(() => {
-  const backups = historico.value.filter((evento) => evento.tipo === 'backup')
-  return backups[backups.length - 1] ?? null
-})
+async function restaurarDoServidor(backup: BackupServidor) {
+  erro.value = ''
+  sucesso.value = ''
+  if (!(await confirmar(t('backup.confirmarRestaurar')))) return
+  aProcessar.value = true
+  try {
+    const resultado = await restaurarBackup(backup.id)
+    sucesso.value = t('backup.sucessoRestaurado', { contas: resultado.contas })
+    await carregarBackups()
+  } catch (e) {
+    erro.value = mensagemDeErro(e)
+  } finally {
+    aProcessar.value = false
+  }
+}
 
 function aoEscolherFicheiro(evento: Event) {
   const alvo = evento.target as HTMLInputElement
@@ -90,15 +105,13 @@ async function restaurar() {
   aProcessar.value = true
   try {
     const buffer = await ficheiro.value.arrayBuffer()
-    const resultado = await restaurarBackup(new Uint8Array(buffer))
+    const resultado = await restaurarFicheiro(new Uint8Array(buffer))
 
     sucesso.value = t('backup.sucessoRestaurado', { contas: resultado.contas })
     ficheiro.value = null
     const input = document.querySelector<HTMLInputElement>('#backup-ficheiro')
     if (input) input.value = ''
-
-    // Recarrega para limpar caches e refletir a base de dados restaurada.
-    setTimeout(() => window.location.reload(), 1200)
+    await carregarBackups()
   } catch (e) {
     erro.value = mensagemDeErro(e)
   } finally {
@@ -118,7 +131,6 @@ async function apagarBase() {
   try {
     await apagar()
     sucesso.value = t('backup.sucessoApagado')
-    setTimeout(() => window.location.reload(), 1200)
   } catch (e) {
     erro.value = mensagemDeErro(e)
   } finally {
@@ -137,30 +149,6 @@ async function apagarMantendo(zerar: boolean) {
   try {
     await apagarMantendoContas(zerar)
     sucesso.value = t('backup.sucessoManter')
-    setTimeout(() => window.location.reload(), 1200)
-  } catch (e) {
-    erro.value = mensagemDeErro(e)
-  } finally {
-    aProcessar.value = false
-  }
-}
-
-async function recuperarHistorico() {
-  erro.value = ''
-  sucesso.value = ''
-
-  if (!(await confirmar(t('backup.confirmarRecuperar')))) return
-
-  aProcessar.value = true
-  try {
-    const aplicados = await reconstruirHistorico([
-      'planos',
-      'percentagens-plano',
-      'gastos',
-      'rendimentos',
-    ])
-    sucesso.value = t('backup.sucessoRecuperar', { aplicados })
-    setTimeout(() => window.location.reload(), 1200)
   } catch (e) {
     erro.value = mensagemDeErro(e)
   } finally {
@@ -199,14 +187,25 @@ function dataHistorico(data: string): string {
   <section class="cartao">
     <h2>{{ t('backup.backupAutomatico') }}</h2>
     <p class="fraco">{{ t('backup.descricaoAutomatico') }}</p>
-    <p v-if="!ultimoBackup" class="fraco">{{ t('backup.semBackups') }}</p>
-    <p v-else>
-      <strong>{{ t('backup.ultimoBackup') }}</strong>
-      <span class="fraco"> — {{ dataHistorico(ultimoBackup.data) }}</span>
-    </p>
+    <p v-if="!online" class="fraco">{{ t('layout.semInternet') }}</p>
+    <p v-else-if="!backups.length" class="fraco">{{ t('backup.semBackups') }}</p>
+    <ul v-else class="lista-base">
+      <li v-for="b in backups" :key="b.id" class="backup">
+        <span>{{ dataHistorico(b.criado_em) }} <span class="fraco">· v{{ b.versao }}</span></span>
+        <button
+          v-if="ehDono"
+          class="btn"
+          type="button"
+          :disabled="aProcessar"
+          @click="restaurarDoServidor(b)"
+        >
+          {{ t('backup.restaurar') }}
+        </button>
+      </li>
+    </ul>
   </section>
 
-  <section class="cartao">
+  <section v-if="ehDono" class="cartao">
     <h2>{{ t('backup.restaurarBackup') }}</h2>
     <p class="fraco" v-html="t('backup.descricaoRestaurar')"></p>
     <div class="campo">
@@ -230,22 +229,7 @@ function dataHistorico(data: string): string {
     </div>
   </section>
 
-  <section class="cartao">
-    <h2>{{ t('backup.recuperarHistorico') }}</h2>
-    <p class="fraco" v-html="t('backup.descricaoRecuperar')"></p>
-    <div class="acoes">
-      <button
-        class="btn"
-        type="button"
-        :disabled="aProcessar"
-        @click="recuperarHistorico"
-      >
-        {{ aProcessar ? t('backup.aRestaurar') : t('backup.recuperarHistorico') }}
-      </button>
-    </div>
-  </section>
-
-  <section class="cartao">
+  <section v-if="ehDono" class="cartao">
     <h2>{{ t('backup.apagarBase') }}</h2>
     <p class="fraco" v-html="t('backup.descricaoApagar')"></p>
     <div class="acoes">
@@ -275,3 +259,17 @@ function dataHistorico(data: string): string {
     </div>
   </section>
 </template>
+
+<style scoped>
+.backup {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.5rem 0;
+}
+
+.backup + .backup {
+  border-top: 1px solid var(--borda);
+}
+</style>

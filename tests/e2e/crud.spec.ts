@@ -1,12 +1,7 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './ajudantes'
 
-test.describe('CRUD local (Fase 1)', () => {
-  test.beforeEach(async ({ page }) => {
-    // Desbloqueia a sessão antes da middleware global para evitar o redirect /entrar.
-    await page.addInitScript(() => sessionStorage.setItem('pm.desbloqueado', 'sim'))
-  })
-
-  test('cria, lista, atualiza e remove uma conta via worker', async ({ page }) => {
+test.describe('CRUD (escritas no servidor, leituras na fotografia)', () => {
+  test('cria, lista, atualiza e remove uma conta', async ({ page }) => {
     await page.goto('/')
     await page.waitForLoadState('networkidle')
 
@@ -38,7 +33,7 @@ test.describe('CRUD local (Fase 1)', () => {
     expect(aposRemover).toHaveLength(0)
   })
 
-  test('persiste mutações no OPFS entre recarregamentos', async ({ page }) => {
+  test('as escritas ficam no servidor (sobrevivem a recarregar)', async ({ page }) => {
     await page.goto('/')
     await page.waitForLoadState('networkidle')
 

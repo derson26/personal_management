@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { offlineEmparelhado } = useEstadoConexao()
+const { offline } = useEstadoConexao()
 const { t } = useI18n()
 </script>
 
@@ -9,9 +9,8 @@ const { t } = useI18n()
     <ConfirmacaoModal />
     <InstalarPwa />
     <AtualizacaoDisponivel />
-    <AvisoSincronizacao />
 
-    <div v-if="offlineEmparelhado" class="aviso-offline" role="status">
+    <div v-if="offline" class="aviso-offline" role="status">
       {{ t('layout.semInternet') }}
     </div>
 

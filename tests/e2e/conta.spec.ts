@@ -1,0 +1,116 @@
+import { test } from '@playwright/test'
+import { emailUnico, esperarDados, expect, novaConta } from './ajudantes'
+
+test('sem sessão, as páginas levam ao ecrã de entrada', async ({ page }) => {
+  await page.goto('/contas')
+  await expect(page).toHaveURL(/\/entrar$/)
+  await expect(page.locator('#entrar-email')).toBeVisible()
+})
+
+test('criar conta, terminar sessão e voltar a entrar', async ({ page }) => {
+  const email = emailUnico('ui')
+  await page.goto('/entrar')
+  await page.click('button:has-text("Criar conta")')
+  await page.fill('#entrar-nome', 'Ana')
+  await page.fill('#entrar-email', email)
+  await page.fill('#entrar-password', 'password-forte')
+  await page.fill('#entrar-confirmar', 'password-forte')
+  await page.click('form button[type=submit]')
+  await expect(page).toHaveURL(/\/$/)
+  await esperarDados(page)
+
+  await page.goto('/conta')
+  await expect(page.locator('text=' + email)).toBeVisible()
+  await page.click('section:has(h2:has-text("Terminar sessão")) button')
+  await expect(page).toHaveURL(/\/entrar$/)
+
+  // Password errada: mensagem genérica.
+  await page.fill('#entrar-email', email)
+  await page.fill('#entrar-password', 'errada-errada')
+  await page.click('form button[type=submit]')
+  await expect(page.locator('.aviso--erro, [role="alert"]').first()).toContainText('Email ou password incorretos')
+
+  await page.fill('#entrar-password', 'password-forte')
+  await page.click('form button[type=submit]')
+  await expect(page).toHaveURL(/\/$/)
+})
+
+test('mudar a password termina as sessões dos outros dispositivos', async ({ browser }) => {
+  const telemovel = await browser.newContext()
+  const portatil = await browser.newContext()
+  const pTelemovel = await telemovel.newPage()
+  const pPortatil = await portatil.newPage()
+
+  const email = await novaConta(pTelemovel, 'Ana')
+  const entrar = await pPortatil.request.post('/api/conta/entrar', {
+    data: { email, password: 'password-de-teste', dispositivo: 'Portátil' },
+  })
+  expect(entrar.ok()).toBe(true)
+
+  const sessoes = await pTelemovel.request.get('/api/conta/sessoes')
+  expect((await sessoes.json()).map((s: { dispositivo: string }) => s.dispositivo).sort()).toEqual(['Playwright', 'Portátil'])
+
+  const mudar = await pTelemovel.request.post('/api/conta/password', {
+    data: { atual: 'password-de-teste', nova: 'outra-password' },
+  })
+  expect(mudar.ok()).toBe(true)
+  expect((await pTelemovel.request.get('/api/conta')).status()).toBe(200)
+  expect((await pPortatil.request.get('/api/conta')).status()).toBe(401)
+
+  await telemovel.close()
+  await portatil.close()
+})
+
+test('importa os dados que estavam só neste browser (versão antiga)', async ({ browser }) => {
+  // Uma base SQLite desta app, como a que ficava no OPFS antes das contas.
+  const origem = await browser.newContext()
+  const pOrigem = await origem.newPage()
+  await novaConta(pOrigem, 'Origem')
+  const bytes = await pOrigem.evaluate(async () => {
+    await window.__db!.criar('contas', {
+      moeda: 'Euro',
+      sigla_da_moeda: 'EUR',
+      tipo_de_conta: 'Ordem',
+      iban_id: 'PT50',
+      valor: 4200,
+      nome: 'Conta Antiga',
+    })
+    return Array.from(await window.__db!.exportar())
+  })
+  await origem.close()
+
+  const ctx = await browser.newContext()
+  const page = await ctx.newPage()
+  await page.goto('/entrar')
+  await page.evaluate(async (dados) => {
+    const raiz = await navigator.storage.getDirectory()
+    const gravador = await (await raiz.getFileHandle('pm.db', { create: true })).createWritable()
+    await gravador.write(new Uint8Array(dados))
+    await gravador.close()
+  }, bytes)
+
+  await page.click('button:has-text("Criar conta")')
+  await page.fill('#entrar-email', emailUnico('legado'))
+  await page.fill('#entrar-password', 'password-forte')
+  await page.fill('#entrar-confirmar', 'password-forte')
+  await page.click('form button[type=submit]')
+
+  await expect(page.locator('h2:has-text("Importar os dados deste dispositivo")')).toBeVisible()
+  await page.click('button:has-text("Importar")')
+  await expect(page).toHaveURL(/\/$/)
+  const nomes = await page.evaluate(async () => (await window.__db!.listar('contas')).map((c) => c.nome))
+  expect(nomes).toEqual(['Conta Antiga'])
+
+  // A base antiga fica arquivada e a importação não volta a ser oferecida.
+  const ficheiros = await page.evaluate(async () => {
+    const raiz = await navigator.storage.getDirectory()
+    const nomes: string[] = []
+    for await (const [nome] of (raiz as unknown as { entries(): AsyncIterable<[string, unknown]> }).entries()) {
+      nomes.push(nome)
+    }
+    return nomes
+  })
+  expect(ficheiros).toContain('pm.legado-importado.db')
+  expect(ficheiros).not.toContain('pm.db')
+  await ctx.close()
+})

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './ajudantes'
 
 test('muda a língua através do menu e persiste', async ({ page }) => {
   await page.goto('/')

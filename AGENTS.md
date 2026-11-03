@@ -2,12 +2,16 @@
 
 ## Project
 
-Nuxt 4 PWA (Vue 3 + TypeScript) offline-first, **SPA puro** (`ssr: false`). Cada
-utilizador tem a sua própria base de dados **SQLite WASM** (sql.js) no dispositivo,
-guardada no **OPFS** num Web Worker e **encriptada whole-file** (AES-GCM + PBKDF2)
-derivada da password. Não há base de dados partilhada no servidor: o Nitro serve os
-assets e apenas uma API de emparelhamento/sincronização **zero-knowledge** (guarda
-só blocos cifrados, nunca os dados).
+Nuxt 4 PWA (Vue 3 + TypeScript), **SPA puro** (`ssr: false`), **online com
+leitura offline**. Os dados vivem no **servidor**: cada **espaço** é uma base
+**SQLite** (o mesmo `db/schema.sql`, com os mesmos triggers e regras) guardada
+no Postgres e manipulada no servidor com o sql.js. O browser recebe uma
+**fotografia** (snapshot) completa da base do espaço, guarda-a no **OPFS** e lê
+tudo daí — também sem internet (só leitura). As escritas vão sempre ao servidor.
+
+Contas com **email + password**; cada conta tem o seu espaço e pode ser
+convidada para espaços de outras pessoas (partilha: todos os membros leem e
+editam o espaço inteiro).
 
 Package manager: **npm**. Convenções: Conventional Commits; feature branches -> PR
 into `main`.
@@ -15,7 +19,9 @@ into `main`.
 ## Layout (Nuxt 4 `app/` structure)
 
 - `app/` - cliente.
-  - `app/pages/` - rotas: `index` (painel), `seguranca`, `entrar`, `backup` e, para
+  - `app/pages/` - rotas: `index` (painel), `entrar` (entrar/criar conta e importar
+    dados antigos), `conta` (password, dispositivos, terminar sessão), `partilha`
+    (espaços, membros, convites), `backup` e, para
     as secções com abas Ver/Inserir, um pai (`planos.vue`, `contas.vue`, `gastos.vue`,
     `rendimentos.vue`, `desafios.vue`) com `<NuxtPage />` + filhos `index.vue` (Ver) e
     `inserir.vue` (Inserir/Editar, aceita `?id=`).
@@ -31,27 +37,37 @@ into `main`.
   - `app/i18n/` - traduções: um ficheiro por língua (`pt.ts` é a fonte de
     verdade das chaves; `en.ts`, `fr.ts`, `de.ts`), `erros.ts` (mensagens de erro
     PT -> chave) e `index.ts` (línguas + `mensagens`).
-  - `app/components/ConexaoChaveSync.vue` / `ConexaoPares.vue` - cartão da chave
-    de sincronização e lista de dispositivos da página `/conexao`.
-  - `app/db/` - **camada de dados local**:
-    - `schema.ts` - embute `db/schema.sql` via `?raw`.
-    - `db.worker.ts` - Web Worker com o sql.js: CRUD, operações, backup, segurança e
-      persistência no OPFS (encriptada quando há password).
-    - `cliente.ts` - cliente RPC do worker (`listar/criar/atualizar/remover`,
-      `investir/resgatar/transferencia`, `exportar/restaurar/apagar`,
-      `desbloquear/definirPassword/...`, `sincronizar` e gestão da chave de sincronização).
+  - `app/composables/useConta.ts` - conta com sessão, espaços, espaço atual
+    (`entrar`, `registar`, `sair`, `mudarEspaco`); `app/plugins/conta.client.ts`
+    abre a fotografia guardada, confirma a sessão e verifica a versão a cada 15 s.
+  - `app/db/` - **camada de dados** (partilhada pelo cliente e pelo servidor):
+    - `schema.ts` - embute `db/schema.sql` via `?raw` (no servidor, o plugin
+      `pm-texto` em `nuxt.config.ts` faz o mesmo).
     - `repositorio.ts` - CRUD genérico (whitelist de recursos/colunas), desacoplado da
-      BD via `ContextoBD` (testável em Node com sql.js).
+      BD via `ContextoBD`. Usado no servidor (escritas) e no worker (leituras).
     - `operacoes.ts` - investir/resgatar/transferência (regras nos triggers).
-    - `cifra.ts` - PBKDF2-SHA256 + AES-GCM (whole-file, chave-mestre + chave de recuperação).
-    - `chave-sync.ts` - chave de sincronização (AES-256) + cifra ponta-a-ponta dos eventos.
-    - `chave-dispositivo.ts` - par de chaves RSA-OAEP do dispositivo (partilha automática da chave de sincronização durante o emparelhamento).
-    - `sincronizacao.ts` - fusão idempotente de eventos recebidos (dedup por `id_evento`).
-    - `ids.ts` - IDs globais (`offset * ESPACAMENTO`) e `proximoId` (IDs explícitos no intervalo próprio).
-    - `storage.ts` - interface `Storage` + `OpfsStorage` (persistência no OPFS do browser).
-    - `migracoes.ts` - migrações de schema (`garantirSchemaSync`), testáveis em Node.
-    - `backup.ts` - validação de ficheiros de backup (`validarBackup`).
-    - `contexto-sqljs.ts` - adaptador `ContextoBD` -> sql.js.
+    - `migracoes.ts` - migrações de schema (`garantirSchemaSync`), aplicadas ao abrir
+      cada base no servidor.
+    - `backup.ts` - validação de ficheiros SQLite (`validarBackup`, `ehSqlite`).
+    - `contexto-sqljs.ts` - adaptador `ContextoBD` -> sql.js; `ids.ts` - offsets de IDs
+      (no servidor o offset é 0: AUTOINCREMENT).
+    - `db.worker.ts` - Web Worker **só de leitura**: guarda a fotografia de cada espaço
+      no OPFS (`pm.espaco.<id>.db`) e responde a `listar/obter/query`. Também lê a base
+      antiga do browser (`pm.db`) para a importar.
+    - `cliente.ts` - API das páginas: leituras no worker; escritas (`criar`,
+      `atualizar`, `remover`, `investir`, ...) via `POST /api/espacos/:id/operacao`,
+      seguidas de nova fotografia; sem internet lança o erro de só-leitura.
+    - `storage.ts` - `OpfsStorage` (fila + gravação atómica).
+    - `cifra.ts` - só para **ler** bases antigas protegidas com PIN (importação).
+  - `server/` - API:
+    - `server/lib/bd.ts` - Postgres (`DATABASE_URL`) ou PGlite em `.data/pglite`; cria
+      as tabelas `utilizadores`, `sessoes`, `espacos`, `membros`, `convites`,
+      `espacos_backups`.
+    - `server/lib/contas.ts` - registo, autenticação (scrypt), sessões, espaços.
+    - `server/lib/espaco.ts` - motor do espaço: aplica operações (fila por espaço +
+      versão otimista), fotografia, importar/restaurar, backups automáticos.
+    - `server/lib/partilha.ts` - convites por email e membros.
+    - `server/utils/sessao.ts` - cookie de sessão e `exigirSessao`/`exigirEspaco`.
   - `app/middleware/entrar.global.ts` - bloqueio de sessão (verifica se a BD está
     encriptada via o worker).
   - `app/assets/css/main.css` - tema escuro (registado em `nuxt.config.ts` `css`).
@@ -87,130 +103,49 @@ into `main`.
 - **Investir/resgatar**: investir cria movimento com `origem_investimento = 1`
   (trigger `trg_movimento_investimento_reverter` reverte `valor_investido` ao apagar).
 
-## Segurança (encriptação)
+## Contas, espaços e partilha
 
-- A BD é encriptada **whole-file** com AES-GCM 256. Uma **chave-mestre (MK)**
-  aleatória encripta os dados; a MK fica embrulhada com o PIN (6 algarismos,
-  **Argon2id**, 64 MiB/3 iterações via `hash-wasm`) e com uma **chave de
-  recuperação** (hex, 128 bits, PBKDF2), ambas guardadas localmente
-  (`app/db/cifra.ts`, formato **versão 3**). Ficheiros da versão 2 (PIN com
-  PBKDF2) continuam a abrir e são migrados para v3 no primeiro desbloqueio.
-  Motivo: com 1 milhão de PINs possíveis, PBKDF2 deixava um ficheiro copiado
-  vulnerável a força bruta com GPU em minutos.
-- O PIN **nunca é guardado**: `desbloquear` deriva a chave e tenta desembrulhar a
-  MK; se a tag GCM validar, o PIN está correto.
-- **Sessão persistente** (`app/db/sessao.ts`): após o desbloqueio, a MK é
-  **embrulhada** com uma chave de sessão (PUK, CryptoKey não-extraível) via Web
-  Crypto (AES-GCM) e o resultado (nunca a MK em claro) é guardado no IndexedDB.
-  Assim um reload/update do service worker **não volta a pedir o PIN**. Os dados
-  lidos do IndexedDB são validados (versão/tipo/tamanho + tag GCM) antes de usar.
-  `bloquear` (menu/inatividade), `apagar` e `remover-password` apagam a MK
-  embrulhada. Trade-off aceite: a PUK e a MK embrulhada vivem no mesmo origin,
-  por isso um XSS conseguiria desembrulhar a MK (para esse cenário só o PIN em
-  cada acesso protege).
+- **Conta**: email + password (mínimo 8 caracteres, guardada com **scrypt**). O nome
+  do dispositivo (definido no ecrã de entrada) fica associado à sessão e aparece em
+  `/conta` (dispositivos com sessão iniciada, com opção de terminar cada um).
+- **Sessão**: token aleatório num cookie **httpOnly + SameSite=Strict** (`pm_sessao`);
+  o servidor guarda só o SHA-256. Mudar a password termina as outras sessões.
+  Limite de tentativas em `/api/conta/entrar` e `/api/conta/registar` (desligado
+  em desenvolvimento).
+- **Espaço**: cada conta tem um espaço pessoal (é **dono**). Pode criar mais. Todas as
+  tabelas (contas, planos, gastos, rendimentos, desafios, movimentos, posições)
+  pertencem ao espaço.
+- **Partilha**: o dono convida um **email** (`/api/espacos/:id/convites`); quem entrar
+  com esse email vê o convite em `/partilha` e aceita-o (passa a **membro**: lê e
+  edita tudo). Um convite só serve para o email convidado. O dono pode remover
+  membros; um membro pode sair. **Só o dono** pode apagar/zerar dados e importar ou
+  restaurar backups.
+- **Escritas**: `POST /api/espacos/:id/operacao` (`criar`, `atualizar`, `remover`,
+  `investir`, `resgatar`, `transferencia`, `anular-transferencia`,
+  `apagar-mantendo-contas`, `apagar`). O servidor aplica-as com o código de
+  `app/db/` (mesmos triggers), serializadas por espaço e gravadas com verificação de
+  versão (`WHERE versao = $anterior`). Os erros das regras (ex.: «Saldo
+  insuficiente») voltam como 400 com a mensagem.
+- **Leituras / offline**: o browser descarrega `GET /api/espacos/:id/snapshot`
+  (SQLite, cabeçalho `x-versao`) e guarda-o no OPFS. Ao arrancar abre a fotografia
+  guardada (funciona sem internet) e, com internet, verifica `GET .../versao` a cada
+  15 s e quando a app volta a ficar visível. **Sem internet a app é só de leitura**
+  (o `cliente.ts` recusa escritas com a mensagem de só-leitura).
+- **Backups**: o servidor guarda automaticamente uma cópia por espaço no máximo a
+  cada 10 minutos (as 10 mais recentes, `espacos_backups`). Descarregar o backup é a
+  fotografia atual.
+- **Dados antigos**: no primeiro login, se o browser tiver a base do tempo em que os
+  dados viviam só no dispositivo (`pm.db`, possivelmente protegida com PIN v2/v3) e
+  o espaço estiver vazio, `/entrar` oferece a importação (pede o PIN antigo).
+  Depois fica arquivada em `pm.legado-importado.db`.
+- **Privacidade**: o servidor vê os dados financeiros em claro (necessário para a
+  partilha e para os ter em qualquer dispositivo). Não guarda IPs. A fotografia no
+  browser não é cifrada; terminar sessão apaga-a.
 - **CSP/hardening** (`nuxt.config.ts` → `nitro.routeRules`): CSP estrita onde dá
   (`object-src none`, `frame-ancestors none`, `connect-src 'self'`), mantendo o
   que o Nuxt 4 (importmap inline) e o sql.js (WASM) exigem (`script-src
-  'unsafe-inline' 'wasm-unsafe-eval'`). Mais `X-Content-Type-Options: nosniff`,
-  `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` e
-  `Permissions-Policy`. O `v-html` é usado **só** em strings i18n estáticas
-  (nunca com input do utilizador); todo o resto passa pelo escaping do Vue.
-- **Recuperação**: ao definir o PIN é gerada uma chave de recuperação (mostrada ao
-  utilizador e enviada por email); `recuperar` desembrulha a MK com ela e permite
-  definir um PIN novo (`definir-pin-novo`) sem perder os dados.
-- Sem PIN, a BD fica guardada crua no OPFS (`pm.db`). Com PIN, fica encriptada
-  (o primeiro byte `2`/`3` distingue os dois casos). O email de recuperação é
-  guardado em claro em `pm.email` (acessível sem desbloquear).
-
-## Sincronização (zero-knowledge)
-
-- Cada mutação local gera um **evento** na tabela `Evento` (a `_sync_log`), com
-  `id_evento` monotónico (`offset + sequência`, via `ids.ts`). O offset por
-  dispositivo torna os IDs globalmente únicos.
-- Os eventos são **cifrados ponta-a-ponta** com uma **chave de sincronização**
-  (AES-256, hex de 64 chars, `chave-sync.ts`) antes de irem para o servidor. O
-  servidor (`server/api/sync`) guarda apenas `{ id_evento, seq, payload }` — nunca
-  vê o conteúdo.
-- A chave de sincronização é **dedicada** (independente do PIN/recuperação),
-  gerada no primeiro dispositivo do grupo. Durante o emparelhamento é
-  **partilhada automaticamente** entre os dispositivos (zero-knowledge): cada
-  dispositivo tem um par de chaves RSA-OAEP (`chave-dispositivo.ts`), a chave
-  pública fica registada no servidor e o dono da chave de sincronização
-  cifra-a com a chave pública do par (`/api/conexao/chave-sync`, relé que só
-  guarda o blob cifrado); o par decifra com a sua chave privada e guarda-a.
-  A transferência manual (código/QR/colar) continua disponível como alternativa.
-  A chave fica guardada no OPFS (`pm.sync`), cifrada com a chave-mestre quando
-  existe PIN; o par de chaves RSA fica em `pm.chave-dispositivo`.
-- **Autenticação dos dispositivos**: cada browser gera um **token secreto**
-  (32 bytes, `pm.dispositivo.token` no `localStorage`); o servidor guarda só o
-  SHA-256 (`token_hash`). Todos os pedidos à API levam `x-pm-id` + `x-pm-token`
-  (`app/utils/credenciais.ts` → `server/utils/autenticacao.ts`), por isso
-  conhecer o ID de um dispositivo não chega para agir em seu nome. Dispositivos
-  anteriores aos tokens ficam com o primeiro token apresentado (migração).
-- **Emparelhar exige consentimento**: o dispositivo que já está no grupo gera um
-  **código de convite** (8 caracteres, uso único, válido 10 min,
-  `server/utils/convites.ts`, `/api/conexao/convite`) e o outro introduz-o em
-  `/api/conexao/emparelhar`. O ID do dispositivo já não serve para emparelhar.
-- **Chave pública fixada (TOFU)**: a chave pública de cada par fica fixada no
-  primeiro contacto (`pm.dispositivo.chaves-fixadas`). Se mudar, a chave de
-  sincronização **não** lhe é enviada automaticamente até o utilizador comparar a
-  **impressão digital** (SHA-256, mostrada em `/conexao`) e confiar na nova chave.
-- **Limite de pedidos** por IP em `/api/*` (`server/middleware/limite.ts`):
-  apertado em `emparelhar`/`registar`/`convite`, folgado no resto (polling).
-- **Limites da sincronização** (`server/utils/limites-sync.ts`): até 200
-  eventos por pedido (o cliente envia em lotes), payload base64 até 32 KB,
-  respostas paginadas a 1000 eventos (`mais` + `versao`), quota por grupo
-  (`PM_MAX_EVENTOS_SALA`, `PM_MAX_BYTES_SALA`) e tamanho máximo do corpo
-  (`server/middleware/tamanho.ts`).
-- **Privacidade**: o servidor guarda nome, browser, país e última presença de
-  cada dispositivo. O IP só serve para obter o país no momento do pedido e
-  **não é guardado** (os registos antigos são limpos).
-- **Emparelhamento persistente**: a lista de pares fica no `localStorage`
-  (`pm.dispositivo.pares`, objetos completos) como **fonte de verdade** — o
-  servidor (`.data/`, efémero) é apenas o espelho. Se o servidor perder o
-  registo num deploy, o dispositivo re-regista com o MESMO id (com o mesmo
-  token) e pede para re-estabelecer os pares guardados no browser
-  (`/api/conexao/restabelecer`): o servidor só refaz cada ligação quando **os
-  dois lados** o pedem; se a rede falhar, mostra a lista em cache em
-  vez de vazia. A presença (online/offline) vem do `visto_em` (heartbeat de 5s
-  via `/api/conexao/estado`), com limiar de 15s em `estaOnline()`. O heartbeat
-  é feito **só** pelo plugin `conexao.client.ts`, que publica o dispositivo e os
-  pares no estado partilhado (`useEstadoConexao`); a página `/conexao` reage a
-  esse estado. No servidor a presença fica **em memória**
-  (`server/utils/presenca.ts`) e só é gravada quando browser/país mudam ou de
-  10 em 10 minutos.
-- A sincronização é **offline-first**: as escritas vão sempre para a réplica local;
-  `sincronizar()` (`cliente.ts`) empurra/aplica eventos em segundo plano via
-  `/api/sync`, com dois cursores persistidos (`push` por `id_evento` próprio,
-  `pull` por `seq`). O servidor dedup por `id_evento`; a fusão local
-  (`sincronizacao.ts`) também.
-- Com `DATABASE_URL`, o servidor guarda os eventos no **Postgres**
-  (`server/lib/eventos-postgres.ts`, tabelas `sync_eventos` + `sync_epoch`): o
-  `epoch` persiste e os deploys deixam de obrigar a reenviar o histórico. Os
-  testes usam o PGlite (Postgres em WASM) com o mesmo executor.
-- Sem `DATABASE_URL`, o servidor guarda os eventos em `.data/` (**disco efémero**). Como um deploy
-  (Render free) apaga esse diretório, o servidor mantém um **`epoch`** (gerado
-  uma vez em `.data/epoch`); quando o `epoch` muda, os clientes **reposicionam os
-  cursores a 0 e reenviam todo o histórico próprio** (idempotente) — reconstruindo
-  o log e curando dispositivos que ficaram "a zero" após um deploy.
-- Os IDs dos registos criados localmente são gerados **explicitamente** no intervalo
-  do dispositivo (`ContextoBD.proximoId`), não pelo AUTOINCREMENT — assim, aplicar
-  eventos com IDs de outros offsets não empurra a sequência local para fora do
-  intervalo próprio.
-- Os movimentos **derivados** de Gasto/Rendimento (criados por trigger) usam
-  `id_movimento` **negativo e determinístico** — par (`-id*2`) para Gasto, ímpar
-  (`-(id*2+1)`) para Rendimento — ficando fora do espaço de IDs positivos dos
-  movimentos sincronizados/criados manualmente (evita colisões entre dispositivos).
-- A fusão (`sincronizacao.ts`) aplica eventos em **várias passagens**, adiando os
-  que dependem de outros ainda não aplicados (ex.: FK / trigger). Se no fim um
-  evento continua a falhar apenas com **"registo não encontrado" (404)**, é um
-  **no-op** (registo apagado/nunca existiu): é registado para encaminhamento e a
-  sincronização **não fica presa**. Erros reais (trigger/validação) são lançados.
-- A regra de **não criar plano com data anterior** é do **frontend**
-  (`planos/inserir.vue`), não da BD — o trigger `trg_plano_nao_anterior` foi
-  removido (migração em `garantirSchemaSync`), porque bloqueava a fusão de planos
-  de meses diferentes entre dispositivos. Os estados Ativo/Anterior/Arquivado são
-  mantidos por `atualizarEstadosPlano` (repositório).
+  'unsafe-inline' 'wasm-unsafe-eval'`). O `v-html` é usado **só** em strings i18n
+  estáticas.
 
 ## Commands
 
@@ -247,32 +182,19 @@ assíncrono `getFile`/`createWritable` para Safari mais antigo.
 
 ## Database
 
-- O `OpfsStorage` (`app/db/storage.ts`) corre as operações **em fila**: os
-  timers de persistência/backup correm fora da fila de mensagens do worker e
-  dois `createSyncAccessHandle` no mesmo ficheiro colidem.
-- `sql.js` (SQLite WASM, in-memory) corre num **Web Worker**; `db.export()` serializa
-  para OPFS. `PRAGMA foreign_keys = ON` é reaplicado após cada `export()` (que
-  fecha/reabre a ligação). As mensagens do worker são processadas **em fila** para
-  evitar corridas.
-- **Escritas duráveis**: cada mutação do utilizador é gravada no OPFS antes de
-  o worker responder (`confirmarEscrita` em `db.worker.ts`). Numa rajada de
-  mensagens já em fila, só a última grava (as anteriores usam o debounce de
-  ~250 ms de `marcarSujo`). Antes, só havia o debounce e um reload/fecho logo a
-  seguir a gravar perdia a escrita.
-- **Gravação atómica** (`OpfsStorage.gravarSeguro`): escreve `<nome>.tmp`,
-  depois a marca `<nome>.tmp.ok`, depois o ficheiro e apaga ambos. Ao ler, com
-  marca usa a cópia (e repara o principal); sem marca ignora a cópia. Se o
-  `pm.db` faltar mas houver snapshots, o arranque restaura o mais recente em vez
-  de criar uma BD vazia.
-- Sem Postgres, os eventos do servidor são guardados em **append-only NDJSON**
-  (`.data/eventos.ndjson`) com índice em memória (`server/utils/eventos.ts`), não
-  num JSON reescrito a cada sincronização. Migra o formato antigo
-  (`eventos.json`) automaticamente.
-- O schema (tabelas + triggers + índices) está em `db/schema.sql` (aplicado pelo worker
-  via `?raw`). **Não há migration tooling**: altera o schema diretamente e mantém os
-  testes unitários (sql.js em Node) em `tests/unit/` alinhados.
+- Servidor: cada espaço é um ficheiro SQLite (`espacos.dados`, BYTEA) aberto com o
+  sql.js e mantido em cache em memória enquanto a `versao` não mudar.
+  `garantirSchemaSync` aplica as migrações ao abrir.
+- O schema (tabelas + triggers + índices) está em `db/schema.sql`. **Não há migration
+  tooling**: altera o schema diretamente, acrescenta a migração em `migracoes.ts` e
+  mantém os testes unitários (sql.js em Node) em `tests/unit/` alinhados.
 - Regras de negócio implementadas por triggers (não no código): conversão de
   percentagens, débito/crédito e reversão de saldos, recusa de saldo insuficiente.
+- Browser: o `OpfsStorage` (`app/db/storage.ts`) corre as operações **em fila** e
+  grava de forma **atómica** (`<nome>.tmp` + marca `<nome>.tmp.ok`).
+- Build: o servidor é gerado num só ficheiro (`nitro.inlineDynamicImports`): com
+  chunks, o Nitro 2.13 deixava de servir os ficheiros estáticos. O WASM do sql.js é
+  incluído no `.output` (`externals.traceInclude`).
 
 ## PWA
 

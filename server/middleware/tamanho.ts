@@ -1,5 +1,6 @@
-import { createError, defineEventHandler, getRequestHeader, getRequestURL } from 'h3'
+import { defineEventHandler, getRequestHeader, getRequestURL } from 'h3'
 import { MAX_BYTES_ESPACO } from '../lib/espaco'
+import { erroComMensagem } from '../utils/sessao'
 
 const LIMITE_GERAL = 256 * 1024
 
@@ -19,12 +20,12 @@ export default defineEventHandler((evento) => {
   if (comprimento === undefined) {
     // Sem Content-Length (ex.: chunked) não dá para saber o tamanho antes de ler.
     if (getRequestHeader(evento, 'transfer-encoding')) {
-      throw createError({ statusCode: 411, statusMessage: 'Pedido sem tamanho.' })
+      throw erroComMensagem(411, 'Pedido sem tamanho.')
     }
     return
   }
   const bytes = Number(comprimento)
   if (!Number.isFinite(bytes) || bytes > limite) {
-    throw createError({ statusCode: 413, statusMessage: 'Pedido demasiado grande.' })
+    throw erroComMensagem(413, 'Pedido demasiado grande.')
   }
 })

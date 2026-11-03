@@ -3,6 +3,15 @@ import { createError, deleteCookie, getCookie, getRequestHeader, getRouterParam,
 import { DURACAO_SESSAO_MS, exigirMembro, obterSessao, type Papel, type Utilizador } from '../lib/contas'
 import { ErroHttp } from '../lib/erros'
 
+/**
+ * Erro HTTP com a mensagem para o utilizador. A linha de estado do HTTP só
+ * aceita ASCII (o h3 tira os acentos ao `statusMessage`), por isso a mensagem
+ * completa vai também no corpo (`data.mensagem`), que é o que o cliente mostra.
+ */
+export function erroComMensagem(statusCode: number, mensagem: string) {
+  return createError({ statusCode, statusMessage: mensagem, data: { mensagem } })
+}
+
 /** Cookie da sessão: httpOnly (o JavaScript da página não o lê) e SameSite=Strict (anti-CSRF). */
 export const COOKIE_SESSAO = 'pm_sessao'
 
@@ -32,7 +41,7 @@ export function lerTokenSessao(evento: H3Event): string {
 /** Utilizador com sessão iniciada (ou 401). */
 export async function exigirSessao(evento: H3Event): Promise<{ idSessao: number; utilizador: Utilizador }> {
   const sessao = await obterSessao(lerTokenSessao(evento))
-  if (!sessao) throw createError({ statusCode: 401, statusMessage: 'Sessão expirada. Entra outra vez.' })
+  if (!sessao) throw erroComMensagem(401, 'Sessão expirada. Entra outra vez.')
   return sessao
 }
 
@@ -52,10 +61,10 @@ export async function comErroHttp<T>(fn: () => Promise<T>): Promise<T> {
   try {
     return await fn()
   } catch (erro) {
-    if (erro instanceof ErroHttp) throw createError({ statusCode: erro.statusCode, statusMessage: erro.message })
+    if (erro instanceof ErroHttp) throw erroComMensagem(erro.statusCode, erro.message)
     // Erros das regras da BD (triggers/validação) são do utilizador, não do servidor.
     if (erro instanceof Error && erro.name === 'ErroRecurso') {
-      throw createError({ statusCode: (erro as { statusCode?: number }).statusCode ?? 400, statusMessage: erro.message })
+      throw erroComMensagem((erro as { statusCode?: number }).statusCode ?? 400, erro.message)
     }
     throw erro
   }
