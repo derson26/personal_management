@@ -362,8 +362,12 @@ CREATE TRIGGER IF NOT EXISTS trg_movimento_aplicar AFTER INSERT ON Movimento
 BEGIN
   SELECT RAISE(ABORT, 'Conta não encontrada')
   WHERE NOT EXISTS (SELECT 1 FROM Conta WHERE id_conta = NEW.id_conta);
+  -- "Acerto" é uma correção manual (ex.: saldo a mais) — não pode ser barrado
+  -- por "Saldo insuficiente", senão a sincronização entre dispositivos fica
+  -- presa quando os saldos estão desalinhados.
   SELECT RAISE(ABORT, 'Saldo insuficiente')
   WHERE NEW.valor < 0
+    AND NEW.tipo_operacao != 'Acerto'
     AND (SELECT valor FROM Conta WHERE id_conta = NEW.id_conta) < -NEW.valor;
   UPDATE Conta SET valor = valor + NEW.valor WHERE id_conta = NEW.id_conta;
   UPDATE Movimento
@@ -412,8 +416,10 @@ BEGIN
   UPDATE Conta SET valor = valor - OLD.valor WHERE id_conta = OLD.id_conta;
   SELECT RAISE(ABORT, 'Conta não encontrada')
   WHERE NOT EXISTS (SELECT 1 FROM Conta WHERE id_conta = NEW.id_conta);
+  -- "Acerto" é uma correção manual — não pode ser barrado por "Saldo insuficiente".
   SELECT RAISE(ABORT, 'Saldo insuficiente')
   WHERE NEW.valor < 0
+    AND NEW.tipo_operacao != 'Acerto'
     AND (SELECT valor FROM Conta WHERE id_conta = NEW.id_conta) < -NEW.valor;
   UPDATE Conta SET valor = valor + NEW.valor WHERE id_conta = NEW.id_conta;
   UPDATE Movimento

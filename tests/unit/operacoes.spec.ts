@@ -294,4 +294,33 @@ describe('operações financeiras (investir / resgatar / transferência)', () =>
     expect(mov.tipo_operacao).toBe('Acerto')
     expect(mov.valor).toBe(-25000)
   })
+
+  it('Acerto pode debitar mesmo sem saldo suficiente (correção não é barrada)', () => {
+    const conta = criarConta({ nome: 'Conta', valor: 0 })
+
+    // Acerto de -10000 (100€) com saldo 0: correção manual não deve ser barrada.
+    criarRecurso(ctx, configRecurso('movimentos'), {
+      id_conta: conta.id_conta,
+      tipo_operacao: 'Acerto',
+      data: '2026-10-01',
+      descricao: 'Acerto',
+      valor: -10000,
+    })
+
+    expect(obterRecurso(ctx, configRecurso('contas'), conta.id_conta).valor).toBe(-10000)
+  })
+
+  it('um débito que não é Acerto continua barrado por "Saldo insuficiente"', () => {
+    const conta = criarConta({ nome: 'Conta', valor: 0 })
+
+    expect(() =>
+      criarRecurso(ctx, configRecurso('movimentos'), {
+        id_conta: conta.id_conta,
+        tipo_operacao: 'Pagamento',
+        data: '2026-10-01',
+        descricao: 'Compra',
+        valor: -10000,
+      }),
+    ).toThrow('Saldo insuficiente')
+  })
 })

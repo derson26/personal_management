@@ -63,3 +63,23 @@ export function migrarMovimento(db: Database, schemaSql: string): void {
   // Recria triggers + índices (perdidos com o DROP) — o SCHEMA_SQL é idempotente.
   db.run(schemaSql)
 }
+
+/**
+ * Migração do trigger "Saldo insuficiente": o tipo "Acerto" (correção manual) não
+ * pode ser barrado por saldo, senão a sincronização fica presa quando os saldos
+ * entre dispositivos estão desalinhados. Reaplica o `SCHEMA_SQL` (idempotente)
+ * para recriar os triggers `trg_movimento_aplicar`/`trg_movimento_reajustar`.
+ */
+export function migrarTriggerAcerto(db: Database, schemaSql: string): void {
+  const res = db.exec(
+    "SELECT sql FROM sqlite_master WHERE type = 'trigger' AND name = 'trg_movimento_aplicar'",
+  )
+  const sql = String(res[0]?.values?.[0]?.[0] ?? '')
+  if (sql.includes("'Acerto'")) return // já migrado
+
+  db.run(`
+    DROP TRIGGER IF EXISTS trg_movimento_aplicar;
+    DROP TRIGGER IF EXISTS trg_movimento_reajustar;
+  `)
+  db.run(schemaSql)
+}

@@ -45,7 +45,7 @@ import {
   ehPinValido,
 } from './cifra'
 import { guardarMk, obterMk, limparMk } from './sessao'
-import { migrarMovimento } from './migracoes'
+import { migrarMovimento, migrarTriggerAcerto } from './migracoes'
 import { OpfsStorage, type Storage } from './storage'
 
 const NOME_FICHEIRO = 'pm.db'
@@ -314,6 +314,7 @@ function registarEvento(
 /** Migração: garante que a tabela de eventos existe em bases de dados antigas. */
 function garantirSchemaSync(db: Database): void {
   migrarMovimento(db, SCHEMA_SQL)
+  migrarTriggerAcerto(db, SCHEMA_SQL)
 
   db.run(`
     CREATE TABLE IF NOT EXISTS Evento (

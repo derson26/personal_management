@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import initSqlJs from 'sql.js'
 import type { SqlJsStatic } from 'sql.js'
 import { SCHEMA_SQL } from '../../app/db/schema'
-import { migrarMovimento } from '../../app/db/migracoes'
+import { migrarMovimento, migrarTriggerAcerto } from '../../app/db/migracoes'
 
 /**
  * Esquema ANTIGO do Movimento (antes de `id_conta_contraparte`, `id_transferencia`
@@ -79,5 +79,29 @@ describe('migração do Movimento (base antiga)', () => {
     const colunas = db.exec("PRAGMA table_info('Movimento')")[0].values.map((linha) => linha[1])
     expect(colunas).toContain('id_conta_contraparte')
     expect(colunas).toContain('id_transferencia')
+  })
+
+  it('migrarTriggerAcerto reaplica o trigger para permitir "Acerto" sem saldo', async () => {
+    const db = new SQL.Database()
+    db.run(SCHEMA_SQL)
+    db.run("INSERT INTO Conta (id_conta, moeda, sigla_da_moeda, tipo_de_conta, iban_id, valor, nome) VALUES (1, 'Euro', 'EUR', 'Ordem', 'PT50', 0, 'Conta')")
+
+    // Simula o trigger ANTIGO (sem a isenção "Acerto").
+    db.run(`
+      DROP TRIGGER trg_movimento_aplicar;
+      CREATE TRIGGER trg_movimento_aplicar AFTER INSERT ON Movimento
+      BEGIN
+        SELECT RAISE(ABORT, 'Saldo insuficiente')
+        WHERE NEW.valor < 0 AND (SELECT valor FROM Conta WHERE id_conta = NEW.id_conta) < -NEW.valor;
+        UPDATE Conta SET valor = valor + NEW.valor WHERE id_conta = NEW.id_conta;
+      END;
+    `)
+
+    migrarTriggerAcerto(db, SCHEMA_SQL)
+
+    // Agora o "Acerto" com saldo insuficiente é permitido (não barrado).
+    db.run("INSERT INTO Movimento (id_movimento, id_conta, tipo_operacao, data, descricao, valor) VALUES (1, 1, 'Acerto', '2026-10-01', 'Acerto', -10000)")
+    const saldo = db.exec('SELECT valor FROM Conta WHERE id_conta = 1')
+    expect(saldo[0].values[0][0]).toBe(-10000)
   })
 })
