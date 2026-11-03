@@ -25,6 +25,7 @@
  * sua entropia já a protege.
  */
 import { argon2id } from 'hash-wasm'
+import { paraBuffer } from './bytes'
 
 export const VERSAO_ENCRIPTADA = 3
 /** Versão antiga (PIN com PBKDF2), ainda suportada para leitura e migração. */
@@ -47,13 +48,13 @@ const OFF_WRAPPED_RK = OFF_NONCE_RK + NONCE_BYTES
 const OFF_NONCE_DB = OFF_WRAPPED_RK + WRAPPED_BYTES
 const CABECALHO = OFF_NONCE_DB + NONCE_BYTES
 
-const ALGORITMO_AES_GCM: AesGcmParams = { name: 'AES-GCM' }
+const ALGORITMO_AES_GCM = { name: 'AES-GCM' } as const
 
-function codificar(texto: string): Uint8Array {
+function codificar(texto: string): Uint8Array<ArrayBuffer> {
   return new TextEncoder().encode(texto)
 }
 
-function gerarNonce(): Uint8Array {
+function gerarNonce(): Uint8Array<ArrayBuffer> {
   return crypto.getRandomValues(new Uint8Array(NONCE_BYTES))
 }
 
@@ -98,7 +99,7 @@ export function extrairSalt(blob: Uint8Array): Uint8Array {
 export async function derivarChave(segredo: string, salt: Uint8Array): Promise<CryptoKey> {
   const base = await crypto.subtle.importKey('raw', codificar(segredo), 'PBKDF2', false, ['deriveKey'])
   return crypto.subtle.deriveKey(
-    { name: 'PBKDF2', salt, iterations: ITERACOES_PBKDF2, hash: 'SHA-256' },
+    { name: 'PBKDF2', salt: paraBuffer(salt), iterations: ITERACOES_PBKDF2, hash: 'SHA-256' },
     base,
     { name: 'AES-GCM', length: 256 },
     true, // extractable: necessário para comparar e embrulhar chaves
@@ -107,7 +108,7 @@ export async function derivarChave(segredo: string, salt: Uint8Array): Promise<C
 }
 
 /** Gera um salt aleatório. */
-export function gerarSalt(): Uint8Array {
+export function gerarSalt(): Uint8Array<ArrayBuffer> {
   return crypto.getRandomValues(new Uint8Array(SALT_BYTES))
 }
 
@@ -159,7 +160,7 @@ export async function encriptarComPin(
 
   const nonceDb = gerarNonce()
   const ciphertextDb = new Uint8Array(
-    await crypto.subtle.encrypt({ ...ALGORITMO_AES_GCM, iv: nonceDb }, mk, dbBytes),
+    await crypto.subtle.encrypt({ ...ALGORITMO_AES_GCM, iv: nonceDb }, mk, paraBuffer(dbBytes)),
   )
 
   const blob = new Uint8Array(CABECALHO + ciphertextDb.length)
@@ -184,7 +185,7 @@ export async function encriptarComChave(
 ): Promise<Uint8Array> {
   const nonceDb = gerarNonce()
   const ciphertextDb = new Uint8Array(
-    await crypto.subtle.encrypt({ ...ALGORITMO_AES_GCM, iv: nonceDb }, mk, dbBytes),
+    await crypto.subtle.encrypt({ ...ALGORITMO_AES_GCM, iv: nonceDb }, mk, paraBuffer(dbBytes)),
   )
 
   const novo = new Uint8Array(CABECALHO + ciphertextDb.length)

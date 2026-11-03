@@ -28,8 +28,6 @@ const filtroMesAno = ref('')
 const modo = ref<'' | 'Rendimento' | 'Gastos' | 'Contas' | 'Plano'>('')
 
 // --- Derivados -------------------------------------------------------------
-const planoAtivo = computed(() => (planos.value ?? []).find((p) => p.estado === 'Ativo') ?? null)
-
 const planoSelecionado = computed(() =>
   (planos.value ?? []).find((p) => p.mes_ano === filtroMesAno.value) ?? null,
 )

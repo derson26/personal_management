@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { desbloquear, recuperar, definirPinNovo } from '~/db/cliente'
+import { desbloquear, recuperar as recuperarComChave, definirPinNovo } from '~/db/cliente'
 import { ehPinValido } from '~/db/cifra'
 
 const { t } = useI18n()
@@ -35,7 +35,7 @@ async function recuperar() {
   erro.value = ''
   aProcessar.value = true
   try {
-    await recuperar(chaveRecuperacao.value.trim())
+    await recuperarComChave(chaveRecuperacao.value.trim())
     modo.value = 'novo-pin'
     erro.value = ''
   } catch (e) {

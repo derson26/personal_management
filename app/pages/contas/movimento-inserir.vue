@@ -48,7 +48,7 @@ watch(
     if (idContaInicial.value !== null) {
       form.id_conta = idContaInicial.value
     } else if (!form.id_conta && contas.value?.length) {
-      form.id_conta = contas.value[0].id_conta
+      form.id_conta = contas.value[0]!.id_conta
     }
 
     const registo = (listaMovimentos.value ?? []).find((mov) => mov.id_movimento === id.value)

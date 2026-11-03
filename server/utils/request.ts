@@ -5,7 +5,7 @@ import geoip from 'geoip-lite'
 export function ipDoCliente(evento: H3Event): string {
   const req = evento.node.req
   const xff = req.headers['x-forwarded-for']
-  if (typeof xff === 'string' && xff) return xff.split(',')[0].trim()
+  if (typeof xff === 'string' && xff) return (xff.split(',')[0] ?? '').trim()
   const real = req.headers['x-real-ip']
   if (typeof real === 'string' && real) return real.trim()
   return req.socket?.remoteAddress ?? ''

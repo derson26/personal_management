@@ -1,4 +1,4 @@
-import type { Database } from 'sql.js'
+import type { BindParams, Database } from 'sql.js'
 import type { ContextoBD } from './repositorio'
 import { ESPACAMENTO } from './ids'
 
@@ -14,7 +14,7 @@ export function criarContextoSqlJs(db: Database, offset = 0): ContextoBD {
   function consultar(sql: string, params: unknown[] = []): Record<string, unknown>[] {
     const stmt = db.prepare(sql)
     try {
-      stmt.bind(params)
+      stmt.bind(params as BindParams)
       const linhas: Record<string, unknown>[] = []
       while (stmt.step()) {
         linhas.push(stmt.getAsObject() as Record<string, unknown>)
@@ -28,7 +28,7 @@ export function criarContextoSqlJs(db: Database, offset = 0): ContextoBD {
   function executar(sql: string, params: unknown[] = []): { mudancas: number; ultimoId: number } {
     const stmt = db.prepare(sql)
     try {
-      stmt.run(params)
+      stmt.run(params as BindParams)
       const mudancas = db.getRowsModified()
       const ultimoId = Number(consultar('SELECT last_insert_rowid() AS id')[0]?.id ?? 0)
       return { mudancas, ultimoId }

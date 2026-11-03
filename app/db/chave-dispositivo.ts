@@ -19,18 +19,18 @@ const ALGORITMO_RSA: RsaHashedKeyGenParams = {
 
 function bytesParaBase64(bytes: Uint8Array): string {
   let binario = ''
-  for (let i = 0; i < bytes.length; i += 1) binario += String.fromCharCode(bytes[i])
+  for (let i = 0; i < bytes.length; i += 1) binario += String.fromCharCode(bytes[i]!)
   return btoa(binario)
 }
 
-function base64ParaBytes(base64: string): Uint8Array {
+function base64ParaBytes(base64: string): Uint8Array<ArrayBuffer> {
   const binario = atob(base64)
   const bytes = new Uint8Array(binario.length)
   for (let i = 0; i < binario.length; i += 1) bytes[i] = binario.charCodeAt(i)
   return bytes
 }
 
-function hexParaBytes(hex: string): Uint8Array {
+function hexParaBytes(hex: string): Uint8Array<ArrayBuffer> {
   const bytes = new Uint8Array(hex.length / 2)
   for (let i = 0; i < hex.length; i += 2) bytes[i / 2] = parseInt(hex.slice(i, i + 2), 16)
   return bytes

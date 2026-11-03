@@ -47,8 +47,7 @@ export async function gerarPdfAnalise(
   }
 
   function desenharCabecalho(pagina: PDFPage, y: number): number {
-    for (let i = 0; i < colunas.length; i++) {
-      const c = colunas[i]
+    for (const [i, c] of colunas.entries()) {
       pagina.drawText(c.rotulo, {
         x: xColuna(i, c.rotulo, fonteNegrito, c.alinharDireita ?? i > 0),
         y,
@@ -76,8 +75,7 @@ export async function gerarPdfAnalise(
       y = desenharCabecalho(pagina, ALTURA - MARGEM)
     }
 
-    for (let i = 0; i < colunas.length; i++) {
-      const c = colunas[i]
+    for (const [i, c] of colunas.entries()) {
       const texto = linha[c.chave] ?? ''
       pagina.drawText(texto, {
         x: xColuna(i, texto, fonte, c.alinharDireita ?? i > 0),

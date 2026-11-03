@@ -201,6 +201,10 @@ into `main`.
 - `npm run dev` / `npm run build` / `npm run preview`
 - `npm run icons` - regenera os ícones PWA
 - `npm test` (vitest) / `npm run test:e2e` (playwright)
+- `npm run lint` (ESLint, `eslint.config.mjs`) / `npm run typecheck` (vue-tsc nos
+  tsconfigs gerados em `.nuxt/`)
+- `npm install`/`npm ci` correm `nuxt prepare` (`postinstall`): os testes
+  unitários e o typecheck precisam do `.nuxt/` gerado.
 - `npm run offline:smoke` - smoke test de offline: serve a build de produção e
   verifica que a app abre e navega offline (service worker + navigateFallback)
 - `npm run release` - publica uma release com `semantic-release` (ver «Versionamento»)
@@ -214,7 +218,9 @@ into `main`.
   `runtimeConfig.public.appVersion` (`nuxt.config.ts`) e mostrada no rodapé de
   `/informacao` (`appVersion` no `app/pages/informacao.vue`). Não escrever a
   versão à mão em lado nenhum.
-- CI: `.github/workflows/release.yml` corre no push para `main`. O primeiro
+- CI: `.github/workflows/ci.yml` corre em cada PR (lint, typecheck, testes
+  unitários, build, e2e em desktop e smoke test offline).
+  `.github/workflows/release.yml` corre no push para `main`. O primeiro
   release parte do tag `v0.1.0` (sem ele, o semantic-release salta para `1.0.0`).
 
 Safari: a validação em WebKit (Playwright) não é possível neste ambiente
@@ -259,6 +265,14 @@ assíncrono `getFile`/`createWritable` para Safari mais antigo.
   (`AtualizacaoDisponivel.vue` via `$pwa.needRefresh`/`$pwa.updateServiceWorker`) em
   vez de recarregar sozinha — evita o telemóvel ficar preso em cache. `sw.js` +
   `manifest.webmanifest` são emitidos no build.
+
+## Dependências
+
+- `npm run dev` passa `--host localhost` de propósito: o `@nuxt/cli` 4.0.1
+  grava `"hostname": {}` em `node_modules/.cache/nuxt/dev-server.json` e, a
+  partir do segundo arranque sem host explícito, falha com
+  `options.hostname.toLowerCase is not a function`. Remover quando o
+  `@nuxt/cli` corrigido estiver estável.
 
 ## npm 12 install scripts
 

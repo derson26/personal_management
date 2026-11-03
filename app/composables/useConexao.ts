@@ -181,7 +181,7 @@ export function mesclarPares(locais: DispositivoConexao[], servidor: Dispositivo
 
 /** POST autenticado com as credenciais deste dispositivo. */
 function postar<T>(url: string, body: Record<string, unknown> = {}): Promise<T> {
-  return $fetch<T>(url, { method: 'POST', body, headers: cabecalhosDispositivo() })
+  return $fetch(url, { method: 'POST', body, headers: cabecalhosDispositivo() }) as Promise<T>
 }
 
 export async function obterEstado(): Promise<EstadoConexao> {

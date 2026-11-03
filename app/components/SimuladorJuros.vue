@@ -61,7 +61,7 @@ const linhas = computed(() =>
 
 const totalFinal = computed(() => {
   const atual = linhas.value
-  return atual.length ? atual[atual.length - 1].acumulado : valorInicial.value
+  return atual.at(-1)?.acumulado ?? valorInicial.value
 })
 
 const jurosTotal = computed(() => totalFinal.value - valorInicial.value)

@@ -55,5 +55,5 @@ export function obterCodigoGrupoDe(
     if (ca !== cb) return ca < cb ? -1 : 1
     return a.id < b.id ? -1 : 1
   })
-  return doGrupo[0].id
+  return doGrupo[0]!.id
 }

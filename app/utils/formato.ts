@@ -108,13 +108,13 @@ export function mesAnoAtual(): string {
 
 /** Índice numérico de um `mes_ano` "MM-AAAA" (ano*12 + mês), para comparações. */
 export function indiceMesAno(mesAno: string): number {
-  const [mes, ano] = mesAno.split('-').map(Number)
+  const [mes = 0, ano = 0] = mesAno.split('-').map(Number)
   return ano * 12 + (mes - 1)
 }
 
 /** Mês seguinte a um `mes_ano` "MM-AAAA". */
 export function proximoMesAno(mesAno: string): string {
-  const [mes, ano] = mesAno.split('-').map(Number)
+  const [mes = 0, ano = 0] = mesAno.split('-').map(Number)
   const indice = ano * 12 + (mes - 1) + 1
   const novoAno = Math.floor(indice / 12)
   const novoMes = (indice % 12) + 1
