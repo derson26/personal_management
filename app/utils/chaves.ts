@@ -7,6 +7,7 @@
 // --- Estado partilhado (useState do Nuxt) --------------------------------
 export const CHAVE_ONLINE = 'pm.online'
 export const CHAVE_PARES = 'pm.pares'
+export const CHAVE_DISPOSITIVO_ATUAL = 'pm.dispositivo-atual'
 export const CHAVE_CODIGO_PARTILHA = 'pm.codigo-partilha'
 export const CHAVE_DADOS_VERSAO = 'pm.dados-versao'
 export const CHAVE_AVISO_SINCRONIZACAO = 'pm.aviso-sincronizacao'

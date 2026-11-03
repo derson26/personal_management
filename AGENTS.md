@@ -173,13 +173,22 @@ into `main`.
   (`/api/conexao/restabelecer`): o servidor só refaz cada ligação quando **os
   dois lados** o pedem; se a rede falhar, mostra a lista em cache em
   vez de vazia. A presença (online/offline) vem do `visto_em` (heartbeat de 5s
-  via `/api/conexao/estado`), com limiar de 15s em `estaOnline()`.
+  via `/api/conexao/estado`), com limiar de 15s em `estaOnline()`. O heartbeat
+  é feito **só** pelo plugin `conexao.client.ts`, que publica o dispositivo e os
+  pares no estado partilhado (`useEstadoConexao`); a página `/conexao` reage a
+  esse estado. No servidor a presença fica **em memória**
+  (`server/utils/presenca.ts`) e só é gravada quando browser/país mudam ou de
+  10 em 10 minutos.
 - A sincronização é **offline-first**: as escritas vão sempre para a réplica local;
   `sincronizar()` (`cliente.ts`) empurra/aplica eventos em segundo plano via
   `/api/sync`, com dois cursores persistidos (`push` por `id_evento` próprio,
   `pull` por `seq`). O servidor dedup por `id_evento`; a fusão local
   (`sincronizacao.ts`) também.
-- O servidor guarda os eventos em `.data/` (**disco efémero**). Como um deploy
+- Com `DATABASE_URL`, o servidor guarda os eventos no **Postgres**
+  (`server/lib/eventos-postgres.ts`, tabelas `sync_eventos` + `sync_epoch`): o
+  `epoch` persiste e os deploys deixam de obrigar a reenviar o histórico. Os
+  testes usam o PGlite (Postgres em WASM) com o mesmo executor.
+- Sem `DATABASE_URL`, o servidor guarda os eventos em `.data/` (**disco efémero**). Como um deploy
   (Render free) apaga esse diretório, o servidor mantém um **`epoch`** (gerado
   uma vez em `.data/epoch`); quando o `epoch` muda, os clientes **reposicionam os
   cursores a 0 e reenviam todo o histórico próprio** (idempotente) — reconstruindo
@@ -255,7 +264,7 @@ assíncrono `getFile`/`createWritable` para Safari mais antigo.
   marca usa a cópia (e repara o principal); sem marca ignora a cópia. Se o
   `pm.db` faltar mas houver snapshots, o arranque restaura o mais recente em vez
   de criar uma BD vazia.
-- Os eventos do servidor são guardados em **append-only NDJSON**
+- Sem Postgres, os eventos do servidor são guardados em **append-only NDJSON**
   (`.data/eventos.ndjson`) com índice em memória (`server/utils/eventos.ts`), não
   num JSON reescrito a cada sincronização. Migra o formato antigo
   (`eventos.json`) automaticamente.

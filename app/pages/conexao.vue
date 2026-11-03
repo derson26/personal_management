@@ -35,7 +35,6 @@ const erro = ref('')
 const sucesso = ref('')
 const aProcessar = ref(false)
 const aGuardarNome = ref(false)
-const intervalo = ref<number | null>(null)
 
 const chaveSync = ref('')
 const aGerarChave = ref(false)
@@ -82,7 +81,7 @@ const validadeConvite = computed(() => {
 })
 
 const { conexoes, presenca, sincronizar, remover: removerSala } = useSync()
-const { pares: paresGlobais, codigo: codigoPartilha } = useEstadoConexao()
+const { pares: paresGlobais, dispositivo: dispositivoGlobal, codigo: codigoPartilha } = useEstadoConexao()
 
 function estadoDe(): 'desligado' | 'a-ligar' | 'ligado' | 'erro' {
   return conexoes.value[codigoPartilha.value]?.estado ?? 'desligado'
@@ -123,20 +122,16 @@ onMounted(async () => {
   // Importa uma chave partilhada por um par (se ainda não tivermos chave).
   await importarChavePendente(dispositivo.value)
 
-  // Verifica periodicamente novos emparelhamentos (o outro lado pode emparelhar).
-  intervalo.value = window.setInterval(async () => {
-    if (dispositivo.value) {
-      try {
-        await atualizarEstado()
-      } catch {
-        // silencioso
-      }
-    }
-  }, 5000)
 })
 
-onUnmounted(() => {
-  if (intervalo.value) window.clearInterval(intervalo.value)
+// O heartbeat (a cada 5 s) é feito só pelo plugin `conexao.client.ts`: a página
+// reage às atualizações dele (novos pares, chave partilhada) sem pedidos extra.
+watch([dispositivoGlobal, paresGlobais], async ([d, novos]) => {
+  if (!d) return
+  dispositivo.value = d
+  pares.value = novos
+  await importarChavePendente(d)
+  await partilharChaveComPares()
 })
 
 async function atualizarEstado() {
@@ -147,6 +142,7 @@ async function atualizarEstado() {
   dispositivo.value = d
   pares.value = novos
   paresGlobais.value = novos
+  dispositivoGlobal.value = d
   ativarPresencaDosPares()
   await importarChavePendente(d)
   await partilharChaveComPares()

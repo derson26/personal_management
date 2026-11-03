@@ -13,6 +13,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { ehCodigoValido, gerarCodigo, hashesIguais } from './codigo'
+import { presenca } from './presenca'
 import { obterCodigoGrupoDe, obterComponenteDe } from '../lib/grupo'
 import {
   ErroConexao,
@@ -294,10 +295,16 @@ export async function verificarToken(id: string, tokenHash: string): Promise<Res
 }
 
 export async function obterDispositivo(id: string): Promise<Dispositivo | null> {
-  return USAR_POSTGRES ? obterDispositivoPg(id) : obterDispositivoJson(id)
+  const d = USAR_POSTGRES ? await obterDispositivoPg(id) : obterDispositivoJson(id)
+  return d ? presenca.aplicar(d) : null
 }
 
+/**
+ * Heartbeat de presença: fica em memória (ver `presenca.ts`) e só é gravado no
+ * armazenamento quando os metadados mudam ou de 10 em 10 minutos.
+ */
 export async function marcarPresenca(id: string, meta: MetaDispositivo = {}): Promise<void> {
+  if (!presenca.registar(id, meta)) return
   if (USAR_POSTGRES) return marcarPresencaPg(id, meta)
   marcarPresencaJson(id, meta)
 }
@@ -308,7 +315,8 @@ export async function guardarNome(id: string, nome: string): Promise<void> {
 }
 
 export async function obterPares(id: string): Promise<Dispositivo[]> {
-  return USAR_POSTGRES ? obterParesPg(id) : obterParesJson(id)
+  const pares = USAR_POSTGRES ? await obterParesPg(id) : obterParesJson(id)
+  return pares.map((p) => presenca.aplicar(p))
 }
 
 export async function desemparelhar(id: string, codigo: string): Promise<void> {

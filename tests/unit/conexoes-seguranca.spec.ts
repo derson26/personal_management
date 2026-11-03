@@ -155,3 +155,32 @@ describe('limite de pedidos', () => {
     expect(regraPara('/pagina')).toBeNull()
   })
 })
+
+describe('presença em memória', () => {
+  it('só pede para persistir quando muda algo ou passa o intervalo', async () => {
+    const { criarPresenca, INTERVALO_PERSISTIR_MS } = await import('../../server/utils/presenca')
+    let agora = 1_000_000
+    const p = criarPresenca(() => agora)
+    expect(p.registar('A', { browser: 'Chrome', pais: 'PT' })).toBe(true)
+    agora += 5_000
+    expect(p.registar('A', { browser: 'Chrome', pais: 'PT' })).toBe(false)
+    expect(p.registar('A', { browser: 'Firefox', pais: 'PT' })).toBe(true)
+    agora += INTERVALO_PERSISTIR_MS
+    expect(p.registar('A', { browser: 'Firefox', pais: 'PT' })).toBe(true)
+
+    // A leitura usa o heartbeat mais recente (em memória) em vez do gravado.
+    const lido = p.aplicar({ id: 'A', nome: 'A', criado_em: '', visto_em: new Date(0).toISOString() })
+    expect(Date.parse(lido.visto_em!)).toBe(agora)
+    expect(lido.browser).toBe('Firefox')
+  })
+
+  it('o estado devolve o dispositivo como online sem reescrever o ficheiro a cada heartbeat', async () => {
+    const a = await c.registarDispositivo('A', meta, hashToken(token(9)))
+    await c.marcarPresenca(a.id, meta)
+    const antes = readFileSync(join(dir, 'conexoes.json'), 'utf-8')
+    await c.marcarPresenca(a.id, meta)
+    expect(readFileSync(join(dir, 'conexoes.json'), 'utf-8')).toBe(antes)
+    const d = await c.obterDispositivo(a.id)
+    expect(Date.now() - Date.parse(d!.visto_em!)).toBeLessThan(2_000)
+  })
+})

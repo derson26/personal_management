@@ -3,6 +3,7 @@
  * Usada quando `DATABASE_URL` está definida (produção, ex.: Neon).
  */
 import { Pool } from 'pg'
+import type { ExecutorPg } from './eventos-postgres'
 import { ehCodigoValido, gerarCodigo, hashesIguais } from '../utils/codigo'
 import {
   ErroConexao,
@@ -26,6 +27,27 @@ function obterPool(): Pool {
     })
   }
   return pool
+}
+
+/** Executor (consultas + transações) sobre o mesmo pool, para os eventos de sincronização. */
+export function obterExecutorPg(): ExecutorPg {
+  return {
+    consulta: (sql, params) => obterPool().query(sql, params),
+    async transacao(fn) {
+      const cliente = await obterPool().connect()
+      try {
+        await cliente.query('BEGIN')
+        const resultado = await fn((sql, params) => cliente.query(sql, params))
+        await cliente.query('COMMIT')
+        return resultado
+      } catch (erro) {
+        await cliente.query('ROLLBACK').catch(() => {})
+        throw erro
+      } finally {
+        cliente.release()
+      }
+    },
+  }
 }
 
 function garantirSchema(): Promise<void> {

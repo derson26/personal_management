@@ -18,9 +18,24 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { randomBytes } from 'node:crypto'
 import { join } from 'node:path'
 import { ErroConexao } from '../lib/dispositivo'
-import { LIMITES_SYNC } from './limites-sync'
+import { LIMITES_SYNC, paginar } from './limites-sync'
+import { criarArmazenamentoEventosPg } from '../lib/eventos-postgres'
+import { obterExecutorPg } from '../lib/conexoes-postgres'
 
 export type EventoServidor = { id_evento: number; seq?: number; payload: string }
+
+/** Página de eventos devolvida a um cliente (ver `paginar` em `limites-sync.ts`). */
+export type PaginaEventos = { eventos: EventoServidor[]; versao: number; mais: boolean }
+
+/** Interface comum aos armazenamentos (ficheiro NDJSON e Postgres). */
+export type ArmazenamentoEventos = {
+  /** Identificador do "tempo de vida" do armazenamento (muda se os eventos se perderam). */
+  epoch(): Promise<string>
+  /** Guarda eventos novos (dedup por `id_evento`); lança 413 se passar a quota. */
+  guardar(sala: string, eventos: EventoServidor[]): Promise<void>
+  /** Eventos com `seq > desde`, no máximo `maximo`. */
+  listarDesde(sala: string, desde: number, maximo: number): Promise<PaginaEventos>
+}
 
 type Indice = Map<string, Map<number, EventoServidor>>
 
@@ -179,23 +194,28 @@ export function criarArmazenamentoEventos(diretorio: string, quota?: QuotaSala) 
   }
 }
 
-// Instância padrão usada pela API (diretório `.data` do processo, configurável).
-const padrao = criarArmazenamentoEventos(process.env.PM_DATA_DIR ?? join(process.cwd(), '.data'), {
-  eventos: LIMITES_SYNC.eventosPorSala,
-  bytes: LIMITES_SYNC.bytesPorSala,
-})
-
-/** Devolve todos os eventos (cifrados) de uma sala, ordenados por `seq`. */
-export function listarEventosServidor(sala: string): EventoServidor[] {
-  return padrao.listar(sala)
+/** Adapta o armazenamento em ficheiro à interface comum (assíncrona). */
+export function emFicheiro(arm: ReturnType<typeof criarArmazenamentoEventos>): ArmazenamentoEventos {
+  return {
+    epoch: async () => arm.epoch,
+    guardar: async (sala, eventos) => {
+      arm.guardar(sala, eventos)
+    },
+    listarDesde: async (sala, desde, maximo) => paginar(arm.listar(sala), desde, maximo),
+  }
 }
 
-/** Guarda/atualiza eventos (dedup por `id_evento`) e devolve a lista completa. */
-export function guardarEventosServidor(sala: string, eventos: EventoServidor[]): EventoServidor[] {
-  return padrao.guardar(sala, eventos)
-}
+let padrao: ArmazenamentoEventos | null = null
 
-/** Devolve o epoch atual do armazenamento (muda quando o log de eventos é perdido). */
-export function obterEpochServidor(): string {
-  return padrao.epoch
+/**
+ * Armazenamento usado pela API: Postgres quando `DATABASE_URL` está definida
+ * (persiste entre deploys), senão ficheiro NDJSON em `.data/` (ou `PM_DATA_DIR`).
+ */
+export function armazenamentoEventos(): ArmazenamentoEventos {
+  if (padrao) return padrao
+  const quota = { eventos: LIMITES_SYNC.eventosPorSala, bytes: LIMITES_SYNC.bytesPorSala }
+  padrao = process.env.DATABASE_URL
+    ? criarArmazenamentoEventosPg(obterExecutorPg(), quota)
+    : emFicheiro(criarArmazenamentoEventos(process.env.PM_DATA_DIR ?? join(process.cwd(), '.data'), quota))
+  return padrao
 }

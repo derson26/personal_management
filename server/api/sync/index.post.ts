@@ -1,7 +1,7 @@
 import { obterCodigoGrupo } from '../../utils/conexoes'
 import { autenticar, erroHttp } from '../../utils/autenticacao'
-import { guardarEventosServidor, obterEpochServidor } from '../../utils/eventos'
-import { paginar, validarEventos } from '../../utils/limites-sync'
+import { armazenamentoEventos } from '../../utils/eventos'
+import { LIMITES_SYNC, validarEventos } from '../../utils/limites-sync'
 
 /**
  * Sincronização central (push + pull numa única chamada) — zero-knowledge.
@@ -33,9 +33,11 @@ export default defineEventHandler(async (evento) => {
   const desde = Number.isSafeInteger(corpo.desde) && corpo.desde >= 0 ? (corpo.desde as number) : 0
 
   try {
-    const todos = guardarEventosServidor(sala, validarEventos(corpo.eventos))
+    const arm = armazenamentoEventos()
+    await arm.guardar(sala, validarEventos(corpo.eventos))
     // Resposta paginada: com `mais`, o cliente volta a pedir a partir de `versao`.
-    return { ...paginar(todos, desde), epoch: obterEpochServidor() }
+    const pagina = await arm.listarDesde(sala, desde, LIMITES_SYNC.eventosPorResposta)
+    return { ...pagina, epoch: await arm.epoch() }
   } catch (erro) {
     throw erroHttp(erro, 'Eventos inválidos.')
   }
