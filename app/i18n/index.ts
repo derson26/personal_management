@@ -177,6 +177,7 @@ const pt = {
   'informacao.privacidade1': '<strong>Esta aplicação não utiliza cookies nem recolhe dados pessoais.</strong>',
   'informacao.privacidade2':
     'Não há contas, rastreio nem publicidade: toda a tua informação fica guardada no <strong>teu dispositivo</strong>, protegida por encriptação <code>AES-GCM</code>. Se emparelhares dispositivos, a sincronização é zero-knowledge: o servidor guarda apenas blocos cifrados, nunca os teus dados. Podes apagar tudo a qualquer momento através da página de Backup.',
+  'informacao.privacidade3': 'Para mostrar quais dispositivos estão ligados, o servidor guarda apenas o nome que deres a cada dispositivo, o browser, o país (calculado a partir do IP no momento do pedido — <strong>o IP não é guardado</strong>) e a hora da última ligação.',
   'informacao.termos': 'Termos de utilização',
   'informacao.termos1':
     'A <strong>Personal Management</strong> é fornecida «tal como está», sem garantias. É uma ferramenta de apoio à gestão das tuas finanças pessoais — não é um serviço de aconselhamento financeiro.',
@@ -868,6 +869,7 @@ const en: Record<ChaveMensagem, string> = {
   'informacao.privacidade1': '<strong>This application does not use cookies or collect personal data.</strong>',
   'informacao.privacidade2':
     'There are no accounts, tracking or advertising: all your information stays <strong>on your device</strong>, protected by <code>AES-GCM</code> encryption. If you pair devices, synchronisation is zero-knowledge: the server only stores encrypted blocks, never your data. You can delete everything at any time via the Backup page.',
+  'informacao.privacidade3': 'To show which devices are connected, the server only stores the name you give each device, the browser, the country (derived from the IP at request time — <strong>the IP is not stored</strong>) and the time of the last connection.',
   'informacao.termos': 'Terms of use',
   'informacao.termos1':
     '<strong>Personal Management</strong> is provided "as is", without warranties. It is a support tool for managing your personal finances — it is not a financial advice service.',
@@ -1548,6 +1550,7 @@ const fr: Record<ChaveMensagem, string> = {
     '<strong>Cette application n\u2019utilise ni cookies ni collecte de données personnelles.</strong>',
   'informacao.privacidade2':
     'Pas de comptes, de suivi ni de publicité : toutes tes informations restent <strong>sur ton appareil</strong>, protégées par un chiffrement <code>AES-GCM</code>. Si tu jumelles des appareils, la synchronisation est zero-knowledge : le serveur ne stocke que des blocs chiffrés, jamais tes données. Tu peux tout supprimer à tout moment via la page Sauvegarde.',
+  'informacao.privacidade3': 'Pour afficher les appareils connectés, le serveur ne conserve que le nom que tu donnes à chaque appareil, le navigateur, le pays (déduit de l’IP au moment de la requête — <strong>l’IP n’est pas conservée</strong>) et l’heure de la dernière connexion.',
   'informacao.termos': 'Conditions d\u2019utilisation',
   'informacao.termos1':
     '<strong>Personal Management</strong> est fournie « telle quelle », sans garantie. C\u2019est un outil d\u2019aide à la gestion de tes finances personnelles — ce n\u2019est pas un service de conseil financier.',
@@ -2259,6 +2262,7 @@ const de: Record<ChaveMensagem, string> = {
     '<strong>Diese Anwendung verwendet keine Cookies und erhebt keine personenbezogenen Daten.</strong>',
   'informacao.privacidade2':
     'Keine Konten, kein Tracking, keine Werbung: Alle deine Informationen bleiben <strong>auf deinem Gerät</strong>, geschützt durch <code>AES-GCM</code>-Verschlüsselung. Wenn du Geräte koppelst, ist die Synchronisierung Zero-Knowledge: Der Server speichert nur verschlüsselte Blöcke, niemals deine Daten. Du kannst jederzeit über die Backup-Seite alles löschen.',
+  'informacao.privacidade3': 'Um verbundene Geräte anzuzeigen, speichert der Server nur den Namen, den du jedem Gerät gibst, den Browser, das Land (zum Zeitpunkt der Anfrage aus der IP abgeleitet — <strong>die IP wird nicht gespeichert</strong>) und die Zeit der letzten Verbindung.',
   'informacao.termos': 'Nutzungsbedingungen',
   'informacao.termos1':
     '<strong>Personal Management</strong> wird „wie besehen\u201C ohne Gewährleistung bereitgestellt. Es ist ein Hilfsmittel zur Verwaltung deiner persönlichen Finanzen — kein Finanzberatungsdienst.',

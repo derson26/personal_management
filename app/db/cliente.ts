@@ -289,6 +289,9 @@ export async function importarChaveSyncPartilhada(cifrado: string): Promise<void
   lancarErro(resposta)
 }
 
+/** Eventos próprios enviados por pedido (igual ao limite do servidor). */
+const LOTE_PUSH = 200
+
 /**
  * Sincroniza este dispositivo com o grupo: envia os eventos locais (cifrados) e
  * aplica os eventos recebidos. O servidor só guarda os payloads cifrados.
@@ -311,52 +314,61 @@ export async function sincronizar(): Promise<void> {
   }
 
   const chave = await importarChaveSync(chaveSync)
-  const cursores = lerCursores(codigo)
 
-  // Push: cifra apenas os eventos próprios ainda não enviados.
-  const locais = await listarEventos(cursores.push, true)
-  const eventos = await Promise.all(
-    locais.map(async (evento) => ({
-      id_evento: Number(evento.id_evento),
-      payload: await cifrarTexto(chave, JSON.stringify(evento)),
-    })),
-  )
+  // Envia e recebe em lotes (o servidor limita o tamanho de cada pedido e de
+  // cada resposta). Termina quando não há mais eventos próprios por enviar nem
+  // eventos do grupo por receber. O limite de rondas evita ciclos infinitos.
+  for (let ronda = 0; ronda < 10_000; ronda += 1) {
+    const cursores = lerCursores(codigo)
 
-  const resposta = await $fetch<{ eventos: EventoServidor[]; versao: number; epoch?: string }>(
-    '/api/sync',
-    {
+    // Push: cifra apenas os eventos próprios ainda não enviados (um lote).
+    const locais = (await listarEventos(cursores.push, true)).slice(0, LOTE_PUSH)
+    const eventos = await Promise.all(
+      locais.map(async (evento) => ({
+        id_evento: Number(evento.id_evento),
+        payload: await cifrarTexto(chave, JSON.stringify(evento)),
+      })),
+    )
+
+    const resposta = await $fetch<{
+      eventos: EventoServidor[]
+      versao: number
+      epoch?: string
+      mais?: boolean
+    }>('/api/sync', {
       method: 'POST',
       headers: cabecalhosDispositivo(),
       body: { sala: codigo, desde: cursores.pull, eventos },
-    },
-  )
+    })
 
-  // O servidor reiniciou (perdeu o log de eventos, ex.: deploy sem disco
-  // persistente) ou este dispositivo ainda não conhecia o epoch: repõe os
-  // cursores para reenviar todo o histórico próprio e re-descarregar tudo.
-  // Idempotente (dedup por id_evento no servidor e local). Cobre também o
-  // estado atual (dispositivos com cursores altos e servidor vazio).
-  const epochGuardado = lerEpoch()
-  if (resposta.epoch && resposta.epoch !== epochGuardado) {
+    // O servidor reiniciou (perdeu o log de eventos, ex.: deploy sem disco
+    // persistente) ou este dispositivo ainda não conhecia o epoch: repõe os
+    // cursores para reenviar todo o histórico próprio e re-descarregar tudo.
+    // Idempotente (dedup por id_evento no servidor e local). Cobre também o
+    // estado atual (dispositivos com cursores altos e servidor vazio).
+    const epochGuardado = lerEpoch()
+    if (resposta.epoch && resposta.epoch !== epochGuardado) {
+      gravarEpoch(resposta.epoch)
+      gravarCursores(codigo, { push: 0, pull: 0 })
+      continue
+    }
     gravarEpoch(resposta.epoch)
-    gravarCursores(codigo, { push: 0, pull: 0 })
-    await sincronizar()
-    return
-  }
-  gravarEpoch(resposta.epoch)
 
-  // Pull: desencripta e aplica os eventos novos (dedup por id_evento).
-  const claros: Linha[] = []
-  for (const remoto of resposta.eventos ?? []) {
-    claros.push(JSON.parse(await decifrarTexto(chave, remoto.payload)) as Linha)
-  }
-  if (claros.length) {
-    await aplicarEventos(claros)
-    notificarDadosAlterados()
-  }
+    // Pull: desencripta e aplica os eventos novos (dedup por id_evento).
+    const claros: Linha[] = []
+    for (const remoto of resposta.eventos ?? []) {
+      claros.push(JSON.parse(await decifrarTexto(chave, remoto.payload)) as Linha)
+    }
+    if (claros.length) {
+      await aplicarEventos(claros)
+      notificarDadosAlterados()
+    }
 
-  const maxPush = locais.length ? Math.max(...locais.map((e) => Number(e.id_evento))) : cursores.push
-  gravarCursores(codigo, { push: maxPush, pull: resposta.versao ?? cursores.pull })
+    const maxPush = locais.length ? Math.max(...locais.map((e) => Number(e.id_evento))) : cursores.push
+    gravarCursores(codigo, { push: maxPush, pull: resposta.versao ?? cursores.pull })
+
+    if (locais.length < LOTE_PUSH && !resposta.mais) break
+  }
 }
 
 /** Epoch do servidor (identifica o "tempo de vida" do log de eventos). */

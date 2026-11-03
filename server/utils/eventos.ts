@@ -17,21 +17,32 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { randomBytes } from 'node:crypto'
 import { join } from 'node:path'
+import { ErroConexao } from '../lib/dispositivo'
+import { LIMITES_SYNC } from './limites-sync'
 
 export type EventoServidor = { id_evento: number; seq?: number; payload: string }
 
 type Indice = Map<string, Map<number, EventoServidor>>
+
+/** Quota por sala (grupo). Sem quota, não há limite (testes/legado). */
+export type QuotaSala = { eventos: number; bytes: number }
 
 function ordenar(eventos: EventoServidor[]): EventoServidor[] {
   return [...eventos].sort((a, b) => (a.seq ?? a.id_evento) - (b.seq ?? b.id_evento))
 }
 
 /** Cria um armazenamento de eventos para um diretório (isolável em testes). */
-export function criarArmazenamentoEventos(diretorio: string) {
+export function criarArmazenamentoEventos(diretorio: string, quota?: QuotaSala) {
   const ficheiro = join(diretorio, 'eventos.ndjson')
   const ficheiroLegado = join(diretorio, 'eventos.json')
   const ficheiroEpoch = join(diretorio, 'epoch')
   const indice: Indice = new Map()
+  /** Bytes de payload guardados por sala (para a quota). */
+  const bytesPorSala = new Map<string, number>()
+
+  function contarBytes(sala: string, payload: string): void {
+    bytesPorSala.set(sala, (bytesPorSala.get(sala) ?? 0) + payload.length)
+  }
 
   // O `epoch` identifica o "tempo de vida" do armazenamento. É gerado uma vez e
   // persistido; quando o diretório é perdido (deploy sem disco persistente, ex.:
@@ -74,7 +85,10 @@ export function criarArmazenamentoEventos(diretorio: string) {
           porId = new Map()
           indice.set(e.sala, porId)
         }
-        if (!porId.has(e.id_evento)) porId.set(e.id_evento, e)
+        if (!porId.has(e.id_evento)) {
+          porId.set(e.id_evento, e)
+          contarBytes(e.sala, String(e.payload ?? ''))
+        }
       }
     } catch {
       // ficheiro corrompido: recupera vazio
@@ -94,6 +108,7 @@ export function criarArmazenamentoEventos(diretorio: string) {
           if (!indice.has(sala)) indice.set(sala, new Map())
           if (!indice.get(sala)!.has(e.id_evento)) {
             indice.get(sala)!.set(e.id_evento, e)
+            contarBytes(sala, e.payload)
             linhas.push(JSON.stringify({ sala, ...e }))
           }
         }
@@ -127,10 +142,31 @@ export function criarArmazenamentoEventos(diretorio: string) {
       let seq = 0
       for (const e of porId.values()) seq = Math.max(seq, e.seq ?? e.id_evento)
 
+      // Quota: recusa o lote inteiro se, com os eventos novos, a sala passar o limite.
+      if (quota) {
+        const vistos = new Set<number>()
+        let novos = 0
+        let bytes = 0
+        for (const e of eventos) {
+          if (typeof e?.id_evento !== 'number' || typeof e?.payload !== 'string') continue
+          if (porId.has(e.id_evento) || vistos.has(e.id_evento)) continue
+          vistos.add(e.id_evento)
+          novos += 1
+          bytes += e.payload.length
+        }
+        if (
+          porId.size + novos > quota.eventos ||
+          (bytesPorSala.get(sala) ?? 0) + bytes > quota.bytes
+        ) {
+          throw new ErroConexao(413, 'O grupo atingiu o limite de armazenamento da sincronização.')
+        }
+      }
+
       const linhas: string[] = []
       for (const e of eventos) {
         if (typeof e?.id_evento !== 'number' || typeof e?.payload !== 'string') continue
         if (porId.has(e.id_evento)) continue // já guardado (mantém o seq original)
+        contarBytes(sala, e.payload)
         seq += 1
         const guardado = { id_evento: e.id_evento, seq, payload: e.payload }
         porId.set(e.id_evento, guardado)
@@ -144,7 +180,10 @@ export function criarArmazenamentoEventos(diretorio: string) {
 }
 
 // Instância padrão usada pela API (diretório `.data` do processo, configurável).
-const padrao = criarArmazenamentoEventos(process.env.PM_DATA_DIR ?? join(process.cwd(), '.data'))
+const padrao = criarArmazenamentoEventos(process.env.PM_DATA_DIR ?? join(process.cwd(), '.data'), {
+  eventos: LIMITES_SYNC.eventosPorSala,
+  bytes: LIMITES_SYNC.bytesPorSala,
+})
 
 /** Devolve todos os eventos (cifrados) de uma sala, ordenados por `seq`. */
 export function listarEventosServidor(sala: string): EventoServidor[] {

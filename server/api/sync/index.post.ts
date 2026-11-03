@@ -1,6 +1,7 @@
 import { obterCodigoGrupo } from '../../utils/conexoes'
-import { autenticar } from '../../utils/autenticacao'
-import { guardarEventosServidor, obterEpochServidor, type EventoServidor } from '../../utils/eventos'
+import { autenticar, erroHttp } from '../../utils/autenticacao'
+import { guardarEventosServidor, obterEpochServidor } from '../../utils/eventos'
+import { paginar, validarEventos } from '../../utils/limites-sync'
 
 /**
  * Sincronização central (push + pull numa única chamada) — zero-knowledge.
@@ -29,12 +30,13 @@ export default defineEventHandler(async (evento) => {
     throw createError({ statusCode: 403, statusMessage: 'Não fazes parte desta sala.' })
   }
 
-  const eventos = Array.isArray(corpo.eventos) ? (corpo.eventos as EventoServidor[]) : []
-  const desde = typeof corpo.desde === 'number' && corpo.desde >= 0 ? corpo.desde : 0
+  const desde = Number.isSafeInteger(corpo.desde) && corpo.desde >= 0 ? (corpo.desde as number) : 0
 
-  const todos = guardarEventosServidor(sala, eventos)
-  const versao = todos.reduce((max, e) => Math.max(max, e.seq ?? e.id_evento ?? 0), 0)
-  const novos = todos.filter((e) => (e.seq ?? e.id_evento ?? 0) > desde)
-
-  return { eventos: novos, versao, epoch: obterEpochServidor() }
+  try {
+    const todos = guardarEventosServidor(sala, validarEventos(corpo.eventos))
+    // Resposta paginada: com `mais`, o cliente volta a pedir a partir de `versao`.
+    return { ...paginar(todos, desde), epoch: obterEpochServidor() }
+  } catch (erro) {
+    throw erroHttp(erro, 'Eventos inválidos.')
+  }
 })

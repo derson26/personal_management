@@ -150,6 +150,14 @@ into `main`.
   **impressão digital** (SHA-256, mostrada em `/conexao`) e confiar na nova chave.
 - **Limite de pedidos** por IP em `/api/*` (`server/middleware/limite.ts`):
   apertado em `emparelhar`/`registar`/`convite`, folgado no resto (polling).
+- **Limites da sincronização** (`server/utils/limites-sync.ts`): até 200
+  eventos por pedido (o cliente envia em lotes), payload base64 até 32 KB,
+  respostas paginadas a 1000 eventos (`mais` + `versao`), quota por grupo
+  (`PM_MAX_EVENTOS_SALA`, `PM_MAX_BYTES_SALA`) e tamanho máximo do corpo
+  (`server/middleware/tamanho.ts`).
+- **Privacidade**: o servidor guarda nome, browser, país e última presença de
+  cada dispositivo. O IP só serve para obter o país no momento do pedido e
+  **não é guardado** (os registos antigos são limpos).
 - **Emparelhamento persistente**: a lista de pares fica no `localStorage`
   (`pm.dispositivo.pares`, objetos completos) como **fonte de verdade** — o
   servidor (`.data/`, efémero) é apenas o espelho. Se o servidor perder o

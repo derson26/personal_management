@@ -345,3 +345,45 @@ test('funde dados criados antes de emparelhar (merge)', async ({ browser }) => {
   await ctxA.close()
   await ctxB.close()
 })
+
+test('sincroniza históricos grandes em lotes (mais de 200 eventos)', async ({ browser }) => {
+  const ctxA = await browser.newContext()
+  const ctxB = await browser.newContext()
+  const pageA = await ctxA.newPage()
+  const pageB = await ctxB.newPage()
+
+  await pageA.goto('/conexao')
+  await pageA.waitForFunction(() => Boolean(window.__db))
+  // A cria 450 contas antes de emparelhar: o envio tem de ser feito em lotes.
+  await pageA.evaluate(async () => {
+    for (let i = 0; i < 450; i += 1) {
+      await window.__db!.criar('contas', {
+        moeda: 'Euro',
+        sigla_da_moeda: 'EUR',
+        tipo_de_conta: 'Ordem',
+        iban_id: `PT${i}`,
+        valor: 100,
+        nome: `Conta ${i}`,
+      })
+    }
+  })
+  await pageB.goto('/conexao')
+
+  await gerarChaveSync(pageA)
+  await pageB.fill('#conexao-codigo', await gerarConvite(pageA))
+  await pageB.click('button:has-text("Emparelhar")')
+  await expect(pageB.locator('.conexao-par')).toHaveCount(1)
+  await pageA.reload()
+  await pageA.waitForLoadState('networkidle')
+  await expect(pageA.locator('.conexao-par')).toHaveCount(1)
+  await esperarChaveSync(pageB)
+
+  await expect
+    .poll(async () => pageB.evaluate(async () => (await window.__db!.listar('contas')).length), {
+      timeout: 60_000,
+    })
+    .toBe(450)
+
+  await ctxA.close()
+  await ctxB.close()
+})
