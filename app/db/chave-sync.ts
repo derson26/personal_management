@@ -19,7 +19,7 @@ const VERSAO_PAYLOAD = 1
 const NONCE_BYTES = 12
 const CHAVE_BYTES = 32
 
-const ALGORITMO_AES_GCM: AesGcmParams = { name: 'AES-GCM' }
+const ALGORITMO_AES_GCM = { name: 'AES-GCM' } as const
 
 /** Gera uma chave de sincronização aleatória (hex, 256 bits). */
 export function gerarChaveSyncHex(): string {
@@ -43,7 +43,7 @@ export async function importarChaveSync(hex: string): Promise<CryptoKey> {
 
 function bytesParaBase64(bytes: Uint8Array): string {
   let binario = ''
-  for (let i = 0; i < bytes.length; i += 1) binario += String.fromCharCode(bytes[i])
+  for (let i = 0; i < bytes.length; i += 1) binario += String.fromCharCode(bytes[i]!)
   return btoa(binario)
 }
 

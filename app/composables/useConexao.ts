@@ -8,18 +8,26 @@
  *
  * O objectivo é o código e os emparelhamentos **não se perderem com um
  * deploy**: se o servidor perder o registo do dispositivo, este re-regista-se
- * com o MESMO id (idempotente) e re-estabelece os pares guardados no browser.
- * Isto só é feito quando o dispositivo também foi perdido — um desemparelhamento
- * deliberado não apaga o registo do dispositivo, por isso nunca é confundido
- * com um deploy.
+ * com o MESMO id (provando-o com o seu token secreto) e pede para voltar a
+ * ligar-se aos pares guardados no browser — o servidor só refaz a ligação
+ * quando o par também o pede. Isto só é feito quando o dispositivo também foi
+ * perdido — um desemparelhamento deliberado não apaga o registo do
+ * dispositivo, por isso nunca é confundido com um deploy.
+ *
+ * Segurança: todos os pedidos levam `x-pm-id` + `x-pm-token`; emparelhar
+ * exige um código de convite gerado pelo outro dispositivo; e a chave pública
+ * de cada par fica fixada no primeiro contacto — se mudar, a chave de
+ * sincronização deixa de lhe ser enviada automaticamente.
  */
 
 import {
   CHAVE_CODIGO_PARTILHA,
   CHAVE_DISPOSITIVO,
+  CHAVE_DISPOSITIVO_CHAVES_FIXADAS,
   CHAVE_DISPOSITIVO_NOME,
   CHAVE_DISPOSITIVO_PARES,
 } from '~/utils/chaves'
+import { cabecalhosDispositivo, obterTokenDispositivo } from '~/utils/credenciais'
 
 export type DispositivoConexao = {
   id: string
@@ -28,7 +36,6 @@ export type DispositivoConexao = {
   /** Última vez que o dispositivo foi visto online (heartbeat de presença). */
   visto_em?: string
   browser?: string
-  ip?: string
   pais?: string
   /** Chave pública RSA (SPKI, base64) para partilha automática da chave de sincronização. */
   chave_publica?: string
@@ -112,6 +119,58 @@ function removerParLocal(id: string): void {
   guardarParesLocal(obterParesLocal().filter((p) => p.id !== id))
 }
 
+// --- Fixação das chaves públicas dos pares (TOFU) ---------------------------
+
+function lerChavesFixadas(): Record<string, string> {
+  if (typeof localStorage === 'undefined') return {}
+  try {
+    const cru = localStorage.getItem(CHAVE_DISPOSITIVO_CHAVES_FIXADAS)
+    const obj = cru ? (JSON.parse(cru) as unknown) : {}
+    return obj && typeof obj === 'object' && !Array.isArray(obj) ? (obj as Record<string, string>) : {}
+  } catch {
+    return {}
+  }
+}
+
+function gravarChavesFixadas(chaves: Record<string, string>): void {
+  if (typeof localStorage === 'undefined') return
+  localStorage.setItem(CHAVE_DISPOSITIVO_CHAVES_FIXADAS, JSON.stringify(chaves))
+}
+
+/** Esquece a chave fixada de um par (desemparelhamento ou novo emparelhamento consentido). */
+export function esquecerChaveFixada(id: string): void {
+  const chaves = lerChavesFixadas()
+  if (!(id in chaves)) return
+  delete chaves[id]
+  gravarChavesFixadas(chaves)
+}
+
+export type EstadoChavePar = 'sem-chave' | 'confiavel' | 'alterada'
+
+/**
+ * Compara a chave pública atual do par com a fixada no primeiro contacto.
+ * Na primeira vez fixa-a (`confiavel`); se mudar depois, devolve `alterada` —
+ * pode ser o servidor (ou alguém) a trocar a chave para receber a chave de
+ * sincronização. Nesse caso não se partilha nada automaticamente.
+ */
+export function verificarChavePar(par: DispositivoConexao): EstadoChavePar {
+  if (!par.chave_publica) return 'sem-chave'
+  const chaves = lerChavesFixadas()
+  const fixada = chaves[par.id]
+  if (!fixada) {
+    chaves[par.id] = par.chave_publica
+    gravarChavesFixadas(chaves)
+    return 'confiavel'
+  }
+  return fixada === par.chave_publica ? 'confiavel' : 'alterada'
+}
+
+/** Aceita explicitamente a nova chave de um par (depois de comparar a impressão digital). */
+export function confiarNovaChave(par: DispositivoConexao): void {
+  if (!par.chave_publica) return
+  gravarChavesFixadas({ ...lerChavesFixadas(), [par.id]: par.chave_publica })
+}
+
 /** Une as duas listas por `id`; a do servidor vence (dados mais frescos). */
 export function mesclarPares(locais: DispositivoConexao[], servidor: DispositivoConexao[]): DispositivoConexao[] {
   const porId = new Map<string, DispositivoConexao>()
@@ -120,37 +179,48 @@ export function mesclarPares(locais: DispositivoConexao[], servidor: Dispositivo
   return [...porId.values()]
 }
 
-export async function obterEstado(id: string): Promise<EstadoConexao> {
-  return $fetch<EstadoConexao>('/api/conexao/estado', { query: { id } })
+/** POST autenticado com as credenciais deste dispositivo. */
+function postar<T>(url: string, body: Record<string, unknown> = {}): Promise<T> {
+  return $fetch(url, { method: 'POST', body, headers: cabecalhosDispositivo() }) as Promise<T>
+}
+
+export async function obterEstado(): Promise<EstadoConexao> {
+  return $fetch<EstadoConexao>('/api/conexao/estado', { headers: cabecalhosDispositivo() })
 }
 
 /** Atualiza o nome legível deste dispositivo no servidor e no browser. */
-export async function guardarNome(id: string, nome: string): Promise<void> {
-  await $fetch('/api/conexao/nome', { method: 'POST', body: { id, nome } })
+export async function guardarNome(nome: string): Promise<void> {
+  await postar('/api/conexao/nome', { nome })
   guardarNomeLocal(nome)
 }
 
 /** Envia um heartbeat de presença ao servidor (marca este dispositivo como online). */
-export async function marcarPresenca(id: string): Promise<void> {
-  await $fetch('/api/conexao/presenca', { method: 'POST', body: { id } })
+export async function marcarPresenca(): Promise<void> {
+  await postar('/api/conexao/presenca')
 }
 
 /** Regista a chave pública RSA deste dispositivo (para os pares partilharem a chave). */
-export async function registarChavePublica(id: string, chavePublica: string): Promise<void> {
-  await $fetch('/api/conexao/chave-publica', { method: 'POST', body: { id, chavePublica } })
+export async function registarChavePublica(chavePublica: string): Promise<void> {
+  await postar('/api/conexao/chave-publica', { chavePublica })
 }
 
 /** Envia a chave de sincronização cifrada com a chave pública de `para` (relay). */
-export async function enviarChaveCifrada(de: string, para: string, chave: string): Promise<void> {
-  await $fetch('/api/conexao/chave-sync', { method: 'POST', body: { de, para, chave } })
+export async function enviarChaveCifrada(para: string, chave: string): Promise<void> {
+  await postar('/api/conexao/chave-sync', { para, chave })
 }
 
-/** Emparelha este dispositivo (`id`) com o dispositivo do código indicado. */
-export async function emparelharCom(id: string, codigo: string): Promise<DispositivoConexao> {
-  const resposta = await $fetch<{ par: DispositivoConexao }>('/api/conexao/emparelhar', {
-    method: 'POST',
-    body: { id, codigo },
-  })
+/** Gera um código de convite (uso único, válido 10 minutos) para outro dispositivo entrar no grupo. */
+export async function gerarConvite(): Promise<{ codigo: string; expira_em: string }> {
+  return postar('/api/conexao/convite')
+}
+
+/** Entra no grupo de outro dispositivo com o código de convite que ele gerou. */
+export async function emparelharCom(convite: string): Promise<DispositivoConexao> {
+  const resposta = await postar<{ par: DispositivoConexao }>('/api/conexao/emparelhar', { convite })
+  // Emparelhamento novo e consentido: fixa a chave atual do anfitrião (esquece
+  // uma eventual chave antiga de um emparelhamento anterior).
+  esquecerChaveFixada(resposta.par.id)
+  verificarChavePar(resposta.par)
   // Guarda logo localmente para o emparelhamento persistir mesmo que a
   // re-leitura seguinte falhe (rede).
   adicionarParLocal(resposta.par)
@@ -158,9 +228,10 @@ export async function emparelharCom(id: string, codigo: string): Promise<Disposi
 }
 
 /** Remove o emparelhamento com o dispositivo indicado (deixa de partilhar dados). */
-export async function desemparelharDe(id: string, codigo: string): Promise<void> {
-  await $fetch('/api/conexao/desemparelhar', { method: 'POST', body: { id, codigo } })
+export async function desemparelharDe(codigo: string): Promise<void> {
+  await postar('/api/conexao/desemparelhar', { codigo })
   removerParLocal(codigo)
+  esquecerChaveFixada(codigo)
 }
 
 /** Guarda no browser a lista de pares (fonte de verdade para re-emparelhar). */
@@ -174,20 +245,66 @@ function definirCodigoPartilha(codigo: string): void {
 }
 
 /**
- * Re-estabelece no servidor os emparelhamentos guardados no browser. É usado
- * APENAS quando o dispositivo também foi perdido (deploy) — assim um
+ * Pede ao servidor para re-estabelecer os emparelhamentos guardados no browser.
+ * É usado APENAS quando o dispositivo também foi perdido (deploy) — assim um
  * desemparelhamento deliberado (que não apaga o registo do dispositivo) nunca
- * é revertido. Tolerante: se um par ainda não se registou, ignora e o
- * re-emparelhamento acontece quando o outro lado voltar a abrir a app.
+ * é revertido. O servidor só refaz cada ligação quando o par também a pedir
+ * (o outro lado pede-a quando voltar a abrir a app).
  */
 async function restabelecerEmparelhamentos(id: string): Promise<void> {
-  for (const par of obterParesLocal()) {
-    if (par.id === id) continue
+  const pares = obterParesLocal()
+    .map((p) => p.id)
+    .filter((p) => p !== id)
+  if (!pares.length) return
+  try {
+    await postar('/api/conexao/restabelecer', { pares })
+  } catch {
+    // Sem rede: tenta de novo na próxima verificação.
+  }
+}
+
+/** Regista este dispositivo (novo, ou com o MESMO id após o servidor o perder). */
+function registar(nome: string, id?: string): Promise<DispositivoConexao> {
+  return $fetch<DispositivoConexao>('/api/conexao/registar', {
+    method: 'POST',
+    body: { nome, token: obterTokenDispositivo(), ...(id ? { id } : {}) },
+  })
+}
+
+function estadoHttp(erro: unknown): number | undefined {
+  const e = erro as { statusCode?: number; status?: number; response?: { status?: number } }
+  return e?.statusCode ?? e?.status ?? e?.response?.status
+}
+
+/** Novo registo do zero (o ID antigo deixou de ser nosso): esquece pares e chaves fixadas. */
+async function novaIdentidade(nome: string): Promise<ResultadoConexao> {
+  localStorage.removeItem(CHAVE_ID)
+  guardarParesLocal([])
+  gravarChavesFixadas({})
+  const dispositivo = await registar(obterNomeLocal() || nome)
+  guardarIdLocal(dispositivo.id)
+  definirCodigoPartilha(dispositivo.id)
+  return { dispositivo, pares: [], codigo: dispositivo.id }
+}
+
+/**
+ * Lê o estado do servidor. Um 401 com ID local significa que o servidor ainda
+ * não conhece o nosso token (dispositivo anterior aos tokens): regista-o com o
+ * mesmo id para o associar. Se o servidor recusar (403: o id tem outro dono),
+ * devolve `null` para o chamador criar uma identidade nova.
+ */
+async function obterEstadoAutenticado(idLocal: string, nome: string): Promise<EstadoConexao | null> {
+  try {
+    return await obterEstado()
+  } catch (erro) {
+    if (estadoHttp(erro) !== 401) throw erro
     try {
-      await emparelharCom(id, par.id)
-    } catch {
-      // O par pode ainda não estar registado — o outro lado re-emparelha ao abrir.
+      await registar(obterNomeLocal() || nome, idLocal)
+    } catch (erroRegisto) {
+      if (estadoHttp(erroRegisto) === 403) return null
+      throw erroRegisto
     }
+    return obterEstado()
   }
 }
 
@@ -208,10 +325,7 @@ export async function obterOuRegistarConexao(nome: string): Promise<ResultadoCon
 
   if (!idLocal) {
     try {
-      const dispositivo = await $fetch<DispositivoConexao>('/api/conexao/registar', {
-        method: 'POST',
-        body: { nome: obterNomeLocal() || nome },
-      })
+      const dispositivo = await registar(obterNomeLocal() || nome)
       guardarIdLocal(dispositivo.id)
       guardarNomeLocal(dispositivo.nome)
       definirCodigoPartilha(dispositivo.id)
@@ -223,7 +337,8 @@ export async function obterOuRegistarConexao(nome: string): Promise<ResultadoCon
   }
 
   try {
-    const estado = await obterEstado(idLocal)
+    const estado = await obterEstadoAutenticado(idLocal, nome)
+    if (!estado) return await novaIdentidade(nome)
 
     if (estado.dispositivo) {
       // O servidor ainda tem o dispositivo: confia na lista de pares do servidor
@@ -235,15 +350,12 @@ export async function obterOuRegistarConexao(nome: string): Promise<ResultadoCon
 
     // O servidor perdeu o registo (deploy): re-regista com o MESMO id e
     // re-estabelece os pares guardados no browser.
-    const dispositivo = await $fetch<DispositivoConexao>('/api/conexao/registar', {
-      method: 'POST',
-      body: { nome: obterNomeLocal() || nome, id: idLocal },
-    })
+    const dispositivo = await registar(obterNomeLocal() || nome, idLocal)
     guardarIdLocal(dispositivo.id)
     guardarNomeLocal(dispositivo.nome)
 
     await restabelecerEmparelhamentos(dispositivo.id)
-    const atualizado = await obterEstado(dispositivo.id)
+    const atualizado = await obterEstado()
     // Mantém os pares locais ainda não re-estabelecidos (o par pode não ter
     // re-aberto a app desde o deploy) em vez de os perder.
     const pares = mesclarPares(obterParesLocal(), atualizado.pares ?? [])

@@ -43,6 +43,7 @@ useHead({ title: computed(() => `${t('informacao.titulo')} — Personal Manageme
     <h2>{{ t('informacao.privacidade') }}</h2>
     <p v-html="t('informacao.privacidade1')"></p>
     <p v-html="t('informacao.privacidade2')"></p>
+    <p v-html="t('informacao.privacidade3')"></p>
   </section>
 
   <section class="cartao">

@@ -93,7 +93,7 @@ watch(
     if (idConta !== null) {
       formAcao.id_conta = idConta
     } else if (!formAcao.id_conta && contasInvestimento.value.length) {
-      formAcao.id_conta = contasInvestimento.value[0].id_conta
+      formAcao.id_conta = contasInvestimento.value[0]!.id_conta
     }
   },
   { immediate: true },

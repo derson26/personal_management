@@ -1,8 +1,9 @@
-import { mkdtempSync, rmSync, existsSync, writeFileSync, readFileSync, mkdirSync } from 'node:fs'
+import { mkdtempSync, rmSync, existsSync, writeFileSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { afterEach, describe, expect, it } from 'vitest'
 import { criarArmazenamentoEventos } from '../../server/utils/eventos'
+import { LIMITES_SYNC, paginar, validarEventos } from '../../server/utils/limites-sync'
 
 const dirs: string[] = []
 
@@ -113,5 +114,57 @@ describe('armazenamento de eventos do servidor (append-only)', () => {
     const outra = criarDir()
     const b = criarArmazenamentoEventos(outra)
     expect(b.epoch).not.toBe(a1.epoch)
+  })
+})
+
+describe('limites da sincronização', () => {
+  it('recusa um lote que passe a quota da sala, sem guardar nada', () => {
+    const arm = criarArmazenamentoEventos(criarDir(), { eventos: 3, bytes: 1000 })
+    arm.guardar('S', [
+      { id_evento: 1, payload: 'a' },
+      { id_evento: 2, payload: 'b' },
+    ])
+    expect(() =>
+      arm.guardar('S', [
+        { id_evento: 3, payload: 'c' },
+        { id_evento: 4, payload: 'd' },
+      ]),
+    ).toThrow(/limite/)
+    expect(arm.listar('S')).toHaveLength(2)
+    // Reenviar eventos já guardados não conta para a quota.
+    expect(arm.guardar('S', [{ id_evento: 1, payload: 'a' }, { id_evento: 3, payload: 'c' }])).toHaveLength(3)
+  })
+
+  it('aplica a quota de bytes e conta os eventos já gravados após reiniciar', () => {
+    const dir = criarDir()
+    criarArmazenamentoEventos(dir).guardar('S', [{ id_evento: 1, payload: 'x'.repeat(60) }])
+    const arm = criarArmazenamentoEventos(dir, { eventos: 100, bytes: 100 })
+    expect(() => arm.guardar('S', [{ id_evento: 2, payload: 'y'.repeat(50) }])).toThrow(/limite/)
+    expect(() => arm.guardar('OUTRA', [{ id_evento: 2, payload: 'y'.repeat(50) }])).not.toThrow()
+  })
+
+  it('valida os eventos do pedido', () => {
+    expect(validarEventos(undefined)).toEqual([])
+    expect(validarEventos([{ id_evento: 1, payload: 'QUJD', extra: 1 }])).toEqual([{ id_evento: 1, payload: 'QUJD' }])
+    expect(() => validarEventos('x')).toThrow()
+    expect(() => validarEventos([{ id_evento: -1, payload: 'QUJD' }])).toThrow()
+    expect(() => validarEventos([{ id_evento: 1.5, payload: 'QUJD' }])).toThrow()
+    expect(() => validarEventos([{ id_evento: 1, payload: '<script>' }])).toThrow()
+    expect(() => validarEventos([{ id_evento: 1, payload: 'A'.repeat(LIMITES_SYNC.bytesPayload + 4) }])).toThrow(
+      /grande/,
+    )
+    const muitos = Array.from({ length: LIMITES_SYNC.eventosPorPedido + 1 }, (_, i) => ({ id_evento: i + 1, payload: 'QQ==' }))
+    expect(() => validarEventos(muitos)).toThrow(/Demasiados/)
+  })
+
+  it('pagina a resposta e indica onde continuar', () => {
+    const todos = Array.from({ length: 5 }, (_, i) => ({ id_evento: 100 + i, seq: i + 1, payload: 'p' }))
+    const p1 = paginar(todos, 0, 2)
+    expect(p1.eventos.map((e) => e.seq)).toEqual([1, 2])
+    expect(p1).toMatchObject({ versao: 2, mais: true })
+    const p3 = paginar(todos, 4, 2)
+    expect(p3.eventos.map((e) => e.seq)).toEqual([5])
+    expect(p3).toMatchObject({ versao: 5, mais: false })
+    expect(paginar([], 7, 2)).toMatchObject({ eventos: [], versao: 7, mais: false })
   })
 })

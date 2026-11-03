@@ -1,5 +1,7 @@
 import { obterCodigoGrupo } from '../../utils/conexoes'
-import { guardarEventosServidor, obterEpochServidor, type EventoServidor } from '../../utils/eventos'
+import { autenticar, erroHttp } from '../../utils/autenticacao'
+import { armazenamentoEventos } from '../../utils/eventos'
+import { LIMITES_SYNC, validarEventos } from '../../utils/limites-sync'
 
 /**
  * Sincronização central (push + pull numa única chamada) — zero-knowledge.
@@ -14,12 +16,12 @@ import { guardarEventosServidor, obterEpochServidor, type EventoServidor } from 
  * superior ao último que aplicou.
  */
 export default defineEventHandler(async (evento) => {
-  const corpo = await readBody(evento)
-  const id = typeof corpo.id === 'string' ? corpo.id.trim().toUpperCase() : ''
+  const id = await autenticar(evento)
+  const corpo = (await readBody(evento)) ?? {}
   const sala = typeof corpo.sala === 'string' ? corpo.sala.trim().toUpperCase() : ''
 
-  if (!id || !sala) {
-    throw createError({ statusCode: 400, statusMessage: 'Indica o teu código e o código do par.' })
+  if (!sala) {
+    throw createError({ statusCode: 400, statusMessage: 'Indica o código do grupo.' })
   }
 
   // A sala é o código de partilha do grupo; o dispositivo tem de lhe pertencer.
@@ -28,12 +30,15 @@ export default defineEventHandler(async (evento) => {
     throw createError({ statusCode: 403, statusMessage: 'Não fazes parte desta sala.' })
   }
 
-  const eventos = Array.isArray(corpo.eventos) ? (corpo.eventos as EventoServidor[]) : []
-  const desde = typeof corpo.desde === 'number' && corpo.desde >= 0 ? corpo.desde : 0
+  const desde = Number.isSafeInteger(corpo.desde) && corpo.desde >= 0 ? (corpo.desde as number) : 0
 
-  const todos = guardarEventosServidor(sala, eventos)
-  const versao = todos.reduce((max, e) => Math.max(max, e.seq ?? e.id_evento ?? 0), 0)
-  const novos = todos.filter((e) => (e.seq ?? e.id_evento ?? 0) > desde)
-
-  return { eventos: novos, versao, epoch: obterEpochServidor() }
+  try {
+    const arm = armazenamentoEventos()
+    await arm.guardar(sala, validarEventos(corpo.eventos))
+    // Resposta paginada: com `mais`, o cliente volta a pedir a partir de `versao`.
+    const pagina = await arm.listarDesde(sala, desde, LIMITES_SYNC.eventosPorResposta)
+    return { ...pagina, epoch: await arm.epoch() }
+  } catch (erro) {
+    throw erroHttp(erro, 'Eventos inválidos.')
+  }
 })

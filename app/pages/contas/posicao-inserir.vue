@@ -42,7 +42,7 @@ watch(
     if (idContaInicial.value !== null) {
       form.id_conta = idContaInicial.value
     } else if (!form.id_conta && contasInvestimento.value.length) {
-      form.id_conta = contasInvestimento.value[0].id_conta
+      form.id_conta = contasInvestimento.value[0]!.id_conta
     }
 
     const registo = (listaPosicoes.value ?? []).find(

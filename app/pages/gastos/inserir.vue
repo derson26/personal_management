@@ -50,8 +50,8 @@ const form = reactive({
 watch(
   [id, planos, contas, listaGastos],
   () => {
-    if (!form.mes_ano && planos.value?.length) form.mes_ano = planos.value[0].mes_ano
-    if (!form.id_conta && contas.value?.length) form.id_conta = contas.value[0].id_conta
+    if (!form.mes_ano && planos.value?.length) form.mes_ano = planos.value[0]!.mes_ano
+    if (!form.id_conta && contas.value?.length) form.id_conta = contas.value[0]!.id_conta
 
     const registo = (listaGastos.value ?? []).find((gasto) => gasto.id_gasto === id.value)
     if (!registo) return

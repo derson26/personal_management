@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { bloquearApp } from '~/utils/desbloqueio'
-import { LINGUAS, type Lingua } from '~/i18n'
-import type { ChaveMensagem } from '~/i18n'
+import { LINGUAS, type ChaveMensagem, type Lingua } from '~/i18n'
 
 type Seccao = { rotulo: ChaveMensagem; to: string; icone: string }
 

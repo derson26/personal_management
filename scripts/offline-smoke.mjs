@@ -31,17 +31,21 @@ function verificar(condicao, mensagem) {
   console.log(`  ✓ ${mensagem}`)
 }
 
+let browser
 try {
   await esperarServidor()
   console.log('Servidor de produção em', BASE)
 
-  const browser = await chromium.launch()
+  browser = await chromium.launch()
   const context = await browser.newContext()
   const page = await context.newPage()
 
   // 1) Online: carrega e regista o service worker + precache.
   await page.goto(`${BASE}/`)
-  await page.waitForFunction(() => navigator.serviceWorker?.ready, null, { timeout: 20000 })
+  // Espera o service worker ficar ativo. Com `registerType: 'prompt'` (sem
+  // clientsClaim) a primeira visita não fica controlada: só depois de recarregar.
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true))
+  await page.reload()
   await page.waitForFunction(() => navigator.serviceWorker?.controller !== null, null, {
     timeout: 20000,
   })
@@ -62,7 +66,7 @@ try {
   await page.reload({ waitUntil: 'domcontentloaded' })
 
   // 4) Verifica que a app renderiza.
-  await page.waitForSelector('h1, .menu, main', { timeout: 20000 })
+  await page.waitForSelector('main', { timeout: 20000 })
   const titulo = await page.title()
   const corpo = await page.locator('body').innerText()
   verificar(titulo.toLowerCase().includes('personal'), `título offline: "${titulo}"`)
@@ -73,7 +77,7 @@ try {
 
   // 5) Navegação client-side offline (ex.: /contas).
   await page.goto(`${BASE}/contas`).catch(() => {})
-  await page.waitForSelector('h1, .menu, main', { timeout: 20000 })
+  await page.waitForSelector('main', { timeout: 20000 })
   const corpoContas = await page.locator('body').innerText()
   verificar(
     corpoContas.toLowerCase().includes('conta'),
@@ -81,10 +85,11 @@ try {
   )
 
   console.log('\nOffline smoke test: OK')
-  await browser.close()
 } catch (erro) {
   console.error(erro.message)
   process.exitCode = 1
 } finally {
+  // Fecha sempre o browser (senão o processo fica pendurado em caso de erro).
+  await browser?.close().catch(() => {})
   servidor.kill()
 }

@@ -155,7 +155,7 @@ export function calcularMovimentosProtegidos(movimentos: Movimento[]): Set<numbe
     })
     let netPosterior = 0
     for (let i = ordenados.length - 1; i >= 0; i--) {
-      const mov = ordenados[i]
+      const mov = ordenados[i]!
       if (mov.valor > 0 && netPosterior < 0) protegidos.add(mov.id_movimento)
       netPosterior += mov.valor
     }

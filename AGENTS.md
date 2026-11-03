@@ -28,6 +28,11 @@ into `main`.
   - `app/composables/` - `useRecursos.ts` (CRUD genérico), `useDados.ts` (leitura
     reativa), `useMoedas.ts`, `useValorBase.ts`.
   - `app/types/dominio.ts` - tipos das linhas da BD.
+  - `app/i18n/` - traduções: um ficheiro por língua (`pt.ts` é a fonte de
+    verdade das chaves; `en.ts`, `fr.ts`, `de.ts`), `erros.ts` (mensagens de erro
+    PT -> chave) e `index.ts` (línguas + `mensagens`).
+  - `app/components/ConexaoChaveSync.vue` / `ConexaoPares.vue` - cartão da chave
+    de sincronização e lista de dispositivos da página `/conexao`.
   - `app/db/` - **camada de dados local**:
     - `schema.ts` - embute `db/schema.sql` via `?raw`.
     - `db.worker.ts` - Web Worker com o sql.js: CRUD, operações, backup, segurança e
@@ -44,6 +49,8 @@ into `main`.
     - `sincronizacao.ts` - fusão idempotente de eventos recebidos (dedup por `id_evento`).
     - `ids.ts` - IDs globais (`offset * ESPACAMENTO`) e `proximoId` (IDs explícitos no intervalo próprio).
     - `storage.ts` - interface `Storage` + `OpfsStorage` (persistência no OPFS do browser).
+    - `migracoes.ts` - migrações de schema (`garantirSchemaSync`), testáveis em Node.
+    - `backup.ts` - validação de ficheiros de backup (`validarBackup`).
     - `contexto-sqljs.ts` - adaptador `ContextoBD` -> sql.js.
   - `app/middleware/entrar.global.ts` - bloqueio de sessão (verifica se a BD está
     encriptada via o worker).
@@ -84,8 +91,12 @@ into `main`.
 
 - A BD é encriptada **whole-file** com AES-GCM 256. Uma **chave-mestre (MK)**
   aleatória encripta os dados; a MK fica embrulhada com o PIN (6 algarismos,
-  PBKDF2) e com uma **chave de recuperação** (hex, 128 bits), ambas guardadas
-  localmente (`app/db/cifra.ts`, formato versão 2).
+  **Argon2id**, 64 MiB/3 iterações via `hash-wasm`) e com uma **chave de
+  recuperação** (hex, 128 bits, PBKDF2), ambas guardadas localmente
+  (`app/db/cifra.ts`, formato **versão 3**). Ficheiros da versão 2 (PIN com
+  PBKDF2) continuam a abrir e são migrados para v3 no primeiro desbloqueio.
+  Motivo: com 1 milhão de PINs possíveis, PBKDF2 deixava um ficheiro copiado
+  vulnerável a força bruta com GPU em minutos.
 - O PIN **nunca é guardado**: `desbloquear` deriva a chave e tenta desembrulhar a
   MK; se a tag GCM validar, o PIN está correto.
 - **Sessão persistente** (`app/db/sessao.ts`): após o desbloqueio, a MK é
@@ -108,7 +119,7 @@ into `main`.
   utilizador e enviada por email); `recuperar` desembrulha a MK com ela e permite
   definir um PIN novo (`definir-pin-novo`) sem perder os dados.
 - Sem PIN, a BD fica guardada crua no OPFS (`pm.db`). Com PIN, fica encriptada
-  (a primeira marca `versão=2` distingue os dois casos). O email de recuperação é
+  (o primeiro byte `2`/`3` distingue os dois casos). O email de recuperação é
   guardado em claro em `pm.email` (acessível sem desbloquear).
 
 ## Sincronização (zero-knowledge)
@@ -130,19 +141,54 @@ into `main`.
   A transferência manual (código/QR/colar) continua disponível como alternativa.
   A chave fica guardada no OPFS (`pm.sync`), cifrada com a chave-mestre quando
   existe PIN; o par de chaves RSA fica em `pm.chave-dispositivo`.
+- **Autenticação dos dispositivos**: cada browser gera um **token secreto**
+  (32 bytes, `pm.dispositivo.token` no `localStorage`); o servidor guarda só o
+  SHA-256 (`token_hash`). Todos os pedidos à API levam `x-pm-id` + `x-pm-token`
+  (`app/utils/credenciais.ts` → `server/utils/autenticacao.ts`), por isso
+  conhecer o ID de um dispositivo não chega para agir em seu nome. Dispositivos
+  anteriores aos tokens ficam com o primeiro token apresentado (migração).
+- **Emparelhar exige consentimento**: o dispositivo que já está no grupo gera um
+  **código de convite** (8 caracteres, uso único, válido 10 min,
+  `server/utils/convites.ts`, `/api/conexao/convite`) e o outro introduz-o em
+  `/api/conexao/emparelhar`. O ID do dispositivo já não serve para emparelhar.
+- **Chave pública fixada (TOFU)**: a chave pública de cada par fica fixada no
+  primeiro contacto (`pm.dispositivo.chaves-fixadas`). Se mudar, a chave de
+  sincronização **não** lhe é enviada automaticamente até o utilizador comparar a
+  **impressão digital** (SHA-256, mostrada em `/conexao`) e confiar na nova chave.
+- **Limite de pedidos** por IP em `/api/*` (`server/middleware/limite.ts`):
+  apertado em `emparelhar`/`registar`/`convite`, folgado no resto (polling).
+- **Limites da sincronização** (`server/utils/limites-sync.ts`): até 200
+  eventos por pedido (o cliente envia em lotes), payload base64 até 32 KB,
+  respostas paginadas a 1000 eventos (`mais` + `versao`), quota por grupo
+  (`PM_MAX_EVENTOS_SALA`, `PM_MAX_BYTES_SALA`) e tamanho máximo do corpo
+  (`server/middleware/tamanho.ts`).
+- **Privacidade**: o servidor guarda nome, browser, país e última presença de
+  cada dispositivo. O IP só serve para obter o país no momento do pedido e
+  **não é guardado** (os registos antigos são limpos).
 - **Emparelhamento persistente**: a lista de pares fica no `localStorage`
   (`pm.dispositivo.pares`, objetos completos) como **fonte de verdade** — o
   servidor (`.data/`, efémero) é apenas o espelho. Se o servidor perder o
-  registo num deploy, o dispositivo re-regista com o MESMO id e re-estabelece
-  os pares guardados no browser; se a rede falhar, mostra a lista em cache em
+  registo num deploy, o dispositivo re-regista com o MESMO id (com o mesmo
+  token) e pede para re-estabelecer os pares guardados no browser
+  (`/api/conexao/restabelecer`): o servidor só refaz cada ligação quando **os
+  dois lados** o pedem; se a rede falhar, mostra a lista em cache em
   vez de vazia. A presença (online/offline) vem do `visto_em` (heartbeat de 5s
-  via `/api/conexao/estado`), com limiar de 15s em `estaOnline()`.
+  via `/api/conexao/estado`), com limiar de 15s em `estaOnline()`. O heartbeat
+  é feito **só** pelo plugin `conexao.client.ts`, que publica o dispositivo e os
+  pares no estado partilhado (`useEstadoConexao`); a página `/conexao` reage a
+  esse estado. No servidor a presença fica **em memória**
+  (`server/utils/presenca.ts`) e só é gravada quando browser/país mudam ou de
+  10 em 10 minutos.
 - A sincronização é **offline-first**: as escritas vão sempre para a réplica local;
   `sincronizar()` (`cliente.ts`) empurra/aplica eventos em segundo plano via
   `/api/sync`, com dois cursores persistidos (`push` por `id_evento` próprio,
   `pull` por `seq`). O servidor dedup por `id_evento`; a fusão local
   (`sincronizacao.ts`) também.
-- O servidor guarda os eventos em `.data/` (**disco efémero**). Como um deploy
+- Com `DATABASE_URL`, o servidor guarda os eventos no **Postgres**
+  (`server/lib/eventos-postgres.ts`, tabelas `sync_eventos` + `sync_epoch`): o
+  `epoch` persiste e os deploys deixam de obrigar a reenviar o histórico. Os
+  testes usam o PGlite (Postgres em WASM) com o mesmo executor.
+- Sem `DATABASE_URL`, o servidor guarda os eventos em `.data/` (**disco efémero**). Como um deploy
   (Render free) apaga esse diretório, o servidor mantém um **`epoch`** (gerado
   uma vez em `.data/epoch`); quando o `epoch` muda, os clientes **reposicionam os
   cursores a 0 e reenviam todo o histórico próprio** (idempotente) — reconstruindo
@@ -171,6 +217,10 @@ into `main`.
 - `npm run dev` / `npm run build` / `npm run preview`
 - `npm run icons` - regenera os ícones PWA
 - `npm test` (vitest) / `npm run test:e2e` (playwright)
+- `npm run lint` (ESLint, `eslint.config.mjs`) / `npm run typecheck` (vue-tsc nos
+  tsconfigs gerados em `.nuxt/`)
+- `npm install`/`npm ci` correm `nuxt prepare` (`postinstall`): os testes
+  unitários e o typecheck precisam do `.nuxt/` gerado.
 - `npm run offline:smoke` - smoke test de offline: serve a build de produção e
   verifica que a app abre e navega offline (service worker + navigateFallback)
 - `npm run release` - publica uma release com `semantic-release` (ver «Versionamento»)
@@ -184,7 +234,9 @@ into `main`.
   `runtimeConfig.public.appVersion` (`nuxt.config.ts`) e mostrada no rodapé de
   `/informacao` (`appVersion` no `app/pages/informacao.vue`). Não escrever a
   versão à mão em lado nenhum.
-- CI: `.github/workflows/release.yml` corre no push para `main`. O primeiro
+- CI: `.github/workflows/ci.yml` corre em cada PR (lint, typecheck, testes
+  unitários, build, e2e em desktop e smoke test offline).
+  `.github/workflows/release.yml` corre no push para `main`. O primeiro
   release parte do tag `v0.1.0` (sem ele, o semantic-release salta para `1.0.0`).
 
 Safari: a validação em WebKit (Playwright) não é possível neste ambiente
@@ -195,15 +247,24 @@ assíncrono `getFile`/`createWritable` para Safari mais antigo.
 
 ## Database
 
+- O `OpfsStorage` (`app/db/storage.ts`) corre as operações **em fila**: os
+  timers de persistência/backup correm fora da fila de mensagens do worker e
+  dois `createSyncAccessHandle` no mesmo ficheiro colidem.
 - `sql.js` (SQLite WASM, in-memory) corre num **Web Worker**; `db.export()` serializa
   para OPFS. `PRAGMA foreign_keys = ON` é reaplicado após cada `export()` (que
   fecha/reabre a ligação). As mensagens do worker são processadas **em fila** para
   evitar corridas.
-- A persistência no OPFS é **debounced** (`marcarSujo`/`persistirAgora` em
-  `db.worker.ts`, ~250 ms): as mutações não bloqueiam em `db.export()` + encriptação
-  whole-file a cada escrita. Operações explícitas (`salvar`, `restaurar`,
-  `bloquear`, `apagar`, `exportar`) e o `visibilitychange` forçam o flush imediato.
-- Os eventos do servidor são guardados em **append-only NDJSON**
+- **Escritas duráveis**: cada mutação do utilizador é gravada no OPFS antes de
+  o worker responder (`confirmarEscrita` em `db.worker.ts`). Numa rajada de
+  mensagens já em fila, só a última grava (as anteriores usam o debounce de
+  ~250 ms de `marcarSujo`). Antes, só havia o debounce e um reload/fecho logo a
+  seguir a gravar perdia a escrita.
+- **Gravação atómica** (`OpfsStorage.gravarSeguro`): escreve `<nome>.tmp`,
+  depois a marca `<nome>.tmp.ok`, depois o ficheiro e apaga ambos. Ao ler, com
+  marca usa a cópia (e repara o principal); sem marca ignora a cópia. Se o
+  `pm.db` faltar mas houver snapshots, o arranque restaura o mais recente em vez
+  de criar uma BD vazia.
+- Sem Postgres, os eventos do servidor são guardados em **append-only NDJSON**
   (`.data/eventos.ndjson`) com índice em memória (`server/utils/eventos.ts`), não
   num JSON reescrito a cada sincronização. Migra o formato antigo
   (`eventos.json`) automaticamente.
@@ -226,6 +287,14 @@ assíncrono `getFile`/`createWritable` para Safari mais antigo.
   (`AtualizacaoDisponivel.vue` via `$pwa.needRefresh`/`$pwa.updateServiceWorker`) em
   vez de recarregar sozinha — evita o telemóvel ficar preso em cache. `sw.js` +
   `manifest.webmanifest` são emitidos no build.
+
+## Dependências
+
+- `npm run dev` passa `--host localhost` de propósito: o `@nuxt/cli` 4.0.1
+  grava `"hostname": {}` em `node_modules/.cache/nuxt/dev-server.json` e, a
+  partir do segundo arranque sem host explícito, falha com
+  `options.hostname.toLowerCase is not a function`. Remover quando o
+  `@nuxt/cli` corrigido estiver estável.
 
 ## npm 12 install scripts
 

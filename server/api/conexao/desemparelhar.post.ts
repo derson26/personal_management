@@ -1,21 +1,19 @@
 import { desemparelhar } from '../../utils/conexoes'
+import { autenticar, erroHttp } from '../../utils/autenticacao'
 
 export default defineEventHandler(async (evento) => {
-  const corpo = await readBody(evento)
-  const id = typeof corpo.id === 'string' ? corpo.id.trim().toUpperCase() : ''
+  const id = await autenticar(evento)
+  const corpo = (await readBody(evento)) ?? {}
   const codigo = typeof corpo.codigo === 'string' ? corpo.codigo.trim().toUpperCase() : ''
 
-  if (!id || !codigo) {
-    throw createError({ statusCode: 400, statusMessage: 'Indica o teu código e o código do par.' })
+  if (!codigo) {
+    throw createError({ statusCode: 400, statusMessage: 'Indica o código do par.' })
   }
 
   try {
     await desemparelhar(id, codigo)
     return { ok: true }
   } catch (erro) {
-    throw createError({
-      statusCode: 400,
-      statusMessage: erro instanceof Error ? erro.message : 'Não foi possível desemparelhar.',
-    })
+    throw erroHttp(erro, 'Não foi possível desemparelhar.')
   }
 })

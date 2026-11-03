@@ -110,7 +110,7 @@ watch(
     const origemQuery = route.query.origem ? Number(route.query.origem) : null
 
     if (!deposito.id_conta) {
-      deposito.id_conta = idConta ?? lista[0].id_conta
+      deposito.id_conta = idConta ?? lista[0]!.id_conta
     }
     if (!transferencia.id_conta_origem) {
       const origemValida =

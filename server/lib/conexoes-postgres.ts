@@ -3,8 +3,17 @@
  * Usada quando `DATABASE_URL` está definida (produção, ex.: Neon).
  */
 import { Pool } from 'pg'
-import { gerarCodigo } from '../utils/codigo'
-import type { Dispositivo, MetaDispositivo } from '../utils/conexoes'
+import type { ExecutorPg } from './eventos-postgres'
+import { ehCodigoValido, gerarCodigo, hashesIguais } from '../utils/codigo'
+import {
+  ErroConexao,
+  VALIDADE_PEDIDO_MS,
+  vistaDePar,
+  type Dispositivo,
+  type DispositivoGuardado,
+  type MetaDispositivo,
+  type ResultadoToken,
+} from './dispositivo'
 
 let pool: Pool | null = null
 let schemaPronto: Promise<void> | null = null
@@ -18,6 +27,27 @@ function obterPool(): Pool {
     })
   }
   return pool
+}
+
+/** Executor (consultas + transações) sobre o mesmo pool, para os eventos de sincronização. */
+export function obterExecutorPg(): ExecutorPg {
+  return {
+    consulta: (sql, params) => obterPool().query(sql, params),
+    async transacao(fn) {
+      const cliente = await obterPool().connect()
+      try {
+        await cliente.query('BEGIN')
+        const resultado = await fn((sql, params) => cliente.query(sql, params))
+        await cliente.query('COMMIT')
+        return resultado
+      } catch (erro) {
+        await cliente.query('ROLLBACK').catch(() => {})
+        throw erro
+      } finally {
+        cliente.release()
+      }
+    },
+  }
 }
 
 function garantirSchema(): Promise<void> {
@@ -37,6 +67,15 @@ function garantirSchema(): Promise<void> {
          );
          ALTER TABLE dispositivos ADD COLUMN IF NOT EXISTS chave_publica TEXT;
          ALTER TABLE dispositivos ADD COLUMN IF NOT EXISTS chave_sync_cifrada TEXT;
+         ALTER TABLE dispositivos ADD COLUMN IF NOT EXISTS token_hash TEXT;
+         -- Privacidade: o IP deixou de ser guardado; apaga os que existiam.
+         UPDATE dispositivos SET ip = NULL WHERE ip IS NOT NULL;
+         CREATE TABLE IF NOT EXISTS pedidos_restabelecer (
+           de TEXT NOT NULL,
+           para TEXT NOT NULL,
+           criado_em TIMESTAMPTZ NOT NULL,
+           PRIMARY KEY (de, para)
+         );
          CREATE TABLE IF NOT EXISTS emparelhamentos (
            a TEXT NOT NULL,
            b TEXT NOT NULL,
@@ -55,6 +94,7 @@ function iso(valor: unknown): string | undefined {
   return undefined
 }
 
+/** Linha -> dispositivo público (sem o hash do token nem o IP). */
 function linhaParaDispositivo(linha: Record<string, unknown>): Dispositivo {
   return {
     id: String(linha.id),
@@ -62,7 +102,6 @@ function linhaParaDispositivo(linha: Record<string, unknown>): Dispositivo {
     criado_em: iso(linha.criado_em) ?? '',
     visto_em: iso(linha.visto_em),
     browser: (linha.browser as string | null) ?? undefined,
-    ip: (linha.ip as string | null) ?? undefined,
     pais: (linha.pais as string | null) ?? undefined,
     chave_publica: (linha.chave_publica as string | null) ?? undefined,
     chave_sync_cifrada: (linha.chave_sync_cifrada as string | null) ?? undefined,
@@ -72,15 +111,32 @@ function linhaParaDispositivo(linha: Record<string, unknown>): Dispositivo {
 export async function registarDispositivo(
   nome: string,
   meta: MetaDispositivo,
+  tokenHash: string,
   id?: string,
 ): Promise<Dispositivo> {
   await garantirSchema()
 
   // Idempotente: se o browser re-regista com um ID já conhecido (ex.: após o
-  // servidor perder estado), devolve o registo existente em vez de criar outro.
+  // servidor perder estado), devolve o registo existente em vez de criar outro
+  // — desde que apresente o token certo.
   if (id) {
-    const existente = await obterDispositivo(id)
-    if (existente) return existente
+    const { rows } = await obterPool().query('SELECT * FROM dispositivos WHERE id = $1', [id])
+    if (rows[0]) {
+      const guardado = rows[0].token_hash as string | null
+      if (guardado) {
+        if (!hashesIguais(guardado, tokenHash)) {
+          throw new ErroConexao(403, 'Este código pertence a outro dispositivo.')
+        }
+      } else {
+        // Dispositivo antigo (anterior aos tokens): fica com o primeiro token apresentado.
+        await obterPool().query(
+          'UPDATE dispositivos SET token_hash = $1 WHERE id = $2 AND token_hash IS NULL',
+          [tokenHash, id],
+        )
+      }
+      return linhaParaDispositivo(rows[0])
+    }
+    if (!ehCodigoValido(id)) throw new ErroConexao(400, 'Código de dispositivo inválido.')
   }
 
   let novoId = id
@@ -94,17 +150,24 @@ export async function registarDispositivo(
 
   const criadoEm = new Date()
   await obterPool().query(
-    'INSERT INTO dispositivos (id, nome, criado_em, browser, ip, pais) VALUES ($1,$2,$3,$4,$5,$6)',
-    [novoId, nome || 'Dispositivo', criadoEm, meta.browser ?? null, meta.ip ?? null, meta.pais ?? null],
+    'INSERT INTO dispositivos (id, nome, criado_em, browser, pais, token_hash) VALUES ($1,$2,$3,$4,$5,$6)',
+    [novoId, nome || 'Dispositivo', criadoEm, meta.browser ?? null, meta.pais ?? null, tokenHash],
   )
   return {
-    id: novoId,
+    id: novoId!,
     nome: nome || 'Dispositivo',
     criado_em: criadoEm.toISOString(),
     browser: meta.browser,
-    ip: meta.ip,
     pais: meta.pais,
   }
+}
+
+export async function verificarToken(id: string, tokenHash: string): Promise<ResultadoToken> {
+  await garantirSchema()
+  const { rows } = await obterPool().query('SELECT token_hash FROM dispositivos WHERE id = $1', [id])
+  if (!rows[0]) return 'inexistente'
+  const guardado = rows[0].token_hash as string | null
+  return guardado && hashesIguais(guardado, tokenHash) ? 'ok' : 'invalido'
 }
 
 export async function obterDispositivo(id: string): Promise<Dispositivo | null> {
@@ -119,10 +182,9 @@ export async function marcarPresenca(id: string, meta: MetaDispositivo): Promise
     `UPDATE dispositivos
         SET visto_em = now(),
             browser = COALESCE($2, browser),
-            ip = COALESCE($3, ip),
-            pais = COALESCE($4, pais)
+            pais = COALESCE($3, pais)
       WHERE id = $1`,
-    [id, meta.browser ?? null, meta.ip ?? null, meta.pais ?? null],
+    [id, meta.browser ?? null, meta.pais ?? null],
   )
 }
 
@@ -132,7 +194,7 @@ export async function guardarNome(id: string, nome: string): Promise<void> {
     'UPDATE dispositivos SET nome = $1 WHERE id = $2',
     [nome.trim() || 'Dispositivo', id],
   )
-  if ((rowCount ?? 0) === 0) throw new Error('Dispositivo não encontrado.')
+  if ((rowCount ?? 0) === 0) throw new ErroConexao(404, 'Dispositivo não encontrado.')
 }
 
 export async function definirChavePublica(id: string, chavePublica: string): Promise<void> {
@@ -141,7 +203,7 @@ export async function definirChavePublica(id: string, chavePublica: string): Pro
     'UPDATE dispositivos SET chave_publica = $1 WHERE id = $2',
     [chavePublica, id],
   )
-  if ((rowCount ?? 0) === 0) throw new Error('Dispositivo não encontrado.')
+  if ((rowCount ?? 0) === 0) throw new ErroConexao(404, 'Dispositivo não encontrado.')
 }
 
 export async function definirChaveSyncCifrada(para: string, chave: string): Promise<void> {
@@ -150,7 +212,7 @@ export async function definirChaveSyncCifrada(para: string, chave: string): Prom
     'UPDATE dispositivos SET chave_sync_cifrada = $1 WHERE id = $2',
     [chave, para],
   )
-  if ((rowCount ?? 0) === 0) throw new Error('Dispositivo não encontrado.')
+  if ((rowCount ?? 0) === 0) throw new ErroConexao(404, 'Dispositivo não encontrado.')
 }
 
 export async function obterPares(id: string): Promise<Dispositivo[]> {
@@ -164,7 +226,7 @@ export async function obterPares(id: string): Promise<Dispositivo[]> {
       )`,
     [id],
   )
-  return rows.map(linhaParaDispositivo)
+  return rows.map((linha) => vistaDePar(linhaParaDispositivo(linha) as DispositivoGuardado))
 }
 
 export async function desemparelhar(id: string, codigo: string): Promise<void> {
@@ -173,6 +235,39 @@ export async function desemparelhar(id: string, codigo: string): Promise<void> {
     'DELETE FROM emparelhamentos WHERE (a = $1 AND b = $2) OR (a = $2 AND b = $1)',
     [id, codigo],
   )
+  await obterPool().query(
+    'DELETE FROM pedidos_restabelecer WHERE (de = $1 AND para = $2) OR (de = $2 AND para = $1)',
+    [id, codigo],
+  )
+}
+
+/**
+ * Re-emparelhamento após perda de estado: a ligação `id`–`par` só é refeita
+ * quando os dois lados a pedem (ver a versão JSON em `server/utils/conexoes.ts`).
+ */
+export async function restabelecer(id: string, pares: string[]): Promise<void> {
+  await garantirSchema()
+  const limite = new Date(Date.now() - VALIDADE_PEDIDO_MS)
+  await obterPool().query('DELETE FROM pedidos_restabelecer WHERE criado_em < $1', [limite])
+  for (const par of new Set(pares)) {
+    if (par === id || (await estaoEmparelhados(id, par))) continue
+    const { rowCount } = await obterPool().query(
+      'DELETE FROM pedidos_restabelecer WHERE de = $1 AND para = $2',
+      [par, id],
+    )
+    if ((rowCount ?? 0) > 0) {
+      const [x, y] = id < par ? [id, par] : [par, id]
+      await obterPool().query(
+        'INSERT INTO emparelhamentos (a, b, criado_em) VALUES ($1, $2, now()) ON CONFLICT (a, b) DO NOTHING',
+        [x, y],
+      )
+    } else {
+      await obterPool().query(
+        'INSERT INTO pedidos_restabelecer (de, para, criado_em) VALUES ($1, $2, now()) ON CONFLICT (de, para) DO NOTHING',
+        [id, par],
+      )
+    }
+  }
 }
 
 export async function estaoEmparelhados(a: string, b: string): Promise<boolean> {
@@ -202,10 +297,10 @@ async function obterComponente(id: string): Promise<string[]> {
 }
 
 export async function emparelhar(id: string, codigo: string): Promise<Dispositivo> {
-  if (id === codigo) throw new Error('Não podes emparelhar um dispositivo consigo próprio.')
+  if (id === codigo) throw new ErroConexao(400, 'Não podes emparelhar um dispositivo consigo próprio.')
   await garantirSchema()
   const par = await obterDispositivo(codigo)
-  if (!par) throw new Error('Código não encontrado.')
+  if (!par) throw new ErroConexao(404, 'Código não encontrado.')
 
   // Emparelhamento transitivo: liga os dois grupos (componentes conexos) num
   // clique — emparelhar com um membro liga automaticamente a todos os demais.
@@ -222,7 +317,7 @@ export async function emparelhar(id: string, codigo: string): Promise<Dispositiv
       )
     }
   }
-  return par
+  return vistaDePar(par)
 }
 
 /**

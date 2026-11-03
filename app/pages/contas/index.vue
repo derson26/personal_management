@@ -59,7 +59,7 @@ const sigla = computed(() => {
   for (const conta of contas) {
     contagem[conta.sigla_da_moeda] = (contagem[conta.sigla_da_moeda] ?? 0) + 1
   }
-  return Object.entries(contagem).sort((a, b) => b[1] - a[1])[0][0]
+  return Object.entries(contagem).sort((a, b) => b[1] - a[1])[0]?.[0] ?? MOEDA_PADRAO
 })
 
 /** Contas agrupadas por tipo. */
@@ -207,10 +207,10 @@ const filtroMes = ref('')
 const filtroAno = ref('')
 
 const OPCOES_FILTRO = computed(() => [
-  { valor: 'todos', rotulo: t('comum.todos') },
-  { valor: 'dia', rotulo: t('comum.dia') },
-  { valor: 'mes', rotulo: t('comum.mes') },
-  { valor: 'ano', rotulo: t('comum.ano') },
+  { valor: 'todos' as const, rotulo: t('comum.todos') },
+  { valor: 'dia' as const, rotulo: t('comum.dia') },
+  { valor: 'mes' as const, rotulo: t('comum.mes') },
+  { valor: 'ano' as const, rotulo: t('comum.ano') },
 ])
 
 /** Movimentos agrupados por conta, ordenados do mais recente para o mais antigo. */
@@ -220,7 +220,7 @@ const movimentosPorConta = computed(() => {
     mapa[mov.id_conta] = [...(mapa[mov.id_conta] ?? []), mov]
   }
   for (const chave of Object.keys(mapa)) {
-    mapa[Number(chave)].sort((a, b) =>
+    mapa[Number(chave)]!.sort((a, b) =>
       b.data === a.data ? b.id_movimento - a.id_movimento : b.data.localeCompare(a.data),
     )
   }
@@ -467,7 +467,7 @@ function setaVariacao(valor: number): string {
             <small>
               {{ conta.iban_id }} · {{ conta.moeda }}
               <template v-if="conta.tipo_de_conta === 'Poupança' && conta.id_conta_mae">
-                · {{ t('contas.ligadaA', { nome: nomeDaConta(conta.id_conta_mae) }) }}
+                · {{ t('contas.ligadaA', { nome: nomeDaConta(conta.id_conta_mae) ?? '' }) }}
               </template>
             </small>
           </span>

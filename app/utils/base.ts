@@ -16,7 +16,7 @@ export function obterOuGerarBase(): number {
 
   // 30 bits de entropia -> 0..999 999 999; a probabilidade de colisão entre dois
   // dispositivos é desprezável (~1 em 10^9).
-  const aleatoria = crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000_000
+  const aleatoria = crypto.getRandomValues(new Uint32Array(1))[0]! % 1_000_000_000
   localStorage.setItem(CHAVE_BASE, String(aleatoria))
   return aleatoria
 }

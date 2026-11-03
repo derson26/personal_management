@@ -164,4 +164,86 @@ test.describe('Backup / reset locais (Fase 3)', () => {
     expect(resultado.nomes).toEqual(['Conta Restaurada'])
     expect(resultado.restaurou).toBe(true)
   })
+  test('recupera uma gravação interrompida a meio (cópia completa + marca)', async ({ page }) => {
+    await page.goto('/')
+    await page.waitForLoadState('networkidle')
+
+    // A escrita fica gravada no OPFS antes de a promessa resolver.
+    await page.evaluate(async () => {
+      await window.__db!.criar('contas', {
+        moeda: 'Euro',
+        sigla_da_moeda: 'EUR',
+        tipo_de_conta: 'Ordem',
+        iban_id: 'PT50',
+        valor: 100000,
+        nome: 'Conta Atómica',
+      })
+    })
+
+    // Simula o browser a fechar a meio da gravação do ficheiro principal: a cópia
+    // (.tmp) e a marca (.tmp.ok) já estão escritas, mas o pm.db ficou vazio.
+    await page.evaluate(async () => {
+      const root = await navigator.storage.getDirectory()
+      const escrever = async (nome: string, bytes: Uint8Array) => {
+        const gravador = await (await root.getFileHandle(nome, { create: true })).createWritable()
+        await gravador.write(bytes)
+        await gravador.close()
+      }
+      const atual = new Uint8Array(await (await (await root.getFileHandle('pm.db')).getFile()).arrayBuffer())
+      await escrever('pm.db.tmp', atual)
+      await escrever('pm.db.tmp.ok', new Uint8Array([1]))
+      await escrever('pm.db', new Uint8Array(0))
+    })
+
+    await page.reload()
+    await page.waitForLoadState('networkidle')
+
+    const resultado = await page.evaluate(async () => {
+      const contas = await window.__db!.listar('contas')
+      const root = await navigator.storage.getDirectory()
+      const nomes: string[] = []
+      for await (const [nome] of (root as unknown as { entries(): AsyncIterable<[string, unknown]> }).entries()) {
+        nomes.push(nome)
+      }
+      return { contas: contas.map((c) => c.nome), auxiliares: nomes.filter((n) => n.includes('.tmp')) }
+    })
+    expect(resultado.contas).toEqual(['Conta Atómica'])
+    expect(resultado.auxiliares).toEqual([])
+  })
+
+  test('recupera do snapshot quando o ficheiro principal desaparece', async ({ page }) => {
+    await page.goto('/')
+    await page.waitForLoadState('networkidle')
+
+    await page.evaluate(async () => {
+      await window.__db!.criar('contas', {
+        moeda: 'Euro',
+        sigla_da_moeda: 'EUR',
+        tipo_de_conta: 'Ordem',
+        iban_id: 'PT50',
+        valor: 100000,
+        nome: 'Conta do Snapshot',
+      })
+    })
+    await expect
+      .poll(
+        async () =>
+          page.evaluate(async () =>
+            (await window.__db!.listarHistorico()).some((h) => h.tipo === 'backup'),
+          ),
+        { timeout: 5_000 },
+      )
+      .toBe(true)
+
+    await page.evaluate(async () => {
+      const root = await navigator.storage.getDirectory()
+      await root.removeEntry('pm.db')
+    })
+
+    await page.reload()
+    await page.waitForLoadState('networkidle')
+
+    const nomes = await page.evaluate(async () => (await window.__db!.listar('contas')).map((c) => c.nome))
+    expect(nomes).toEqual(['Conta do Snapshot'])
+  })
 })

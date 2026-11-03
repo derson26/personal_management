@@ -1,5 +1,5 @@
 import type { DispositivoConexao } from './useConexao'
-import { CHAVE_CODIGO_PARTILHA, CHAVE_ONLINE, CHAVE_PARES } from '~/utils/chaves'
+import { CHAVE_CODIGO_PARTILHA, CHAVE_DISPOSITIVO_ATUAL, CHAVE_ONLINE, CHAVE_PARES } from '~/utils/chaves'
 
 /**
  * Estado global da ligação (partilhado entre páginas).
@@ -12,6 +12,11 @@ import { CHAVE_CODIGO_PARTILHA, CHAVE_ONLINE, CHAVE_PARES } from '~/utils/chaves
 export function useEstadoConexao() {
   const online = useState(CHAVE_ONLINE, () => true)
   const pares = useState<DispositivoConexao[]>(CHAVE_PARES, () => [])
+  /**
+   * Este dispositivo, tal como o servidor o devolveu no último heartbeat (o
+   * plugin `conexao.client.ts` é o único que faz o heartbeat; as páginas leem daqui).
+   */
+  const dispositivo = useState<DispositivoConexao | null>(CHAVE_DISPOSITIVO_ATUAL, () => null)
   /** Código de partilha do grupo (chave da sala de sincronização). */
   const codigo = useState<string>(CHAVE_CODIGO_PARTILHA, () => '')
 
@@ -19,5 +24,5 @@ export function useEstadoConexao() {
   /** Emparelhado mas sem internet: a sincronização fica em pausa até voltar a ligação. */
   const offlineEmparelhado = computed(() => emparelhado.value && !online.value)
 
-  return { online, pares, codigo, emparelhado, offlineEmparelhado }
+  return { online, pares, dispositivo, codigo, emparelhado, offlineEmparelhado }
 }

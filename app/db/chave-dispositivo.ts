@@ -19,18 +19,18 @@ const ALGORITMO_RSA: RsaHashedKeyGenParams = {
 
 function bytesParaBase64(bytes: Uint8Array): string {
   let binario = ''
-  for (let i = 0; i < bytes.length; i += 1) binario += String.fromCharCode(bytes[i])
+  for (let i = 0; i < bytes.length; i += 1) binario += String.fromCharCode(bytes[i]!)
   return btoa(binario)
 }
 
-function base64ParaBytes(base64: string): Uint8Array {
+function base64ParaBytes(base64: string): Uint8Array<ArrayBuffer> {
   const binario = atob(base64)
   const bytes = new Uint8Array(binario.length)
   for (let i = 0; i < binario.length; i += 1) bytes[i] = binario.charCodeAt(i)
   return bytes
 }
 
-function hexParaBytes(hex: string): Uint8Array {
+function hexParaBytes(hex: string): Uint8Array<ArrayBuffer> {
   const bytes = new Uint8Array(hex.length / 2)
   for (let i = 0; i < hex.length; i += 2) bytes[i / 2] = parseInt(hex.slice(i, i + 2), 16)
   return bytes
@@ -75,4 +75,15 @@ export async function cifrarChaveSync(hex: string, publicaPar: CryptoKey): Promi
 export async function decifrarChaveSync(base64: string, privada: CryptoKey): Promise<string> {
   const bytes = await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, privada, base64ParaBytes(base64))
   return bytesParaHex(new Uint8Array(bytes))
+}
+
+/**
+ * Impressão digital de uma chave pública (SPKI, base64): os primeiros 16 bytes
+ * do SHA-256 em hex, em grupos de 4 (ex.: "a1b2 c3d4 …"). Serve para o
+ * utilizador comparar, nos dois ecrãs, que a chave do par não foi trocada.
+ */
+export async function impressaoDigital(base64: string): Promise<string> {
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', base64ParaBytes(base64)))
+  const hex = bytesParaHex(hash.slice(0, 16))
+  return hex.match(/.{4}/g)!.join(' ')
 }

@@ -83,3 +83,66 @@ export function migrarTriggerAcerto(db: Database, schemaSql: string): void {
   `)
   db.run(schemaSql)
 }
+
+/** Migração: garante que a tabela de eventos existe em bases de dados antigas. */
+export function garantirSchemaSync(db: Database, schemaSql: string): void {
+  migrarMovimento(db, schemaSql)
+  migrarTriggerAcerto(db, schemaSql)
+
+  db.run(`
+    CREATE TABLE IF NOT EXISTS Evento (
+      id_evento INTEGER PRIMARY KEY,
+      tipo TEXT NOT NULL CHECK (tipo IN ('criar', 'atualizar', 'remover', 'investir', 'resgatar', 'transferencia')),
+      recurso TEXT NOT NULL,
+      chave TEXT,
+      dados TEXT NOT NULL DEFAULT '{}',
+      criado_em TEXT NOT NULL DEFAULT (datetime('now')),
+      relogio INTEGER NOT NULL DEFAULT 0
+    )
+  `)
+  // Migração: adiciona a coluna `relogio` (relógio lógico) a bases antigas que
+  // ainda não a têm (criadas antes da ordenação determinística da fusão).
+  const colunas = db.exec("PRAGMA table_info('Evento')")
+  const temRelogio = (colunas[0]?.values ?? []).some((linha) => linha[1] === 'relogio')
+  if (!temRelogio) db.run('ALTER TABLE Evento ADD COLUMN relogio INTEGER NOT NULL DEFAULT 0')
+  // Migração: os movimentos derivados de Gasto/Rendimento passam a usar
+  // `id_movimento` negativo (par para Gasto, ímpar para Rendimento) para não
+  // colidirem com os IDs positivos dos movimentos sincronizados. Recria os
+  // triggers (bases antigas tinham a versão sem id explícito).
+  db.run(`
+    DROP TRIGGER IF EXISTS trg_gasto_criar_movimento;
+    DROP TRIGGER IF EXISTS trg_rendimento_criar_movimento;
+    CREATE TRIGGER trg_gasto_criar_movimento AFTER INSERT ON Gasto
+    BEGIN
+      INSERT INTO Movimento (id_movimento, id_conta, tipo_operacao, data, descricao, valor, origem, origem_id)
+      VALUES (
+        -NEW.id_gasto * 2,
+        NEW.id_conta,
+        'Pagamento',
+        COALESCE(NEW.data, substr(NEW.mes_ano, 4, 4) || '-' || substr(NEW.mes_ano, 1, 2) || '-01'),
+        NEW.descricao,
+        -NEW.valor,
+        'Gasto',
+        NEW.id_gasto
+      );
+    END;
+    CREATE TRIGGER trg_rendimento_criar_movimento AFTER INSERT ON Rendimento
+    BEGIN
+      INSERT INTO Movimento (id_movimento, id_conta, tipo_operacao, data, descricao, valor, origem, origem_id)
+      VALUES (
+        -(NEW.id_rendimento * 2 + 1),
+        NEW.id_conta,
+        'Depósito',
+        COALESCE(NEW.data, substr(NEW.mes_ano, 4, 4) || '-' || substr(NEW.mes_ano, 1, 2) || '-01'),
+        NEW.descricao,
+        NEW.valor,
+        'Rendimento',
+        NEW.id_rendimento
+      );
+    END;
+  `)
+  // Migração: remove o trigger que impedia criar planos com data anterior — a
+  // regra passou a ser do frontend (planos/inserir.vue), porque na sincronização
+  // ele bloqueava a fusão de planos de meses diferentes entre dispositivos.
+  db.run('DROP TRIGGER IF EXISTS trg_plano_nao_anterior;')
+}

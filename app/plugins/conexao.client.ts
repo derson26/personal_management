@@ -21,7 +21,7 @@ import { CHAVE_DADOS_VERSAO, CHAVE_DISPOSITIVO } from '~/utils/chaves'
  * eventos via `/api/sync`. Um polling leve sincroniza em segundo plano.
  */
 export default defineNuxtPlugin(async () => {
-  const { online, pares, codigo } = useEstadoConexao()
+  const { online, pares, codigo, dispositivo: dispositivoAtual } = useEstadoConexao()
   const { presenca, sincronizar } = useSync()
 
   // Injeta o estado de conexão na camada de dados (cliente.ts), em vez de a
@@ -52,7 +52,7 @@ export default defineNuxtPlugin(async () => {
     if (!d) return
     try {
       const publica = await obterChavePublica()
-      if (publica && d.chave_publica !== publica) await registarChavePublica(d.id, publica)
+      if (publica && d.chave_publica !== publica) await registarChavePublica(publica)
     } catch {
       // silencioso — o par pode importar a chave manualmente
     }
@@ -80,6 +80,7 @@ export default defineNuxtPlugin(async () => {
       // (o /estado também marca a presença — heartbeat).
       const { dispositivo, pares: novos } = await obterOuRegistarConexao('Dispositivo')
       pares.value = novos
+      dispositivoAtual.value = dispositivo
       garantirChavePublica(dispositivo)
       importarChavePendente(dispositivo)
     } catch {
@@ -145,6 +146,7 @@ export default defineNuxtPlugin(async () => {
         if (!dispositivo) return
         const mudou = paresDiferentes(pares.value, novos)
         pares.value = novos
+        dispositivoAtual.value = dispositivo
         garantirChavePublica(dispositivo)
         importarChavePendente(dispositivo)
         if (mudou) {

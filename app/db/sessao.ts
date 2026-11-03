@@ -19,6 +19,8 @@
  * embrulhada e volta a exigir o PIN.
  */
 
+import { paraBuffer } from './bytes'
+
 const NOME_BD = 'pm-sessao'
 const NOME_STORE = 'chaves'
 const CHAVE_PUK = 'puk'
@@ -111,9 +113,9 @@ export async function obterMk(): Promise<CryptoKey | null> {
 
     return await crypto.subtle.unwrapKey(
       'raw',
-      dados.wrapped,
+      paraBuffer(dados.wrapped),
       puk,
-      { name: 'AES-GCM', iv: dados.nonce },
+      { name: 'AES-GCM', iv: paraBuffer(dados.nonce) },
       { name: 'AES-GCM', length: 256 },
       true,
       ['encrypt', 'decrypt'],

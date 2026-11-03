@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
+import { gerarConvite } from './ajudantes'
 
-test('bloqueia a escrita quando emparelhado e sem internet', async ({ browser }) => {
+test('sem internet avisa mas continua a escrever localmente (offline-first)', async ({ browser }) => {
   const ctxA = await browser.newContext()
   const ctxB = await browser.newContext()
   const pageA = await ctxA.newPage()
@@ -9,15 +10,8 @@ test('bloqueia a escrita quando emparelhado e sem internet', async ({ browser })
   await pageA.goto('/conexao')
   await pageB.goto('/conexao')
 
-  let codigoA = ''
-  await expect
-    .poll(async () => (codigoA = (await pageA.locator('.codigo-conexao').textContent())!.trim()), {
-      timeout: 15_000,
-    })
-    .toMatch(/^[A-Z2-9]{6}$/)
-
   // B emparelha com A.
-  await pageB.fill('#conexao-codigo', codigoA)
+  await pageB.fill('#conexao-codigo', await gerarConvite(pageA))
   await pageB.click('button:has-text("Emparelhar")')
   await expect(pageB.locator('.conexao-par')).toHaveCount(1)
 
@@ -29,10 +23,10 @@ test('bloqueia a escrita quando emparelhado e sem internet', async ({ browser })
   // Simula ficar sem internet.
   await pageA.evaluate(() => window.dispatchEvent(new Event('offline')))
 
-  // O aviso de só-leitura deve aparecer.
+  // O aviso de offline deve aparecer.
   await expect(pageA.locator('.aviso-offline')).toBeVisible()
 
-  // A escrita deve falhar.
+  // A escrita vai para a réplica local (offline-first) e sincroniza mais tarde.
   const erro = await pageA.evaluate(async () => {
     try {
       await window.__db!.criar('contas', {
@@ -41,14 +35,16 @@ test('bloqueia a escrita quando emparelhado e sem internet', async ({ browser })
         tipo_de_conta: 'Ordem',
         iban_id: 'PT50',
         valor: 100000,
-        nome: 'Conta Bloqueada',
+        nome: 'Conta Offline',
       })
       return ''
     } catch (e) {
       return (e as Error).message
     }
   })
-  expect(erro).toContain('só-leitura')
+  expect(erro).toBe('')
+  const contas = await pageA.evaluate(async () => window.__db!.listar('contas'))
+  expect(contas.map((c) => c.nome)).toContain('Conta Offline')
 
   await ctxA.close()
   await ctxB.close()

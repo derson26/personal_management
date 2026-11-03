@@ -41,12 +41,18 @@ import {
   reaplicarPin,
   verificarPin,
   estaEncriptado,
-  extrairSalt,
+  precisaMigrar,
   ehPinValido,
 } from './cifra'
 import { guardarMk, obterMk, limparMk } from './sessao'
-import { migrarMovimento, migrarTriggerAcerto } from './migracoes'
+import { garantirSchemaSync as garantirSchemaSyncCom } from './migracoes'
+import { validarBackup } from './backup'
 import { OpfsStorage, type Storage } from './storage'
+
+/** Aplica as migrações de schema a uma BD (antiga ou nova). */
+function garantirSchemaSync(db: Database): void {
+  garantirSchemaSyncCom(db, SCHEMA_SQL)
+}
 
 const NOME_FICHEIRO = 'pm.db'
 const NOME_BACKUP = 'pm.backup.db' // legado: primeiro snapshot (migra para o esquema rotativo)
@@ -130,6 +136,23 @@ async function inicializarImpl(): Promise<void> {
       if (!restaurado) criarNovaBase(sql)
     }
   } else {
+    // Sem ficheiro principal mas com snapshots (ex.: perdeu-se o ficheiro):
+    // recupera do snapshot mais recente em vez de começar com uma BD vazia.
+    for (const nome of await listarSnapshots()) {
+      const backup = await storage.ler(nome)
+      if (!backup) continue
+      if (estaEncriptado(backup)) {
+        blobAtual = backup
+        await storage.gravar(NOME_FICHEIRO, backup)
+        registarHistorico('restauro').catch(() => {})
+        return
+      }
+      if (carregarBlob(sql, backup)) {
+        await storage.gravar(NOME_FICHEIRO, backup)
+        registarHistorico('restauro').catch(() => {})
+        return
+      }
+    }
     criarNovaBase(sql)
   }
 }
@@ -219,6 +242,27 @@ async function persistirAgora(): Promise<void> {
   sujo = false
   // Cópia de segurança em segundo plano após cada mutação (insert/update/delete).
   agendarBackup()
+}
+
+/** Mensagens recebidas e ainda não processadas (inclui a que está a correr). */
+let pendentes = 0
+
+/**
+ * Confirma uma escrita do utilizador: grava já no OPFS antes de responder, para
+ * a alteração não se perder se a app for fechada logo a seguir. Numa rajada de
+ * mensagens (outras já na fila), adia para a última — que grava tudo de uma vez.
+ * Uma falha a gravar não desfaz a alteração em memória: volta a tentar depois.
+ */
+async function confirmarEscrita(): Promise<void> {
+  if (pendentes > 1) {
+    marcarSujo()
+    return
+  }
+  try {
+    await persistirAgora()
+  } catch {
+    marcarSujo()
+  }
 }
 
 /** Marca a BD como "suja" e agenda a persistência (debounce) para daqui a pouco. */
@@ -311,97 +355,6 @@ function registarEvento(
   )
 }
 
-/** Migração: garante que a tabela de eventos existe em bases de dados antigas. */
-function garantirSchemaSync(db: Database): void {
-  migrarMovimento(db, SCHEMA_SQL)
-  migrarTriggerAcerto(db, SCHEMA_SQL)
-
-  db.run(`
-    CREATE TABLE IF NOT EXISTS Evento (
-      id_evento INTEGER PRIMARY KEY,
-      tipo TEXT NOT NULL CHECK (tipo IN ('criar', 'atualizar', 'remover', 'investir', 'resgatar', 'transferencia')),
-      recurso TEXT NOT NULL,
-      chave TEXT,
-      dados TEXT NOT NULL DEFAULT '{}',
-      criado_em TEXT NOT NULL DEFAULT (datetime('now')),
-      relogio INTEGER NOT NULL DEFAULT 0
-    )
-  `)
-  // Migração: adiciona a coluna `relogio` (relógio lógico) a bases antigas que
-  // ainda não a têm (criadas antes da ordenação determinística da fusão).
-  const colunas = db.exec("PRAGMA table_info('Evento')")
-  const temRelogio = (colunas[0]?.values ?? []).some((linha) => linha[1] === 'relogio')
-  if (!temRelogio) db.run('ALTER TABLE Evento ADD COLUMN relogio INTEGER NOT NULL DEFAULT 0')
-  // Migração: os movimentos derivados de Gasto/Rendimento passam a usar
-  // `id_movimento` negativo (par para Gasto, ímpar para Rendimento) para não
-  // colidirem com os IDs positivos dos movimentos sincronizados. Recria os
-  // triggers (bases antigas tinham a versão sem id explícito).
-  db.run(`
-    DROP TRIGGER IF EXISTS trg_gasto_criar_movimento;
-    DROP TRIGGER IF EXISTS trg_rendimento_criar_movimento;
-    CREATE TRIGGER trg_gasto_criar_movimento AFTER INSERT ON Gasto
-    BEGIN
-      INSERT INTO Movimento (id_movimento, id_conta, tipo_operacao, data, descricao, valor, origem, origem_id)
-      VALUES (
-        -NEW.id_gasto * 2,
-        NEW.id_conta,
-        'Pagamento',
-        COALESCE(NEW.data, substr(NEW.mes_ano, 4, 4) || '-' || substr(NEW.mes_ano, 1, 2) || '-01'),
-        NEW.descricao,
-        -NEW.valor,
-        'Gasto',
-        NEW.id_gasto
-      );
-    END;
-    CREATE TRIGGER trg_rendimento_criar_movimento AFTER INSERT ON Rendimento
-    BEGIN
-      INSERT INTO Movimento (id_movimento, id_conta, tipo_operacao, data, descricao, valor, origem, origem_id)
-      VALUES (
-        -(NEW.id_rendimento * 2 + 1),
-        NEW.id_conta,
-        'Depósito',
-        COALESCE(NEW.data, substr(NEW.mes_ano, 4, 4) || '-' || substr(NEW.mes_ano, 1, 2) || '-01'),
-        NEW.descricao,
-        NEW.valor,
-        'Rendimento',
-        NEW.id_rendimento
-      );
-    END;
-  `)
-  // Migração: remove o trigger que impedia criar planos com data anterior — a
-  // regra passou a ser do frontend (planos/inserir.vue), porque na sincronização
-  // ele bloqueava a fusão de planos de meses diferentes entre dispositivos.
-  db.run('DROP TRIGGER IF EXISTS trg_plano_nao_anterior;')
-}
-
-/** Cabeçalho de ficheiro SQLite: "SQLite format 3\0" (16 bytes). */
-function ehSqlite(bytes: Uint8Array): boolean {
-  const magico = 'SQLite format 3\u0000'
-  if (bytes.length < magico.length) return false
-  for (let i = 0; i < magico.length; i += 1) {
-    if (bytes[i] !== magico.charCodeAt(i)) return false
-  }
-  return true
-}
-
-/** Confirma que os bytes são uma cópia desta app (tem as tabelas esperadas). */
-function validarBackup(bytes: Uint8Array, sql: SqlJsStatic): void {
-  if (!ehSqlite(bytes)) {
-    throw new ErroRecurso('O ficheiro não é uma base de dados SQLite válida.')
-  }
-  const temporaria = new sql.Database(bytes)
-  try {
-    const tabelas = criarContextoSqlJs(temporaria)
-      .consultar("SELECT name FROM sqlite_master WHERE type = 'table'")
-      .map((linha) => linha.name)
-    if (!tabelas.includes('Conta') || !tabelas.includes('Movimento')) {
-      throw new ErroRecurso('O ficheiro não parece ser uma cópia desta app (tabelas em falta).')
-    }
-  } finally {
-    temporaria.close()
-  }
-}
-
 type Mensagem =
   | { tipo: 'listar'; recurso: string; filtros?: Record<string, unknown>; id: number }
   | { tipo: 'obter'; recurso: string; chave: string | number; id: number }
@@ -489,7 +442,7 @@ async function lidarSeguranca(mensagem: MensagemSeguranca): Promise<void> {
       // bloqueio (db === null). Com PIN, tenta a sessão persistente; se não
       // existir, db fica null até `desbloquear` (pede o PIN).
       if (!encriptada && !db) await inicializar()
-      else if (encriptada && !db) await tentarAutoDesbloquear(blob)
+      else if (encriptada && blob && !db) await tentarAutoDesbloquear(blob)
       responder(mensagem.id, { encriptada, bloqueada: db === null })
       break
     }
@@ -510,6 +463,11 @@ async function lidarSeguranca(mensagem: MensagemSeguranca): Promise<void> {
       db.run('PRAGMA foreign_keys = ON')
       chave = mk
       blobAtual = blob
+      // Ficheiro antigo (PIN com PBKDF2): re-embrulha a MK com Argon2id (v3).
+      if (precisaMigrar(blob)) {
+        blobAtual = await reaplicarPin(blob, mk, mensagem.password)
+        await storage.gravar(NOME_FICHEIRO, blobAtual)
+      }
       // Sessão persistente: embrulha a MK para sobreviver a reloads.
       await guardarMk(mk).catch(() => {})
       responder(mensagem.id, { ok: true })
@@ -704,7 +662,7 @@ async function lidar(mensagem: Mensagem): Promise<void> {
         // para a sincronização não reaplicar as conversões (ex.: % → decimal).
         const dados = { ...linha, ...mensagem.corpo }
         registarEvento(ctx, 'criar', mensagem.recurso, String(linha[config.chave]), dados)
-        marcarSujo()
+        await confirmarEscrita()
         responder(mensagem.id, { linha })
         break
       }
@@ -712,7 +670,7 @@ async function lidar(mensagem: Mensagem): Promise<void> {
         const config = configRecurso(mensagem.recurso)
         const linha = atualizarRecurso(ctx, config, mensagem.chave, mensagem.corpo)
         registarEvento(ctx, 'atualizar', mensagem.recurso, String(mensagem.chave), mensagem.corpo)
-        marcarSujo()
+        await confirmarEscrita()
         responder(mensagem.id, { linha })
         break
       }
@@ -720,7 +678,7 @@ async function lidar(mensagem: Mensagem): Promise<void> {
         const config = configRecurso(mensagem.recurso)
         const resultado = removerRecurso(ctx, config, mensagem.chave)
         registarEvento(ctx, 'remover', mensagem.recurso, String(mensagem.chave), {})
-        marcarSujo()
+        await confirmarEscrita()
         responder(mensagem.id, resultado)
         break
       }
@@ -730,7 +688,7 @@ async function lidar(mensagem: Mensagem): Promise<void> {
       }
       case 'exec': {
         const resultado = ctx.executar(mensagem.sql, mensagem.params ?? [])
-        marcarSujo()
+        await confirmarEscrita()
         responder(mensagem.id, { mudancas: resultado.mudancas })
         break
       }
@@ -753,27 +711,27 @@ async function lidar(mensagem: Mensagem): Promise<void> {
       }
       case 'aplicar-eventos': {
         aplicarEventos(ctx, mensagem.eventos)
-        marcarSujo()
+        await confirmarEscrita()
         responder(mensagem.id, { ok: true })
         break
       }
       case 'reconstruir-historico': {
         const aplicados = reconstruirHistorico(ctx, mensagem.recursos)
-        marcarSujo()
+        await confirmarEscrita()
         responder(mensagem.id, { ok: true, aplicados })
         break
       }
       case 'investir': {
         const resultado = investir(ctx, mensagem.corpo)
         registarEvento(ctx, 'investir', 'movimentos', null, mensagem.corpo)
-        marcarSujo()
+        await confirmarEscrita()
         responder(mensagem.id, resultado)
         break
       }
       case 'resgatar': {
         const resultado = resgatar(ctx, mensagem.corpo)
         registarEvento(ctx, 'resgatar', 'movimentos', null, mensagem.corpo)
-        marcarSujo()
+        await confirmarEscrita()
         responder(mensagem.id, resultado)
         break
       }
@@ -785,7 +743,7 @@ async function lidar(mensagem: Mensagem): Promise<void> {
           ...mensagem.corpo,
           id_transferencia: resultado.id_transferencia,
         })
-        marcarSujo()
+        await confirmarEscrita()
         responder(mensagem.id, resultado)
         break
       }
@@ -794,7 +752,7 @@ async function lidar(mensagem: Mensagem): Promise<void> {
         // Propaga a anulação como um "remover" do pseudo-recurso `transferencias`,
         // chaveado pelo id estável da transferência.
         registarEvento(ctx, 'remover', 'transferencias', String(resultado.id_transferencia), {})
-        marcarSujo()
+        await confirmarEscrita()
         responder(mensagem.id, resultado)
         break
       }
@@ -877,7 +835,11 @@ self.onmessage = (evento: MessageEvent<Mensagem>) => {
 
   // Processa as mensagens em fila para evitar corridas entre operações
   // (em particular o `db.export()` em persistir fecha/reabre a ligação).
+  pendentes += 1
   fila = fila
     .then(() => lidar(mensagem))
     .catch(() => {})
+    .finally(() => {
+      pendentes -= 1
+    })
 }
