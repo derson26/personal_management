@@ -149,7 +149,7 @@ async function terminarSessao() {
     <h2>{{ t('conta.dispositivos') }}</h2>
     <p class="fraco">{{ t('conta.dispositivosDescricao') }}</p>
     <p v-if="!online" class="fraco">{{ t('layout.semInternet') }}</p>
-    <ul v-else class="lista-base">
+    <ul v-else class="lista-itens">
       <li v-for="sessao in sessoes" :key="sessao.id" class="sessao">
         <div>
           <strong>{{ sessao.dispositivo || t('conta.dispositivoSemNome') }}</strong>
@@ -172,6 +172,12 @@ async function terminarSessao() {
 </template>
 
 <style scoped>
+.lista-itens {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+}
+
 .sessao {
   display: flex;
   align-items: center;

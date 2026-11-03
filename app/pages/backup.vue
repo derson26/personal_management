@@ -189,7 +189,7 @@ function dataHistorico(data: string): string {
     <p class="fraco">{{ t('backup.descricaoAutomatico') }}</p>
     <p v-if="!online" class="fraco">{{ t('layout.semInternet') }}</p>
     <p v-else-if="!backups.length" class="fraco">{{ t('backup.semBackups') }}</p>
-    <ul v-else class="lista-base">
+    <ul v-else class="lista-itens">
       <li v-for="b in backups" :key="b.id" class="backup">
         <span>{{ dataHistorico(b.criado_em) }} <span class="fraco">· v{{ b.versao }}</span></span>
         <button
@@ -261,6 +261,12 @@ function dataHistorico(data: string): string {
 </template>
 
 <style scoped>
+.lista-itens {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+}
+
 .backup {
   display: flex;
   align-items: center;

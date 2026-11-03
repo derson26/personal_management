@@ -136,7 +136,7 @@ async function escolher(evento: Event) {
 
   <section v-if="recebidos.length" class="cartao cartao--destaque">
     <h2>{{ t('partilha.convitesRecebidos') }}</h2>
-    <ul class="lista-base">
+    <ul class="lista-itens">
       <li v-for="c in recebidos" :key="c.id" class="item">
         <span>{{ t('partilha.conviteDe', { nome: c.convidado_por, espaco: c.espaco }) }}</span>
         <span class="acoes">
@@ -174,7 +174,7 @@ async function escolher(evento: Event) {
 
   <section class="cartao">
     <h2>{{ t('partilha.membros') }}</h2>
-    <ul class="lista-base">
+    <ul class="lista-itens">
       <li v-for="m in membros" :key="m.id" class="item">
         <span>
           <strong>{{ m.nome }}</strong>
@@ -213,7 +213,7 @@ async function escolher(evento: Event) {
         {{ t('partilha.enviarConvite') }}
       </button>
     </form>
-    <ul v-if="convites.length" class="lista-base" style="margin-top: 0.75rem">
+    <ul v-if="convites.length" class="lista-itens" style="margin-top: 0.75rem">
       <li v-for="c in convites" :key="c.id" class="item">
         <span>{{ c.email }} <span class="fraco">· {{ t('partilha.pendente') }}</span></span>
         <button class="btn" type="button" :disabled="aProcessar" @click="cancelarConvite(c)">
@@ -236,6 +236,12 @@ async function escolher(evento: Event) {
 </template>
 
 <style scoped>
+.lista-itens {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+}
+
 .item {
   display: flex;
   align-items: center;
