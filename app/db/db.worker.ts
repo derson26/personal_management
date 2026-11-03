@@ -41,6 +41,7 @@ import {
   reaplicarPin,
   verificarPin,
   estaEncriptado,
+  precisaMigrar,
   extrairSalt,
   ehPinValido,
 } from './cifra'
@@ -510,6 +511,11 @@ async function lidarSeguranca(mensagem: MensagemSeguranca): Promise<void> {
       db.run('PRAGMA foreign_keys = ON')
       chave = mk
       blobAtual = blob
+      // Ficheiro antigo (PIN com PBKDF2): re-embrulha a MK com Argon2id (v3).
+      if (precisaMigrar(blob)) {
+        blobAtual = await reaplicarPin(blob, mk, mensagem.password)
+        await storage.gravar(NOME_FICHEIRO, blobAtual)
+      }
       // Sessão persistente: embrulha a MK para sobreviver a reloads.
       await guardarMk(mk).catch(() => {})
       responder(mensagem.id, { ok: true })

@@ -10,7 +10,11 @@ import {
   estaEncriptado,
   gerarChaveMestre,
   gerarSalt,
+  precisaMigrar,
   reaplicarPin,
+  verificarPin,
+  VERSAO_ENCRIPTADA,
+  VERSAO_PBKDF2,
 } from '../../app/db/cifra'
 
 function dados(texto = 'conteúdo sensível'): Uint8Array {
@@ -90,5 +94,49 @@ describe('cifra (chave-mestre + PIN + chave de recuperação)', () => {
     expect(ehPinValido('1234567')).toBe(false)
     expect(ehPinValido('12a456')).toBe(false)
     expect(ehPinValido('')).toBe(false)
+  })
+})
+
+describe('formato v3 (Argon2id) e migração de v2 (PBKDF2)', () => {
+  /** Converte um blob v3 num blob v2 equivalente (PIN embrulhado com PBKDF2). */
+  async function paraV2(blob: Uint8Array, mk: CryptoKey, pin: string): Promise<Uint8Array> {
+    const salt = gerarSalt()
+    const chave = await derivarChave(pin, salt)
+    const nonce = crypto.getRandomValues(new Uint8Array(12))
+    const embrulhada = new Uint8Array(await crypto.subtle.wrapKey('raw', mk, chave, { name: 'AES-GCM', iv: nonce }))
+    const v2 = new Uint8Array(blob)
+    v2[0] = VERSAO_PBKDF2
+    v2.set(salt, 1)
+    v2.set(nonce, 17)
+    v2.set(embrulhada, 29)
+    return v2
+  }
+
+  it('os ficheiros novos são v3 e não precisam de migração', async () => {
+    const { blob } = await encriptarComPin(dados(), '123456')
+    expect(blob[0]).toBe(VERSAO_ENCRIPTADA)
+    expect(VERSAO_ENCRIPTADA).toBe(3)
+    expect(precisaMigrar(blob)).toBe(false)
+  })
+
+  it('abre um ficheiro v2 e migra-o para v3 sem perder dados', async () => {
+    const { blob, mk, chaveRecuperacao } = await encriptarComPin(dados(), '123456')
+    const v2 = await paraV2(blob, mk, '123456')
+
+    expect(estaEncriptado(v2)).toBe(true)
+    expect(precisaMigrar(v2)).toBe(true)
+    const aberto = await desencriptarComPin(v2, '123456')
+    expect(new TextDecoder().decode(aberto.dbBytes)).toBe('conteúdo sensível')
+    await expect(desencriptarComPin(v2, '000000')).rejects.toThrow('PIN incorreto.')
+    expect(await verificarPin(v2, '123456', mk)).toBe(true)
+
+    const v3 = await reaplicarPin(v2, aberto.mk, '123456')
+    expect(v3[0]).toBe(VERSAO_ENCRIPTADA)
+    expect(precisaMigrar(v3)).toBe(false)
+    const reaberto = await desencriptarComPin(v3, '123456')
+    expect(new TextDecoder().decode(reaberto.dbBytes)).toBe('conteúdo sensível')
+    // A chave de recuperação continua a funcionar depois da migração.
+    const recuperado = await desencriptarComRecuperacao(v3, chaveRecuperacao)
+    expect(new TextDecoder().decode(recuperado.dbBytes)).toBe('conteúdo sensível')
   })
 })

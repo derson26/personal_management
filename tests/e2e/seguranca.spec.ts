@@ -86,9 +86,12 @@ test.describe('Segurança / encriptação (Fase 4)', () => {
     const depois = await page.evaluate(async () => {
       const db = window.__db!
       const e = await db.estado()
+      // A sessão persistente evita pedir o PIN após um reload; ao bloquear
+      // (menu/inatividade) a BD volta a exigir o PIN.
+      await db.bloquear()
       let mensagem = ''
       try {
-        await db.listar('contas') // sem desbloquear → deve falhar
+        await db.listar('contas') // bloqueada → deve falhar
       } catch (err) {
         mensagem = (err as Error).message
       }

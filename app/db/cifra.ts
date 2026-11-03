@@ -1,7 +1,7 @@
 /**
  * Cifra whole-file para a base de dados local.
  *
- * Formato do ficheiro encriptado (versão 2):
+ * Formato do ficheiro encriptado (versões 2 e 3, mesmo layout):
  *   versão(1) | salt_pin(16) | nonce_pin(12) | wrapped_pin(48)
  *   | salt_rk(16) | nonce_rk(12) | wrapped_rk(48) | nonce_db(12) | ciphertext_db
  *
@@ -13,9 +13,25 @@
  * desembrulhar. Assim, esquecer o PIN não perde os dados: a chave de
  * recuperação desembrulha a MK. Nem o PIN nem a chave de recuperação são
  * guardados em claro — a MK fica guardada embrulhada com ambos.
+ *
+ * Derivação da chave do PIN:
+ * - **v3** (atual): Argon2id (64 MiB, 3 iterações). Um PIN de 6 algarismos só
+ *   tem 1 milhão de combinações; com PBKDF2 uma GPU testava-as todas em
+ *   minutos se alguém copiasse o ficheiro. O Argon2id exige 64 MiB de memória
+ *   por tentativa, o que torna esse ataque muito mais caro.
+ * - **v2** (antiga): PBKDF2-SHA256 (310 000 iterações). Continua a abrir e é
+ *   migrada para v3 no primeiro desbloqueio com o PIN.
+ * A chave de recuperação (128 bits aleatórios) usa PBKDF2 nas duas versões: a
+ * sua entropia já a protege.
  */
+import { argon2id } from 'hash-wasm'
 
-export const VERSAO_ENCRIPTADA = 2
+export const VERSAO_ENCRIPTADA = 3
+/** Versão antiga (PIN com PBKDF2), ainda suportada para leitura e migração. */
+export const VERSAO_PBKDF2 = 2
+
+/** Parâmetros do Argon2id para o PIN (v3). */
+const ARGON2 = { memoriaKiB: 64 * 1024, iteracoes: 3, paralelismo: 1 }
 const SALT_BYTES = 16
 const NONCE_BYTES = 12
 const WRAPPED_BYTES = 48 // 32 (chave AES-256) + 16 (tag GCM)
@@ -43,7 +59,34 @@ function gerarNonce(): Uint8Array {
 
 /** True se o blob começa com a marca de encriptação (tem PIN). */
 export function estaEncriptado(blob: Uint8Array): boolean {
-  return blob.length > CABECALHO && blob[0] === VERSAO_ENCRIPTADA
+  return blob.length > CABECALHO && (blob[0] === VERSAO_ENCRIPTADA || blob[0] === VERSAO_PBKDF2)
+}
+
+/** True se o ficheiro usa a derivação antiga do PIN e deve ser migrado. */
+export function precisaMigrar(blob: Uint8Array): boolean {
+  return estaEncriptado(blob) && blob[0] === VERSAO_PBKDF2
+}
+
+/** Deriva a chave de embrulho do PIN com Argon2id (v3). */
+export async function derivarChaveArgon2(segredo: string, salt: Uint8Array): Promise<CryptoKey> {
+  const bruto = await argon2id({
+    password: segredo,
+    salt,
+    parallelism: ARGON2.paralelismo,
+    iterations: ARGON2.iteracoes,
+    memorySize: ARGON2.memoriaKiB,
+    hashLength: 32,
+    outputType: 'binary',
+  })
+  return crypto.subtle.importKey('raw', bruto as BufferSource, { name: 'AES-GCM', length: 256 }, false, [
+    'wrapKey',
+    'unwrapKey',
+  ])
+}
+
+/** Chave de embrulho do PIN conforme a versão do ficheiro. */
+function derivarChavePin(pin: string, salt: Uint8Array, versao: number): Promise<CryptoKey> {
+  return versao === VERSAO_PBKDF2 ? derivarChave(pin, salt) : derivarChaveArgon2(pin, salt)
 }
 
 /** Extrai o salt do PIN do cabeçalho. */
@@ -101,7 +144,7 @@ export async function encriptarComPin(
 
   const saltPin = gerarSalt()
   const saltRk = gerarSalt()
-  const keyPin = await derivarChave(pin, saltPin)
+  const keyPin = await derivarChaveArgon2(pin, saltPin)
   const keyRk = await derivarChave(chaveRecuperacao, saltRk)
 
   const noncePin = gerarNonce()
@@ -154,7 +197,7 @@ export async function encriptarComChave(
 /** Verifica se o PIN corresponde à MK guardada (sem desencriptar a BD). */
 export async function verificarPin(blob: Uint8Array, pin: string, mk: CryptoKey): Promise<boolean> {
   const saltPin = extrairSalt(blob)
-  const keyPin = await derivarChave(pin, saltPin)
+  const keyPin = await derivarChavePin(pin, saltPin, blob[0]!)
   const noncePin = blob.slice(OFF_NONCE_PIN, OFF_NONCE_PIN + NONCE_BYTES)
   const wrappedPin = blob.slice(OFF_WRAPPED_PIN, OFF_WRAPPED_PIN + WRAPPED_BYTES)
   try {
@@ -212,7 +255,7 @@ export async function desencriptarComPin(
   pin: string,
 ): Promise<{ dbBytes: Uint8Array; mk: CryptoKey }> {
   const saltPin = extrairSalt(blob)
-  const keyPin = await derivarChave(pin, saltPin)
+  const keyPin = await derivarChavePin(pin, saltPin, blob[0]!)
   try {
     return await desencriptarComChave(blob, keyPin, OFF_NONCE_PIN, OFF_WRAPPED_PIN)
   } catch {
@@ -243,20 +286,24 @@ export async function desencriptarComMk(blob: Uint8Array, mk: CryptoKey): Promis
   )
 }
 
-/** Re-embrulha a MK com um PIN novo, mantendo a BD e a chave de recuperação. */
+/**
+ * Re-embrulha a MK com um PIN novo, mantendo a BD e a chave de recuperação.
+ * Escreve sempre no formato atual (v3, Argon2id) — é também a migração de v2.
+ */
 export async function reaplicarPin(
   blob: Uint8Array,
   mk: CryptoKey,
   pinNovo: string,
 ): Promise<Uint8Array> {
   const saltPin = gerarSalt()
-  const keyPin = await derivarChave(pinNovo, saltPin)
+  const keyPin = await derivarChaveArgon2(pinNovo, saltPin)
   const noncePin = gerarNonce()
   const wrappedPin = new Uint8Array(
     await crypto.subtle.wrapKey('raw', mk, keyPin, { ...ALGORITMO_AES_GCM, iv: noncePin }),
   )
 
   const novo = new Uint8Array(blob)
+  novo[0] = VERSAO_ENCRIPTADA
   novo.set(saltPin, OFF_SALT_PIN)
   novo.set(noncePin, OFF_NONCE_PIN)
   novo.set(wrappedPin, OFF_WRAPPED_PIN)

@@ -84,8 +84,12 @@ into `main`.
 
 - A BD é encriptada **whole-file** com AES-GCM 256. Uma **chave-mestre (MK)**
   aleatória encripta os dados; a MK fica embrulhada com o PIN (6 algarismos,
-  PBKDF2) e com uma **chave de recuperação** (hex, 128 bits), ambas guardadas
-  localmente (`app/db/cifra.ts`, formato versão 2).
+  **Argon2id**, 64 MiB/3 iterações via `hash-wasm`) e com uma **chave de
+  recuperação** (hex, 128 bits, PBKDF2), ambas guardadas localmente
+  (`app/db/cifra.ts`, formato **versão 3**). Ficheiros da versão 2 (PIN com
+  PBKDF2) continuam a abrir e são migrados para v3 no primeiro desbloqueio.
+  Motivo: com 1 milhão de PINs possíveis, PBKDF2 deixava um ficheiro copiado
+  vulnerável a força bruta com GPU em minutos.
 - O PIN **nunca é guardado**: `desbloquear` deriva a chave e tenta desembrulhar a
   MK; se a tag GCM validar, o PIN está correto.
 - **Sessão persistente** (`app/db/sessao.ts`): após o desbloqueio, a MK é
@@ -108,7 +112,7 @@ into `main`.
   utilizador e enviada por email); `recuperar` desembrulha a MK com ela e permite
   definir um PIN novo (`definir-pin-novo`) sem perder os dados.
 - Sem PIN, a BD fica guardada crua no OPFS (`pm.db`). Com PIN, fica encriptada
-  (a primeira marca `versão=2` distingue os dois casos). O email de recuperação é
+  (o primeiro byte `2`/`3` distingue os dois casos). O email de recuperação é
   guardado em claro em `pm.email` (acessível sem desbloquear).
 
 ## Sincronização (zero-knowledge)
@@ -213,6 +217,9 @@ assíncrono `getFile`/`createWritable` para Safari mais antigo.
 
 ## Database
 
+- O `OpfsStorage` (`app/db/storage.ts`) corre as operações **em fila**: os
+  timers de persistência/backup correm fora da fila de mensagens do worker e
+  dois `createSyncAccessHandle` no mesmo ficheiro colidem.
 - `sql.js` (SQLite WASM, in-memory) corre num **Web Worker**; `db.export()` serializa
   para OPFS. `PRAGMA foreign_keys = ON` é reaplicado após cada `export()` (que
   fecha/reabre a ligação). As mensagens do worker são processadas **em fila** para

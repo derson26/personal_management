@@ -12,9 +12,42 @@ export interface Storage {
   listar(prefixo: string): Promise<string[]>
 }
 
-/** Implementação sobre o OPFS do browser (PWA). */
+/**
+ * Implementação sobre o OPFS do browser (PWA).
+ *
+ * As operações correm **uma de cada vez** (fila): um `createSyncAccessHandle`
+ * falha se já houver outro aberto para o mesmo ficheiro, e a persistência
+ * debounced e os backups em segundo plano correm fora da fila de mensagens do
+ * worker. Sem esta fila, uma leitura que colidisse com uma escrita devolvia
+ * `null` ("ficheiro inexistente") — o que podia levar a tratar a BD como vazia.
+ */
 export class OpfsStorage implements Storage {
-  async ler(nome: string): Promise<Uint8Array | null> {
+  private fila: Promise<unknown> = Promise.resolve()
+
+  /** Corre `operacao` depois de todas as anteriores terminarem (com ou sem erro). */
+  private emFila<T>(operacao: () => Promise<T>): Promise<T> {
+    const resultado = this.fila.then(operacao, operacao)
+    this.fila = resultado.catch(() => {})
+    return resultado
+  }
+
+  ler(nome: string): Promise<Uint8Array | null> {
+    return this.emFila(() => this.lerAgora(nome))
+  }
+
+  gravar(nome: string, bytes: Uint8Array): Promise<void> {
+    return this.emFila(() => this.gravarAgora(nome, bytes))
+  }
+
+  apagar(nome: string): Promise<void> {
+    return this.emFila(() => this.apagarAgora(nome))
+  }
+
+  listar(prefixo: string): Promise<string[]> {
+    return this.emFila(() => this.listarAgora(prefixo))
+  }
+
+  private async lerAgora(nome: string): Promise<Uint8Array | null> {
     try {
       const root = await navigator.storage.getDirectory()
       const handle = await root.getFileHandle(nome)
@@ -41,7 +74,7 @@ export class OpfsStorage implements Storage {
     }
   }
 
-  async gravar(nome: string, bytes: Uint8Array): Promise<void> {
+  private async gravarAgora(nome: string, bytes: Uint8Array): Promise<void> {
     const root = await navigator.storage.getDirectory()
     const handle = await root.getFileHandle(nome, { create: true })
 
@@ -65,7 +98,7 @@ export class OpfsStorage implements Storage {
     }
   }
 
-  async apagar(nome: string): Promise<void> {
+  private async apagarAgora(nome: string): Promise<void> {
     try {
       const root = await navigator.storage.getDirectory()
       await root.removeEntry(nome)
@@ -74,7 +107,7 @@ export class OpfsStorage implements Storage {
     }
   }
 
-  async listar(prefixo: string): Promise<string[]> {
+  private async listarAgora(prefixo: string): Promise<string[]> {
     try {
       const root = await navigator.storage.getDirectory()
       const nomes: string[] = []
