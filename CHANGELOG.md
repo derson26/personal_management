@@ -1,0 +1,40 @@
+# [0.2.0](https://github.com/derson26/personal_management/compare/v0.1.0...v0.2.0) (2026-11-03)
+
+
+### Bug Fixes
+
+* **bd:** escritas duráveis e gravação atómica no OPFS ([429ae51](https://github.com/derson26/personal_management/commit/429ae514baae2eab35b3c2014b0db5a2da1c143e))
+* **conexao:** emparelhamento com token, convite e chave fixada ([5f86fd1](https://github.com/derson26/personal_management/commit/5f86fd1a64e64e48f69d86ac3803dd27bb79c4c6))
+* **conexao:** emparelhamento persistente com fallback offline ([e9ccccd](https://github.com/derson26/personal_management/commit/e9ccccd67261a88596b0b693ac74f12f1404b8e3))
+* **contas:** Acerto não é barrado por saldo insuficiente na sincronização ([b24cd20](https://github.com/derson26/personal_management/commit/b24cd20405ce55e8dfc1887edbcbaf23aa463cbd))
+* **contas:** mantém o menu de ações dentro dos limites do ecrã ([24394a6](https://github.com/derson26/personal_management/commit/24394a6860ab39c8e7bcf16fb7111db9b2a67343))
+* **desafios:** layout mobile dos botões e da descrição dos anos ([3d1e08c](https://github.com/derson26/personal_management/commit/3d1e08c3063dcf6f756b46d908fa22a741efddd8))
+* **pwa:** detetar versão desatualizada mesmo sem service worker ([8a76f7f](https://github.com/derson26/personal_management/commit/8a76f7f774c79c67e10d857c6d10a1092170c67c))
+* **rendimentos:** proteção do apagar por conta (e não por mês) ([fd34b7e](https://github.com/derson26/personal_management/commit/fd34b7ea71d58dee0d6ef560a88187cbe4863553))
+* **sync:** aplicar eventos fora de ordem sem abortar (dependências) ([2668dcd](https://github.com/derson26/personal_management/commit/2668dcda645060e055de4a8eeda2ce698c58c4b1))
+* **sync:** evento mais recente vence em chaves reutilizáveis (mes_ano) ([cad3e00](https://github.com/derson26/personal_management/commit/cad3e00b9f15f709fdaebf5ad50fb93ff3aeab20))
+* **sync:** impede perda de dados em cascata e adiciona recuperação ([c08e268](https://github.com/derson26/personal_management/commit/c08e26822c17dec6a46f53a40c0bd98cbfc52476))
+* **sync:** não perder atualizações/remoções que chegam antes do "criar" ([8ee2a29](https://github.com/derson26/personal_management/commit/8ee2a2963e6ba183570ae697af4743d44ff517ae))
+* **sync:** não recriar registos apagados (criar/remover em chave auto-incremento) ([9247991](https://github.com/derson26/personal_management/commit/924799123d825c97a9b40d84cdf737a237231bf2))
+* **sync:** recuperar eventos após deploy (epoch) e corrigir chave dos cursores ([6aedd56](https://github.com/derson26/personal_management/commit/6aedd5690f54347988b73988763283957f30bdc7))
+* **sync:** sincronização não fica presa em eventos com conflito ([b8a779e](https://github.com/derson26/personal_management/commit/b8a779efe5a822a92bc076572a2eab40304aa887))
+
+
+### Features
+
+* **analise:** botão para voltar em Plano, Gastos e Rendimento ([0e7e17e](https://github.com/derson26/personal_management/commit/0e7e17e88d495783eb844df41093a242e3f26e7d))
+* **contas:** botão "Ver contas" no cabeçalho da análise ([18d8f70](https://github.com/derson26/personal_management/commit/18d8f7012bace9ea092aac250b3cbb2409b41311))
+* **contas:** contraparte no extrato, anular transferência e depósito negativo ([12312d9](https://github.com/derson26/personal_management/commit/12312d96ee25735b05c8ad43e3c588085e879a7f))
+* **desafios:** nota explicativa no "valor inicial" (snapshot + rebase) ([4bdf272](https://github.com/derson26/personal_management/commit/4bdf272678ad7e145bed6506d4a24ebf347eb25e))
+* **menu:** reorganizar navegação em Inserir/Ver/Segurança ([54909ce](https://github.com/derson26/personal_management/commit/54909cefb433c8446e1134a0138aa16551005a98))
+* **pwa:** aviso de nova versão + verificação periódica de atualizações ([1861fe8](https://github.com/derson26/personal_management/commit/1861fe87dfb9ff02ea5fba9072bbdfe880fd4170))
+* **seguranca:** PIN derivado com Argon2id (formato v3) ([165017d](https://github.com/derson26/personal_management/commit/165017d1b00818bff954ccd05e620ab36bafec15))
+* **seguranca:** sessão persistente e otimização da sincronização ([91efa28](https://github.com/derson26/personal_management/commit/91efa285e43d0bd2efc8e309cd76b06bd2538f23))
+* **sync:** limites e quotas no /api/sync, envio em lotes ([f98c0b7](https://github.com/derson26/personal_management/commit/f98c0b71fac9d18abfe68d677de57f516e1ad6e1))
+* **sync:** partilha automática da chave de sincronização no emparelhamento ([4eb7d11](https://github.com/derson26/personal_management/commit/4eb7d115dcf7f2af664e4bab58cf2f7cb727e513))
+* **ui:** menu fecha ao clicar, PIN regressa ao insert e pré-requisitos de criação ([f361e28](https://github.com/derson26/personal_management/commit/f361e2827555eb1a4230bd54716c469ada42c747))
+
+
+### Performance Improvements
+
+* **servidor:** presença em memória, um só heartbeat e eventos no Postgres ([a90d925](https://github.com/derson26/personal_management/commit/a90d925c7c6fbedb6e410827103bcd71969170c4))
