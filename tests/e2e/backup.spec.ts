@@ -246,4 +246,59 @@ test.describe('Backup / reset locais (Fase 3)', () => {
     const nomes = await page.evaluate(async () => (await window.__db!.listar('contas')).map((c) => c.nome))
     expect(nomes).toEqual(['Conta do Snapshot'])
   })
+  test('zerar as contas funciona numa base com triggers partidos pela migração antiga', async ({ page }) => {
+    await page.goto('/backup')
+    await page.waitForLoadState('networkidle')
+
+    // Dados: uma conta, um plano e um gasto (o gasto cria um movimento por trigger).
+    await page.evaluate(async () => {
+      const db = window.__db!
+      await db.criar('contas', {
+        moeda: 'Euro',
+        sigla_da_moeda: 'EUR',
+        tipo_de_conta: 'Ordem',
+        iban_id: 'PT50',
+        valor: 100000,
+        nome: 'Conta Zerada',
+      })
+      await db.criar('planos', { mes_ano: '10-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' })
+      const [conta] = await db.listar('contas')
+      await db.criar('gastos', {
+        mes_ano: '10-2026',
+        id_conta: conta!.id_conta,
+        moeda: 'Euro',
+        sigla_da_moeda: 'EUR',
+        tipo_de_gasto: 'Lazer',
+        subtipo: 'Outros',
+        valor: 500,
+        descricao: 'Café',
+      })
+      // Simula a base de um utilizador migrada pela versão antiga: o trigger que
+      // apaga o movimento de um gasto ficou a apontar para "Movimento_antigo".
+      await db.executar('DROP TRIGGER trg_gasto_apagar_movimento')
+      await db.executar(
+        "CREATE TRIGGER trg_gasto_apagar_movimento AFTER DELETE ON Gasto BEGIN DELETE FROM Movimento_antigo WHERE origem = 'Gasto' AND origem_id = OLD.id_gasto; END",
+      )
+      await db.salvar()
+    })
+
+    // Ao abrir a app outra vez, a reparação recria o trigger.
+    await page.reload()
+    await page.waitForLoadState('networkidle')
+
+    await page.click('button:has-text("Apagar mas manter dados da conta bancária")')
+    await page.click('button:has-text("Zerar as contas")')
+    await page.click('.modal button:has-text("Confirmar")')
+    await expect(page.locator('.aviso--erro, [role="alert"]').filter({ hasText: 'Movimento_antigo' })).toHaveCount(0)
+
+    await expect
+      .poll(async () =>
+        page.evaluate(async () => {
+          const contas = await window.__db!.listar('contas')
+          const gastos = await window.__db!.listar('gastos')
+          return { contas: contas.map((c) => [c.nome, c.valor]), gastos: gastos.length }
+        }),
+      )
+      .toEqual({ contas: [['Conta Zerada', 0]], gastos: 0 })
+  })
 })

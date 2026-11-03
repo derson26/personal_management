@@ -11,7 +11,9 @@ function executor(db: PGlite): ExecutorPg {
   }
 }
 
-describe('armazenamento de eventos no Postgres', () => {
+// Cada teste arranca um Postgres em WASM (PGlite): com a suite toda em paralelo
+// demora mais do que os 5 s por omissão.
+describe('armazenamento de eventos no Postgres', { timeout: 30_000 }, () => {
   it('atribui seq monotónico, faz dedup por id_evento e separa salas', async () => {
     const arm = criarArmazenamentoEventosPg(executor(new PGlite()))
     await arm.guardar('S', [

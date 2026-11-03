@@ -10,25 +10,30 @@ import type { Database } from 'sql.js'
 /**
  * Migração do `Movimento`: adiciona `id_conta_contraparte`, `id_transferencia` e
  * o tipo de operação "Acerto". Como o SQLite não permite alterar a CHECK do
- * `tipo_operacao`, a tabela é reconstruída (rename → create → copy → drop), com
- * os triggers removidos antes da cópia para não reaplicar os saldos, e recriados
- * a seguir (o `SCHEMA_SQL` é idempotente e volta a criá-los).
+ * `tipo_operacao`, a tabela é reconstruída com o procedimento recomendado pelo
+ * SQLite: create (`Movimento_novo`) → copy → drop → rename. Os triggers do
+ * Movimento são removidos antes da cópia para não reaplicar os saldos, e
+ * recriados a seguir (o `SCHEMA_SQL` é idempotente e volta a criá-los).
+ *
+ * Importante: NÃO renomear a tabela antiga (`Movimento` → `Movimento_antigo`).
+ * O `ALTER TABLE … RENAME` reescreve os triggers de OUTRAS tabelas (Gasto,
+ * Rendimento) para apontarem para o nome novo; depois do DROP ficavam a
+ * apontar para uma tabela inexistente ("no such table: main.Movimento_antigo").
+ * Ver `repararTriggersMovimento` para as bases que já ficaram assim.
  */
 export function migrarMovimento(db: Database, schemaSql: string): void {
   const info = db.exec("PRAGMA table_info('Movimento')")
   const nomes = (info[0]?.values ?? []).map((linha) => String(linha[1]))
   if (nomes.includes('id_conta_contraparte')) return // já migrado
 
-  db.run(`
-    DROP TRIGGER IF EXISTS trg_movimento_aplicar;
-    DROP TRIGGER IF EXISTS trg_movimento_reverter;
-    DROP TRIGGER IF EXISTS trg_movimento_reajustar;
-    DROP TRIGGER IF EXISTS trg_movimento_investimento_reverter;
-  `)
+  // Remove todos os triggers que referem o Movimento — os dele e os de outras
+  // tabelas (Gasto/Rendimento). Os dele, para a cópia não reaplicar os saldos;
+  // os outros, porque o RENAME final valida-os enquanto o Movimento não existe.
+  // O `SCHEMA_SQL` no fim recria-os todos.
+  apagarTriggersQueReferem(db, 'Movimento')
 
   db.run(`
-    ALTER TABLE Movimento RENAME TO Movimento_antigo;
-    CREATE TABLE Movimento (
+    CREATE TABLE Movimento_novo (
       id_movimento INTEGER PRIMARY KEY AUTOINCREMENT,
       id_conta INTEGER NOT NULL REFERENCES Conta(id_conta),
       tipo_operacao TEXT NOT NULL CHECK (tipo_operacao IN (
@@ -49,18 +54,46 @@ export function migrarMovimento(db: Database, schemaSql: string): void {
       id_conta_contraparte INTEGER,
       id_transferencia INTEGER
     );
-    INSERT INTO Movimento (
+    INSERT INTO Movimento_novo (
       id_movimento, id_conta, tipo_operacao, data, descricao, valor,
       saldo_apos, criado_em, origem, origem_id, origem_investimento
     )
     SELECT
       id_movimento, id_conta, tipo_operacao, data, descricao, valor,
       saldo_apos, criado_em, origem, origem_id, origem_investimento
-    FROM Movimento_antigo;
-    DROP TABLE Movimento_antigo;
+    FROM Movimento;
+    DROP TABLE Movimento;
+    ALTER TABLE Movimento_novo RENAME TO Movimento;
   `)
 
   // Recria triggers + índices (perdidos com o DROP) — o SCHEMA_SQL é idempotente.
+  db.run(schemaSql)
+}
+
+/** Apaga os triggers cuja definição refere `tabela` (ou que estão definidos nela). */
+function apagarTriggersQueReferem(db: Database, tabela: string): void {
+  const res = db.exec(
+    "SELECT name FROM sqlite_master WHERE type = 'trigger' AND (tbl_name = ? OR sql LIKE ?)",
+    [tabela, `%${tabela}%`],
+  )
+  for (const linha of res[0]?.values ?? []) {
+    db.run(`DROP TRIGGER IF EXISTS "${String(linha[0]).replace(/"/g, '""')}"`)
+  }
+}
+
+/**
+ * Reparação: bases migradas pela versão antiga de `migrarMovimento` (que
+ * renomeava `Movimento` para `Movimento_antigo`) ficaram com triggers de outras
+ * tabelas a apontar para `Movimento_antigo`, que já não existe. Apaga esses
+ * triggers e reaplica o `SCHEMA_SQL` (idempotente), que os recria corretamente.
+ */
+export function repararTriggersMovimento(db: Database, schemaSql: string): void {
+  const res = db.exec(
+    "SELECT name FROM sqlite_master WHERE type = 'trigger' AND sql LIKE '%Movimento_antigo%'",
+  )
+  const nomes = (res[0]?.values ?? []).map((linha) => String(linha[0]))
+  if (!nomes.length) return
+  for (const nome of nomes) db.run(`DROP TRIGGER IF EXISTS "${nome.replace(/"/g, '""')}"`)
   db.run(schemaSql)
 }
 
@@ -86,6 +119,7 @@ export function migrarTriggerAcerto(db: Database, schemaSql: string): void {
 
 /** Migração: garante que a tabela de eventos existe em bases de dados antigas. */
 export function garantirSchemaSync(db: Database, schemaSql: string): void {
+  repararTriggersMovimento(db, schemaSql)
   migrarMovimento(db, schemaSql)
   migrarTriggerAcerto(db, schemaSql)
 
