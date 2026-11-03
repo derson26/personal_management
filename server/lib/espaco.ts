@@ -1,0 +1,319 @@
+/**
+ * Motor do espaço: cada espaço é uma base SQLite (o mesmo `db/schema.sql`, com
+ * os mesmos triggers e regras) guardada no Postgres (`espacos.dados`).
+ *
+ * O servidor é o único sítio onde se escreve: aplica cada operação com o código
+ * partilhado do cliente (`app/db/repositorio.ts`, `operacoes.ts`), incrementa a
+ * `versao` e grava. O browser recebe uma fotografia (snapshot) completa da base
+ * para ler — também offline (só leitura).
+ *
+ * As escritas de cada espaço são serializadas (fila por espaço) e a gravação
+ * confirma a versão (`WHERE versao = $anterior`), por isso duas instâncias do
+ * servidor nunca se sobrepõem em silêncio.
+ */
+import initSqlJs, { type Database, type SqlJsStatic } from 'sql.js'
+import { SCHEMA_SQL } from '../../app/db/schema'
+import { criarContextoSqlJs } from '../../app/db/contexto-sqljs'
+import {
+  atualizarRecurso,
+  configRecurso,
+  criarRecurso,
+  removerRecurso,
+  type ContextoBD,
+  type Linha,
+} from '../../app/db/repositorio'
+import { anularTransferencia, investir, resgatar, transferencia } from '../../app/db/operacoes'
+import { garantirSchemaSync } from '../../app/db/migracoes'
+import { validarBackup } from '../../app/db/backup'
+import { bd } from './bd'
+import { ErroHttp } from './erros'
+
+/** Tamanho máximo de uma base importada/restaurada. */
+export const MAX_BYTES_ESPACO = 50 * 1024 * 1024
+/** Um backup automático por espaço, no máximo de 10 em 10 minutos; guarda os 10 mais recentes. */
+const INTERVALO_BACKUP_MS = 10 * 60 * 1000
+const MAX_BACKUPS = 10
+
+export type Operacao =
+  | { tipo: 'criar'; recurso: string; corpo: Record<string, unknown> }
+  | { tipo: 'atualizar'; recurso: string; chave: string | number; corpo: Record<string, unknown> }
+  | { tipo: 'remover'; recurso: string; chave: string | number }
+  | { tipo: 'investir'; corpo: Record<string, unknown> }
+  | { tipo: 'resgatar'; corpo: Record<string, unknown> }
+  | { tipo: 'transferencia'; corpo: Record<string, unknown> }
+  | { tipo: 'anular-transferencia'; idMovimento: number }
+  | { tipo: 'apagar-mantendo-contas'; zerar: boolean }
+  | { tipo: 'apagar' }
+
+let sqlPromise: Promise<SqlJsStatic> | null = null
+function obterSql(): Promise<SqlJsStatic> {
+  sqlPromise ??= initSqlJs()
+  return sqlPromise
+}
+
+function iso(valor: unknown): string {
+  return valor instanceof Date ? valor.toISOString() : String(valor ?? '')
+}
+
+type EmCache = { db: Database; versao: number }
+const cache = new Map<number, EmCache>()
+const filas = new Map<number, Promise<unknown>>()
+
+/** Corre `fn` depois das operações anteriores do mesmo espaço. */
+function emFila<T>(idEspaco: number, fn: () => Promise<T>): Promise<T> {
+  const anterior = filas.get(idEspaco) ?? Promise.resolve()
+  const resultado = anterior.then(fn, fn)
+  filas.set(
+    idEspaco,
+    resultado.catch(() => {}),
+  )
+  return resultado
+}
+
+function abrir(sql: SqlJsStatic, bytes: Uint8Array | null): Database {
+  const db = bytes && bytes.length ? new sql.Database(bytes) : new sql.Database()
+  if (!bytes || !bytes.length) db.run(SCHEMA_SQL)
+  garantirSchemaSync(db, SCHEMA_SQL)
+  db.run('PRAGMA foreign_keys = ON')
+  return db
+}
+
+/** Exporta a base (o `export()` fecha/reabre a ligação: reativa as FKs). */
+function exportar(db: Database): Uint8Array {
+  const bytes = db.export()
+  db.run('PRAGMA foreign_keys = ON')
+  return bytes
+}
+
+/** Carrega o espaço (da cache, se a versão for a mesma que está no Postgres). */
+async function carregar(idEspaco: number): Promise<EmCache> {
+  const ligacao = await bd()
+  const { rows: v } = await ligacao.consulta('SELECT versao FROM espacos WHERE id = $1', [idEspaco])
+  if (!v[0]) throw new ErroHttp(404, 'Espaço não encontrado.')
+  const versao = Number(v[0].versao)
+  const emCache = cache.get(idEspaco)
+  if (emCache && emCache.versao === versao) return emCache
+
+  const { rows } = await ligacao.consulta('SELECT dados FROM espacos WHERE id = $1', [idEspaco])
+  const dados = rows[0]?.dados as Uint8Array | null
+  emCache?.db.close()
+  const novo = { db: abrir(await obterSql(), dados ? new Uint8Array(dados) : null), versao }
+  cache.set(idEspaco, novo)
+  return novo
+}
+
+/** Grava a nova versão (com verificação otimista) e faz um backup automático se for altura. */
+async function gravar(idEspaco: number, atual: EmCache, idUtilizador: number): Promise<number> {
+  const bytes = exportar(atual.db)
+  const ligacao = await bd()
+  const novaVersao = await ligacao.transacao(async (consulta) => {
+    const { rows } = await consulta(
+      `UPDATE espacos SET dados = $1, versao = versao + 1, atualizado_em = now(), atualizado_por = $2
+        WHERE id = $3 AND versao = $4 RETURNING versao`,
+      [bytes, idUtilizador, idEspaco, atual.versao],
+    )
+    if (!rows[0]) throw new ErroHttp(409, 'O espaço foi alterado ao mesmo tempo. Tenta de novo.')
+    const versao = Number(rows[0].versao)
+    const { rows: ultimo } = await consulta(
+      'SELECT criado_em FROM espacos_backups WHERE id_espaco = $1 ORDER BY criado_em DESC LIMIT 1',
+      [idEspaco],
+    )
+    const ultimoEm = ultimo[0] ? new Date(iso(ultimo[0].criado_em)).getTime() : 0
+    if (Date.now() - ultimoEm >= INTERVALO_BACKUP_MS) {
+      await consulta('INSERT INTO espacos_backups (id_espaco, versao, dados) VALUES ($1, $2, $3)', [idEspaco, versao, bytes])
+      await consulta(
+        `DELETE FROM espacos_backups WHERE id_espaco = $1 AND id NOT IN (
+           SELECT id FROM espacos_backups WHERE id_espaco = $1 ORDER BY criado_em DESC LIMIT $2)`,
+        [idEspaco, MAX_BACKUPS],
+      )
+    }
+    return versao
+  })
+  atual.versao = novaVersao
+  return novaVersao
+}
+
+function aplicar(ctx: ContextoBD, op: Operacao): unknown {
+  switch (op.tipo) {
+    case 'criar':
+      return { linha: criarRecurso(ctx, configRecurso(op.recurso), op.corpo ?? {}) }
+    case 'atualizar':
+      return { linha: atualizarRecurso(ctx, configRecurso(op.recurso), String(op.chave), op.corpo ?? {}) }
+    case 'remover':
+      return removerRecurso(ctx, configRecurso(op.recurso), String(op.chave))
+    case 'investir':
+      return investir(ctx, op.corpo ?? {})
+    case 'resgatar':
+      return resgatar(ctx, op.corpo ?? {})
+    case 'transferencia':
+      return transferencia(ctx, op.corpo ?? {})
+    case 'anular-transferencia':
+      return anularTransferencia(ctx, Number(op.idMovimento))
+    case 'apagar-mantendo-contas':
+      ctx.transacao(() => {
+        ctx.executar('DELETE FROM Gasto')
+        ctx.executar('DELETE FROM Rendimento')
+        ctx.executar('DELETE FROM Posicao_Investimento')
+        ctx.executar('DELETE FROM Desafio')
+        ctx.executar('DELETE FROM Percentagem_Plano')
+        ctx.executar('DELETE FROM Plano')
+        if (op.zerar) {
+          ctx.executar('DELETE FROM Movimento')
+          ctx.executar('UPDATE Conta SET valor = 0, valor_investido = 0, valor_atual = 0')
+        }
+      })
+      return { ok: true }
+    case 'apagar':
+      // A base vazia já foi criada em `aplicarOperacao`.
+      return { ok: true }
+    default:
+      throw new ErroHttp(400, 'Operação inválida.')
+  }
+}
+
+/** Aplica uma operação ao espaço e grava. Devolve o resultado e a nova versão. */
+export function aplicarOperacao(
+  idEspaco: number,
+  idUtilizador: number,
+  op: Operacao,
+): Promise<{ resultado: unknown; versao: number }> {
+  return emFila(idEspaco, async () => {
+    const sql = await obterSql()
+    let atual = await carregar(idEspaco)
+    if (op.tipo === 'apagar') {
+      atual.db.close()
+      atual = { db: abrir(sql, null), versao: atual.versao }
+      cache.set(idEspaco, atual)
+    }
+    const ctx = criarContextoSqlJs(atual.db)
+    let resultado: unknown
+    try {
+      resultado = aplicar(ctx, op)
+    } catch (erro) {
+      // A operação falhou a meio: descarta a cópia em memória (o Postgres tem a boa).
+      cache.delete(idEspaco)
+      // Erros das regras da BD (triggers como "Saldo insuficiente", validações do
+      // repositório) são mensagens para o utilizador.
+      if (erro instanceof ErroHttp) throw erro
+      const status = (erro as { statusCode?: number }).statusCode ?? 400
+      throw new ErroHttp(status, erro instanceof Error ? erro.message : String(erro))
+    }
+    const versao = await gravar(idEspaco, atual, idUtilizador).catch((erro) => {
+      cache.delete(idEspaco)
+      throw erro
+    })
+    return { resultado, versao }
+  })
+}
+
+/** Fotografia completa da base do espaço (para o browser ler, também offline). */
+export function obterSnapshot(idEspaco: number): Promise<{ bytes: Uint8Array; versao: number }> {
+  return emFila(idEspaco, async () => {
+    const atual = await carregar(idEspaco)
+    return { bytes: exportar(atual.db), versao: atual.versao }
+  })
+}
+
+export async function obterVersao(idEspaco: number): Promise<number> {
+  const ligacao = await bd()
+  const { rows } = await ligacao.consulta('SELECT versao FROM espacos WHERE id = $1', [idEspaco])
+  if (!rows[0]) throw new ErroHttp(404, 'Espaço não encontrado.')
+  return Number(rows[0].versao)
+}
+
+/**
+ * Substitui os dados do espaço por um ficheiro SQLite (importar os dados de um
+ * dispositivo, ou restaurar um backup). Valida que é uma cópia desta app e
+ * aplica as migrações de schema.
+ */
+export function substituirDados(
+  idEspaco: number,
+  idUtilizador: number,
+  bytes: Uint8Array,
+): Promise<{ versao: number; contas: number }> {
+  return emFila(idEspaco, async () => {
+    if (bytes.length > MAX_BYTES_ESPACO) throw new ErroHttp(413, 'Ficheiro demasiado grande.')
+    const sql = await obterSql()
+    validarBackup(bytes, sql)
+    const anterior = await carregar(idEspaco)
+    const db = abrir(sql, bytes)
+    const atual = { db, versao: anterior.versao }
+    anterior.db.close()
+    cache.set(idEspaco, atual)
+    const versao = await gravar(idEspaco, atual, idUtilizador).catch((erro) => {
+      cache.delete(idEspaco)
+      throw erro
+    })
+    const contas = Number(criarContextoSqlJs(db).consultar('SELECT COUNT(*) AS n FROM Conta')[0]?.n ?? 0)
+    return { versao, contas }
+  })
+}
+
+/** Tem dados? (contas ou planos) — usado para oferecer a importação dos dados antigos. */
+export function temDados(idEspaco: number): Promise<boolean> {
+  return emFila(idEspaco, async () => {
+    const ctx = criarContextoSqlJs((await carregar(idEspaco)).db)
+    const n = (tabela: string) => Number(ctx.consultar(`SELECT COUNT(*) AS n FROM ${tabela}`)[0]?.n ?? 0)
+    return n('Conta') > 0 || n('Plano') > 0
+  })
+}
+
+export async function listarBackups(idEspaco: number): Promise<{ id: number; versao: number; criado_em: string; bytes: number }[]> {
+  const ligacao = await bd()
+  const { rows } = await ligacao.consulta(
+    'SELECT id, versao, criado_em, length(dados) AS bytes FROM espacos_backups WHERE id_espaco = $1 ORDER BY criado_em DESC',
+    [idEspaco],
+  )
+  return rows.map((l) => ({
+    id: Number(l.id),
+    versao: Number(l.versao),
+    criado_em: iso(l.criado_em),
+    bytes: Number(l.bytes),
+  }))
+}
+
+export async function restaurarBackup(idEspaco: number, idUtilizador: number, idBackup: number): Promise<{ versao: number; contas: number }> {
+  const ligacao = await bd()
+  const { rows } = await ligacao.consulta('SELECT dados FROM espacos_backups WHERE id = $1 AND id_espaco = $2', [
+    idBackup,
+    idEspaco,
+  ])
+  if (!rows[0]) throw new ErroHttp(404, 'Backup não encontrado.')
+  return substituirDados(idEspaco, idUtilizador, new Uint8Array(rows[0].dados as Uint8Array))
+}
+
+/** Valida e normaliza o corpo de uma operação vinda do cliente. */
+export function lerOperacao(corpo: unknown): Operacao {
+  const o = (corpo ?? {}) as Record<string, unknown>
+  const objeto = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
+  const chave = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? v : '')
+  switch (o.tipo) {
+    case 'criar':
+      return { tipo: 'criar', recurso: String(o.recurso ?? ''), corpo: objeto(o.corpo) }
+    case 'atualizar':
+      return { tipo: 'atualizar', recurso: String(o.recurso ?? ''), chave: chave(o.chave), corpo: objeto(o.corpo) }
+    case 'remover':
+      return { tipo: 'remover', recurso: String(o.recurso ?? ''), chave: chave(o.chave) }
+    case 'investir':
+    case 'resgatar':
+    case 'transferencia':
+      return { tipo: o.tipo, corpo: objeto(o.corpo) }
+    case 'anular-transferencia':
+      return { tipo: 'anular-transferencia', idMovimento: Number(o.idMovimento) }
+    case 'apagar-mantendo-contas':
+      return { tipo: 'apagar-mantendo-contas', zerar: o.zerar === true }
+    case 'apagar':
+      return { tipo: 'apagar' }
+    default:
+      throw new ErroHttp(400, 'Operação inválida.')
+  }
+}
+
+/** Limpa a cache (testes). */
+export function limparCacheEspacos(): void {
+  for (const { db } of cache.values()) db.close()
+  cache.clear()
+  filas.clear()
+}
+
+export type { Linha }

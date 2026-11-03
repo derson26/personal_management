@@ -1,14 +1,12 @@
 import { createError, defineEventHandler, getRequestHeader, getRequestURL } from 'h3'
-import { LIMITES_SYNC } from '../utils/limites-sync'
+import { MAX_BYTES_ESPACO } from '../lib/espaco'
 
-/** Margem para o JSON à volta dos payloads (ids, chaves, aspas). */
-const LIMITE_SYNC = LIMITES_SYNC.eventosPorPedido * (LIMITES_SYNC.bytesPayload + 128) + 4096
-const LIMITE_GERAL = 64 * 1024
+const LIMITE_GERAL = 256 * 1024
 
 /**
  * Recusa corpos de pedido demasiado grandes em `/api/*` antes de os ler (o
- * `readBody` lê tudo para memória). O `/api/sync` tem folga para um lote de
- * eventos; as restantes rotas só recebem campos pequenos.
+ * `readBody` lê tudo para memória). Importar/restaurar uma base tem folga para
+ * o ficheiro SQLite; as restantes rotas só recebem campos pequenos.
  */
 export default defineEventHandler((evento) => {
   const metodo = evento.method
@@ -16,7 +14,7 @@ export default defineEventHandler((evento) => {
   const caminho = getRequestURL(evento).pathname
   if (!caminho.startsWith('/api/')) return
 
-  const limite = caminho.startsWith('/api/sync') ? LIMITE_SYNC : LIMITE_GERAL
+  const limite = /^\/api\/espacos\/\d+\/importar$/.test(caminho) ? MAX_BYTES_ESPACO : LIMITE_GERAL
   const comprimento = getRequestHeader(evento, 'content-length')
   if (comprimento === undefined) {
     // Sem Content-Length (ex.: chunked) não dá para saber o tamanho antes de ler.
