@@ -1,15 +1,4 @@
 import type { H3Event } from 'h3'
-import geoip from 'geoip-lite'
-
-/** IP real do cliente (considera o proxy do Render via x-forwarded-for). */
-export function ipDoCliente(evento: H3Event): string {
-  const req = evento.node.req
-  const xff = req.headers['x-forwarded-for']
-  if (typeof xff === 'string' && xff) return (xff.split(',')[0] ?? '').trim()
-  const real = req.headers['x-real-ip']
-  if (typeof real === 'string' && real) return real.trim()
-  return req.socket?.remoteAddress ?? ''
-}
 
 /**
  * IP para o limite de pedidos. O primeiro valor do `x-forwarded-for` é escrito
@@ -37,11 +26,4 @@ export function browserDoCliente(evento: H3Event): string {
   if (ua.includes('firefox/') || ua.includes('fxios/')) return 'Firefox'
   if (ua.includes('safari/')) return 'Safari'
   return ua.split(' ')[0] || 'Desconhecido'
-}
-
-/** Código ISO do país (ex.: "PT") a partir do IP, ou '' se não for possível. */
-export function paisDoIp(ip: string): string {
-  if (!ip) return ''
-  const geo = geoip.lookup(ip)
-  return geo?.country ?? ''
 }

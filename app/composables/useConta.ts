@@ -1,0 +1,167 @@
+/**
+ * Conta com sessão iniciada, os seus espaços e o espaço atual.
+ *
+ * A sessão vive num cookie httpOnly (o JavaScript não o vê). Para a app abrir
+ * sem internet, guarda-se no `localStorage` só o resumo da conta (nome, email,
+ * espaços) — nunca a password nem o token. Sem internet a app mostra a última
+ * fotografia de cada espaço, só para leitura.
+ */
+import { atualizarFotografia, definirEspaco, esquecerDados } from '~/db/cliente'
+import {
+  CHAVE_CONTA,
+  CHAVE_CONTA_LOCAL,
+  CHAVE_DISPOSITIVO_NOME,
+  CHAVE_ESPACO,
+  CHAVE_ESPACO_LOCAL,
+} from '~/utils/chaves'
+
+export type Utilizador = { id: number; email: string; nome: string }
+export type Papel = 'dono' | 'membro'
+export type Espaco = { id: number; nome: string; papel: Papel; versao: number }
+export type ConvitePendente = { id: number; id_espaco: number; espaco: string; convidado_por: string }
+export type Conta = { utilizador: Utilizador; espacos: Espaco[]; convites: ConvitePendente[] }
+
+function lerLocal<T>(chave: string): T | null {
+  try {
+    const cru = localStorage.getItem(chave)
+    return cru ? (JSON.parse(cru) as T) : null
+  } catch {
+    return null
+  }
+}
+
+function gravarLocal(chave: string, valor: unknown): void {
+  try {
+    if (valor == null) localStorage.removeItem(chave)
+    else localStorage.setItem(chave, JSON.stringify(valor))
+  } catch {
+    // armazenamento indisponível: a app continua (só perde o modo offline)
+  }
+}
+
+/** Nome deste dispositivo (por omissão, o browser e o sistema). */
+export function nomeDispositivo(): string {
+  const guardado = typeof localStorage !== 'undefined' ? localStorage.getItem(CHAVE_DISPOSITIVO_NOME) : null
+  if (guardado) return guardado
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : ''
+  const sistema = /iphone|ipad/i.test(ua)
+    ? 'iPhone/iPad'
+    : /android/i.test(ua)
+      ? 'Android'
+      : /mac os/i.test(ua)
+        ? 'Mac'
+        : /windows/i.test(ua)
+          ? 'Windows'
+          : /linux/i.test(ua)
+            ? 'Linux'
+            : 'Dispositivo'
+  return sistema
+}
+
+export function guardarNomeDispositivo(nome: string): void {
+  try {
+    localStorage.setItem(CHAVE_DISPOSITIVO_NOME, nome.trim().slice(0, 60))
+  } catch {
+    // ignora
+  }
+}
+
+export function estadoHttp(erro: unknown): number | undefined {
+  const e = erro as { statusCode?: number; status?: number; response?: { status?: number } }
+  return e?.statusCode ?? e?.status ?? e?.response?.status
+}
+
+export function useConta() {
+  const conta = useState<Conta | null>(CHAVE_CONTA, () => null)
+  const idEspaco = useState<number | null>(CHAVE_ESPACO, () => null)
+
+  const espaco = computed(() => conta.value?.espacos.find((e) => e.id === idEspaco.value) ?? null)
+  const ehDono = computed(() => espaco.value?.papel === 'dono')
+
+  function aplicarConta(nova: Conta | null): void {
+    conta.value = nova
+    gravarLocal(CHAVE_CONTA_LOCAL, nova ? { ...nova, convites: [] } : null)
+  }
+
+  /** Escolhe o espaço (o guardado neste dispositivo, senão o primeiro) e abre a fotografia. */
+  async function escolherEspaco(preferido?: number | null): Promise<void> {
+    const espacos = conta.value?.espacos ?? []
+    const guardado = preferido ?? lerLocal<number>(CHAVE_ESPACO_LOCAL)
+    const escolhido = espacos.find((e) => e.id === guardado) ?? espacos[0] ?? null
+    idEspaco.value = escolhido?.id ?? null
+    gravarLocal(CHAVE_ESPACO_LOCAL, idEspaco.value)
+    await definirEspaco(idEspaco.value)
+    if (escolhido && navigator.onLine) await atualizarFotografia().catch(() => {})
+  }
+
+  /** Carrega a conta guardada neste dispositivo (para arrancar offline). */
+  function carregarLocal(): boolean {
+    const guardada = lerLocal<Conta>(CHAVE_CONTA_LOCAL)
+    if (guardada?.utilizador) conta.value = { ...guardada, convites: guardada.convites ?? [] }
+    return !!conta.value
+  }
+
+  /**
+   * Atualiza a conta a partir do servidor. Devolve false se a sessão expirou
+   * (a app esquece a conta e volta ao ecrã de entrada).
+   */
+  async function atualizarConta(): Promise<boolean> {
+    try {
+      aplicarConta(await $fetch<Conta>('/api/conta'))
+      return true
+    } catch (erro) {
+      if (estadoHttp(erro) === 401) {
+        await terminarLocalmente()
+        return false
+      }
+      return !!conta.value // sem rede: continua com a conta guardada
+    }
+  }
+
+  async function entrar(email: string, password: string): Promise<void> {
+    await $fetch('/api/conta/entrar', { method: 'POST', body: { email, password, dispositivo: nomeDispositivo() } })
+    await atualizarConta()
+    await escolherEspaco()
+  }
+
+  async function registar(email: string, password: string, nome: string): Promise<void> {
+    await $fetch('/api/conta/registar', {
+      method: 'POST',
+      body: { email, password, nome, dispositivo: nomeDispositivo() },
+    })
+    await atualizarConta()
+    await escolherEspaco()
+  }
+
+  async function terminarLocalmente(): Promise<void> {
+    aplicarConta(null)
+    idEspaco.value = null
+    gravarLocal(CHAVE_ESPACO_LOCAL, null)
+    await esquecerDados().catch(() => {})
+  }
+
+  /** Termina a sessão: no servidor e neste dispositivo (apaga as fotografias guardadas). */
+  async function sair(): Promise<void> {
+    await $fetch('/api/conta/sair', { method: 'POST', body: {} }).catch(() => {})
+    await terminarLocalmente()
+  }
+
+  async function mudarEspaco(id: number): Promise<void> {
+    await escolherEspaco(id)
+  }
+
+  return {
+    conta,
+    idEspaco,
+    espaco,
+    ehDono,
+    carregarLocal,
+    atualizarConta,
+    aplicarConta,
+    escolherEspaco,
+    entrar,
+    registar,
+    sair,
+    mudarEspaco,
+  }
+}

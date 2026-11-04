@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { bloquearApp } from '~/utils/desbloqueio'
 import { LINGUAS, type ChaveMensagem, type Lingua } from '~/i18n'
 
 type Seccao = { rotulo: ChaveMensagem; to: string; icone: string }
@@ -25,12 +24,14 @@ const ver: Seccao[] = [
   { rotulo: 'nav.desafios', to: '/desafios', icone: '🎯' },
 ]
 
-// Submenu "Segurança" (ligações; o botão "Bloquear" é adicionado no template).
+// Submenu "Conta" (ligações; o botão "Terminar sessão" é adicionado no template).
 const seguranca: Seccao[] = [
-  { rotulo: 'nav.conexao', to: '/conexao', icone: '🔗' },
+  { rotulo: 'nav.partilha', to: '/partilha', icone: '👥' },
   { rotulo: 'nav.backup', to: '/backup', icone: '💾' },
-  { rotulo: 'nav.definirPin', to: '/seguranca', icone: '🔑' },
+  { rotulo: 'nav.conta', to: '/conta', icone: '👤' },
 ]
+
+const { espaco, sair: terminarSessao } = useConta()
 
 const aberto = ref(false)
 const inserirAberto = ref(false)
@@ -38,11 +39,6 @@ const verAberto = ref(false)
 const segurancaAberto = ref(false)
 const linguaAberto = ref(false)
 const topoRef = ref<HTMLElement | null>(null)
-
-/** Rótulo do atalho de bloqueio conforme a plataforma. */
-const rotuloAtalho = computed(() =>
-  typeof navigator !== 'undefined' && navigator.userAgent.includes('Mac') ? '⌘L' : 'Ctrl+L',
-)
 
 function fecharTudo() {
   aberto.value = false
@@ -79,9 +75,10 @@ function atualizar() {
   window.location.reload()
 }
 
-async function bloquear() {
+async function sair() {
   fecharTudo()
-  await bloquearApp()
+  await terminarSessao()
+  await navigateTo('/entrar')
 }
 
 function escolherLingua(nova: Lingua) {
@@ -213,6 +210,7 @@ function escolherLingua(nova: Lingua) {
         >
           <span aria-hidden="true">🔒</span>
           <span>{{ t('nav.seguranca') }}</span>
+          <span v-if="espaco" class="menu__espaco">{{ espaco.nome }}</span>
           <span class="menu__seta" :class="{ 'menu__seta--aberta': segurancaAberto }" aria-hidden="true">▾</span>
         </button>
 
@@ -228,10 +226,9 @@ function escolherLingua(nova: Lingua) {
             <span aria-hidden="true">{{ seccao.icone }}</span>
             <span>{{ t(seccao.rotulo) }}</span>
           </NuxtLink>
-          <button class="menu__link menu__link--botao" type="button" @click="bloquear">
-            <span aria-hidden="true">🔒</span>
-            <span>{{ t('nav.bloquear') }}</span>
-            <span class="menu__atalho" aria-hidden="true">{{ rotuloAtalho }}</span>
+          <button class="menu__link menu__link--botao" type="button" @click="sair">
+            <span aria-hidden="true">🚪</span>
+            <span>{{ t('nav.sair') }}</span>
           </button>
         </div>
 

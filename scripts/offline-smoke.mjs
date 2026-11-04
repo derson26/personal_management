@@ -1,15 +1,21 @@
-// Smoke test de offline: serve a build de produção e verifica que a app abre e
-// navega offline (o service worker serve o index.html + assets precacheados).
+// Smoke test de offline: serve a build de produção, cria uma conta com dados e
+// verifica que, sem internet, a app abre e mostra a fotografia guardada no
+// browser (o service worker serve o index.html + assets precacheados).
 // Uso: node scripts/offline-smoke.mjs  (requer `npm run build` primeiro)
 import { chromium } from 'playwright-core'
 import { spawn } from 'node:child_process'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 const PORTA = 3001
 const BASE = `http://localhost:${PORTA}`
 
+const pastaDados = mkdtempSync(join(tmpdir(), 'pm-smoke-'))
 const servidor = spawn('node', ['.output/server/index.mjs'], {
   cwd: process.cwd(),
-  env: { ...process.env, PORT: String(PORTA), NITRO_PORT: String(PORTA) },
+  // Base de dados própria (PGlite numa pasta temporária), sem DATABASE_URL.
+  env: { ...process.env, PORT: String(PORTA), NITRO_PORT: String(PORTA), PM_DATA_DIR: pastaDados, DATABASE_URL: '' },
   stdio: 'inherit',
 })
 
@@ -40,7 +46,22 @@ try {
   const context = await browser.newContext()
   const page = await context.newPage()
 
-  // 1) Online: carrega e regista o service worker + precache.
+  // 0) Conta com dados: regista-se e cria uma conta bancária pela API.
+  const registo = await page.request.post(`${BASE}/api/conta/registar`, {
+    data: { email: 'smoke@teste.pt', password: 'password-smoke', nome: 'Smoke', dispositivo: 'Smoke' },
+  })
+  verificar(registo.ok(), 'conta criada')
+  const { espacos } = await registo.json()
+  const operacao = await page.request.post(`${BASE}/api/espacos/${espacos[0].id}/operacao`, {
+    data: {
+      tipo: 'criar',
+      recurso: 'contas',
+      corpo: { moeda: 'Euro', sigla_da_moeda: 'EUR', tipo_de_conta: 'Ordem', iban_id: 'PT50', valor: 1000, nome: 'Conta Offline' },
+    },
+  })
+  verificar(operacao.ok(), 'conta bancária criada no servidor')
+
+  // 1) Online: carrega (descarrega a fotografia) e regista o service worker + precache.
   await page.goto(`${BASE}/`)
   // Espera o service worker ficar ativo. Com `registerType: 'prompt'` (sem
   // clientsClaim) a primeira visita não fica controlada: só depois de recarregar.
@@ -75,14 +96,11 @@ try {
     'app renderiza conteúdo (Painel/Personal/Contas)',
   )
 
-  // 5) Navegação client-side offline (ex.: /contas).
+  // 5) Navegação offline para /contas: mostra os dados da fotografia guardada.
   await page.goto(`${BASE}/contas`).catch(() => {})
-  await page.waitForSelector('main', { timeout: 20000 })
-  const corpoContas = await page.locator('body').innerText()
-  verificar(
-    corpoContas.toLowerCase().includes('conta'),
-    'navegação offline para /contas funciona',
-  )
+  await page.waitForSelector('text=Conta Offline', { timeout: 20000 })
+  verificar(true, 'offline, /contas mostra os dados guardados no browser')
+  verificar(await page.locator('.aviso-offline').isVisible(), 'aviso de só leitura visível')
 
   console.log('\nOffline smoke test: OK')
 } catch (erro) {
@@ -92,4 +110,5 @@ try {
   // Fecha sempre o browser (senão o processo fica pendurado em caso de erro).
   await browser?.close().catch(() => {})
   servidor.kill()
+  rmSync(pastaDados, { recursive: true, force: true })
 }

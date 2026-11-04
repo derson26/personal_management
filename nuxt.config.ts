@@ -1,4 +1,25 @@
 import { readFileSync } from 'node:fs'
+import { resolve as resolverCaminho, dirname } from 'node:path'
+
+/**
+ * Plugin do Nitro (rollup) para `import x from './schema.sql?raw'` — o Vite já o
+ * suporta no cliente; o servidor também usa `app/db/schema.ts`, que embute o
+ * `db/schema.sql` desta forma. Usa um prefixo próprio (`\0pm-texto:`): o Nitro
+ * já usa `\0raw:` internamente para outra coisa.
+ */
+const PREFIXO_TEXTO = '\0pm-texto:'
+const importarRaw = {
+  name: 'pm-texto',
+  resolveId(id: string, importador?: string) {
+    if (!id.endsWith('?raw')) return null
+    const base = importador ? dirname(importador.replace(/^\0/, '')) : process.cwd()
+    return PREFIXO_TEXTO + resolverCaminho(base, id.slice(0, -'?raw'.length))
+  },
+  load(id: string) {
+    if (!id.startsWith(PREFIXO_TEXTO)) return null
+    return `export default ${JSON.stringify(readFileSync(id.slice(PREFIXO_TEXTO.length), 'utf-8'))}`
+  },
+}
 
 // A versão é gerida pelo semantic-release (campo `version` do package.json) e
 // injetada aqui no build para a app a mostrar no rodapé (/informacao), sem
@@ -20,6 +41,17 @@ export default defineNuxtConfig({
   ssr: false,
 
   nitro: {
+    rollupConfig: {
+      plugins: [importarRaw],
+    },
+    // Um só ficheiro de servidor: com o código dividido em chunks, o Nitro 2.13
+    // procura os ficheiros estáticos (index.html, _nuxt/…) a partir da pasta do
+    // chunk e devolve 404 a todos.
+    inlineDynamicImports: true,
+    // O sql.js do servidor carrega o WASM do disco: garantir que vai para o .output.
+    externals: {
+      traceInclude: ['node_modules/sql.js/dist/sql-wasm.wasm'],
+    },
     // Pré-renderiza o index.html (app shell) para o PWA o precachear e servir
     // offline nas navegações (navigateFallback).
     prerender: {
@@ -41,13 +73,6 @@ export default defineNuxtConfig({
           'Referrer-Policy': 'no-referrer',
           'Permissions-Policy': 'camera=(self), geolocation=(), microphone=()',
         },
-      },
-    },
-    // O geoip-lite traz ~150 MB de dados de cidades que não usamos (só o país).
-    // Excluímos esses ficheiros do trace para o build não os copiar para o output.
-    externals: {
-      traceOptions: {
-        ignore: (path: string) => /geoip-lite[/\\]data[/\\](geoip-city|city\.)/.test(path),
       },
     },
   },

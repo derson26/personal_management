@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './ajudantes'
 
 const PAGINAS = [
   '/',
@@ -9,6 +9,8 @@ const PAGINAS = [
   '/desafios',
   '/desafios/simular',
   '/backup',
+  '/partilha',
+  '/conta',
 ]
 
 test.describe('Responsividade', () => {

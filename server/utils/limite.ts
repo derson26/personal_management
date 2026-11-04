@@ -1,7 +1,7 @@
 /**
  * Limite de pedidos por IP (janela fixa, em memória).
  *
- * Protege a API contra tentativas de adivinhar códigos de convite/IDs e contra
+ * Protege a API contra tentativas de adivinhar passwords e contra
  * abuso (encher o armazenamento). Em memória chega para uma instância única;
  * com várias instâncias cada uma aplica o seu limite.
  */
@@ -37,17 +37,17 @@ export function criarLimitador(agora: () => number = Date.now) {
 }
 
 /**
- * Regras por rota. As rotas sensíveis (emparelhar/registar) têm limites
- * apertados; o resto tem folga para o polling (heartbeat + sync a cada 5 s, de
+ * Regras por rota. As rotas sensíveis (entrar/registar) têm limites
+ * apertados; o resto tem folga para o polling (versão do espaço a cada poucos segundos, de
  * vários dispositivos atrás do mesmo IP).
  */
 export function regraPara(caminho: string): { grupo: string; regra: RegraLimite } | null {
   if (!caminho.startsWith('/api/')) return null
-  if (caminho.startsWith('/api/conexao/emparelhar')) {
-    return { grupo: 'emparelhar', regra: { maximo: 10, janelaMs: 10 * 60_000 } }
+  if (caminho.startsWith('/api/conta/entrar')) {
+    return { grupo: 'entrar', regra: { maximo: 10, janelaMs: 10 * 60_000 } }
   }
-  if (caminho.startsWith('/api/conexao/registar') || caminho.startsWith('/api/conexao/convite')) {
-    return { grupo: 'registar', regra: { maximo: 30, janelaMs: 10 * 60_000 } }
+  if (caminho.startsWith('/api/conta/registar') || caminho.startsWith('/api/conta/password')) {
+    return { grupo: 'registar', regra: { maximo: 10, janelaMs: 60 * 60_000 } }
   }
   return { grupo: 'api', regra: { maximo: 600, janelaMs: 60_000 } }
 }

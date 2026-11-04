@@ -1,11 +1,6 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './ajudantes'
 
 test.describe('Operações financeiras locais (Fase 2)', () => {
-  test.beforeEach(async ({ page }) => {
-    // Desbloqueia a sessão antes da middleware global para evitar o redirect /entrar.
-    await page.addInitScript(() => sessionStorage.setItem('pm.desbloqueado', 'sim'))
-  })
-
   test('investir e transferir via worker', async ({ page }) => {
     await page.goto('/')
     await page.waitForLoadState('networkidle')

@@ -1,36 +1,45 @@
-import { expect, type Page } from '@playwright/test'
+import { test as base, expect, type Page } from '@playwright/test'
 
-/**
- * Gera um código de emparelhamento (convite de uso único) na página `/conexao`
- * do dispositivo anfitrião e devolve-o, para outro dispositivo o introduzir.
- */
-export async function gerarConvite(page: Page): Promise<string> {
-  // Espera o registo assíncrono do dispositivo (o ID aparece no primeiro cartão).
-  await expect(page.locator('.codigo-conexao').first()).toHaveText(/^[A-Z2-9]{6}$/, { timeout: 15_000 })
-  const convite = page.locator('.codigo-convite')
-  // Cada convite é de uso único: espera que apareça um código diferente do anterior.
-  const anterior = (await convite.count()) ? (await convite.textContent())!.trim() : ''
-  await page.click('#gerar-convite')
-  let codigo = ''
-  await expect
-    .poll(async () => (codigo = ((await convite.count()) ? (await convite.textContent())! : '').trim()), {
-      timeout: 15_000,
-    })
-    .toMatch(/^[A-Z2-9]{8}$/)
-  await expect.poll(async () => (codigo = (await convite.textContent())!.trim())).not.toBe(anterior)
-  return codigo
-}
+let contador = 0
 
-/** Gera a chave de sincronização no dispositivo (na página `/conexao`). */
-export async function gerarChaveSync(page: Page): Promise<void> {
-  await page.click('button:has-text("Gerar chave")')
-  await expect(page.locator('.codigo-chave-sync')).toHaveText(/^[0-9a-f]{64}$/, { timeout: 15_000 })
+/** Email único por teste (as contas ficam na base de desenvolvimento). */
+export function emailUnico(prefixo = 'teste'): string {
+  contador += 1
+  return `${prefixo}-${Date.now()}-${process.pid}-${contador}@teste.pt`
 }
 
 /**
- * Espera que o dispositivo receba a chave de sincronização partilhada
- * automaticamente pelo par (cifrada com a sua chave pública, via servidor).
+ * Cria uma conta nova e inicia sessão no contexto da página (o cookie fica no
+ * browser), abre a app e espera que a fotografia do espaço esteja carregada.
  */
-export async function esperarChaveSync(page: Page): Promise<void> {
-  await expect(page.locator('.codigo-chave-sync')).toHaveText(/^[0-9a-f]{64}$/, { timeout: 30_000 })
+export async function novaConta(page: Page, nome = 'Teste', email = emailUnico()): Promise<string> {
+  const resposta = await page.request.post('/api/conta/registar', {
+    data: { email, password: 'password-de-teste', nome, dispositivo: 'Playwright' },
+  })
+  expect(resposta.ok(), await resposta.text()).toBe(true)
+  await page.goto('/')
+  await esperarDados(page)
+  return email
 }
+
+/** Espera que a app tenha a fotografia do espaço aberta (leituras prontas). */
+export async function esperarDados(page: Page): Promise<void> {
+  await page.waitForFunction(() => Boolean(window.__db) && window.__db!.obterVersaoLocal() >= 0, null, {
+    timeout: 30_000,
+  })
+}
+
+/**
+ * `test` com sessão iniciada: antes de cada teste cria uma conta nova (com o
+ * seu espaço vazio) no contexto da página.
+ */
+export const test = base.extend<{ conta: string }>({
+  conta: [
+    async ({ page }, use) => {
+      await use(await novaConta(page))
+    },
+    { auto: true },
+  ],
+})
+
+export { expect }
