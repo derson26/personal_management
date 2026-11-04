@@ -188,7 +188,6 @@ export const fr: Record<ChaveMensagem, string> = {
     'Un plan par mois, avec la devise et la répartition entre besoins, loisirs et épargne.',
   'planos.registados': 'Plans enregistrés',
   'planos.novo': 'Nouveau plan',
-  'planos.transitada': 'Reportée',
   'planos.semPercentagens': 'Aucun pourcentage défini.',
   'planos.editarPercentagens': 'Modifier les pourcentages',
   'planos.erroSoAtivoAlterar': 'Seul le plan Ativo peut être modifié',
@@ -664,4 +663,8 @@ export const fr: Record<ChaveMensagem, string> = {
   'erros.donoNaoSai': 'Le propriétaire ne peut pas quitter son propre espace.',
   'erros.donoNaoRemovido': 'Le propriétaire ne peut pas être retiré de l’espace.',
   'erros.alteradoAoMesmoTempo': 'L’espace a été modifié en même temps. Réessaie.',
+  'planos.rendimentoTransferido': 'Revenu reporté du plan précédent',
+  'planos.rendimentoTransferidoNota': 'reste de Besoins + Loisirs, réparti selon les pourcentages de ce plan (l\'Épargne reste épargnée)',
+  'rendimentos.transferidoAutomatico': 'Automatique (reste de Besoins + Loisirs)',
+  'rendimentos.transferidoPendente': 'Reste de {mes} · passe au prochain plan',
 }

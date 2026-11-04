@@ -100,6 +100,13 @@ into `main`.
 - **Regras de transferência**: Refeição não transfere; Poupança só para a sua conta à
   Ordem; Ordem para outras Ordem, corretoras e Poupanças ligadas (`id_conta_mae`);
   Investimento para qualquer conta (exceto ela própria e Refeição).
+- **Rendimento transferido do plano anterior**: calculado (não é uma linha da BD,
+  para não creditar contas duas vezes) em `app/utils/plano.ts` (`calcularPlanos`,
+  fonte única para o painel, `/planos` e `/rendimentos`). A sobra positiva de
+  Necessidade + Lazer de um plano entra no plano seguinte (por ordem de mês) e é
+  distribuída pelas percentagens deste. A Poupança não passa (fica guardada). A sobra
+  do plano mais recente aparece em `/rendimentos` como pendente (0 %). As análises
+  usam só os rendimentos registados.
 - **Investir/resgatar**: investir cria movimento com `origem_investimento = 1`
   (trigger `trg_movimento_investimento_reverter` reverte `valor_investido` ao apagar).
 

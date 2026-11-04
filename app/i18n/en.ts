@@ -188,7 +188,6 @@ export const en: Record<ChaveMensagem, string> = {
     'One plan per month, with the currency and the split into needs, leisure and savings.',
   'planos.registados': 'Registered plans',
   'planos.novo': 'New plan',
-  'planos.transitada': 'Carried over',
   'planos.semPercentagens': 'No percentages defined.',
   'planos.editarPercentagens': 'Edit percentages',
   'planos.erroSoAtivoAlterar': 'Only the Ativo plan can be changed',
@@ -633,4 +632,8 @@ export const en: Record<ChaveMensagem, string> = {
   'erros.donoNaoSai': 'The owner cannot leave their own space.',
   'erros.donoNaoRemovido': 'The owner cannot be removed from the space.',
   'erros.alteradoAoMesmoTempo': 'The space was changed at the same time. Please try again.',
+  'planos.rendimentoTransferido': 'Income carried over from the previous plan',
+  'planos.rendimentoTransferidoNota': 'Needs + Leisure leftover, split by this plan\'s percentages (Savings stay saved)',
+  'rendimentos.transferidoAutomatico': 'Automatic (Needs + Leisure leftover)',
+  'rendimentos.transferidoPendente': 'Leftover from {mes} · goes to the next plan',
 }

@@ -188,7 +188,6 @@ export const de: Record<ChaveMensagem, string> = {
     'Ein Plan pro Monat, mit Währung und Aufteilung in Bedürfnisse, Freizeit und Sparen.',
   'planos.registados': 'Registrierte Pläne',
   'planos.novo': 'Neuer Plan',
-  'planos.transitada': 'Übertragen',
   'planos.semPercentagens': 'Keine Prozentsätze festgelegt.',
   'planos.editarPercentagens': 'Prozentsätze bearbeiten',
   'planos.erroSoAtivoAlterar': 'Nur der Plan Ativo kann geändert werden',
@@ -659,4 +658,8 @@ export const de: Record<ChaveMensagem, string> = {
   'erros.donoNaoSai': 'Der Eigentümer kann seinen eigenen Bereich nicht verlassen.',
   'erros.donoNaoRemovido': 'Der Eigentümer kann nicht aus dem Bereich entfernt werden.',
   'erros.alteradoAoMesmoTempo': 'Der Bereich wurde gleichzeitig geändert. Bitte versuche es erneut.',
+  'planos.rendimentoTransferido': 'Aus dem vorherigen Plan übertragenes Einkommen',
+  'planos.rendimentoTransferidoNota': 'Rest aus Bedarf + Freizeit, nach den Prozentsätzen dieses Plans verteilt (Ersparnisse bleiben gespart)',
+  'rendimentos.transferidoAutomatico': 'Automatisch (Rest aus Bedarf + Freizeit)',
+  'rendimentos.transferidoPendente': 'Rest aus {mes} · geht in den nächsten Plan',
 }

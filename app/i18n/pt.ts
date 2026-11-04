@@ -197,7 +197,6 @@ export const pt = {
     'Um plano por mês, com a moeda e a divisão em necessidades, lazer e poupança.',
   'planos.registados': 'Planos registados',
   'planos.novo': 'Novo plano',
-  'planos.transitada': 'Transitada',
   'planos.semPercentagens': 'Sem percentagens definidas.',
   'planos.editarPercentagens': 'Editar percentagens',
   'planos.erroSoAtivoAlterar': 'Só o plano Ativo pode ser alterado',
@@ -648,6 +647,10 @@ export const pt = {
   'erros.donoNaoSai': 'O dono não pode sair do próprio espaço.',
   'erros.donoNaoRemovido': 'O dono não pode ser removido do espaço.',
   'erros.alteradoAoMesmoTempo': 'O espaço foi alterado ao mesmo tempo. Tenta de novo.',
+  'planos.rendimentoTransferido': 'Rendimento transferido do plano anterior',
+  'planos.rendimentoTransferidoNota': 'sobra de Necessidade + Lazer, distribuída pelas percentagens deste plano (a Poupança fica guardada)',
+  'rendimentos.transferidoAutomatico': 'Automático (sobra de Necessidade + Lazer)',
+  'rendimentos.transferidoPendente': 'Sobra de {mes} · passa para o próximo plano',
 } satisfies Record<string, string>
 
 export type ChaveMensagem = keyof typeof pt
