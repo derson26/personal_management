@@ -1,3 +1,11 @@
+# [0.3.0](https://github.com/derson26/personal_management/compare/v0.2.1...v0.3.0) (2026-11-04)
+
+
+### Features
+
+* contas, partilha e dados no servidor com leitura offline ([f7b5dfb](https://github.com/derson26/personal_management/commit/f7b5dfb4da3cbb32ce73f70f5b3c09ea8093f509))
+* **servidor:** contas, espaços partilhados e base de dados no servidor ([52df866](https://github.com/derson26/personal_management/commit/52df866a096c40da045c3ec36703f8494c35778b))
+
 ## [0.2.1](https://github.com/derson26/personal_management/compare/v0.2.0...v0.2.1) (2026-11-03)
 
 
