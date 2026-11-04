@@ -7,6 +7,7 @@ import type {
   Rendimento,
 } from '~/types/dominio'
 import { ehContaInvestimento } from '~/utils/dominio'
+import { calcularPlanos, type TipoCategoria } from '~/utils/plano'
 
 const { t } = useI18n()
 
@@ -35,10 +36,6 @@ const planoSelecionado = computed(() =>
 const mesAnoSelecionado = computed(() => planoSelecionado.value?.mes_ano ?? '')
 const moedaAtiva = computed(() => planoSelecionado.value?.sigla_da_moeda ?? MOEDA_PADRAO)
 
-const percentagensSelecionadas = computed(() =>
-  (percentagens.value ?? []).find((p) => p.mes_ano === mesAnoSelecionado.value) ?? null,
-)
-
 const gastosDoMes = computed(() =>
   (gastos.value ?? []).filter((g) => g.mes_ano === mesAnoSelecionado.value),
 )
@@ -65,59 +62,42 @@ const rotuloModo = computed(() => {
   return mapa[modo.value] ?? modo.value
 })
 
-/** Orçamento por categoria (para o relatório de Gastos). */
-const gastoPorTipo = computed(() => {
-  const mapa: Record<string, number> = {}
-  for (const g of gastosDoMes.value) mapa[g.tipo_de_gasto] = (mapa[g.tipo_de_gasto] ?? 0) + g.valor
-  return mapa
-})
+/** Resumo do plano selecionado (inclui o rendimento transferido do plano anterior). */
+const resumoSelecionado = computed(() =>
+  calcularPlanos(planos.value ?? [], percentagens.value ?? [], rendimentos.value ?? [], gastos.value ?? [])[
+    mesAnoSelecionado.value
+  ] ?? null,
+)
+
+const ROTULO_CATEGORIA = {
+  Necessidade: 'painel.necessidades',
+  Lazer: 'painel.lazer',
+  Poupanca: 'painel.poupanca',
+} as const satisfies Record<TipoCategoria, string>
+const CLASSE_CATEGORIA: Record<TipoCategoria, string> = {
+  Necessidade: 'badge--necessidade',
+  Lazer: 'badge--lazer',
+  Poupanca: 'badge--poupanca',
+}
 
 /** Categorias do plano (idêntico à card de "Planos registados"). */
 const categoriasDoPlanoSelecionado = computed(() => {
-  const perc = percentagensSelecionadas.value
-  if (!perc) return null
-
-  const rendimento = totalRendimentos.value
-  const gastos = gastoPorTipo.value
-
-  const categorias = [
-    {
-      rotulo: t('painel.necessidades'),
-      classe: 'badge--necessidade',
-      tipo: 'Necessidade',
-      percentagem: perc.percentagem_necessidade,
-      reforco: perc.reforco_necessidade ?? 0,
-    },
-    {
-      rotulo: t('painel.lazer'),
-      classe: 'badge--lazer',
-      tipo: 'Lazer',
-      percentagem: perc.percentagem_lazer,
-      reforco: perc.reforco_lazer ?? 0,
-    },
-    {
-      rotulo: t('painel.poupanca'),
-      classe: 'badge--poupanca',
-      tipo: 'Poupanca',
-      percentagem: perc.percentagem_poupanca,
-      reforco: perc.reforco_poupanca ?? 0,
-    },
-  ]
-
-  return categorias.map((categoria) => {
-    const base = Math.round(categoria.percentagem * rendimento)
-    const gasto = gastos[categoria.tipo] ?? 0
-    const total = base + categoria.reforco - gasto
-    const orcado = base + categoria.reforco
-    return {
-      ...categoria,
-      valor: base,
-      gasto,
-      total,
-      progresso: orcado > 0 ? Math.max(0, Math.min(100, (total / orcado) * 100)) : 0,
-    }
-  })
+  const resumo = resumoSelecionado.value
+  if (!resumo?.categorias.length) return null
+  return resumo.categorias.map((c) => ({
+    rotulo: t(ROTULO_CATEGORIA[c.tipo]),
+    classe: CLASSE_CATEGORIA[c.tipo],
+    tipo: c.tipo,
+    percentagem: c.percentagem,
+    reforco: c.reforco,
+    valor: c.base,
+    gasto: c.gasto,
+    total: c.restante,
+    progresso: c.progresso,
+  }))
 })
+
+const rendimentoTransferido = computed(() => resumoSelecionado.value?.rendimentoTransferido ?? 0)
 </script>
 
 <template>
@@ -171,12 +151,21 @@ const categoriasDoPlanoSelecionado = computed(() => {
         class="item__valor"
         :class="modo === 'Rendimento' ? 'item__valor--credito' : 'item__valor--debito'"
       >
-        {{ formatarDinheiro(modo === 'Rendimento' ? totalRendimentos : totalGastos, moedaAtiva) }}
+        {{ formatarDinheiro(modo === 'Rendimento' ? totalRendimentos + rendimentoTransferido : totalGastos, moedaAtiva) }}
       </span>
     </div>
 
     <template v-if="modo === 'Rendimento'">
-      <ul v-if="rendimentosDoMes.length" class="lista">
+      <ul v-if="rendimentosDoMes.length || rendimentoTransferido > 0" class="lista">
+        <li v-if="rendimentoTransferido > 0" class="item">
+          <span class="item__principal">
+            <span>↪ {{ t('planos.rendimentoTransferido') }}</span>
+            <small class="fraco">{{ t('planos.rendimentoTransferidoNota') }}</small>
+          </span>
+          <span class="item__valor item__valor--credito">
+            {{ formatarDinheiro(rendimentoTransferido, moedaAtiva) }}
+          </span>
+        </li>
         <li v-for="rendimento in rendimentosDoMes" :key="rendimento.id_rendimento" class="item">
           <span class="item__principal">
             <span>{{ rendimento.descricao }}</span>
@@ -229,6 +218,11 @@ const categoriasDoPlanoSelecionado = computed(() => {
         <span class="badge" :class="CLASSE_ESTADO[planoSelecionado.estado]">
           {{ planoSelecionado.estado }}
         </span>
+
+        <small v-if="rendimentoTransferido > 0" style="flex-basis: 100%; margin-top: 0.4rem">
+          ↪ {{ t('planos.rendimentoTransferido') }}:
+          <strong>{{ formatarDinheiro(rendimentoTransferido, planoSelecionado.sigla_da_moeda) }}</strong>
+        </small>
 
         <div
           v-if="categoriasDoPlanoSelecionado"

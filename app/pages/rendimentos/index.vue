@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import type { Conta, Movimento, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
+import type { Conta, Gasto, Movimento, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
 import { calcularMovimentosProtegidos } from '~/utils/dominio'
+import { calcularPlanos, percentagensPorMes as agruparPercentagens, planoMaisRecente } from '~/utils/plano'
 
 const { t } = useI18n()
 
@@ -10,6 +11,8 @@ const { data: planos } = useDados<Plano>('planos')
 const { data: contas } = useDados<Conta>('contas')
 const { data: listaPercentagens } = useDados<PercentagensPlano>('percentagens-plano')
 const { data: listaMovimentos } = useDados<Movimento>('movimentos')
+const { data: todosGastos } = useDados<Gasto>('gastos')
+const { data: todosRendimentos } = useDados<Rendimento>('rendimentos')
 
 const filtroMes = ref('')
 const filtroConta = ref('')
@@ -33,44 +36,79 @@ const total = computed(() => (lista.value ?? []).reduce((soma, item) => soma + i
 const sigla = computed(() => contas.value?.[0]?.sigla_da_moeda ?? MOEDA_PADRAO)
 
 /** Últimas percentagens registadas por mês. */
-const percentagensPorMes = computed(() => {
-  const mapa: Record<string, PercentagensPlano> = {}
-  for (const linha of listaPercentagens.value ?? []) {
-    if (!mapa[linha.mes_ano]) mapa[linha.mes_ano] = linha
+const percentagensPorMes = computed(() => agruparPercentagens(listaPercentagens.value ?? []))
+
+type Subdivisao = { rotulo: string; classe: string; percentagem: number; valor: number }
+
+function subdividir(valor: number, perc: PercentagensPlano | null): Subdivisao[] {
+  const p = (x: number | undefined) => (perc ? (x ?? 0) : 0)
+  return [
+    { rotulo: t('comum.necessidades'), classe: 'badge--necessidade', percentagem: p(perc?.percentagem_necessidade) },
+    { rotulo: t('comum.lazer'), classe: 'badge--lazer', percentagem: p(perc?.percentagem_lazer) },
+    { rotulo: t('comum.poupanca'), classe: 'badge--poupanca', percentagem: p(perc?.percentagem_poupanca) },
+  ].map((c) => ({ ...c, valor: Math.round(valor * c.percentagem) }))
+}
+
+/**
+ * Rendimentos transferidos do plano anterior (calculados, não são linhas da
+ * BD: não mexem em contas). Cada plano com transferência mostra-a com as suas
+ * percentagens; a sobra do plano mais recente fica pendente (0 %) até haver um
+ * plano novo. Escondidos quando se filtra por conta ou tipo.
+ */
+const transferidos = computed(() => {
+  if (filtroConta.value || filtroTipo.value) return []
+  const listaPlanos = planos.value ?? []
+  const resumos = calcularPlanos(
+    listaPlanos,
+    listaPercentagens.value ?? [],
+    todosRendimentos.value ?? [],
+    todosGastos.value ?? [],
+  )
+  const linhas: {
+    chave: string
+    mes_ano: string
+    valor: number
+    sigla: string
+    pendente: boolean
+    subdivisao: Subdivisao[]
+  }[] = []
+
+  const recente = planoMaisRecente(listaPlanos)
+  const resumoRecente = recente ? resumos[recente.mes_ano] : undefined
+  if (recente && resumoRecente && resumoRecente.sobraTransferivel > 0) {
+    linhas.push({
+      chave: `pendente-${recente.mes_ano}`,
+      mes_ano: recente.mes_ano,
+      valor: resumoRecente.sobraTransferivel,
+      sigla: recente.sigla_da_moeda,
+      pendente: true,
+      subdivisao: subdividir(resumoRecente.sobraTransferivel, null),
+    })
   }
-  return mapa
+  const porData = [...listaPlanos].sort((x, y) => indiceMesAno(y.mes_ano) - indiceMesAno(x.mes_ano))
+  for (const plano of porData) {
+    const resumo = resumos[plano.mes_ano]
+    if (!resumo || resumo.rendimentoTransferido <= 0) continue
+    linhas.push({
+      chave: `transferido-${plano.mes_ano}`,
+      mes_ano: plano.mes_ano,
+      valor: resumo.rendimentoTransferido,
+      sigla: plano.sigla_da_moeda,
+      pendente: false,
+      subdivisao: subdividir(resumo.rendimentoTransferido, resumo.percentagens),
+    })
+  }
+  return filtroMes.value ? linhas.filter((l) => l.mes_ano === filtroMes.value) : linhas
 })
 
 /** Subdivisão do salário segundo a estratégia (percentagens) do mês. */
 const subdivisoes = computed(() => {
-  const mapa: Record<
-    number,
-    { rotulo: string; classe: string; percentagem: number; valor: number }[]
-  > = {}
+  const mapa: Record<number, Subdivisao[]> = {}
   for (const rendimento of lista.value ?? []) {
     if (rendimento.tipo_de_rendimento !== 'Salario') continue
     const perc = percentagensPorMes.value[rendimento.mes_ano]
     if (!perc) continue
-    mapa[rendimento.id_rendimento] = [
-      {
-        rotulo: t('comum.necessidades'),
-        classe: 'badge--necessidade',
-        percentagem: perc.percentagem_necessidade,
-        valor: Math.round(rendimento.valor * perc.percentagem_necessidade),
-      },
-      {
-        rotulo: t('comum.lazer'),
-        classe: 'badge--lazer',
-        percentagem: perc.percentagem_lazer,
-        valor: Math.round(rendimento.valor * perc.percentagem_lazer),
-      },
-      {
-        rotulo: t('comum.poupanca'),
-        classe: 'badge--poupanca',
-        percentagem: perc.percentagem_poupanca,
-        valor: Math.round(rendimento.valor * perc.percentagem_poupanca),
-      },
-    ]
+    mapa[rendimento.id_rendimento] = subdividir(rendimento.valor, perc)
   }
   return mapa
 })
@@ -165,7 +203,35 @@ async function apagar(rendimento: Rendimento) {
 
     <Carregando v-if="pending && !lista" />
 
-    <ul v-else-if="lista?.length" class="lista">
+    <ul v-else-if="lista?.length || transferidos.length" class="lista">
+      <li
+        v-for="linha in transferidos"
+        :key="linha.chave"
+        class="item"
+        :data-testid="linha.pendente ? 'rendimento-pendente' : 'rendimento-transferido'"
+      >
+        <span class="item__principal">
+          <span>↪ {{ t('planos.rendimentoTransferido') }}</span>
+          <small>
+            <template v-if="linha.pendente">
+              {{ t('rendimentos.transferidoPendente', { mes: nomeDoMes(linha.mes_ano) }) }}
+            </template>
+            <template v-else>
+              {{ t('rendimentos.transferidoAutomatico') }} · {{ nomeDoMes(linha.mes_ano) }}
+            </template>
+          </small>
+        </span>
+        <span class="item__valor item__valor--credito">
+          {{ formatarDinheiro(linha.valor, linha.sigla) }}
+        </span>
+        <div class="subdivisao">
+          <span v-for="c in linha.subdivisao" :key="c.rotulo" class="subdivisao__item">
+            <span class="badge" :class="c.classe">{{ c.rotulo }}</span>
+            <span class="subdivisao__meta">{{ formatarPercentagem(c.percentagem) }}</span>
+            <span class="subdivisao__valor">{{ formatarDinheiro(c.valor, linha.sigla) }}</span>
+          </span>
+        </div>
+      </li>
       <li v-for="rendimento in lista" :key="rendimento.id_rendimento" class="item">
         <span class="item__principal">
           <span>{{ rendimento.descricao }}</span>
