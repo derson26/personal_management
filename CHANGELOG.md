@@ -1,3 +1,10 @@
+# [0.4.0](https://github.com/derson26/personal_management/compare/v0.3.0...v0.4.0) (2026-11-04)
+
+
+### Features
+
+* **planos:** rendimento transferido do plano anterior ([#6](https://github.com/derson26/personal_management/issues/6)) ([3bd5157](https://github.com/derson26/personal_management/commit/3bd5157fbed8b20393c2982db626cba39f493e8e))
+
 # [0.3.0](https://github.com/derson26/personal_management/compare/v0.2.1...v0.3.0) (2026-11-04)
 
 
