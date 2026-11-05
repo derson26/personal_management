@@ -107,6 +107,14 @@ into `main`.
   distribuída pelas percentagens deste. A Poupança não passa (fica guardada). Em
   `/rendimentos` aparece uma só linha por plano que recebeu sobra (> 0), com as
   percentagens desse plano. As análises usam só os rendimentos registados.
+- **Gastos e plano** (`app/db/regras-gastos.ts`, aplicado no servidor em cada
+  criar/atualizar de `gastos`): o gasto tem de pertencer ao plano **Ativo**, com
+  percentagens, e caber no **disponível da sua categoria** (base + transferido +
+  reforço − gastos, via `calcularPlanos`). Corre numa transação depois de gravar e
+  desfaz a escrita se a categoria ficar negativa (e pior do que estava). Sem valor
+  disponível, o utilizador reforça o plano (`/planos/reforcar`). O formulário
+  (`gastos/inserir.vue`) mostra o disponível e bloqueia antes de enviar. A taxa
+  automática de uma transferência não passa por esta regra.
 - **Investir/resgatar**: investir cria movimento com `origem_investimento = 1`
   (trigger `trg_movimento_investimento_reverter` reverte `valor_investido` ao apagar).
 

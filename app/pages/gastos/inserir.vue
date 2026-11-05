@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { Conta, Gasto, Plano } from '~/types/dominio'
+import type { Conta, Gasto, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
+import { calcularPlanos } from '~/utils/plano'
 
 const { t } = useI18n()
 
@@ -10,6 +11,8 @@ const gastos = useRecursos<Gasto>('gastos')
 const { data: planos } = useDados<Plano>('planos')
 const { data: contas } = useDados<Conta>('contas')
 const { data: listaGastos } = useDados<Gasto>('gastos')
+const { data: listaPercentagens } = useDados<PercentagensPlano>('percentagens-plano')
+const { data: listaRendimentos } = useDados<Rendimento>('rendimentos')
 
 const erro = ref('')
 const sucesso = ref('')
@@ -33,7 +36,7 @@ watch(
   { immediate: true },
 )
 
-const semPlano = computed(() => !(planos.value ?? []).length)
+const semPlano = computed(() => !(planos.value ?? []).some((plano) => plano.estado === 'Ativo'))
 const semConta = computed(() => !(contas.value ?? []).length)
 
 const form = reactive({
@@ -50,7 +53,8 @@ const form = reactive({
 watch(
   [id, planos, contas, listaGastos],
   () => {
-    if (!form.mes_ano && planos.value?.length) form.mes_ano = planos.value[0]!.mes_ano
+    const ativo = (planos.value ?? []).find((plano) => plano.estado === 'Ativo')
+    if (!form.mes_ano && ativo) form.mes_ano = ativo.mes_ano
     if (!form.id_conta && contas.value?.length) form.id_conta = contas.value[0]!.id_conta
 
     const registo = (listaGastos.value ?? []).find((gasto) => gasto.id_gasto === id.value)
@@ -71,6 +75,43 @@ const contaSelecionada = computed(
   () => (contas.value ?? []).find((conta) => conta.id_conta === Number(form.id_conta)) ?? null,
 )
 
+const planoEscolhido = computed(
+  () => (planos.value ?? []).find((plano) => plano.mes_ano === form.mes_ano) ?? null,
+)
+
+/** O gasto que está a ser editado (o seu valor antigo volta a ficar disponível). */
+const gastoOriginal = computed(
+  () => (listaGastos.value ?? []).find((gasto) => gasto.id_gasto === id.value) ?? null,
+)
+
+/**
+ * Valor disponível na categoria escolhida do plano (o mesmo cálculo do painel;
+ * o servidor aplica a mesma regra). null quando o plano não tem percentagens.
+ */
+const disponivelNoPlano = computed(() => {
+  const resumo = calcularPlanos(
+    planos.value ?? [],
+    listaPercentagens.value ?? [],
+    listaRendimentos.value ?? [],
+    listaGastos.value ?? [],
+  )[form.mes_ano]
+  const categoria = resumo?.categorias.find((c) => c.tipo === form.tipo_de_gasto)
+  if (!categoria) return null
+  const original = gastoOriginal.value
+  const devolvido =
+    original && original.mes_ano === form.mes_ano && original.tipo_de_gasto === form.tipo_de_gasto
+      ? original.valor
+      : 0
+  return categoria.restante + devolvido
+})
+
+const planoInativo = computed(() => !!planoEscolhido.value && planoEscolhido.value.estado !== 'Ativo')
+const semPercentagens = computed(() => !!planoEscolhido.value && disponivelNoPlano.value === null)
+const excedePlano = computed(
+  () => disponivelNoPlano.value !== null && paraCentimos(form.valor) > disponivelNoPlano.value,
+)
+const bloqueadoPeloPlano = computed(() => planoInativo.value || semPercentagens.value || excedePlano.value)
+
 async function guardar() {
   erro.value = ''
   sucesso.value = ''
@@ -87,6 +128,7 @@ async function guardar() {
     erro.value = t('comum.erroValorZero')
     return
   }
+  if (bloqueadoPeloPlano.value) return
 
   const corpo = {
     mes_ano: form.mes_ano,
@@ -139,8 +181,13 @@ async function guardar() {
           <label for="gasto-mes">{{ t('comum.mes') }}</label>
           <select id="gasto-mes" v-model="form.mes_ano">
             <option value="" disabled>{{ t('comum.escolherMes') }}</option>
-            <option v-for="plano in planos" :key="plano.mes_ano" :value="plano.mes_ano">
-              {{ nomeDoMes(plano.mes_ano) }}
+            <option
+              v-for="plano in planos"
+              :key="plano.mes_ano"
+              :value="plano.mes_ano"
+              :disabled="plano.estado !== 'Ativo'"
+            >
+              {{ nomeDoMes(plano.mes_ano) }}{{ plano.estado !== 'Ativo' ? ` — ${plano.estado}` : '' }}
             </option>
           </select>
         </div>
@@ -189,6 +236,18 @@ async function guardar() {
             step="0.01"
             min="0.01"
           />
+          <small
+            v-if="disponivelNoPlano !== null && planoEscolhido"
+            class="fraco"
+            data-testid="disponivel-plano"
+            :style="excedePlano ? 'color: var(--erro); font-weight: 600;' : ''"
+          >
+            {{
+              t('gastos.disponivelNoPlano', {
+                valor: formatarDinheiro(Math.max(0, disponivelNoPlano), planoEscolhido.sigla_da_moeda),
+              })
+            }}
+          </small>
         </div>
         <div class="campo">
           <label for="gasto-descricao">{{ t('comum.descricao') }}</label>
@@ -202,11 +261,22 @@ async function guardar() {
         <small class="fraco">{{ t('comum.diaBranco') }}</small>
       </div>
 
+      <p v-if="planoInativo" class="aviso aviso--erro">{{ t('gastos.planoNaoAtivo') }}</p>
+      <p v-else-if="semPercentagens" class="aviso aviso--erro">
+        {{ t('planos.semPercentagensDefinidas') }}
+        <NuxtLink :to="`/planos/inserir?mes=${form.mes_ano}`">{{ t('planos.definePercentagens') }}</NuxtLink>
+        {{ t('comum.primeiro') }}.
+      </p>
+      <p v-else-if="excedePlano" class="aviso aviso--erro" data-testid="excede-plano">
+        {{ t('gastos.excedePlano') }}
+        <NuxtLink to="/planos/reforcar">{{ t('gastos.reforcarPlano') }}</NuxtLink>.
+      </p>
+
       <div class="acoes">
         <button
           class="btn btn--primario"
           type="submit"
-          :disabled="aProcessar || semPlano || semConta"
+          :disabled="aProcessar || semPlano || semConta || bloqueadoPeloPlano"
         >
           {{ aProcessar ? t('comum.aGuardar') : emEdicao ? t('comum.guardarAlteracoes') : t('gastos.registarGasto') }}
         </button>

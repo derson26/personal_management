@@ -662,4 +662,11 @@ export const de: Record<ChaveMensagem, string> = {
   'planos.rendimentoTransferidoNota': 'Rest aus Bedarf + Freizeit, nach den Prozentsätzen dieses Plans verteilt (Ersparnisse bleiben gespart)',
   'rendimentos.transferidoAutomatico': 'Automatisch (Rest aus Bedarf + Freizeit)',
   'planos.reforcoPoupancaDesativado': 'Ersparnisse brauchen keine Aufstockung.',
+  'gastos.disponivelNoPlano': 'Im Plan für diese Kategorie verfügbar: {valor}',
+  'gastos.excedePlano': 'Der Betrag übersteigt das im Plan für diese Kategorie Verfügbare. Um die Ausgabe zu erfassen,',
+  'gastos.reforcarPlano': 'stocke den Plan auf',
+  'gastos.planoNaoAtivo': 'Ausgaben können nur im aktiven Plan erfasst werden.',
+  'erros.gastoSemPlanoAtivo': 'Ausgaben können nur in einem aktiven Plan erfasst werden.',
+  'erros.gastoSemPercentagens': 'Lege zuerst die Prozentsätze des Plans fest.',
+  'erros.gastoSemDisponivel': 'Die Ausgabe übersteigt das im Plan Verfügbare. Stocke den Plan auf.',
 }

@@ -667,4 +667,11 @@ export const fr: Record<ChaveMensagem, string> = {
   'planos.rendimentoTransferidoNota': 'reste de Besoins + Loisirs, réparti selon les pourcentages de ce plan (l\'Épargne reste épargnée)',
   'rendimentos.transferidoAutomatico': 'Automatique (reste de Besoins + Loisirs)',
   'planos.reforcoPoupancaDesativado': 'L\'Épargne n\'a pas besoin de renfort.',
+  'gastos.disponivelNoPlano': 'Disponible dans le plan pour cette catégorie : {valor}',
+  'gastos.excedePlano': 'Le montant dépasse le disponible du plan pour cette catégorie. Pour enregistrer la dépense,',
+  'gastos.reforcarPlano': 'renforce le plan',
+  'gastos.planoNaoAtivo': 'Tu ne peux enregistrer des dépenses que dans le plan actif.',
+  'erros.gastoSemPlanoAtivo': 'Tu ne peux enregistrer des dépenses que dans un plan actif.',
+  'erros.gastoSemPercentagens': 'Définis d\'abord les pourcentages du plan.',
+  'erros.gastoSemDisponivel': 'La dépense dépasse le disponible du plan. Renforce le plan.',
 }

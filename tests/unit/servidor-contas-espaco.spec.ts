@@ -105,6 +105,12 @@ describe('motor do espaço (SQLite por espaço no servidor)', opcoes, () => {
     expect(versao).toBe(1)
     const idConta = (resultado as { linha: { id_conta: number } }).linha.id_conta
     await aplicarOperacao(id, u.id, { tipo: 'criar', recurso: 'planos', corpo: { mes_ano: '10-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' } })
+    // Lazer 30 % de nada + 50 € de reforço: o gasto de 25 € cabe no plano.
+    await aplicarOperacao(id, u.id, {
+      tipo: 'criar',
+      recurso: 'percentagens-plano',
+      corpo: { mes_ano: '10-2026', percentagem_necessidade: 50, percentagem_lazer: 30, percentagem_poupanca: 20, reforco_lazer: 5000 },
+    })
     await aplicarOperacao(id, u.id, {
       tipo: 'criar',
       recurso: 'gastos',
@@ -118,11 +124,11 @@ describe('motor do espaço (SQLite por espaço no servidor)', opcoes, () => {
         corpo: { mes_ano: '10-2026', id_conta: idConta, moeda: 'Euro', sigla_da_moeda: 'EUR', tipo_de_gasto: 'Lazer', subtipo: 'Outros', valor: 99999999, descricao: 'Demasiado' },
       }),
     ).rejects.toThrow('Saldo insuficiente')
-    expect(await obterVersao(id)).toBe(3)
+    expect(await obterVersao(id)).toBe(4)
 
     // A fotografia tem os dados (e o gasto debitou a conta).
     const foto = await obterSnapshot(id)
-    expect(foto.versao).toBe(3)
+    expect(foto.versao).toBe(4)
     const SQL = await initSqlJs()
     const db = new SQL.Database(foto.bytes)
     expect(db.exec('SELECT valor FROM Conta')[0]!.values[0]![0]).toBe(97500)

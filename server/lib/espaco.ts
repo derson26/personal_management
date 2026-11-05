@@ -18,10 +18,12 @@ import {
   atualizarRecurso,
   configRecurso,
   criarRecurso,
+  obterRecurso,
   removerRecurso,
   type ContextoBD,
   type Linha,
 } from '../../app/db/repositorio'
+import { comRegrasDeGasto } from '../../app/db/regras-gastos'
 import { anularTransferencia, investir, resgatar, transferencia } from '../../app/db/operacoes'
 import { garantirSchemaSync } from '../../app/db/migracoes'
 import { validarBackup } from '../../app/db/backup'
@@ -135,10 +137,21 @@ async function gravar(idEspaco: number, atual: EmCache, idUtilizador: number): P
 
 function aplicar(ctx: ContextoBD, op: Operacao): unknown {
   switch (op.tipo) {
-    case 'criar':
-      return { linha: criarRecurso(ctx, configRecurso(op.recurso), op.corpo ?? {}) }
-    case 'atualizar':
-      return { linha: atualizarRecurso(ctx, configRecurso(op.recurso), String(op.chave), op.corpo ?? {}) }
+    case 'criar': {
+      const config = configRecurso(op.recurso)
+      const corpo = op.corpo ?? {}
+      const criar = () => ({ linha: criarRecurso(ctx, config, corpo) })
+      // Gastos: só num plano ativo e dentro do valor disponível (app/db/regras-gastos.ts).
+      return op.recurso === 'gastos' ? comRegrasDeGasto(ctx, corpo, null, criar) : criar()
+    }
+    case 'atualizar': {
+      const config = configRecurso(op.recurso)
+      const corpo = op.corpo ?? {}
+      const chave = String(op.chave)
+      const atualizar = () => ({ linha: atualizarRecurso(ctx, config, chave, corpo) })
+      if (op.recurso !== 'gastos') return atualizar()
+      return comRegrasDeGasto(ctx, corpo, obterRecurso(ctx, config, chave), atualizar)
+    }
     case 'remover':
       return removerRecurso(ctx, configRecurso(op.recurso), String(op.chave))
     case 'investir':

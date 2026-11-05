@@ -51,6 +51,14 @@ test.describe('Backup', () => {
       const db = window.__db!
       const c = await db.criar('contas', { ...conta, nome: 'Conta Zerada' })
       await db.criar('planos', { mes_ano: '10-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' })
+      // O gasto tem de caber no plano: 10 € de reforço em Lazer.
+      await db.criar('percentagens-plano', {
+        mes_ano: '10-2026',
+        percentagem_necessidade: 50,
+        percentagem_lazer: 30,
+        percentagem_poupanca: 20,
+        reforco_lazer: 1000,
+      })
       await db.criar('gastos', {
         mes_ano: '10-2026',
         id_conta: c.id_conta,
