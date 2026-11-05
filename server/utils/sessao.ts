@@ -45,12 +45,22 @@ export async function exigirSessao(evento: H3Event): Promise<{ idSessao: number;
   return sessao
 }
 
+/** Utilizador com sessão e papel `admin` (403 para os outros). */
+export async function exigirAdmin(evento: H3Event): Promise<{ idSessao: number; utilizador: Utilizador }> {
+  const sessao = await exigirSessao(evento)
+  if (sessao.utilizador.papel !== 'admin') throw erroComMensagem(403, 'Só um admin pode fazer isto.')
+  if (sessao.utilizador.passwordTemporaria) throw erroComMensagem(403, 'Muda primeiro a password temporária.')
+  return sessao
+}
+
 /** Utilizador com sessão + membro do espaço do URL (`/api/espacos/:id/...`). */
 export async function exigirEspaco(
   evento: H3Event,
   exigirDono = false,
 ): Promise<{ idEspaco: number; papel: Papel; utilizador: Utilizador; idSessao: number }> {
   const sessao = await exigirSessao(evento)
+  // Com uma password temporária (dada por um admin), só pode mudá-la.
+  if (sessao.utilizador.passwordTemporaria) throw erroComMensagem(403, 'Muda primeiro a password temporária.')
   const idEspaco = Number(getRouterParam(evento, 'id'))
   const papel = await comErroHttp(() => exigirMembro(idEspaco, sessao.utilizador.id, exigirDono))
   return { idEspaco, papel, ...sessao }

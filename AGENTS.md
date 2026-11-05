@@ -130,6 +130,19 @@ into `main`.
 - **Espaço**: cada conta tem um espaço pessoal (é **dono**). Pode criar mais. Todas as
   tabelas (contas, planos, gastos, rendimentos, desafios, movimentos, posições)
   pertencem ao espaço.
+- **Papéis da conta (admin/user)**: coluna `utilizadores.papel` (`'admin'` ou
+  `'user'`, por omissão `user`). O **primeiro admin** vem da variável de ambiente
+  `PM_ADMIN_EMAILS` (emails separados por vírgulas): ao arrancar, o servidor promove
+  essas contas e quem se registar com um desses emails já nasce admin. Os seguintes
+  são nomeados na página `/admin` (tem de ficar sempre pelo menos um admin).
+- **Página `/admin`** (`app/pages/admin.vue`, API `server/api/admin/*`,
+  `server/lib/admin.ts`, protegida por `exigirAdmin`): número de contas, ativos em
+  24 h / 30 dias, admins e espaços; lista de contas (email, nome, datas, sessões —
+  sem dados financeiros); tornar/tirar admin; **repor password**: gera uma password
+  temporária (12 caracteres, mostrada uma única vez ao admin), termina as sessões da
+  pessoa e marca `password_temporaria`. Com ela, a pessoa só abre `/conta` (o
+  middleware redireciona e o servidor recusa as rotas do espaço) até escolher uma
+  password nova.
 - **Partilha**: o dono convida um **email** (`/api/espacos/:id/convites`); quem entrar
   com esse email vê o convite em `/partilha` e aceita-o (passa a **membro**: lê e
   edita tudo). Um convite só serve para o email convidado. O dono pode remover

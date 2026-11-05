@@ -18,6 +18,18 @@ export type ExecutorPg = {
   transacao<T>(fn: (consulta: Consulta) => Promise<T>): Promise<T>
 }
 
+/**
+ * Emails que são sempre admin (variável `PM_ADMIN_EMAILS`, separados por
+ * vírgulas). Serve para criar o primeiro admin; os seguintes são nomeados na
+ * página /admin.
+ */
+export function emailsAdmin(): string[] {
+  return (process.env.PM_ADMIN_EMAILS ?? '')
+    .split(',')
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean)
+}
+
 let executor: ExecutorPg | null = null
 let pronto: Promise<void> | null = null
 
@@ -131,6 +143,18 @@ async function prepararSchema(bd: ExecutorPg): Promise<void> {
       dados BYTEA NOT NULL,
       criado_em TIMESTAMPTZ NOT NULL DEFAULT now()
     )`)
+  // Papel da conta na app (admin/user) e password temporária (dada por um admin).
+  await bd.consulta(
+    `ALTER TABLE utilizadores ADD COLUMN IF NOT EXISTS papel TEXT NOT NULL DEFAULT 'user' CHECK (papel IN ('admin', 'user'))`,
+  )
+  await bd.consulta(
+    'ALTER TABLE utilizadores ADD COLUMN IF NOT EXISTS password_temporaria BOOLEAN NOT NULL DEFAULT false',
+  )
+  // Primeiro(s) admin(s): os emails em PM_ADMIN_EMAILS passam a admin ao arrancar.
+  const admins = emailsAdmin()
+  if (admins.length) {
+    await bd.consulta(`UPDATE utilizadores SET papel = 'admin' WHERE email = ANY($1::text[])`, [admins])
+  }
   await bd.consulta('CREATE INDEX IF NOT EXISTS sessoes_utilizador ON sessoes (id_utilizador)')
   await bd.consulta('CREATE INDEX IF NOT EXISTS membros_utilizador ON membros (id_utilizador)')
   await bd.consulta('CREATE INDEX IF NOT EXISTS convites_email ON convites (email)')

@@ -8,7 +8,7 @@
  */
 import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
-import { bd, type Consulta } from './bd'
+import { bd, emailsAdmin, type Consulta } from './bd'
 import { ErroHttp } from './erros'
 
 const scrypt = promisify(scryptCb) as (
@@ -23,7 +23,16 @@ const SCRYPT = { N: 2 ** 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }
 export const DURACAO_SESSAO_MS = 180 * 24 * 60 * 60 * 1000
 const PASSWORD_MIN = 8
 
-export type Utilizador = { id: number; email: string; nome: string }
+/** Papel da conta na app: `admin` vê a página /admin. */
+export type PapelConta = 'admin' | 'user'
+export type Utilizador = {
+  id: number
+  email: string
+  nome: string
+  papel: PapelConta
+  /** Entrou com uma password temporária dada por um admin: tem de a mudar. */
+  passwordTemporaria: boolean
+}
 export type Papel = 'dono' | 'membro'
 export type EspacoResumo = { id: number; nome: string; papel: Papel; versao: number }
 export type Sessao = {
@@ -80,8 +89,17 @@ export async function verificarPassword(password: string, guardado: string): Pro
 }
 
 function paraUtilizador(linha: Record<string, unknown>): Utilizador {
-  return { id: Number(linha.id), email: String(linha.email), nome: String(linha.nome) }
+  return {
+    id: Number(linha.id),
+    email: String(linha.email),
+    nome: String(linha.nome),
+    papel: linha.papel === 'admin' ? 'admin' : 'user',
+    passwordTemporaria: linha.password_temporaria === true,
+  }
 }
+
+/** Colunas de `utilizadores` que formam um `Utilizador`. */
+const COLUNAS_UTILIZADOR = 'id, email, nome, papel, password_temporaria'
 
 function iso(valor: unknown): string {
   return valor instanceof Date ? valor.toISOString() : String(valor ?? '')
@@ -101,9 +119,10 @@ export async function registarUtilizador(emailBruto: unknown, nomeBruto: unknown
   return db.transacao(async (consulta) => {
     const { rows: existentes } = await consulta('SELECT 1 FROM utilizadores WHERE email = $1', [email])
     if (existentes.length) throw new ErroHttp(409, 'Já existe uma conta com este email.')
+    const papel: PapelConta = emailsAdmin().includes(email) ? 'admin' : 'user'
     const { rows } = await consulta(
-      'INSERT INTO utilizadores (email, nome, password_hash) VALUES ($1, $2, $3) RETURNING id, email, nome',
-      [email, nome, hash],
+      `INSERT INTO utilizadores (email, nome, password_hash, papel) VALUES ($1, $2, $3, $4) RETURNING ${COLUNAS_UTILIZADOR}`,
+      [email, nome, hash, papel],
     )
     const utilizador = paraUtilizador(rows[0]!)
     await criarEspacoCom(consulta, `Espaço de ${nome}`, utilizador.id)
@@ -115,7 +134,10 @@ export async function registarUtilizador(emailBruto: unknown, nomeBruto: unknown
 export async function autenticarUtilizador(emailBruto: unknown, password: unknown): Promise<Utilizador> {
   const email = normalizarEmail(emailBruto)
   const db = await bd()
-  const { rows } = await db.consulta('SELECT id, email, nome, password_hash FROM utilizadores WHERE email = $1', [email])
+  const { rows } = await db.consulta(
+    `SELECT ${COLUNAS_UTILIZADOR}, password_hash FROM utilizadores WHERE email = $1`,
+    [email],
+  )
   const linha = rows[0]
   const ok =
     typeof password === 'string' && linha ? await verificarPassword(password, String(linha.password_hash)) : false
@@ -131,7 +153,10 @@ export async function alterarPassword(idUtilizador: number, atual: unknown, nova
   }
   const hash = await hashPassword(validarPassword(nova))
   await db.transacao(async (consulta) => {
-    await consulta('UPDATE utilizadores SET password_hash = $1 WHERE id = $2', [hash, idUtilizador])
+    await consulta('UPDATE utilizadores SET password_hash = $1, password_temporaria = false WHERE id = $2', [
+      hash,
+      idUtilizador,
+    ])
     // Termina as outras sessões (quem tinha a password antiga deixa de ter acesso).
     await consulta('DELETE FROM sessoes WHERE id_utilizador = $1 AND id <> $2', [idUtilizador, manterSessao])
   })
@@ -161,7 +186,7 @@ export async function obterSessao(token: string): Promise<{ idSessao: number; ut
   if (!/^[0-9a-f]{64}$/.test(token)) return null
   const db = await bd()
   const { rows } = await db.consulta(
-    `SELECT s.id AS id_sessao, s.visto_em, s.expira_em, u.id, u.email, u.nome
+    `SELECT s.id AS id_sessao, s.visto_em, s.expira_em, u.id, u.email, u.nome, u.papel, u.password_temporaria
        FROM sessoes s JOIN utilizadores u ON u.id = s.id_utilizador
       WHERE s.token_hash = $1`,
     [hashToken(token)],
