@@ -1,3 +1,10 @@
+# [0.6.0](https://github.com/derson26/personal_management/compare/v0.5.0...v0.6.0) (2026-11-05)
+
+
+### Features
+
+* **admin:** papéis admin/user e página de administração ([#10](https://github.com/derson26/personal_management/issues/10)) ([d9ecb9f](https://github.com/derson26/personal_management/commit/d9ecb9fa8f0a88ae098f385f0edbcfef4afc9c19))
+
 # [0.5.0](https://github.com/derson26/personal_management/compare/v0.4.2...v0.5.0) (2026-11-05)
 
 
