@@ -1,3 +1,10 @@
+## [0.8.1](https://github.com/derson26/personal_management/compare/v0.8.0...v0.8.1) (2026-11-05)
+
+
+### Reverts
+
+* repor o campo "Nome deste dispositivo" no ecrã de entrada ([#13](https://github.com/derson26/personal_management/issues/13)) ([717c2b3](https://github.com/derson26/personal_management/commit/717c2b308d8f7b60fd268f8153a1fc86b53067c4))
+
 # [0.8.0](https://github.com/derson26/personal_management/compare/v0.7.0...v0.8.0) (2026-11-05)
 
 
