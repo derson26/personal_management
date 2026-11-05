@@ -96,4 +96,9 @@ export const MAPA_ERROS: Record<string, ChaveMensagem> = {
   'Só podes registar gastos num plano ativo.': 'erros.gastoSemPlanoAtivo',
   'Define primeiro as percentagens do plano.': 'erros.gastoSemPercentagens',
   'O gasto excede o valor disponível no plano. Faz um reforço do plano.': 'erros.gastoSemDisponivel',
+  'Só um admin pode fazer isto.': 'erros.soAdmin',
+  'Muda primeiro a password temporária.': 'erros.mudarTemporaria',
+  'Tem de haver pelo menos um admin.': 'erros.umAdmin',
+  'Papel inválido.': 'erros.papelInvalido',
+  'Utilizador não encontrado.': 'erros.utilizadorNaoEncontrado',
 }

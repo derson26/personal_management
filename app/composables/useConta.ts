@@ -15,7 +15,14 @@ import {
   CHAVE_ESPACO_LOCAL,
 } from '~/utils/chaves'
 
-export type Utilizador = { id: number; email: string; nome: string }
+/** `admin` vê a página /admin; `passwordTemporaria` obriga a mudar a password. */
+export type Utilizador = {
+  id: number
+  email: string
+  nome: string
+  papel?: 'admin' | 'user'
+  passwordTemporaria?: boolean
+}
 export type Papel = 'dono' | 'membro'
 export type Espaco = { id: number; nome: string; papel: Papel; versao: number }
 export type ConvitePendente = { id: number; id_espaco: number; espaco: string; convidado_por: string }
@@ -77,6 +84,7 @@ export function useConta() {
 
   const espaco = computed(() => conta.value?.espacos.find((e) => e.id === idEspaco.value) ?? null)
   const ehDono = computed(() => espaco.value?.papel === 'dono')
+  const ehAdmin = computed(() => conta.value?.utilizador.papel === 'admin')
 
   function aplicarConta(nova: Conta | null): void {
     conta.value = nova
@@ -155,6 +163,7 @@ export function useConta() {
     idEspaco,
     espaco,
     ehDono,
+    ehAdmin,
     carregarLocal,
     atualizarConta,
     aplicarConta,

@@ -21,5 +21,7 @@ export default defineConfig({
     url: 'http://localhost:3000',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
+    // Conta admin dos testes (ver tests/e2e/admin.spec.ts).
+    env: { PM_ADMIN_EMAILS: 'admin-e2e@teste.pt' },
   },
 })

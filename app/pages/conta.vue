@@ -12,7 +12,7 @@ type SessaoDispositivo = {
 }
 
 const { t, lingua } = useI18n()
-const { conta, atualizarConta, sair } = useConta()
+const { conta, atualizarConta, escolherEspaco, sair } = useConta()
 const { online } = useEstadoConexao()
 
 useHead({ title: computed(() => `${t('conta.titulo')} — Personal Management`) })
@@ -78,7 +78,11 @@ async function mudarPassword() {
     formPassword.nova = ''
     formPassword.confirmar = ''
     sucesso.value = t('conta.passwordAlterada')
+    const eraTemporaria = conta.value?.utilizador.passwordTemporaria === true
+    await atualizarConta()
     await carregarSessoes()
+    // Já com password própria: abre os dados do espaço.
+    if (eraTemporaria) await escolherEspaco()
   } catch (e) {
     erro.value = mensagemDeErro(e)
   } finally {
@@ -110,6 +114,10 @@ async function terminarSessao() {
   </section>
 
   <Avisos :erro="erro" :sucesso="sucesso" />
+
+  <p v-if="conta?.utilizador.passwordTemporaria" class="aviso aviso--erro" data-testid="aviso-temporaria">
+    {{ t('conta.passwordTemporaria') }}
+  </p>
 
   <section class="cartao">
     <h2>{{ t('conta.nome') }}</h2>

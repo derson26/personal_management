@@ -31,7 +31,7 @@ const seguranca: Seccao[] = [
   { rotulo: 'nav.conta', to: '/conta', icone: '👤' },
 ]
 
-const { espaco, sair: terminarSessao } = useConta()
+const { espaco, ehAdmin, sair: terminarSessao } = useConta()
 
 const aberto = ref(false)
 const inserirAberto = ref(false)
@@ -225,6 +225,16 @@ function escolherLingua(nova: Lingua) {
           >
             <span aria-hidden="true">{{ seccao.icone }}</span>
             <span>{{ t(seccao.rotulo) }}</span>
+          </NuxtLink>
+          <NuxtLink
+            v-if="ehAdmin"
+            to="/admin"
+            class="menu__link"
+            :class="{ 'menu__link--ativo': estaAtiva('/admin') }"
+            @click="fecharTudo"
+          >
+            <span aria-hidden="true">🛡️</span>
+            <span>{{ t('nav.admin') }}</span>
           </NuxtLink>
           <button class="menu__link menu__link--botao" type="button" @click="sair">
             <span aria-hidden="true">🚪</span>
