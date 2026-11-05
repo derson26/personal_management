@@ -27,3 +27,25 @@ export function browserDoCliente(evento: H3Event): string {
   if (ua.includes('safari/')) return 'Safari'
   return ua.split(' ')[0] || 'Desconhecido'
 }
+
+/** Sistemas operativos que a página /admin conta. */
+export const SISTEMAS = ['Android', 'iPhone/iPad', 'Windows', 'Mac', 'Linux'] as const
+
+/**
+ * Sistema operativo a partir do user-agent (o browser não diz o modelo exato).
+ * O Safari do iPad apresenta-se como Mac, por isso esses iPads contam como Mac.
+ */
+export function sistemaDoUserAgent(userAgent: string): string {
+  const ua = userAgent.toLowerCase()
+  if (!ua) return ''
+  if (ua.includes('android')) return 'Android'
+  if (/iphone|ipad|ipod/.test(ua)) return 'iPhone/iPad'
+  if (ua.includes('windows')) return 'Windows'
+  if (ua.includes('mac os') || ua.includes('macintosh')) return 'Mac'
+  if (ua.includes('linux') || ua.includes('cros')) return 'Linux'
+  return 'Outro'
+}
+
+export function sistemaDoCliente(evento: H3Event): string {
+  return sistemaDoUserAgent((evento.node.req.headers['user-agent'] ?? '').toString())
+}

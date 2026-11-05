@@ -682,4 +682,11 @@ export const en: Record<ChaveMensagem, string> = {
   'erros.papelInvalido': 'Invalid role.',
   'erros.utilizadorNaoEncontrado': 'User not found.',
   'informacao.login': 'Login',
+  'admin.dispositivos': 'Devices with an active session',
+  'admin.dispositivosNota': 'Count of active sessions, detected from the browser. The browser does not give the exact model, and an iPad may show as Mac.',
+  'admin.porSistema': 'By system',
+  'admin.porBrowser': 'By browser',
+  'admin.semSessoes': 'There are no active sessions.',
+  'admin.desconhecido': 'Unknown',
+  'admin.outro': 'Other',
 }

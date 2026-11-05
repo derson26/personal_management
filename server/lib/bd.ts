@@ -150,6 +150,13 @@ async function prepararSchema(bd: ExecutorPg): Promise<void> {
   await bd.consulta(
     'ALTER TABLE utilizadores ADD COLUMN IF NOT EXISTS password_temporaria BOOLEAN NOT NULL DEFAULT false',
   )
+  // Sistema operativo de cada sessão (detetado pelo user-agent), para /admin.
+  await bd.consulta(`ALTER TABLE sessoes ADD COLUMN IF NOT EXISTS sistema TEXT NOT NULL DEFAULT ''`)
+  // Sessões antigas: o nome do dispositivo era o sistema detetado, se não foi mudado.
+  await bd.consulta(
+    `UPDATE sessoes SET sistema = dispositivo
+      WHERE sistema = '' AND dispositivo IN ('Android', 'iPhone/iPad', 'Windows', 'Mac', 'Linux')`,
+  )
   // Primeiro(s) admin(s): os emails em PM_ADMIN_EMAILS passam a admin ao arrancar.
   const admins = emailsAdmin()
   if (admins.length) {

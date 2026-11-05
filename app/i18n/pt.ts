@@ -697,6 +697,13 @@ export const pt = {
   'erros.papelInvalido': 'Papel inválido.',
   'erros.utilizadorNaoEncontrado': 'Utilizador não encontrado.',
   'informacao.login': 'Login',
+  'admin.dispositivos': 'Dispositivos com sessão ativa',
+  'admin.dispositivosNota': 'Contagem das sessões ativas, detetada pelo browser. O browser não indica o modelo exato, e um iPad pode aparecer como Mac.',
+  'admin.porSistema': 'Por sistema',
+  'admin.porBrowser': 'Por browser',
+  'admin.semSessoes': 'Não há sessões ativas.',
+  'admin.desconhecido': 'Desconhecido',
+  'admin.outro': 'Outro',
 } satisfies Record<string, string>
 
 export type ChaveMensagem = keyof typeof pt
