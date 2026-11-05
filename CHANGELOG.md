@@ -1,3 +1,10 @@
+## [0.4.1](https://github.com/derson26/personal_management/compare/v0.4.0...v0.4.1) (2026-11-05)
+
+
+### Bug Fixes
+
+* **rendimentos:** mostrar só um rendimento transferido por plano ([#7](https://github.com/derson26/personal_management/issues/7)) ([bcc3a29](https://github.com/derson26/personal_management/commit/bcc3a296b70e0a71a49a5b2ca8775404953262e9))
+
 # [0.4.0](https://github.com/derson26/personal_management/compare/v0.3.0...v0.4.0) (2026-11-04)
 
 
