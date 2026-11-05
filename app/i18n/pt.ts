@@ -651,6 +651,13 @@ export const pt = {
   'planos.rendimentoTransferidoNota': 'sobra de Necessidade + Lazer, distribuída pelas percentagens deste plano (a Poupança fica guardada)',
   'rendimentos.transferidoAutomatico': 'Automático (sobra de Necessidade + Lazer)',
   'planos.reforcoPoupancaDesativado': 'A Poupança não precisa de reforço.',
+  'gastos.disponivelNoPlano': 'Disponível no plano para esta categoria: {valor}',
+  'gastos.excedePlano': 'O valor excede o disponível no plano para esta categoria. Para registar o gasto,',
+  'gastos.reforcarPlano': 'reforça o plano',
+  'gastos.planoNaoAtivo': 'Só podes registar gastos no plano ativo.',
+  'erros.gastoSemPlanoAtivo': 'Só podes registar gastos num plano ativo.',
+  'erros.gastoSemPercentagens': 'Define primeiro as percentagens do plano.',
+  'erros.gastoSemDisponivel': 'O gasto excede o valor disponível no plano. Faz um reforço do plano.',
 } satisfies Record<string, string>
 
 export type ChaveMensagem = keyof typeof pt

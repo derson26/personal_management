@@ -93,4 +93,7 @@ export const MAPA_ERROS: Record<string, ChaveMensagem> = {
   'O dono não pode sair do próprio espaço.': 'erros.donoNaoSai',
   'O dono não pode ser removido do espaço.': 'erros.donoNaoRemovido',
   'O espaço foi alterado ao mesmo tempo. Tenta de novo.': 'erros.alteradoAoMesmoTempo',
+  'Só podes registar gastos num plano ativo.': 'erros.gastoSemPlanoAtivo',
+  'Define primeiro as percentagens do plano.': 'erros.gastoSemPercentagens',
+  'O gasto excede o valor disponível no plano. Faz um reforço do plano.': 'erros.gastoSemDisponivel',
 }

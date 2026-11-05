@@ -636,4 +636,11 @@ export const en: Record<ChaveMensagem, string> = {
   'planos.rendimentoTransferidoNota': 'Needs + Leisure leftover, split by this plan\'s percentages (Savings stay saved)',
   'rendimentos.transferidoAutomatico': 'Automatic (Needs + Leisure leftover)',
   'planos.reforcoPoupancaDesativado': 'Savings don\'t need a top-up.',
+  'gastos.disponivelNoPlano': 'Available in the plan for this category: {valor}',
+  'gastos.excedePlano': 'The amount exceeds what is available in the plan for this category. To record the expense,',
+  'gastos.reforcarPlano': 'top up the plan',
+  'gastos.planoNaoAtivo': 'You can only record expenses in the active plan.',
+  'erros.gastoSemPlanoAtivo': 'You can only record expenses in an active plan.',
+  'erros.gastoSemPercentagens': 'Set the plan\'s percentages first.',
+  'erros.gastoSemDisponivel': 'The expense exceeds what is available in the plan. Top up the plan.',
 }
