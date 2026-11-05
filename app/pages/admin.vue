@@ -71,10 +71,10 @@ async function reporPassword(u: UtilizadorAdmin) {
   sucesso.value = ''
   aProcessar.value = true
   try {
-    temporaria.value = await $fetch<{ email: string; password: string }>(
-      `/api/admin/utilizadores/${u.id}/password`,
-      { method: 'POST', body: {} },
-    )
+    temporaria.value = await $fetch<{ email: string; password: string }>('/api/admin/password', {
+      method: 'POST',
+      body: { id: u.id },
+    })
     await carregar()
   } catch (e) {
     erro.value = mensagemDeErro(e)
@@ -90,7 +90,7 @@ async function mudarPapel(u: UtilizadorAdmin, papel: 'admin' | 'user') {
   sucesso.value = ''
   aProcessar.value = true
   try {
-    await $fetch(`/api/admin/utilizadores/${u.id}/papel`, { method: 'POST', body: { papel } })
+    await $fetch('/api/admin/papel', { method: 'POST', body: { id: u.id, papel } })
     sucesso.value = t('admin.papelAlterado')
     await carregar()
   } catch (e) {
