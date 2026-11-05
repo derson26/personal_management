@@ -704,6 +704,7 @@ export const pt = {
   'admin.semSessoes': 'Não há sessões ativas.',
   'admin.desconhecido': 'Desconhecido',
   'admin.outro': 'Outro',
+  'conta.criada': 'Criada: {quando}',
 } satisfies Record<string, string>
 
 export type ChaveMensagem = keyof typeof pt

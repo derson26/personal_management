@@ -720,4 +720,5 @@ export const fr: Record<ChaveMensagem, string> = {
   'admin.semSessoes': 'Aucune session active.',
   'admin.desconhecido': 'Inconnu',
   'admin.outro': 'Autre',
+  'conta.criada': 'Créée : {quando}',
 }
