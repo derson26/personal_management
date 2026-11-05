@@ -565,6 +565,7 @@ export const en: Record<ChaveMensagem, string> = {
   'entrar.email': 'Email',
   'entrar.password': 'Password',
   'entrar.confirmarPassword': 'Confirm password',
+  'entrar.dispositivo': 'Name of this device',
   'entrar.aProcessar': 'One moment…',
   'entrar.erroPasswordsDiferentes': 'The passwords do not match.',
   'entrar.importarTitulo': 'Import this device\'s data',

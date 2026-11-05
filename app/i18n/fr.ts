@@ -596,6 +596,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'entrar.email': 'E-mail',
   'entrar.password': 'Mot de passe',
   'entrar.confirmarPassword': 'Confirmer le mot de passe',
+  'entrar.dispositivo': 'Nom de cet appareil',
   'entrar.aProcessar': 'Un instant…',
   'entrar.erroPasswordsDiferentes': 'Les mots de passe ne correspondent pas.',
   'entrar.importarTitulo': 'Importer les données de cet appareil',
