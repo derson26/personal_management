@@ -1,3 +1,10 @@
+# [0.7.0](https://github.com/derson26/personal_management/compare/v0.6.0...v0.7.0) (2026-11-05)
+
+
+### Features
+
+* **menu:** sem sessão, mostrar só o idioma e a Informação ([#11](https://github.com/derson26/personal_management/issues/11)) ([63674f1](https://github.com/derson26/personal_management/commit/63674f161f39f29f5dc031a8d6f11f80e4523a4c))
+
 # [0.6.0](https://github.com/derson26/personal_management/compare/v0.5.0...v0.6.0) (2026-11-05)
 
 
