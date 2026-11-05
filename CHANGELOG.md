@@ -1,3 +1,10 @@
+# [0.5.0](https://github.com/derson26/personal_management/compare/v0.4.2...v0.5.0) (2026-11-05)
+
+
+### Features
+
+* **gastos:** só com plano ativo e dentro do valor disponível ([#9](https://github.com/derson26/personal_management/issues/9)) ([f16b543](https://github.com/derson26/personal_management/commit/f16b5430006b3d2233461d76c31aa086d60eed26))
+
 ## [0.4.2](https://github.com/derson26/personal_management/compare/v0.4.1...v0.4.2) (2026-11-05)
 
 
