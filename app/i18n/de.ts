@@ -591,7 +591,6 @@ export const de: Record<ChaveMensagem, string> = {
   'entrar.email': 'E-Mail',
   'entrar.password': 'Passwort',
   'entrar.confirmarPassword': 'Passwort bestätigen',
-  'entrar.dispositivo': 'Name dieses Geräts',
   'entrar.aProcessar': 'Einen Moment…',
   'entrar.erroPasswordsDiferentes': 'Die Passwörter stimmen nicht überein.',
   'entrar.importarTitulo': 'Daten dieses Geräts importieren',
