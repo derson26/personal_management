@@ -1,3 +1,10 @@
+# [0.8.0](https://github.com/derson26/personal_management/compare/v0.7.0...v0.8.0) (2026-11-05)
+
+
+### Features
+
+* **entrar:** remover o campo "Nome deste dispositivo" ([#12](https://github.com/derson26/personal_management/issues/12)) ([1a8cf20](https://github.com/derson26/personal_management/commit/1a8cf20b696817059130284022177ce4d1cd2e87))
+
 # [0.7.0](https://github.com/derson26/personal_management/compare/v0.6.0...v0.7.0) (2026-11-05)
 
 
