@@ -715,4 +715,5 @@ export const de: Record<ChaveMensagem, string> = {
   'admin.semSessoes': 'Keine aktiven Sitzungen.',
   'admin.desconhecido': 'Unbekannt',
   'admin.outro': 'Andere',
+  'conta.criada': 'Erstellt: {quando}',
 }

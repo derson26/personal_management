@@ -43,7 +43,7 @@ onMounted(carregarSessoes)
 
 function quando(iso: string): string {
   try {
-    return new Intl.DateTimeFormat(lingua.value, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso))
+    return new Date(iso).toLocaleString(lingua.value)
   } catch {
     return iso
   }
@@ -158,20 +158,27 @@ async function terminarSessao() {
     <h2>{{ t('conta.dispositivos') }}</h2>
     <p class="fraco">{{ t('conta.dispositivosDescricao') }}</p>
     <p v-if="!online" class="fraco">{{ t('layout.semInternet') }}</p>
-    <ul v-else class="lista-itens">
-      <li v-for="sessao in sessoes" :key="sessao.id" class="sessao">
-        <div>
-          <strong>{{ sessao.dispositivo || t('conta.dispositivoSemNome') }}</strong>
-          <!-- O sistema só aparece quando o nome escolhido não é já o sistema. -->
-          <span v-if="sessao.sistema && sessao.sistema !== sessao.dispositivo" class="fraco" data-testid="sessao-sistema">
-            · {{ sessao.sistema }}</span>
-          <span class="fraco"> · {{ sessao.browser }}</span>
-          <span v-if="sessao.atual" class="badge badge--ativo">{{ t('conta.esteDispositivo') }}</span>
-          <div class="fraco">{{ t('conta.ultimoAcesso', { quando: quando(sessao.visto_em) }) }}</div>
+    <ul v-else class="lista" style="margin-top: 0.5rem">
+      <!-- Mesmo formato dos cartões da página Admin: nome, sistema · browser, datas e ações. -->
+      <li v-for="sessao in sessoes" :key="sessao.id" class="item" data-testid="sessao-dispositivo">
+        <span class="item__principal">
+          <span>
+            {{ sessao.dispositivo || t('conta.dispositivoSemNome') }}
+            <span v-if="sessao.atual" class="badge badge--ativo">{{ t('conta.esteDispositivo') }}</span>
+          </span>
+          <small data-testid="sessao-sistema">
+            {{ [sessao.sistema, sessao.browser].filter(Boolean).join(' · ') }}
+          </small>
+          <small class="fraco">
+            {{ t('conta.criada', { quando: quando(sessao.criado_em) }) }} ·
+            {{ t('conta.ultimoAcesso', { quando: quando(sessao.visto_em) }) }}
+          </small>
+        </span>
+        <div v-if="!sessao.atual" class="acoes">
+          <button class="btn btn--pequeno btn--perigo" type="button" @click="terminar(sessao)">
+            {{ t('conta.terminar') }}
+          </button>
         </div>
-        <button v-if="!sessao.atual" class="btn btn--perigo" type="button" @click="terminar(sessao)">
-          {{ t('conta.terminar') }}
-        </button>
       </li>
     </ul>
   </section>
@@ -184,24 +191,6 @@ async function terminarSessao() {
 </template>
 
 <style scoped>
-.lista-itens {
-  list-style: none;
-  margin: 0.5rem 0 0;
-  padding: 0;
-}
-
-.sessao {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.6rem 0;
-}
-
-.sessao + .sessao {
-  border-top: 1px solid var(--borda);
-}
-
 .badge {
   margin-left: 0.4rem;
 }
