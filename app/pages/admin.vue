@@ -7,6 +7,8 @@
  * Não mostra dados financeiros: só emails, nomes, datas e contagens.
  */
 type Resumo = { utilizadores: number; admins: number; ativos30d: number; ativos24h: number; espacos: number }
+type Contagem = { nome: string; sessoes: number }
+type Dispositivos = { sistemas: Contagem[]; browsers: Contagem[] }
 type UtilizadorAdmin = {
   id: number
   email: string
@@ -30,6 +32,14 @@ const aCarregar = ref(true)
 const aProcessar = ref(false)
 const resumo = ref<Resumo | null>(null)
 const utilizadores = ref<UtilizadorAdmin[]>([])
+const dispositivos = ref<Dispositivos>({ sistemas: [], browsers: [] })
+
+/** Nomes que o servidor devolve sem tradução. */
+function nomeContagem(nome: string): string {
+  if (nome === 'Desconhecido') return t('admin.desconhecido')
+  if (nome === 'Outro') return t('admin.outro')
+  return nome
+}
 const filtro = ref('')
 /** Password temporária acabada de gerar (mostrada uma única vez). */
 const temporaria = ref<{ email: string; password: string } | null>(null)
@@ -53,9 +63,12 @@ async function carregar() {
     return
   }
   try {
-    const dados = await $fetch<{ resumo: Resumo; utilizadores: UtilizadorAdmin[] }>('/api/admin')
+    const dados = await $fetch<{ resumo: Resumo; utilizadores: UtilizadorAdmin[]; dispositivos: Dispositivos }>(
+      '/api/admin',
+    )
     resumo.value = dados.resumo
     utilizadores.value = dados.utilizadores
+    dispositivos.value = dados.dispositivos
   } catch (e) {
     erro.value = mensagemDeErro(e)
   } finally {
@@ -160,6 +173,28 @@ async function copiar(texto: string) {
           <span class="indicador__valor">{{ resumo.espacos }}</span>
         </div>
       </div>
+    </section>
+
+    <section class="cartao" data-testid="dispositivos-admin">
+      <h2>{{ t('admin.dispositivos') }}</h2>
+      <p class="fraco">{{ t('admin.dispositivosNota') }}</p>
+      <p v-if="!dispositivos.sistemas.length" class="vazio">{{ t('admin.semSessoes') }}</p>
+      <template v-else>
+        <h3>{{ t('admin.porSistema') }}</h3>
+        <div class="grelha">
+          <div v-for="c in dispositivos.sistemas" :key="c.nome" class="indicador" data-testid="contagem-sistema">
+            <span class="indicador__rotulo">{{ nomeContagem(c.nome) }}</span>
+            <span class="indicador__valor">{{ c.sessoes }}</span>
+          </div>
+        </div>
+        <h3>{{ t('admin.porBrowser') }}</h3>
+        <div class="grelha">
+          <div v-for="c in dispositivos.browsers" :key="c.nome" class="indicador" data-testid="contagem-browser">
+            <span class="indicador__rotulo">{{ nomeContagem(c.nome) }}</span>
+            <span class="indicador__valor">{{ c.sessoes }}</span>
+          </div>
+        </div>
+      </template>
     </section>
 
     <section class="cartao">

@@ -7,8 +7,10 @@ import {
   obterSessao,
   registarUtilizador,
 } from '../../server/lib/contas'
+import { sistemaDoUserAgent } from '../../server/utils/request'
 import {
   definirPapel,
+  dispositivosAdmin,
   gerarPasswordTemporaria,
   listarUtilizadoresAdmin,
   reporPassword,
@@ -90,5 +92,34 @@ describe('papéis e administração', opcoes, () => {
 
   it('a password temporária não tem caracteres ambíguos', () => {
     for (let i = 0; i < 50; i++) expect(gerarPasswordTemporaria()).toMatch(/^[a-km-zA-HJ-NP-Z2-9]{12}$/)
+  })
+
+  it('conta as sessões ativas por sistema e por browser', async () => {
+    const ana = await registarUtilizador('ana@x.pt', 'Ana', 'password1')
+    const rui = await registarUtilizador('rui@x.pt', 'Rui', 'password1')
+    await criarSessao(ana.id, 'Telemóvel', 'Chrome', 'Android')
+    await criarSessao(rui.id, 'Portátil', 'Chrome', 'Windows')
+    await criarSessao(rui.id, 'Telemóvel', 'Safari', 'Android')
+    await criarSessao(rui.id, 'Antigo', 'Firefox')
+    const { sistemas, browsers } = await dispositivosAdmin()
+    expect(sistemas).toEqual([
+      { nome: 'Android', sessoes: 2 },
+      { nome: 'Desconhecido', sessoes: 1 },
+      { nome: 'Windows', sessoes: 1 },
+    ])
+    expect(browsers).toEqual([
+      { nome: 'Chrome', sessoes: 2 },
+      { nome: 'Firefox', sessoes: 1 },
+      { nome: 'Safari', sessoes: 1 },
+    ])
+  })
+
+  it('deteta o sistema pelo user-agent', () => {
+    expect(sistemaDoUserAgent('Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 Chrome/130 Mobile')).toBe('Android')
+    expect(sistemaDoUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1')).toBe('iPhone/iPad')
+    expect(sistemaDoUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130')).toBe('Windows')
+    expect(sistemaDoUserAgent('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605')).toBe('Mac')
+    expect(sistemaDoUserAgent('Mozilla/5.0 (X11; Linux x86_64) Firefox/131')).toBe('Linux')
+    expect(sistemaDoUserAgent('')).toBe('')
   })
 })

@@ -29,6 +29,12 @@ test('com sessão, o menu completo aparece e a Informação não mostra o botão
   await expect(page.getByTestId('botao-login')).toHaveCount(0)
 })
 
+test('na lista de dispositivos aparece o sistema de cada sessão', async ({ page }) => {
+  await novaConta(page) // dispositivo "Playwright", no Chromium dos testes (Linux)
+  await page.goto('/conta')
+  await expect(page.getByTestId('sessao-sistema')).toContainText('Linux')
+})
+
 test('criar conta, terminar sessão e voltar a entrar', async ({ page }) => {
   const email = emailUnico('ui')
   await page.goto('/entrar')

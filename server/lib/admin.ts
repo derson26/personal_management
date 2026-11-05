@@ -121,3 +121,25 @@ export async function definirPapel(idUtilizador: number, papel: unknown): Promis
     await consulta('UPDATE utilizadores SET papel = $1 WHERE id = $2', [papel, idUtilizador])
   })
 }
+
+export type Contagem = { nome: string; sessoes: number }
+export type DispositivosAdmin = { sistemas: Contagem[]; browsers: Contagem[] }
+
+/**
+ * Sessões ativas por sistema operativo e por browser (só contagens). O que não
+ * se conseguiu detetar fica como "Desconhecido".
+ */
+export async function dispositivosAdmin(): Promise<DispositivosAdmin> {
+  const db = await bd()
+  const contar = async (coluna: 'sistema' | 'browser'): Promise<Contagem[]> => {
+    const { rows } = await db.consulta(
+      `SELECT COALESCE(NULLIF(${coluna}, ''), 'Desconhecido') AS nome, COUNT(*) AS sessoes
+         FROM sessoes
+        WHERE expira_em > now()
+        GROUP BY 1
+        ORDER BY 2 DESC, 1`,
+    )
+    return rows.map((l) => ({ nome: String(l.nome), sessoes: Number(l.sessoes ?? 0) }))
+  }
+  return { sistemas: await contar('sistema'), browsers: await contar('browser') }
+}

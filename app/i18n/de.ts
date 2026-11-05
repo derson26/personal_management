@@ -708,4 +708,11 @@ export const de: Record<ChaveMensagem, string> = {
   'erros.papelInvalido': 'Ungültige Rolle.',
   'erros.utilizadorNaoEncontrado': 'Benutzer nicht gefunden.',
   'informacao.login': 'Anmelden',
+  'admin.dispositivos': 'Geräte mit aktiver Sitzung',
+  'admin.dispositivosNota': 'Anzahl der aktiven Sitzungen, vom Browser erkannt. Der Browser nennt nicht das genaue Modell, und ein iPad kann als Mac erscheinen.',
+  'admin.porSistema': 'Nach System',
+  'admin.porBrowser': 'Nach Browser',
+  'admin.semSessoes': 'Keine aktiven Sitzungen.',
+  'admin.desconhecido': 'Unbekannt',
+  'admin.outro': 'Andere',
 }

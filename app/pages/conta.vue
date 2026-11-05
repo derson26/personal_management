@@ -6,6 +6,7 @@ type SessaoDispositivo = {
   id: number
   dispositivo: string
   browser: string
+  sistema: string
   criado_em: string
   visto_em: string
   atual: boolean
@@ -161,6 +162,9 @@ async function terminarSessao() {
       <li v-for="sessao in sessoes" :key="sessao.id" class="sessao">
         <div>
           <strong>{{ sessao.dispositivo || t('conta.dispositivoSemNome') }}</strong>
+          <!-- O sistema só aparece quando o nome escolhido não é já o sistema. -->
+          <span v-if="sessao.sistema && sessao.sistema !== sessao.dispositivo" class="fraco" data-testid="sessao-sistema">
+            · {{ sessao.sistema }}</span>
           <span class="fraco"> · {{ sessao.browser }}</span>
           <span v-if="sessao.atual" class="badge badge--ativo">{{ t('conta.esteDispositivo') }}</span>
           <div class="fraco">{{ t('conta.ultimoAcesso', { quando: quando(sessao.visto_em) }) }}</div>

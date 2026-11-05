@@ -39,6 +39,8 @@ export type Sessao = {
   id: number
   dispositivo: string
   browser: string
+  /** Sistema detetado pelo browser (Android, iPhone/iPad, Windows, Mac, Linux), ou ''. */
+  sistema: string
   criado_em: string
   visto_em: string
 }
@@ -171,12 +173,24 @@ export async function atualizarNome(idUtilizador: number, nomeBruto: unknown): P
 
 // --- sessões --------------------------------------------------------------
 
-export async function criarSessao(idUtilizador: number, dispositivo: string, browser: string): Promise<string> {
+export async function criarSessao(
+  idUtilizador: number,
+  dispositivo: string,
+  browser: string,
+  sistema = '',
+): Promise<string> {
   const token = gerarToken()
   const db = await bd()
   await db.consulta(
-    'INSERT INTO sessoes (id_utilizador, token_hash, dispositivo, browser, expira_em) VALUES ($1, $2, $3, $4, $5)',
-    [idUtilizador, hashToken(token), dispositivo.slice(0, 60), browser.slice(0, 60), new Date(Date.now() + DURACAO_SESSAO_MS)],
+    'INSERT INTO sessoes (id_utilizador, token_hash, dispositivo, browser, sistema, expira_em) VALUES ($1, $2, $3, $4, $5, $6)',
+    [
+      idUtilizador,
+      hashToken(token),
+      dispositivo.slice(0, 60),
+      browser.slice(0, 60),
+      sistema.slice(0, 30),
+      new Date(Date.now() + DURACAO_SESSAO_MS),
+    ],
   )
   return token
 }
@@ -214,13 +228,14 @@ export async function terminarSessao(token: string): Promise<void> {
 export async function listarSessoes(idUtilizador: number): Promise<Sessao[]> {
   const db = await bd()
   const { rows } = await db.consulta(
-    'SELECT id, dispositivo, browser, criado_em, visto_em FROM sessoes WHERE id_utilizador = $1 ORDER BY visto_em DESC',
+    'SELECT id, dispositivo, browser, sistema, criado_em, visto_em FROM sessoes WHERE id_utilizador = $1 ORDER BY visto_em DESC',
     [idUtilizador],
   )
   return rows.map((l) => ({
     id: Number(l.id),
     dispositivo: String(l.dispositivo),
     browser: String(l.browser),
+    sistema: String(l.sistema ?? ''),
     criado_em: iso(l.criado_em),
     visto_em: iso(l.visto_em),
   }))

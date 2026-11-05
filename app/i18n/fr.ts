@@ -713,4 +713,11 @@ export const fr: Record<ChaveMensagem, string> = {
   'erros.papelInvalido': 'Rôle invalide.',
   'erros.utilizadorNaoEncontrado': 'Utilisateur introuvable.',
   'informacao.login': 'Connexion',
+  'admin.dispositivos': 'Appareils avec une session active',
+  'admin.dispositivosNota': 'Nombre de sessions actives, détecté par le navigateur. Le navigateur n\'indique pas le modèle exact, et un iPad peut apparaître comme Mac.',
+  'admin.porSistema': 'Par système',
+  'admin.porBrowser': 'Par navigateur',
+  'admin.semSessoes': 'Aucune session active.',
+  'admin.desconhecido': 'Inconnu',
+  'admin.outro': 'Autre',
 }

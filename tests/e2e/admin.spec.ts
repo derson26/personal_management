@@ -40,6 +40,9 @@ test('o admin vê a utilização e repõe a password; a pessoa tem de a mudar', 
   await entrarComoAdmin(admin)
   await admin.goto('/admin')
   await expect(admin.getByTestId('total-utilizadores')).not.toHaveText('0')
+  // Sessões ativas por sistema e por browser (o Chromium dos testes é Linux/Chrome).
+  await expect(admin.getByTestId('contagem-sistema').filter({ hasText: 'Linux' })).toBeVisible()
+  await expect(admin.getByTestId('contagem-browser').filter({ hasText: 'Chrome' })).toBeVisible()
 
   await admin.fill('#admin-filtro', email)
   const linha = admin.getByTestId('utilizador-admin')

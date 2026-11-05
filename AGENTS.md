@@ -139,7 +139,9 @@ into `main`.
   são nomeados na página `/admin` (tem de ficar sempre pelo menos um admin).
 - **Página `/admin`** (`app/pages/admin.vue`, API `server/api/admin/*`,
   `server/lib/admin.ts`, protegida por `exigirAdmin`): número de contas, ativos em
-  24 h / 30 dias, admins e espaços; lista de contas (email, nome, datas, sessões —
+  24 h / 30 dias, admins e espaços; sessões ativas por sistema (`sessoes.sistema`,
+  detetado pelo user-agent: Android, iPhone/iPad, Windows, Mac, Linux) e por browser;
+  lista de contas (email, nome, datas, sessões —
   sem dados financeiros); tornar/tirar admin; **repor password**: gera uma password
   temporária (12 caracteres, mostrada uma única vez ao admin), termina as sessões da
   pessoa e marca `password_temporaria`. Com ela, a pessoa só abre `/conta` (o
