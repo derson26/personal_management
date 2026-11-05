@@ -12,7 +12,6 @@ import {
   importarDadosAntigos,
   verificarDadosAntigos,
 } from '~/db/cliente'
-import { guardarNomeDispositivo, nomeDispositivo } from '~/composables/useConta'
 
 definePageMeta({ layout: false })
 
@@ -26,15 +25,10 @@ const email = ref('')
 const password = ref('')
 const confirmarPassword = ref('')
 const nome = ref('')
-const dispositivo = ref('')
 const pinAntigo = ref('')
 const antigoEncriptado = ref(false)
 const erro = ref('')
 const aProcessar = ref(false)
-
-onMounted(() => {
-  dispositivo.value = nomeDispositivo()
-})
 
 /** Depois de entrar: oferece a importação se houver dados antigos e o espaço estiver vazio. */
 async function depoisDeEntrar() {
@@ -64,7 +58,6 @@ async function submeter() {
   }
   aProcessar.value = true
   try {
-    if (dispositivo.value.trim()) guardarNomeDispositivo(dispositivo.value)
     if (modo.value === 'registar') await registar(email.value, password.value, nome.value)
     else await entrarConta(email.value, password.value)
     password.value = ''
@@ -157,10 +150,6 @@ async function naoImportar() {
             minlength="8"
             required
           />
-        </div>
-        <div class="campo">
-          <label for="entrar-dispositivo">{{ t('entrar.dispositivo') }}</label>
-          <input id="entrar-dispositivo" v-model="dispositivo" type="text" maxlength="60" />
         </div>
         <button class="btn btn--primario" type="submit" :disabled="aProcessar">
           {{

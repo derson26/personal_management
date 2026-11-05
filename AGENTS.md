@@ -123,8 +123,9 @@ into `main`.
 ## Contas, espaços e partilha
 
 - **Conta**: email + password (mínimo 8 caracteres, guardada com **scrypt**). O nome
-  do dispositivo (definido no ecrã de entrada) fica associado à sessão e aparece em
-  `/conta` (dispositivos com sessão iniciada, com opção de terminar cada um).
+  do dispositivo (detetado pelo browser: Android, iPhone/iPad, Windows, ...) fica
+  associado à sessão e aparece em `/conta` (dispositivos com sessão iniciada, com
+  opção de terminar cada um).
 - **Sessão**: token aleatório num cookie **httpOnly + SameSite=Strict** (`pm_sessao`);
   o servidor guarda só o SHA-256. Mudar a password termina as outras sessões.
   Limite de tentativas em `/api/conta/entrar` e `/api/conta/registar` (desligado

@@ -46,7 +46,10 @@ function gravarLocal(chave: string, valor: unknown): void {
   }
 }
 
-/** Nome deste dispositivo (por omissão, o browser e o sistema). */
+/**
+ * Nome deste dispositivo para a lista de sessões em /conta: o sistema, detetado
+ * pelo browser (ou o nome guardado por versões antigas da app).
+ */
 export function nomeDispositivo(): string {
   const guardado = typeof localStorage !== 'undefined' ? localStorage.getItem(CHAVE_DISPOSITIVO_NOME) : null
   if (guardado) return guardado
@@ -63,14 +66,6 @@ export function nomeDispositivo(): string {
             ? 'Linux'
             : 'Dispositivo'
   return sistema
-}
-
-export function guardarNomeDispositivo(nome: string): void {
-  try {
-    localStorage.setItem(CHAVE_DISPOSITIVO_NOME, nome.trim().slice(0, 60))
-  } catch {
-    // ignora
-  }
 }
 
 export function estadoHttp(erro: unknown): number | undefined {

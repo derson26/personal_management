@@ -580,7 +580,6 @@ export const pt = {
   'entrar.email': 'Email',
   'entrar.password': 'Password',
   'entrar.confirmarPassword': 'Confirmar password',
-  'entrar.dispositivo': 'Nome deste dispositivo',
   'entrar.aProcessar': 'Um momento…',
   'entrar.erroPasswordsDiferentes': 'As passwords não coincidem.',
   'entrar.importarTitulo': 'Importar os dados deste dispositivo',
