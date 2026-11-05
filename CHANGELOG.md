@@ -1,3 +1,10 @@
+# [0.10.0](https://github.com/derson26/personal_management/compare/v0.9.0...v0.10.0) (2026-11-05)
+
+
+### Features
+
+* **conta:** dispositivos com sessão em cartões, como na página Admin ([#15](https://github.com/derson26/personal_management/issues/15)) ([151547c](https://github.com/derson26/personal_management/commit/151547caf50bb864753f267473f0e5b5f18d6fbb))
+
 # [0.9.0](https://github.com/derson26/personal_management/compare/v0.8.1...v0.9.0) (2026-11-05)
 
 
