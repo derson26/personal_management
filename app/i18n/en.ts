@@ -681,4 +681,5 @@ export const en: Record<ChaveMensagem, string> = {
   'erros.umAdmin': 'There must be at least one admin.',
   'erros.papelInvalido': 'Invalid role.',
   'erros.utilizadorNaoEncontrado': 'User not found.',
+  'informacao.login': 'Login',
 }

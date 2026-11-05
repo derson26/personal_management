@@ -7,6 +7,28 @@ test('sem sessão, as páginas levam ao ecrã de entrada', async ({ page }) => {
   await expect(page.locator('#entrar-email')).toBeVisible()
 })
 
+test('sem sessão, o menu mostra só o idioma e a Informação, que tem o botão Login', async ({ page }) => {
+  await page.goto('/informacao')
+  await page.click('.topo__botao')
+  const menu = page.locator('#menu-principal')
+  await expect(menu.getByText('Informação')).toBeVisible()
+  await expect(menu.getByText('Idioma')).toBeVisible()
+  for (const escondido of ['Painel', 'Inserir', 'Ver', 'Atualizar']) {
+    await expect(menu.getByText(escondido, { exact: true })).toHaveCount(0)
+  }
+  await page.click('.topo__botao') // fecha o menu
+  await page.getByTestId('botao-login').click()
+  await expect(page).toHaveURL(/\/entrar$/)
+})
+
+test('com sessão, o menu completo aparece e a Informação não mostra o botão Login', async ({ page }) => {
+  await novaConta(page)
+  await page.goto('/informacao')
+  await page.click('.topo__botao')
+  await expect(page.locator('#menu-principal').getByText('Painel')).toBeVisible()
+  await expect(page.getByTestId('botao-login')).toHaveCount(0)
+})
+
 test('criar conta, terminar sessão e voltar a entrar', async ({ page }) => {
   const email = emailUnico('ui')
   await page.goto('/entrar')

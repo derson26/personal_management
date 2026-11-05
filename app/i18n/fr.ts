@@ -712,4 +712,5 @@ export const fr: Record<ChaveMensagem, string> = {
   'erros.umAdmin': 'Il doit y avoir au moins un admin.',
   'erros.papelInvalido': 'Rôle invalide.',
   'erros.utilizadorNaoEncontrado': 'Utilisateur introuvable.',
+  'informacao.login': 'Connexion',
 }

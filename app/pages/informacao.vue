@@ -1,11 +1,16 @@
 <script setup lang="ts">
 const { t } = useI18n()
+const { conta } = useConta()
 const versao = useRuntimeConfig().public.appVersion
 
 useHead({ title: computed(() => `${t('informacao.titulo')} — Personal Management`) })
 </script>
 
 <template>
+  <div v-if="!conta" class="acoes" style="justify-content: flex-end">
+    <NuxtLink class="btn btn--primario" to="/entrar" data-testid="botao-login">{{ t('informacao.login') }}</NuxtLink>
+  </div>
+
   <section>
     <h1>{{ t('informacao.titulo') }}</h1>
     <p class="fraco">{{ t('informacao.subtitulo') }}</p>

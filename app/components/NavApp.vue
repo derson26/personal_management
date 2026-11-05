@@ -31,7 +31,9 @@ const seguranca: Seccao[] = [
   { rotulo: 'nav.conta', to: '/conta', icone: '👤' },
 ]
 
-const { espaco, ehAdmin, sair: terminarSessao } = useConta()
+const { conta, espaco, ehAdmin, sair: terminarSessao } = useConta()
+/** Sem sessão, o menu mostra só o idioma e a Informação. */
+const comSessao = computed(() => !!conta.value)
 
 const aberto = ref(false)
 const inserirAberto = ref(false)
@@ -90,7 +92,7 @@ function escolherLingua(nova: Lingua) {
 <template>
   <header ref="topoRef" class="topo">
     <div class="topo__linha">
-      <NuxtLink to="/" class="topo__marca">
+      <NuxtLink :to="comSessao ? '/' : '/informacao'" class="topo__marca">
         <strong>{{ t('marca.nome') }}</strong>
         <span>{{ t('marca.tagline') }}</span>
       </NuxtLink>
@@ -138,6 +140,7 @@ function escolherLingua(nova: Lingua) {
           </button>
         </div>
 
+        <template v-if="comSessao">
         <!-- Painel -->
         <NuxtLink
           to="/"
@@ -247,6 +250,7 @@ function escolherLingua(nova: Lingua) {
           <span aria-hidden="true">🔄</span>
           <span>{{ t('nav.atualizar') }}</span>
         </button>
+        </template>
 
         <!-- Informação -->
         <NuxtLink
