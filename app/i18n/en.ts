@@ -635,4 +635,5 @@ export const en: Record<ChaveMensagem, string> = {
   'planos.rendimentoTransferido': 'Income carried over from the previous plan',
   'planos.rendimentoTransferidoNota': 'Needs + Leisure leftover, split by this plan\'s percentages (Savings stay saved)',
   'rendimentos.transferidoAutomatico': 'Automatic (Needs + Leisure leftover)',
+  'planos.reforcoPoupancaDesativado': 'Savings don\'t need a top-up.',
 }

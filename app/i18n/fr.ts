@@ -666,4 +666,5 @@ export const fr: Record<ChaveMensagem, string> = {
   'planos.rendimentoTransferido': 'Revenu reporté du plan précédent',
   'planos.rendimentoTransferidoNota': 'reste de Besoins + Loisirs, réparti selon les pourcentages de ce plan (l\'Épargne reste épargnée)',
   'rendimentos.transferidoAutomatico': 'Automatique (reste de Besoins + Loisirs)',
+  'planos.reforcoPoupancaDesativado': 'L\'Épargne n\'a pas besoin de renfort.',
 }
