@@ -32,10 +32,10 @@ const percentagemAtual = computed(() =>
   (listaPercentagens.value ?? []).find((linha) => linha.mes_ano === mesAlvo.value) ?? null,
 )
 
+// A Poupança não é reforçada: o campo aparece desativado e guarda sempre 0.
 const form = reactive({
   necessidade: 0,
   lazer: 0,
-  poupanca: 0,
 })
 
 /** Preenche os reforços atuais do plano selecionado. */
@@ -45,7 +45,6 @@ watch(
     const atual = percentagemAtual.value
     form.necessidade = euroDeCentimos(atual?.reforco_necessidade ?? 0)
     form.lazer = euroDeCentimos(atual?.reforco_lazer ?? 0)
-    form.poupanca = euroDeCentimos(atual?.reforco_poupanca ?? 0)
   },
   { immediate: true },
 )
@@ -64,7 +63,7 @@ const somaOrdem = computed(() =>
 
 /** Total dos reforços preenchidos no formulário (em cêntimos). */
 const reforcoTotal = computed(
-  () => paraCentimos(form.necessidade) + paraCentimos(form.lazer) + paraCentimos(form.poupanca),
+  () => paraCentimos(form.necessidade) + paraCentimos(form.lazer),
 )
 
 /** Disponível para reforço = saldo das contas à Ordem - reforços preenchidos. */
@@ -93,7 +92,7 @@ async function guardar() {
   const corpo = {
     reforco_necessidade: paraCentimos(form.necessidade),
     reforco_lazer: paraCentimos(form.lazer),
-    reforco_poupanca: paraCentimos(form.poupanca),
+    reforco_poupanca: 0,
   }
 
   aProcessar.value = true
@@ -163,13 +162,8 @@ async function guardar() {
 
         <div class="campo">
           <label for="reforco-poupanca">{{ t('planos.reforcoPoupanca') }}</label>
-          <input
-            id="reforco-poupanca"
-            v-model.number="form.poupanca"
-            type="number"
-            step="0.01"
-            min="0"
-          />
+          <input id="reforco-poupanca" :value="0" type="number" disabled />
+          <small class="fraco">{{ t('planos.reforcoPoupancaDesativado') }}</small>
         </div>
       </template>
       <p v-else class="aviso aviso--erro">

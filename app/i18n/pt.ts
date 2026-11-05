@@ -650,6 +650,7 @@ export const pt = {
   'planos.rendimentoTransferido': 'Rendimento transferido do plano anterior',
   'planos.rendimentoTransferidoNota': 'sobra de Necessidade + Lazer, distribuída pelas percentagens deste plano (a Poupança fica guardada)',
   'rendimentos.transferidoAutomatico': 'Automático (sobra de Necessidade + Lazer)',
+  'planos.reforcoPoupancaDesativado': 'A Poupança não precisa de reforço.',
 } satisfies Record<string, string>
 
 export type ChaveMensagem = keyof typeof pt
