@@ -39,6 +39,8 @@ export type Sessao = {
   id: number
   dispositivo: string
   browser: string
+  /** Sistema detetado pelo browser (Android, iPhone/iPad, Windows, Mac, Linux), ou ''. */
+  sistema: string
   criado_em: string
   visto_em: string
 }
@@ -226,13 +228,14 @@ export async function terminarSessao(token: string): Promise<void> {
 export async function listarSessoes(idUtilizador: number): Promise<Sessao[]> {
   const db = await bd()
   const { rows } = await db.consulta(
-    'SELECT id, dispositivo, browser, criado_em, visto_em FROM sessoes WHERE id_utilizador = $1 ORDER BY visto_em DESC',
+    'SELECT id, dispositivo, browser, sistema, criado_em, visto_em FROM sessoes WHERE id_utilizador = $1 ORDER BY visto_em DESC',
     [idUtilizador],
   )
   return rows.map((l) => ({
     id: Number(l.id),
     dispositivo: String(l.dispositivo),
     browser: String(l.browser),
+    sistema: String(l.sistema ?? ''),
     criado_em: iso(l.criado_em),
     visto_em: iso(l.visto_em),
   }))
