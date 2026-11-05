@@ -43,11 +43,10 @@ test('a sobra de Necessidade + Lazer passa para o plano seguinte como rendimento
     })
   })
 
-  // Sem plano novo: a sobra fica pendente, com 0 %.
+  // Sem plano novo ainda não há rendimento transferido (nem linhas a 0 %).
   await page.goto('/rendimentos')
-  const pendente = page.getByTestId('rendimento-pendente')
-  await expect(pendente).toContainText('100,00')
-  await expect(pendente.locator('.subdivisao__valor').first()).toContainText('0,00')
+  await expect(page.getByText('Salário').first()).toBeVisible()
+  await expect(page.getByTestId('rendimento-transferido')).toHaveCount(0)
 
   // Plano novo 50/10/40: os 100 € dão 50 €, 10 € e 40 €.
   await page.evaluate(async () => {
@@ -70,8 +69,6 @@ test('a sobra de Necessidade + Lazer passa para o plano seguinte como rendimento
   await expect(valores.nth(0)).toContainText('50,00')
   await expect(valores.nth(1)).toContainText('10,00')
   await expect(valores.nth(2)).toContainText('40,00')
-  // Agora a sobra pendente é a do plano novo: N 50 € + L 10 € = 60 €.
-  await expect(page.getByTestId('rendimento-pendente')).toContainText('60,00')
 
   await page.goto('/planos')
   await expect(page.getByText('Rendimento transferido do plano anterior').first()).toBeVisible()

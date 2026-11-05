@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Conta, Gasto, Movimento, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
 import { calcularMovimentosProtegidos } from '~/utils/dominio'
-import { calcularPlanos, percentagensPorMes as agruparPercentagens, planoMaisRecente } from '~/utils/plano'
+import { calcularPlanos, percentagensPorMes as agruparPercentagens } from '~/utils/plano'
 
 const { t } = useI18n()
 
@@ -40,20 +40,19 @@ const percentagensPorMes = computed(() => agruparPercentagens(listaPercentagens.
 
 type Subdivisao = { rotulo: string; classe: string; percentagem: number; valor: number }
 
-function subdividir(valor: number, perc: PercentagensPlano | null): Subdivisao[] {
-  const p = (x: number | undefined) => (perc ? (x ?? 0) : 0)
+function subdividir(valor: number, perc: PercentagensPlano): Subdivisao[] {
   return [
-    { rotulo: t('comum.necessidades'), classe: 'badge--necessidade', percentagem: p(perc?.percentagem_necessidade) },
-    { rotulo: t('comum.lazer'), classe: 'badge--lazer', percentagem: p(perc?.percentagem_lazer) },
-    { rotulo: t('comum.poupanca'), classe: 'badge--poupanca', percentagem: p(perc?.percentagem_poupanca) },
+    { rotulo: t('comum.necessidades'), classe: 'badge--necessidade', percentagem: perc.percentagem_necessidade },
+    { rotulo: t('comum.lazer'), classe: 'badge--lazer', percentagem: perc.percentagem_lazer },
+    { rotulo: t('comum.poupanca'), classe: 'badge--poupanca', percentagem: perc.percentagem_poupanca },
   ].map((c) => ({ ...c, valor: Math.round(valor * c.percentagem) }))
 }
 
 /**
  * Rendimentos transferidos do plano anterior (calculados, não são linhas da
- * BD: não mexem em contas). Cada plano com transferência mostra-a com as suas
- * percentagens; a sobra do plano mais recente fica pendente (0 %) até haver um
- * plano novo. Escondidos quando se filtra por conta ou tipo.
+ * BD: não mexem em contas). Só aparece no plano que recebeu sobra (> 0) do
+ * plano anterior, uma linha por plano, com as percentagens desse plano.
+ * Escondidos quando se filtra por conta ou tipo.
  */
 const transferidos = computed(() => {
   if (filtroConta.value || filtroTipo.value) return []
@@ -69,22 +68,9 @@ const transferidos = computed(() => {
     mes_ano: string
     valor: number
     sigla: string
-    pendente: boolean
     subdivisao: Subdivisao[]
   }[] = []
 
-  const recente = planoMaisRecente(listaPlanos)
-  const resumoRecente = recente ? resumos[recente.mes_ano] : undefined
-  if (recente && resumoRecente && resumoRecente.sobraTransferivel > 0) {
-    linhas.push({
-      chave: `pendente-${recente.mes_ano}`,
-      mes_ano: recente.mes_ano,
-      valor: resumoRecente.sobraTransferivel,
-      sigla: recente.sigla_da_moeda,
-      pendente: true,
-      subdivisao: subdividir(resumoRecente.sobraTransferivel, null),
-    })
-  }
   const porData = [...listaPlanos].sort((x, y) => indiceMesAno(y.mes_ano) - indiceMesAno(x.mes_ano))
   for (const plano of porData) {
     const resumo = resumos[plano.mes_ano]
@@ -94,8 +80,7 @@ const transferidos = computed(() => {
       mes_ano: plano.mes_ano,
       valor: resumo.rendimentoTransferido,
       sigla: plano.sigla_da_moeda,
-      pendente: false,
-      subdivisao: subdividir(resumo.rendimentoTransferido, resumo.percentagens),
+      subdivisao: resumo.percentagens ? subdividir(resumo.rendimentoTransferido, resumo.percentagens) : [],
     })
   }
   return filtroMes.value ? linhas.filter((l) => l.mes_ano === filtroMes.value) : linhas
@@ -208,23 +193,16 @@ async function apagar(rendimento: Rendimento) {
         v-for="linha in transferidos"
         :key="linha.chave"
         class="item"
-        :data-testid="linha.pendente ? 'rendimento-pendente' : 'rendimento-transferido'"
+        data-testid="rendimento-transferido"
       >
         <span class="item__principal">
           <span>↪ {{ t('planos.rendimentoTransferido') }}</span>
-          <small>
-            <template v-if="linha.pendente">
-              {{ t('rendimentos.transferidoPendente', { mes: nomeDoMes(linha.mes_ano) }) }}
-            </template>
-            <template v-else>
-              {{ t('rendimentos.transferidoAutomatico') }} · {{ nomeDoMes(linha.mes_ano) }}
-            </template>
-          </small>
+          <small>{{ t('rendimentos.transferidoAutomatico') }} · {{ nomeDoMes(linha.mes_ano) }}</small>
         </span>
         <span class="item__valor item__valor--credito">
           {{ formatarDinheiro(linha.valor, linha.sigla) }}
         </span>
-        <div class="subdivisao">
+        <div v-if="linha.subdivisao.length" class="subdivisao">
           <span v-for="c in linha.subdivisao" :key="c.rotulo" class="subdivisao__item">
             <span class="badge" :class="c.classe">{{ c.rotulo }}</span>
             <span class="subdivisao__meta">{{ formatarPercentagem(c.percentagem) }}</span>
