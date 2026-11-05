@@ -707,4 +707,5 @@ export const de: Record<ChaveMensagem, string> = {
   'erros.umAdmin': 'Es muss mindestens einen Admin geben.',
   'erros.papelInvalido': 'Ungültige Rolle.',
   'erros.utilizadorNaoEncontrado': 'Benutzer nicht gefunden.',
+  'informacao.login': 'Anmelden',
 }

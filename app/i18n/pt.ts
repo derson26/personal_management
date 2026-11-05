@@ -696,6 +696,7 @@ export const pt = {
   'erros.umAdmin': 'Tem de haver pelo menos um admin.',
   'erros.papelInvalido': 'Papel inválido.',
   'erros.utilizadorNaoEncontrado': 'Utilizador não encontrado.',
+  'informacao.login': 'Login',
 } satisfies Record<string, string>
 
 export type ChaveMensagem = keyof typeof pt

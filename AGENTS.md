@@ -25,7 +25,9 @@ into `main`.
     as secções com abas Ver/Inserir, um pai (`planos.vue`, `contas.vue`, `gastos.vue`,
     `rendimentos.vue`, `desafios.vue`) com `<NuxtPage />` + filhos `index.vue` (Ver) e
     `inserir.vue` (Inserir/Editar, aceita `?id=`).
-  - `app/layouts/default.vue` + `app/components/NavApp.vue` - casca e menu.
+  - `app/layouts/default.vue` + `app/components/NavApp.vue` - casca e menu. Sem
+    sessão, o menu mostra só o idioma e a Informação (que tem um botão **Login** no
+    topo, para `/entrar`).
   - `app/components/SubNav.vue` - abas Ver/Inserir de cada secção.
   - `app/pages/contas/movimentar.vue` - depósito e transferência entre contas.
   - `app/utils/` - `formato.ts` (dinheiro/%/mês), `dominio.ts` (listas permitidas +
