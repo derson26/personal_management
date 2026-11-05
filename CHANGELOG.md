@@ -1,3 +1,10 @@
+## [0.4.2](https://github.com/derson26/personal_management/compare/v0.4.1...v0.4.2) (2026-11-05)
+
+
+### Bug Fixes
+
+* **planos:** desativar o reforço da Poupança ([#8](https://github.com/derson26/personal_management/issues/8)) ([c285ab7](https://github.com/derson26/personal_management/commit/c285ab7fd740d2c688788c9092054092eb651537))
+
 ## [0.4.1](https://github.com/derson26/personal_management/compare/v0.4.0...v0.4.1) (2026-11-05)
 
 
