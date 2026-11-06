@@ -1,3 +1,10 @@
+# [0.12.0](https://github.com/derson26/personal_management/compare/v0.11.0...v0.12.0) (2026-11-06)
+
+
+### Features
+
+* **planos:** reforços acumulam e não podem ser reduzidos ([#17](https://github.com/derson26/personal_management/issues/17)) ([47261b8](https://github.com/derson26/personal_management/commit/47261b8e24b0b3d22cb94e244179bafad9d9b78c))
+
 # [0.11.0](https://github.com/derson26/personal_management/compare/v0.10.0...v0.11.0) (2026-11-06)
 
 
