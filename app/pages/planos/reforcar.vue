@@ -32,22 +32,30 @@ const percentagemAtual = computed(() =>
   (listaPercentagens.value ?? []).find((linha) => linha.mes_ano === mesAlvo.value) ?? null,
 )
 
+// Os reforços acumulam: o formulário pede o valor a ACRESCENTAR a cada
+// categoria (o reforço nunca baixa; o servidor também o exige).
 // A Poupança não é reforçada: o campo aparece desativado e guarda sempre 0.
 const form = reactive({
   necessidade: 0,
   lazer: 0,
 })
 
-/** Preenche os reforços atuais do plano selecionado. */
-watch(
-  [mesAlvo, listaPercentagens],
-  () => {
-    const atual = percentagemAtual.value
-    form.necessidade = euroDeCentimos(atual?.reforco_necessidade ?? 0)
-    form.lazer = euroDeCentimos(atual?.reforco_lazer ?? 0)
-  },
-  { immediate: true },
-)
+/** Reforços já feitos no plano selecionado (em cêntimos). */
+const reforcoAtual = computed(() => ({
+  necessidade: percentagemAtual.value?.reforco_necessidade ?? 0,
+  lazer: percentagemAtual.value?.reforco_lazer ?? 0,
+}))
+
+/** Ao mudar de plano, começa sem valores a acrescentar. */
+watch(mesAlvo, () => {
+  form.necessidade = 0
+  form.lazer = 0
+})
+
+const adicionar = computed(() => ({
+  necessidade: Math.max(0, paraCentimos(form.necessidade)),
+  lazer: Math.max(0, paraCentimos(form.lazer)),
+}))
 
 const planoAtivo = computed(
   () => (listaPlanos.value ?? []).find((plano) => plano.estado === 'Ativo') ?? null,
@@ -61,12 +69,16 @@ const somaOrdem = computed(() =>
     .reduce((soma, conta) => soma + conta.valor, 0),
 )
 
-/** Total dos reforços preenchidos no formulário (em cêntimos). */
+/** Total dos reforços depois deste (os já feitos + o que se acrescenta), em cêntimos. */
 const reforcoTotal = computed(
-  () => paraCentimos(form.necessidade) + paraCentimos(form.lazer),
+  () =>
+    reforcoAtual.value.necessidade +
+    adicionar.value.necessidade +
+    reforcoAtual.value.lazer +
+    adicionar.value.lazer,
 )
 
-/** Disponível para reforço = saldo das contas à Ordem - reforços preenchidos. */
+/** Disponível para reforço = saldo das contas à Ordem - reforços (feitos + novos). */
 const disponivel = computed(() => somaOrdem.value - reforcoTotal.value)
 
 async function guardar() {
@@ -84,14 +96,23 @@ async function guardar() {
     return
   }
 
+  if (paraCentimos(form.necessidade) < 0 || paraCentimos(form.lazer) < 0) {
+    erro.value = t('planos.erroReforcoNegativo')
+    return
+  }
+  if (adicionar.value.necessidade + adicionar.value.lazer <= 0) {
+    erro.value = t('planos.erroReforcoVazio')
+    return
+  }
+
   if (disponivel.value < 0) {
     erro.value = t('planos.erroExcede')
     return
   }
 
   const corpo = {
-    reforco_necessidade: paraCentimos(form.necessidade),
-    reforco_lazer: paraCentimos(form.lazer),
+    reforco_necessidade: reforcoAtual.value.necessidade + adicionar.value.necessidade,
+    reforco_lazer: reforcoAtual.value.lazer + adicionar.value.lazer,
     reforco_poupanca: 0,
   }
 
@@ -153,10 +174,26 @@ async function guardar() {
               step="0.01"
               min="0"
             />
+            <small class="fraco" data-testid="reforco-total-necessidade">
+              {{
+                t('planos.reforcoAtualENovo', {
+                  atual: formatarDinheiro(reforcoAtual.necessidade, sigla),
+                  novo: formatarDinheiro(reforcoAtual.necessidade + adicionar.necessidade, sigla),
+                })
+              }}
+            </small>
           </div>
           <div class="campo">
             <label for="reforco-lazer">{{ t('planos.reforcoLazer') }}</label>
             <input id="reforco-lazer" v-model.number="form.lazer" type="number" step="0.01" min="0" />
+            <small class="fraco" data-testid="reforco-total-lazer">
+              {{
+                t('planos.reforcoAtualENovo', {
+                  atual: formatarDinheiro(reforcoAtual.lazer, sigla),
+                  novo: formatarDinheiro(reforcoAtual.lazer + adicionar.lazer, sigla),
+                })
+              }}
+            </small>
           </div>
         </div>
 

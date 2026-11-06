@@ -216,12 +216,11 @@ export const fr: Record<ChaveMensagem, string> = {
   'planos.porMes': 'Plan par mois',
   'planos.semPlanosAnalise': 'Il n\u2019y a pas encore de plans à analyser.',
   'planos.reforcarTitulo': 'Renforcer le plan',
-  'planos.reforcarDescricao':
-    'Ajoute un montant supplémentaire (renfort) à chaque catégorie du plan. Il peut être de 0 ou plus, selon tes besoins.',
+  'planos.reforcarDescricao': 'Ajoute un montant supplémentaire (renfort) aux Besoins ou aux Loisirs du plan. Les renforts s\'additionnent aux précédents et ne peuvent pas être réduits.',
   'planos.semPlanosReforcar': 'Il n\u2019y a pas encore de plans à renforcer.',
   'planos.disponivelReforco': 'Disponible pour renfort : {valor}',
-  'planos.reforcoNecessidades': 'Renfort Besoins (€)',
-  'planos.reforcoLazer': 'Renfort Loisirs (€)',
+  'planos.reforcoNecessidades': 'Ajouter aux Besoins (€)',
+  'planos.reforcoLazer': 'Ajouter aux Loisirs (€)',
   'planos.reforcoPoupanca': 'Renfort Épargne (€)',
   'planos.semPercentagensDefinidas':
     'Ce plan n\u2019a pas encore de pourcentages définis.',
@@ -725,4 +724,8 @@ export const fr: Record<ChaveMensagem, string> = {
   'desafios.erroAnos': 'Le nombre d\'années doit être entre 1 et 50.',
   'desafios.valorLiquido': 'Valeur liquide totale',
   'desafios.valorLiquidoInfo': 'Sur les comptes Épargne normale (non investi).',
+  'planos.reforcoAtualENovo': 'Renfort actuel : {atual} · Après ce renfort : {novo}',
+  'planos.erroReforcoVazio': 'Indique le montant à ajouter aux Besoins ou aux Loisirs.',
+  'planos.erroReforcoNegativo': 'Le montant à ajouter ne peut pas être négatif : les renforts ne peuvent pas être réduits.',
+  'erros.reforcoReduzir': 'Un renfort ne peut qu\'augmenter : impossible de réduire un renfort déjà fait.',
 }

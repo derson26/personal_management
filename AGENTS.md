@@ -117,6 +117,11 @@ into `main`.
   disponível, o utilizador reforça o plano (`/planos/reforcar`). O formulário
   (`gastos/inserir.vue`) mostra o disponível e bloqueia antes de enviar. A taxa
   automática de uma transferência não passa por esta regra.
+- **Reforços do plano** (`/planos/reforcar`, regra `app/db/regras-plano.ts` aplicada
+  no servidor em cada atualizar de `percentagens-plano`): os reforços de Necessidade e
+  Lazer **acumulam** (o ecrã pede o valor a acrescentar e mostra o reforço atual e o
+  novo total) e **só podem aumentar** — reduzir um reforço depois de haver gastos podia
+  deixar a categoria negativa. A Poupança não é reforçada (guarda sempre 0).
 - **Desafios** (`app/components/SimuladorJuros.vue`): o utilizador define a percentagem,
   a **data de início** (`Desafio.data_inicio`, migração `migrarDesafioDataInicio`) e o
   **número de anos** (`duracao` = anos × 12); a data de fim é calculada

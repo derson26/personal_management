@@ -24,6 +24,7 @@ import {
   type Linha,
 } from '../../app/db/repositorio'
 import { comRegrasDeGasto } from '../../app/db/regras-gastos'
+import { verificarReforcos } from '../../app/db/regras-plano'
 import { anularTransferencia, investir, resgatar, transferencia } from '../../app/db/operacoes'
 import { garantirSchemaSync } from '../../app/db/migracoes'
 import { validarBackup } from '../../app/db/backup'
@@ -149,6 +150,8 @@ function aplicar(ctx: ContextoBD, op: Operacao): unknown {
       const corpo = op.corpo ?? {}
       const chave = String(op.chave)
       const atualizar = () => ({ linha: atualizarRecurso(ctx, config, chave, corpo) })
+      // Reforços do plano: só aumentam (app/db/regras-plano.ts).
+      if (op.recurso === 'percentagens-plano') verificarReforcos(ctx, chave, corpo)
       if (op.recurso !== 'gastos') return atualizar()
       return comRegrasDeGasto(ctx, corpo, obterRecurso(ctx, config, chave), atualizar)
     }
