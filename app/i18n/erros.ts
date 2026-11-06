@@ -101,4 +101,5 @@ export const MAPA_ERROS: Record<string, ChaveMensagem> = {
   'Tem de haver pelo menos um admin.': 'erros.umAdmin',
   'Papel inválido.': 'erros.papelInvalido',
   'Utilizador não encontrado.': 'erros.utilizadorNaoEncontrado',
+  'O reforço só pode aumentar: não é possível reduzir um reforço já feito.': 'erros.reforcoReduzir',
 }

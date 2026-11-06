@@ -217,12 +217,11 @@ export const de: Record<ChaveMensagem, string> = {
   'planos.porMes': 'Plan pro Monat',
   'planos.semPlanosAnalise': 'Es gibt noch keine Pläne zu analysieren.',
   'planos.reforcarTitulo': 'Plan aufstocken',
-  'planos.reforcarDescricao':
-    'Füge jeder Plan-Kategorie einen zusätzlichen Betrag (Aufstockung) hinzu. Er kann 0 oder mehr betragen, je nach Bedarf.',
+  'planos.reforcarDescricao': 'Füge dem Bedarf oder der Freizeit des Plans einen Zusatzbetrag (Aufstockung) hinzu. Aufstockungen addieren sich zu den vorherigen und können nicht verringert werden.',
   'planos.semPlanosReforcar': 'Es gibt noch keine Pläne zum Aufstocken.',
   'planos.disponivelReforco': 'Verfügbar für Aufstockung: {valor}',
-  'planos.reforcoNecessidades': 'Bedürfnisse-Aufstockung (€)',
-  'planos.reforcoLazer': 'Freizeit-Aufstockung (€)',
+  'planos.reforcoNecessidades': 'Zum Bedarf hinzufügen (€)',
+  'planos.reforcoLazer': 'Zur Freizeit hinzufügen (€)',
   'planos.reforcoPoupanca': 'Sparen-Aufstockung (€)',
   'planos.semPercentagensDefinidas':
     'Für diesen Plan sind noch keine Prozentsätze festgelegt.',
@@ -720,4 +719,8 @@ export const de: Record<ChaveMensagem, string> = {
   'desafios.erroAnos': 'Die Anzahl der Jahre muss zwischen 1 und 50 liegen.',
   'desafios.valorLiquido': 'Liquider Gesamtwert',
   'desafios.valorLiquidoInfo': 'Auf normalen Sparkonten (nicht investiert).',
+  'planos.reforcoAtualENovo': 'Aktuelle Aufstockung: {atual} · Nach dieser Aufstockung: {novo}',
+  'planos.erroReforcoVazio': 'Gib den Betrag an, der zu Bedarf oder Freizeit hinzugefügt wird.',
+  'planos.erroReforcoNegativo': 'Der hinzuzufügende Betrag darf nicht negativ sein: Aufstockungen können nicht verringert werden.',
+  'erros.reforcoReduzir': 'Eine Aufstockung kann nur steigen: eine bereits erfolgte Aufstockung kann nicht verringert werden.',
 }

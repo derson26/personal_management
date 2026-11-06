@@ -223,12 +223,11 @@ export const pt = {
   'planos.porMes': 'Plano por mês',
   'planos.semPlanosAnalise': 'Ainda não há planos para analisar.',
   'planos.reforcarTitulo': 'Reforçar plano',
-  'planos.reforcarDescricao':
-    'Adiciona um valor extra (reforço) a cada categoria do plano. Pode ser 0 ou superior, conforme as tuas necessidades.',
+  'planos.reforcarDescricao': 'Acrescenta um valor extra (reforço) às Necessidades ou ao Lazer do plano. Os reforços somam-se aos anteriores e não podem ser reduzidos.',
   'planos.semPlanosReforcar': 'Ainda não há planos para reforçar.',
   'planos.disponivelReforco': 'Disponível para Reforço: {valor}',
-  'planos.reforcoNecessidades': 'Reforço Necessidades (€)',
-  'planos.reforcoLazer': 'Reforço Lazer (€)',
+  'planos.reforcoNecessidades': 'Acrescentar às Necessidades (€)',
+  'planos.reforcoLazer': 'Acrescentar ao Lazer (€)',
   'planos.reforcoPoupanca': 'Reforço Poupança (€)',
   'planos.semPercentagensDefinidas': 'Este plano ainda não tem percentagens definidas.',
   'planos.definePercentagens': 'Define as percentagens',
@@ -709,6 +708,10 @@ export const pt = {
   'desafios.erroAnos': 'O número de anos tem de ser entre 1 e 50.',
   'desafios.valorLiquido': 'Valor total líquido',
   'desafios.valorLiquidoInfo': 'Nas contas Poupança Normal (não investido).',
+  'planos.reforcoAtualENovo': 'Reforço atual: {atual} · Depois deste reforço: {novo}',
+  'planos.erroReforcoVazio': 'Indica o valor a acrescentar às Necessidades ou ao Lazer.',
+  'planos.erroReforcoNegativo': 'O valor a acrescentar não pode ser negativo: os reforços não podem ser reduzidos.',
+  'erros.reforcoReduzir': 'O reforço só pode aumentar: não é possível reduzir um reforço já feito.',
 } satisfies Record<string, string>
 
 export type ChaveMensagem = keyof typeof pt
