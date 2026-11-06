@@ -1,3 +1,10 @@
+# [0.11.0](https://github.com/derson26/personal_management/compare/v0.10.0...v0.11.0) (2026-11-06)
+
+
+### Features
+
+* **desafios:** data de início + número de anos e valor total líquido ([#16](https://github.com/derson26/personal_management/issues/16)) ([0ec6abd](https://github.com/derson26/personal_management/commit/0ec6abd6586a3c365a47cf0c093d5eba6fd2bf62))
+
 # [0.10.0](https://github.com/derson26/personal_management/compare/v0.9.0...v0.10.0) (2026-11-05)
 
 
