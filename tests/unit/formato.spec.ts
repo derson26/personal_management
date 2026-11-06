@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   euroDeCentimos,
   formatarData,
+  formatarDiaMesAno,
   formatarDinheiro,
   formatarDuracao,
   formatarNumero,
@@ -15,6 +16,7 @@ import {
   percentagemDeDecimal,
   proximoMesAno,
   simboloDeMoeda,
+  somarAnos,
 } from '../../app/utils/formato'
 
 describe('formatarDinheiro', () => {
@@ -128,5 +130,20 @@ describe('formatarDuracao', () => {
   })
   it('0 -> "—"', () => {
     expect(formatarDuracao(0)).toBe('—')
+  })
+})
+
+describe('somarAnos / formatarDiaMesAno', () => {
+  it('soma anos a uma data (29 de fevereiro passa a 28)', () => {
+    expect(somarAnos('2026-10-30', 1)).toBe('2027-10-30')
+    expect(somarAnos('2026-10-30', 2)).toBe('2028-10-30')
+    expect(somarAnos('2028-02-29', 1)).toBe('2029-02-28')
+    expect(somarAnos('', 1)).toBe('')
+  })
+
+  it('formata "30 Out 2027" na língua da app', () => {
+    expect(formatarDiaMesAno('2027-10-30', 'en')).toBe('30 Oct 2027')
+    expect(formatarDiaMesAno('2027-10-30', 'pt')).toBe('30 Out 2027')
+    expect(formatarDiaMesAno('2027-10-05', 'de')).toBe('5 Okt 2027')
   })
 })

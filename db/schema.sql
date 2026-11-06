@@ -99,7 +99,9 @@ CREATE TABLE IF NOT EXISTS Desafio (
   duracao INTEGER NOT NULL DEFAULT 0,
   valor_retorno INTEGER NOT NULL DEFAULT 0,
   total_vencimento INTEGER NOT NULL DEFAULT 0,
-  criado_em TEXT NOT NULL DEFAULT (datetime('now'))
+  criado_em TEXT NOT NULL DEFAULT (datetime('now')),
+  -- Data de início (AAAA-MM-DD); a data de fim = início + duração (em meses).
+  data_inicio TEXT
 );
 
 -- Posições de investimento (ações/ETF) numa conta de investimento: tipo

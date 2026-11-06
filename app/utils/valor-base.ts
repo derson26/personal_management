@@ -19,7 +19,8 @@ export type ContaValorBase = {
  * - Poupanças "normais" (Poupança Normal / Seguro) contribuem com `valor`;
  * - Contas de investimento (tipo `Investimento` ou Poupança do subtipo
  *   `Poupança Investimento`) contribuem com `valor + valor_atual`
- *   (saldo líquido + valor atual).
+ *   (saldo líquido + valor atual);
+ * - `liquido`: só o que está nas contas Poupança Normal (dinheiro não investido).
  *
  * Contas com contribuição zero ficam fora da lista `contas`.
  */
@@ -42,6 +43,7 @@ export function agruparValorBase(contas: ContaValorBase[]): ValorBasePorMoeda[] 
         sigla_da_moeda: conta.sigla_da_moeda,
         poupanca: 0,
         investimento: 0,
+        liquido: 0,
         valor_base: 0,
         contas: [],
       }
@@ -50,6 +52,7 @@ export function agruparValorBase(contas: ContaValorBase[]): ValorBasePorMoeda[] 
 
     if (ehInvestimento) grupo.investimento += base
     else grupo.poupanca += base
+    if (conta.subtipo_de_conta === 'Poupança Normal') grupo.liquido += conta.valor
 
     if (base !== 0) grupo.contas.push({ id_conta: conta.id_conta, nome: conta.nome, base } satisfies ContaBase)
   }

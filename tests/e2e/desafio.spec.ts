@@ -1,0 +1,56 @@
+import { expect, test } from './ajudantes'
+
+test('desafio: data de início + anos dão a data de fim e a data de cada ano; mostra o valor líquido', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  await page.evaluate(async () => {
+    const db = window.__db!
+    const ordem = await db.criar('contas', {
+      moeda: 'Euro',
+      sigla_da_moeda: 'EUR',
+      tipo_de_conta: 'Ordem',
+      iban_id: 'PT50',
+      nome: 'Ordem',
+    })
+    await db.criar('contas', {
+      moeda: 'Euro',
+      sigla_da_moeda: 'EUR',
+      tipo_de_conta: 'Poupança',
+      subtipo_de_conta: 'Poupança Normal',
+      id_conta_mae: ordem.id_conta,
+      iban_id: 'PT51',
+      valor: 100000,
+      nome: 'Poupança',
+    })
+    await db.criar('contas', {
+      moeda: 'Euro',
+      sigla_da_moeda: 'EUR',
+      tipo_de_conta: 'Investimento',
+      iban_id: 'PT52',
+      valor: 50000,
+      nome: 'Corretora',
+    })
+    await db.criar('planos', { mes_ano: '11-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' })
+  })
+
+  await page.goto('/desafios')
+  await page.fill('#desafio-pct-EUR', '10')
+  await page.fill('#desafio-data-EUR', '2026-10-30')
+  await page.fill('#simular-anos-EUR', '2')
+  await expect(page.getByTestId('desafio-data-fim')).toContainText('30 Out 2028')
+  await page.getByRole('button', { name: 'Criar simulação' }).click()
+
+  // Valor atual = 1500 € (poupança + corretora); valor líquido = só a Poupança Normal.
+  await expect(page.getByTestId('desafio-liquido')).toContainText('1000,00')
+  const anos = page.getByTestId('desafio-ano')
+  await expect(anos).toHaveCount(2)
+  await expect(anos.nth(0)).toHaveText('Ano 1 - 30 Out 2027')
+  await expect(anos.nth(1)).toHaveText('Ano 2 - 30 Out 2028')
+
+  // Fica guardado: ao recarregar, mantém a data de início e os anos.
+  await page.reload()
+  await expect(page.locator('#desafio-data-EUR')).toHaveValue('2026-10-30')
+  await expect(page.locator('#simular-anos-EUR')).toHaveValue('2')
+  const guardado = await page.evaluate(async () => (await window.__db!.listar('desafios'))[0])
+  expect(guardado).toMatchObject({ data_inicio: '2026-10-30', data_fim: '2028-10-30', duracao: 24 })
+})

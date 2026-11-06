@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import initSqlJs from 'sql.js'
 import type { SqlJsStatic } from 'sql.js'
 import { SCHEMA_SQL } from '../../app/db/schema'
-import { garantirSchemaSync, migrarMovimento, migrarTriggerAcerto } from '../../app/db/migracoes'
+import { garantirSchemaSync, migrarDesafioDataInicio, migrarMovimento, migrarTriggerAcerto } from '../../app/db/migracoes'
 
 /**
  * Esquema ANTIGO do Movimento (antes de `id_conta_contraparte`, `id_transferencia`
@@ -204,5 +204,31 @@ describe('migração do Movimento numa base completa (triggers de Gasto/Rendimen
     db.run('DELETE FROM Gasto WHERE id_gasto = 2')
     expect(db.exec('SELECT COUNT(*) FROM Movimento')[0]!.values[0]![0]).toBe(0)
     expect(db.exec('SELECT valor FROM Conta')[0]!.values[0]![0]).toBe(1000)
+  })
+})
+
+describe('migração do Desafio (data de início)', () => {
+  it('acrescenta data_inicio com a data de criação dos desafios antigos', async () => {
+    const SQLjs = await initSqlJs()
+    const db = new SQLjs.Database()
+    db.run(`
+      CREATE TABLE Desafio (
+        id_desafio INTEGER PRIMARY KEY AUTOINCREMENT,
+        moeda TEXT NOT NULL,
+        sigla_da_moeda TEXT NOT NULL,
+        percentagem REAL NOT NULL,
+        data_fim TEXT NOT NULL,
+        valor_base INTEGER NOT NULL DEFAULT 0,
+        duracao INTEGER NOT NULL DEFAULT 0,
+        valor_retorno INTEGER NOT NULL DEFAULT 0,
+        total_vencimento INTEGER NOT NULL DEFAULT 0,
+        criado_em TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+      INSERT INTO Desafio (moeda, sigla_da_moeda, percentagem, data_fim, criado_em)
+      VALUES ('Euro', 'EUR', 10, '2028-01-01', '2026-03-15 10:00:00');
+    `)
+    migrarDesafioDataInicio(db)
+    migrarDesafioDataInicio(db) // idempotente
+    expect(db.exec('SELECT data_inicio FROM Desafio')[0]!.values[0]![0]).toBe('2026-03-15')
   })
 })

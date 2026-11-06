@@ -63,6 +63,8 @@ export type Desafio = {
   sigla_da_moeda: string
   percentagem: number
   data_fim: string
+  /** Data de início (AAAA-MM-DD); null em bases muito antigas. */
+  data_inicio: string | null
   valor_base: number
   duracao: number
   valor_retorno: number
@@ -83,6 +85,8 @@ export type ValorBasePorMoeda = {
   sigla_da_moeda: string
   poupanca: number
   investimento: number
+  /** Valor líquido: o que está nas contas Poupança Normal (não investido). */
+  liquido: number
   valor_base: number
   contas: ContaBase[]
 }
