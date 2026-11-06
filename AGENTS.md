@@ -117,6 +117,13 @@ into `main`.
   disponível, o utilizador reforça o plano (`/planos/reforcar`). O formulário
   (`gastos/inserir.vue`) mostra o disponível e bloqueia antes de enviar. A taxa
   automática de uma transferência não passa por esta regra.
+- **Desafios** (`app/components/SimuladorJuros.vue`): o utilizador define a percentagem,
+  a **data de início** (`Desafio.data_inicio`, migração `migrarDesafioDataInicio`) e o
+  **número de anos** (`duracao` = anos × 12); a data de fim é calculada
+  (`somarAnos`). Cada ano mostra a sua data («Ano 1 - 30 Out 2027»,
+  `formatarDiaMesAno`). O valor atual soma as contas Poupança/Investimento e, por
+  baixo, o **valor total líquido** (`liquido` em `agruparValorBase`: só as contas
+  Poupança Normal, não investido).
 - **Investir/resgatar**: investir cria movimento com `origem_investimento = 1`
   (trigger `trg_movimento_investimento_reverter` reverte `valor_investido` ao apagar).
 

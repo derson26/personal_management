@@ -155,6 +155,34 @@ export function mesesAteData(dataFim: string): number {
   return (fim.getFullYear() - hoje.getFullYear()) * 12 + (fim.getMonth() - hoje.getMonth())
 }
 
+/**
+ * Soma `anos` a uma data "AAAA-MM-DD" (29 de fevereiro passa a 28 nos anos
+ * que não são bissextos).
+ */
+export function somarAnos(data: string, anos: number): string {
+  const [ano, mes, dia] = data.split('-').map(Number)
+  if (!ano || !mes || !dia) return ''
+  const novoAno = ano + anos
+  const ultimoDia = new Date(Date.UTC(novoAno, mes, 0)).getUTCDate()
+  const d = Math.min(dia, ultimoDia)
+  return `${String(novoAno).padStart(4, '0')}-${String(mes).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+}
+
+/** "30 Out 2027" (mês abreviado na língua da app) a partir de "AAAA-MM-DD". */
+export function formatarDiaMesAno(data: string, lingua: string): string {
+  const [ano, mes, dia] = data.split('-').map(Number)
+  if (!ano || !mes || !dia) return data
+  let nomeMes = mes.toString()
+  try {
+    nomeMes = new Intl.DateTimeFormat(lingua, { month: 'short', timeZone: 'UTC' })
+      .format(new Date(Date.UTC(ano, mes - 1, dia)))
+      .replace('.', '')
+  } catch {
+    // língua desconhecida: fica o número do mês
+  }
+  return `${dia} ${nomeMes.charAt(0).toUpperCase()}${nomeMes.slice(1)} ${ano}`
+}
+
 /** "X meses" ou "X anos e Y meses" a partir de um número de meses. */
 export function formatarDuracao(meses: number): string {
   if (meses <= 0) return '—'

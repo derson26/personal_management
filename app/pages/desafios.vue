@@ -34,6 +34,7 @@ function desafioDe(sigla: string): Desafio | null {
     :sigla="grupo.sigla_da_moeda"
     :desafio="desafioDe(grupo.sigla_da_moeda)"
     :base="grupo.valor_base"
+    :liquido="grupo.liquido"
     :contas="grupo.contas"
   />
 </template>

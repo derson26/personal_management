@@ -169,6 +169,7 @@ export const RECURSOS: Record<string, ConfigRecurso> = {
       'sigla_da_moeda',
       'percentagem',
       'data_fim',
+      'data_inicio',
       'valor_base',
       'duracao',
       'valor_retorno',

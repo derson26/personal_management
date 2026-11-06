@@ -456,17 +456,14 @@ export const pt = {
   'desafios.editarSimulacao': 'Editar simulação',
   'desafios.novaSimulacao': 'Nova simulação',
   'desafios.percentagemAlvo': 'Percentagem alvo (%)',
-  'desafios.dataFim': 'Data de fim (maturidade)',
   'desafios.criarSimulacao': 'Criar simulação',
   'desafios.verSimulacoes': 'Ver simulações',
   'desafios.erroPercentagem': 'Indica uma percentagem maior que zero.',
-  'desafios.erroDataFim': 'Indica a data de fim (maturidade).',
-  'desafios.erroFuturo': 'A data de fim tem de ser no futuro.',
   'desafios.erroMoedaExistente': 'Já existe um desafio nesta moeda.',
   'desafios.semContasSimular':
     'Ainda não há contas Poupança ou de investimento para simular.',
   'desafios.simuladorDescricao': 'Desafio de {percentagem}% até {data}.',
-  'desafios.numeroAnos': 'Número de anos (renovar)',
+  'desafios.numeroAnos': 'Número de anos',
   'desafios.valorInicial': 'Valor inicial',
   'desafios.valorInicialInfo':
     'Registado na criação do desafio. Usa "Atualizar valor inicial" para repor.',
@@ -705,6 +702,13 @@ export const pt = {
   'admin.desconhecido': 'Desconhecido',
   'admin.outro': 'Outro',
   'conta.criada': 'Criada: {quando}',
+  'desafios.dataInicio': 'Data de início',
+  'desafios.dataFimAuto': 'Data de fim: {data} (calculada a partir do número de anos)',
+  'desafios.anoData': 'Ano {ano} - {data}',
+  'desafios.erroDataInicio': 'Indica a data de início.',
+  'desafios.erroAnos': 'O número de anos tem de ser entre 1 e 50.',
+  'desafios.valorLiquido': 'Valor total líquido',
+  'desafios.valorLiquidoInfo': 'Nas contas Poupança Normal (não investido).',
 } satisfies Record<string, string>
 
 export type ChaveMensagem = keyof typeof pt

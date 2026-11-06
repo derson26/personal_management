@@ -465,19 +465,16 @@ export const fr: Record<ChaveMensagem, string> = {
   'desafios.editarSimulacao': 'Modifier la simulation',
   'desafios.novaSimulacao': 'Nouvelle simulation',
   'desafios.percentagemAlvo': 'Pourcentage cible (%)',
-  'desafios.dataFim': 'Date de fin (échéance)',
   'desafios.criarSimulacao': 'Créer la simulation',
   'desafios.verSimulacoes': 'Voir les simulations',
   'desafios.erroPercentagem':
     'Indique un pourcentage supérieur à zéro.',
-  'desafios.erroDataFim': 'Indique la date de fin (échéance).',
-  'desafios.erroFuturo': 'La date de fin doit être dans le futur.',
   'desafios.erroMoedaExistente':
     'Il existe déjà un défi dans cette devise.',
   'desafios.semContasSimular':
     'Il n\u2019y a pas encore de comptes épargne ou d\u2019investissement à simuler.',
   'desafios.simuladorDescricao': 'Défi de {percentagem} % jusqu\u2019au {data}.',
-  'desafios.numeroAnos': 'Nombre d\u2019années (renouveler)',
+  'desafios.numeroAnos': 'Nombre d\'années',
   'desafios.valorInicial': 'Valeur initiale',
   'desafios.valorInicialInfo':
     'Enregistrée à la création du défi. Utilise « Mettre à jour la valeur initiale » pour la réinitialiser.',
@@ -721,4 +718,11 @@ export const fr: Record<ChaveMensagem, string> = {
   'admin.desconhecido': 'Inconnu',
   'admin.outro': 'Autre',
   'conta.criada': 'Créée : {quando}',
+  'desafios.dataInicio': 'Date de début',
+  'desafios.dataFimAuto': 'Date de fin : {data} (calculée à partir du nombre d\'années)',
+  'desafios.anoData': 'Année {ano} - {data}',
+  'desafios.erroDataInicio': 'Indique la date de début.',
+  'desafios.erroAnos': 'Le nombre d\'années doit être entre 1 et 50.',
+  'desafios.valorLiquido': 'Valeur liquide totale',
+  'desafios.valorLiquidoInfo': 'Sur les comptes Épargne normale (non investi).',
 }

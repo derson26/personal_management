@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import type { ContaBase, Desafio } from '~/types/dominio'
 
-const { t } = useI18n()
+const { t, lingua } = useI18n()
 
 const props = defineProps<{
   moeda: string
   sigla: string
   desafio: Desafio | null
   base: number
+  /** O que está nas contas Poupança Normal (não investido). */
+  liquido: number
   contas: ContaBase[]
 }>()
 
@@ -21,7 +23,35 @@ const erro = ref('')
 const sucesso = ref('')
 const aProcessar = ref(false)
 
-const anos = ref(5)
+// --- formulário: percentagem, data de início e número de anos ---------------
+const form = reactive({ percentagem: 10, data_inicio: dataHoje(), anos: 5 })
+
+/** Anos do desafio (1 a 50). */
+function anosValidos(valor: unknown): number {
+  return Math.min(50, Math.max(1, Math.floor(Number(valor) || 1)))
+}
+
+watch(
+  () => props.desafio,
+  (desafio) => {
+    if (desafio) {
+      form.percentagem = desafio.percentagem
+      form.data_inicio = desafio.data_inicio || desafio.criado_em.slice(0, 10)
+      form.anos = desafio.duracao > 0 ? anosValidos(Math.round(desafio.duracao / 12)) : 5
+    }
+  },
+  { immediate: true },
+)
+
+/** A data de fim é calculada: data de início + número de anos. */
+const dataFim = computed(() => (form.data_inicio ? somarAnos(form.data_inicio, anosValidos(form.anos)) : ''))
+
+/** "Ano 1 - 30 Out 2027": a data em que termina cada ano do desafio. */
+function rotuloAno(ano: number): string {
+  if (!form.data_inicio) return t('desafios.ano', { ano })
+  return t('desafios.anoData', { ano, data: formatarDiaMesAno(somarAnos(form.data_inicio, ano), lingua.value) })
+}
+
 const taxas = ref<number[]>([])
 
 const percentagem = computed(() => props.desafio?.percentagem ?? 0)
@@ -30,18 +60,19 @@ const percentagem = computed(() => props.desafio?.percentagem ?? 0)
 watch(
   percentagem,
   (pct) => {
-    const n = Math.min(50, Math.max(1, Math.floor(Number(anos.value) || 1)))
-    taxas.value = Array.from({ length: n }, () => pct)
+    taxas.value = Array.from({ length: anosValidos(form.anos) }, () => pct)
   },
   { immediate: true },
 )
 
 /** Ajusta o número de taxas ao mudar os anos (preserva as já editadas). */
-watch(anos, (novo) => {
-  const n = Math.min(50, Math.max(1, Math.floor(Number(novo) || 1)))
-  const pct = percentagem.value
-  taxas.value = Array.from({ length: n }, (_, i) => taxas.value[i] ?? pct)
-})
+watch(
+  () => form.anos,
+  (novo) => {
+    const pct = percentagem.value
+    taxas.value = Array.from({ length: anosValidos(novo) }, (_, i) => taxas.value[i] ?? pct)
+  },
+)
 
 // --- valor inicial (fixo) vs valor atual (reativo) ---------------------------
 const valorInicial = computed(() => props.desafio?.valor_base ?? 0)
@@ -67,19 +98,6 @@ const totalFinal = computed(() => {
 const jurosTotal = computed(() => totalFinal.value - valorInicial.value)
 
 // --- criar/editar o desafio inline ------------------------------------------
-const form = reactive({ percentagem: 10, data_fim: '' })
-
-watch(
-  () => props.desafio,
-  (desafio) => {
-    if (desafio) {
-      form.percentagem = desafio.percentagem
-      form.data_fim = desafio.data_fim
-    }
-  },
-  { immediate: true },
-)
-
 async function guardar() {
   erro.value = ''
   sucesso.value = ''
@@ -87,15 +105,16 @@ async function guardar() {
     erro.value = t('desafios.erroPercentagem')
     return
   }
-  if (!form.data_fim) {
-    erro.value = t('desafios.erroDataFim')
+  if (!form.data_inicio) {
+    erro.value = t('desafios.erroDataInicio')
     return
   }
-  const duracao = mesesAteData(form.data_fim)
-  if (duracao <= 0) {
-    erro.value = t('desafios.erroFuturo')
+  const anos = Math.floor(Number(form.anos))
+  if (!(anos >= 1 && anos <= 50)) {
+    erro.value = t('desafios.erroAnos')
     return
   }
+  const duracao = anos * 12
 
   // Pré-requisito ao criar: conta + plano ativo.
   if (!props.desafio) {
@@ -111,7 +130,8 @@ async function guardar() {
     moeda: props.moeda,
     sigla_da_moeda: props.sigla,
     percentagem: Number(form.percentagem),
-    data_fim: form.data_fim,
+    data_inicio: form.data_inicio,
+    data_fim: somarAnos(form.data_inicio, anos),
     valor_base: base,
     duracao,
     valor_retorno: retorno,
@@ -181,15 +201,24 @@ async function rebasar() {
           />
         </div>
         <div class="campo">
-          <label :for="`desafio-data-${sigla}`">{{ t('desafios.dataFim') }}</label>
+          <label :for="`desafio-data-${sigla}`">{{ t('desafios.dataInicio') }}</label>
+          <input :id="`desafio-data-${sigla}`" v-model="form.data_inicio" type="date" />
+        </div>
+        <div class="campo">
+          <label :for="`simular-anos-${sigla}`">{{ t('desafios.numeroAnos') }}</label>
           <input
-            :id="`desafio-data-${sigla}`"
-            v-model="form.data_fim"
-            type="date"
-            :min="dataHoje()"
+            :id="`simular-anos-${sigla}`"
+            v-model.number="form.anos"
+            type="number"
+            min="1"
+            max="50"
+            step="1"
           />
         </div>
       </div>
+      <small v-if="dataFim" class="fraco" data-testid="desafio-data-fim">
+        {{ t('desafios.dataFimAuto', { data: formatarDiaMesAno(dataFim, lingua) }) }}
+      </small>
 
       <div class="acoes acoes--desafio" style="margin-top: 0.5rem">
         <button class="btn btn--primario" type="submit" :disabled="aProcessar">
@@ -217,6 +246,9 @@ async function rebasar() {
         <div class="indicador indicador--desafio">
           <span class="indicador__rotulo">{{ t('desafios.valorAtual') }}</span>
           <span class="indicador__valor">{{ formatarDinheiro(valorAtual, sigla) }}</span>
+          <span class="indicador__rotulo" style="margin-top: 0.5rem">{{ t('desafios.valorLiquido') }}</span>
+          <span class="indicador__valor" data-testid="desafio-liquido">{{ formatarDinheiro(liquido, sigla) }}</span>
+          <small class="fraco">{{ t('desafios.valorLiquidoInfo') }}</small>
         </div>
         <div class="indicador indicador--desafio">
           <span class="indicador__rotulo">{{ t('desafios.variacao') }}</span>
@@ -236,22 +268,10 @@ async function rebasar() {
         </li>
       </ul>
 
-      <div class="campo">
-        <label :for="`simular-anos-${sigla}`">{{ t('desafios.numeroAnos') }}</label>
-        <input
-          :id="`simular-anos-${sigla}`"
-          v-model.number="anos"
-          type="number"
-          min="1"
-          max="50"
-          step="1"
-        />
-      </div>
-
       <div class="juros">
         <div v-for="(linha, i) in linhas" :key="linha.ano" class="juros__ano">
           <div class="juros__topo">
-            <span class="juros__rotulo">{{ t('desafios.ano', { ano: linha.ano }) }}</span>
+            <span class="juros__rotulo" data-testid="desafio-ano">{{ rotuloAno(linha.ano) }}</span>
             <span class="juros__taxa-campo">
               <input
                 v-model.number="taxas[i]"

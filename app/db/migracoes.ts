@@ -117,11 +117,25 @@ export function migrarTriggerAcerto(db: Database, schemaSql: string): void {
   db.run(schemaSql)
 }
 
+/**
+ * Migração do `Desafio`: acrescenta `data_inicio` (o desafio passa a ter data de
+ * início e número de anos; a data de fim é calculada). Os desafios antigos
+ * começam na data em que foram criados.
+ */
+export function migrarDesafioDataInicio(db: Database): void {
+  const info = db.exec("PRAGMA table_info('Desafio')")
+  const nomes = (info[0]?.values ?? []).map((linha) => String(linha[1]))
+  if (!nomes.length || nomes.includes('data_inicio')) return
+  db.run('ALTER TABLE Desafio ADD COLUMN data_inicio TEXT')
+  db.run('UPDATE Desafio SET data_inicio = substr(criado_em, 1, 10) WHERE data_inicio IS NULL')
+}
+
 /** Migração: garante que a tabela de eventos existe em bases de dados antigas. */
 export function garantirSchemaSync(db: Database, schemaSql: string): void {
   repararTriggersMovimento(db, schemaSql)
   migrarMovimento(db, schemaSql)
   migrarTriggerAcerto(db, schemaSql)
+  migrarDesafioDataInicio(db)
 
   db.run(`
     CREATE TABLE IF NOT EXISTS Evento (

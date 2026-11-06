@@ -461,19 +461,16 @@ export const de: Record<ChaveMensagem, string> = {
   'desafios.editarSimulacao': 'Simulation bearbeiten',
   'desafios.novaSimulacao': 'Neue Simulation',
   'desafios.percentagemAlvo': 'Zielprozentsatz (%)',
-  'desafios.dataFim': 'Enddatum (Fälligkeit)',
   'desafios.criarSimulacao': 'Simulation erstellen',
   'desafios.verSimulacoes': 'Simulationen anzeigen',
   'desafios.erroPercentagem':
     'Gib einen Prozentsatz größer als null an.',
-  'desafios.erroDataFim': 'Gib das Enddatum (Fälligkeit) an.',
-  'desafios.erroFuturo': 'Das Enddatum muss in der Zukunft liegen.',
   'desafios.erroMoedaExistente':
     'Es gibt bereits eine Herausforderung in dieser Währung.',
   'desafios.semContasSimular':
     'Es gibt noch keine Spar- oder Investmentkonten zum Simulieren.',
   'desafios.simuladorDescricao': 'Herausforderung von {percentagem} % bis {data}.',
-  'desafios.numeroAnos': 'Anzahl der Jahre (erneuern)',
+  'desafios.numeroAnos': 'Anzahl der Jahre',
   'desafios.valorInicial': 'Anfangswert',
   'desafios.valorInicialInfo':
     'Bei Erstellung der Herausforderung gespeichert. Nutze „Anfangswert aktualisieren“ zum Zurücksetzen.',
@@ -716,4 +713,11 @@ export const de: Record<ChaveMensagem, string> = {
   'admin.desconhecido': 'Unbekannt',
   'admin.outro': 'Andere',
   'conta.criada': 'Erstellt: {quando}',
+  'desafios.dataInicio': 'Startdatum',
+  'desafios.dataFimAuto': 'Enddatum: {data} (aus der Anzahl der Jahre berechnet)',
+  'desafios.anoData': 'Jahr {ano} - {data}',
+  'desafios.erroDataInicio': 'Gib das Startdatum an.',
+  'desafios.erroAnos': 'Die Anzahl der Jahre muss zwischen 1 und 50 liegen.',
+  'desafios.valorLiquido': 'Liquider Gesamtwert',
+  'desafios.valorLiquidoInfo': 'Auf normalen Sparkonten (nicht investiert).',
 }

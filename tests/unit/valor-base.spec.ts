@@ -91,4 +91,15 @@ describe('agruparValorBase', () => {
     expect(grupos[0].contas).toHaveLength(1)
     expect(grupos[0].contas[0].id_conta).toBe(1)
   })
+
+  it('valor líquido: só as contas Poupança Normal (não investido)', () => {
+    const grupos = agruparValorBase([
+      conta({ id_conta: 1, subtipo_de_conta: 'Poupança Normal', valor: 300000 }),
+      conta({ id_conta: 2, subtipo_de_conta: 'Poupança Normal', valor: 50000 }),
+      conta({ id_conta: 3, subtipo_de_conta: 'Poupança Seguro', valor: 70000 }),
+      conta({ id_conta: 4, subtipo_de_conta: 'Poupança Investimento', valor: 10000, valor_atual: 90000 }),
+    ])
+    expect(grupos[0].liquido).toBe(350000)
+    expect(grupos[0].valor_base).toBe(520000)
+  })
 })
