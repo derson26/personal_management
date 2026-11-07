@@ -711,7 +711,7 @@ export const pt = {
   'planos.erroReforcoNegativo': 'O valor a acrescentar não pode ser negativo: os reforços não podem ser reduzidos.',
   'erros.reforcoReduzir': 'O reforço só pode aumentar: não é possível reduzir um reforço já feito.',
   'desafios.valorDisponivel': 'Valor disponível: {valor}',
-  'desafios.valorIndisponivel': 'Valor indisponível: {valor}',
+  'desafios.valorCarteira': 'Carteira de Investimento: {valor}',
 } satisfies Record<string, string>
 
 export type ChaveMensagem = keyof typeof pt

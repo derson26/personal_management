@@ -719,5 +719,5 @@ export const de: Record<ChaveMensagem, string> = {
   'planos.erroReforcoNegativo': 'Der hinzuzufügende Betrag darf nicht negativ sein: Aufstockungen können nicht verringert werden.',
   'erros.reforcoReduzir': 'Eine Aufstockung kann nur steigen: eine bereits erfolgte Aufstockung kann nicht verringert werden.',
   'desafios.valorDisponivel': 'Verfügbar: {valor}',
-  'desafios.valorIndisponivel': 'Nicht verfügbar: {valor}',
+  'desafios.valorCarteira': 'Anlageportfolio: {valor}',
 }

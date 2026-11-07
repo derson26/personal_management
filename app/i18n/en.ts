@@ -696,5 +696,5 @@ export const en: Record<ChaveMensagem, string> = {
   'planos.erroReforcoNegativo': 'The amount to add cannot be negative: top-ups cannot be reduced.',
   'erros.reforcoReduzir': 'A top-up can only increase: a top-up already made cannot be reduced.',
   'desafios.valorDisponivel': 'Available: {valor}',
-  'desafios.valorIndisponivel': 'Unavailable: {valor}',
+  'desafios.valorCarteira': 'Investment Portfolio: {valor}',
 }

@@ -47,11 +47,12 @@ test('desafio: data de início + anos dão a data de fim e a data de cada ano; m
   // Cada conta mostra o que está disponível de imediato e o que não está.
   const poupanca = page.getByTestId('desafio-conta').filter({ hasText: 'Poupança' })
   await expect(poupanca).toContainText('Valor disponível: 1000,00')
-  await expect(poupanca).not.toContainText('Valor indisponível')
+  await expect(poupanca).not.toContainText('Carteira de Investimento')
   const corretora = page.getByTestId('desafio-conta').filter({ hasText: 'Corretora' })
-  // Na corretora, o saldo líquido está disponível e a carteira não.
+  // Na corretora, o saldo líquido está disponível e a carteira aparece em destaque.
   await expect(corretora).toContainText('Valor disponível: 500,00')
-  await expect(corretora).toContainText('Valor indisponível: 300,00')
+  await expect(corretora).toContainText('Carteira de Investimento: 300,00')
+  await expect(corretora).not.toContainText('indisponível')
   const anos = page.getByTestId('desafio-ano')
   await expect(anos).toHaveCount(2)
   await expect(anos.nth(0)).toHaveText('Ano 1 - 30 Out 2027')
