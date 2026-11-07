@@ -60,6 +60,7 @@ test('desafio: data de início + anos dão a data de fim e a data de cada ano; m
 
   // Valor inicial = atual = 1800 €: o ano 1 (acumulado 1980 €) ainda não foi conseguido.
   await expect(page.getByTestId('objetivo-conseguido')).toHaveCount(0)
+  await expect(page.getByTestId('objetivo-por-alcancar')).toHaveCount(2)
   // Depósito de 300 € na Poupança: atual 2100 € ≥ 1980 € (ano 1), mas < 2178 € (ano 2).
   await page.evaluate(async () => {
     const db = window.__db!
@@ -73,6 +74,8 @@ test('desafio: data de início + anos dão a data de fim e a data de cada ano; m
     })
   })
   await expect(page.getByTestId('objetivo-conseguido')).toHaveCount(1)
+  await expect(page.getByTestId('objetivo-por-alcancar')).toHaveCount(1)
+  await expect(page.locator('.juros__ano').nth(1).getByTestId('objetivo-por-alcancar')).toBeVisible()
   await expect(page.locator('.juros__ano').first().getByTestId('objetivo-conseguido')).toBeVisible()
 
   // Fica guardado: ao recarregar, mantém a data de início e os anos.

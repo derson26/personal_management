@@ -726,6 +726,7 @@ export const pt = {
   'informacao.passo5': '<strong>Registar os gastos</strong> (Inserir → Gastos) no plano ativo, dentro do valor disponível de cada categoria. Se faltar valor, <strong>reforça o plano</strong>.',
   'informacao.passo6': '<strong>Criar o desafio</strong> (Inserir → Desafios) para simular o crescimento das tuas poupanças e investimentos ao longo dos anos.',
   'desafios.objetivoConseguido': 'Objetivo conseguido: o valor atual já chega ao acumulado deste ano.',
+  'desafios.objetivoPorAlcancar': 'Objetivo por alcançar: o valor atual ainda não chega ao acumulado deste ano.',
 } satisfies Record<string, string>
 
 export type ChaveMensagem = keyof typeof pt

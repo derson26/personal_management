@@ -280,14 +280,22 @@ async function rebasar() {
           <div class="juros__topo">
             <span class="juros__rotulo" data-testid="desafio-ano">{{ rotuloAno(linha.ano) }}</span>
             <span class="juros__taxa-campo">
-              <!-- Objetivo do ano conseguido: o valor atual já chega ao acumulado. -->
+              <!-- Verde: objetivo do ano conseguido (valor atual ≥ acumulado). Vermelho: ainda não. -->
               <span
                 v-if="valorAtual >= linha.acumulado"
-                class="objetivo-conseguido"
+                class="objetivo objetivo--conseguido"
                 role="img"
                 data-testid="objetivo-conseguido"
                 :aria-label="t('desafios.objetivoConseguido')"
                 :title="t('desafios.objetivoConseguido')"
+              />
+              <span
+                v-else
+                class="objetivo objetivo--por-alcancar"
+                role="img"
+                data-testid="objetivo-por-alcancar"
+                :aria-label="t('desafios.objetivoPorAlcancar')"
+                :title="t('desafios.objetivoPorAlcancar')"
               />
               <input
                 v-model.number="taxas[i]"
@@ -346,14 +354,22 @@ async function rebasar() {
 </template>
 
 <style scoped>
-/* Bola verde antes da percentagem: objetivo do ano conseguido. */
-.objetivo-conseguido {
+/* Bola antes da percentagem: verde (conseguido) ou vermelha (por alcançar). */
+.objetivo {
   display: inline-block;
   width: 0.8rem;
   height: 0.8rem;
   border-radius: 50%;
-  background: var(--ok);
   flex-shrink: 0;
+}
+
+.objetivo--conseguido {
+  background: var(--ok);
+}
+
+/* Bola vermelha: objetivo do ano ainda não alcançado. */
+.objetivo--por-alcancar {
+  background: var(--erro);
 }
 
 /* Cada conta do desafio numa caixa com borda, para não se misturarem. */
