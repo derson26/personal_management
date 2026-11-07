@@ -705,7 +705,7 @@ export const pt = {
   'desafios.erroDataInicio': 'Indica a data de início.',
   'desafios.erroAnos': 'O número de anos tem de ser entre 1 e 50.',
   'desafios.valorLiquido': 'Valor total líquido',
-  'desafios.valorLiquidoInfo': 'Nas contas Poupança Normal (não investido).',
+  'desafios.valorLiquidoInfo': 'Soma do valor disponível de cada conta: Poupança Normal e saldo líquido das contas de investimento.',
   'planos.reforcoAtualENovo': 'Reforço atual: {atual} · Depois deste reforço: {novo}',
   'planos.erroReforcoVazio': 'Indica o valor a acrescentar às Necessidades ou ao Lazer.',
   'planos.erroReforcoNegativo': 'O valor a acrescentar não pode ser negativo: os reforços não podem ser reduzidos.',

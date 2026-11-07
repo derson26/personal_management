@@ -717,7 +717,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'desafios.erroDataInicio': 'Indique la date de début.',
   'desafios.erroAnos': 'Le nombre d\'années doit être entre 1 et 50.',
   'desafios.valorLiquido': 'Valeur liquide totale',
-  'desafios.valorLiquidoInfo': 'Sur les comptes Épargne normale (non investi).',
+  'desafios.valorLiquidoInfo': 'Somme du disponible de chaque compte : Épargne normale et solde liquide des comptes d\'investissement.',
   'planos.reforcoAtualENovo': 'Renfort actuel : {atual} · Après ce renfort : {novo}',
   'planos.erroReforcoVazio': 'Indique le montant à ajouter aux Besoins ou aux Loisirs.',
   'planos.erroReforcoNegativo': 'Le montant à ajouter ne peut pas être négatif : les renforts ne peuvent pas être réduits.',

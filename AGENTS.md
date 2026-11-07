@@ -127,8 +127,8 @@ into `main`.
   **número de anos** (`duracao` = anos × 12); a data de fim é calculada
   (`somarAnos`). Cada ano mostra a sua data («Ano 1 - 30 Out 2027»,
   `formatarDiaMesAno`). O valor atual soma as contas Poupança/Investimento e, por
-  baixo, o **valor total líquido** (`liquido` em `agruparValorBase`: só as contas
-  Poupança Normal, não investido). Cada conta da lista mostra, a verde, o **valor
+  baixo, o **valor total líquido** (`liquido` em `agruparValorBase`: a soma do
+  `disponivel` de cada conta). Cada conta da lista mostra, a verde, o **valor
   disponível** de imediato (Poupança Normal e o saldo líquido das contas de
   investimento) e, a vermelho, o **valor indisponível** (o valor atual da carteira e
   a Poupança Seguro) — `disponivel`/`indisponivel` em `ContaBase`.

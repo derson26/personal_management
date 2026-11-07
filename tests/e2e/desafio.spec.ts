@@ -41,8 +41,9 @@ test('desafio: data de início + anos dão a data de fim e a data de cada ano; m
   await expect(page.getByTestId('desafio-data-fim')).toContainText('30 Out 2028')
   await page.getByRole('button', { name: 'Criar simulação' }).click()
 
-  // Valor atual = 1800 € (poupança + corretora); valor líquido = só a Poupança Normal.
-  await expect(page.getByTestId('desafio-liquido')).toContainText('1000,00')
+  // Valor atual = 1800 € (poupança + corretora); valor líquido = soma do disponível
+  // de cada conta: 1000 € da Poupança Normal + 500 € de saldo líquido da corretora.
+  await expect(page.getByTestId('desafio-liquido')).toContainText('1500,00')
   // Cada conta mostra o que está disponível de imediato e o que não está.
   const poupanca = page.getByTestId('desafio-conta').filter({ hasText: 'Poupança' })
   await expect(poupanca).toContainText('Valor disponível: 1000,00')

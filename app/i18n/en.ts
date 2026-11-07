@@ -690,7 +690,7 @@ export const en: Record<ChaveMensagem, string> = {
   'desafios.erroDataInicio': 'Enter the start date.',
   'desafios.erroAnos': 'The number of years must be between 1 and 50.',
   'desafios.valorLiquido': 'Total liquid value',
-  'desafios.valorLiquidoInfo': 'In Normal Savings accounts (not invested).',
+  'desafios.valorLiquidoInfo': 'Sum of the available amount of each account: Normal Savings and the liquid balance of investment accounts.',
   'planos.reforcoAtualENovo': 'Current top-up: {atual} · After this top-up: {novo}',
   'planos.erroReforcoVazio': 'Enter the amount to add to Needs or Leisure.',
   'planos.erroReforcoNegativo': 'The amount to add cannot be negative: top-ups cannot be reduced.',
