@@ -1,3 +1,10 @@
+# [0.16.0](https://github.com/derson26/personal_management/compare/v0.15.0...v0.16.0) (2026-11-07)
+
+
+### Features
+
+* **planos:** editar reforços sem deixar a categoria negativa ([#22](https://github.com/derson26/personal_management/issues/22)) ([0238170](https://github.com/derson26/personal_management/commit/02381708f166bcbcfbb30962b8103305962bfc55))
+
 # [0.15.0](https://github.com/derson26/personal_management/compare/v0.14.0...v0.15.0) (2026-11-07)
 
 
