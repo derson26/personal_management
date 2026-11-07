@@ -703,4 +703,11 @@ export const en: Record<ChaveMensagem, string> = {
   'planos.cancelarEdicaoReforco': 'Cancel editing',
   'planos.erroReforcoMinimo': 'The {categoria} top-up cannot be less than {valor}: the category total would be negative.',
   'erros.reforcoNegativo': 'The top-up cannot go below what has already been spent: the category total would be negative.',
+  'informacao.comoUtilizar': 'How to use it (in this order)',
+  'informacao.passo1': '<strong>Create your login</strong>: tap <strong>Login</strong> and create your app account with email and password.',
+  'informacao.passo2': '<strong>Create your bank accounts</strong> (Add → Accounts): first a <strong>Current</strong> account; then, if you want, Savings (linked to it), Investment or Meal accounts.',
+  'informacao.passo3': '<strong>Create the month\'s plan</strong> (Add → Plan) and set the Needs, Leisure and Savings percentages.',
+  'informacao.passo4': '<strong>Record your income</strong> (Add → Income), e.g. your salary: it is split by the plan\'s percentages.',
+  'informacao.passo5': '<strong>Record your expenses</strong> (Add → Expenses) in the active plan, within each category\'s available amount. If it is not enough, <strong>top up the plan</strong>.',
+  'informacao.passo6': '<strong>Create the challenge</strong> (Add → Challenges) to simulate how your savings and investments grow over the years.',
 }
