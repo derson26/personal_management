@@ -733,4 +733,5 @@ export const de: Record<ChaveMensagem, string> = {
   'informacao.passo4': '<strong>Einkommen erfassen</strong> (Hinzufügen → Einnahmen), z. B. das Gehalt: es wird nach den Prozentsätzen des Plans aufgeteilt.',
   'informacao.passo5': '<strong>Ausgaben erfassen</strong> (Hinzufügen → Ausgaben) im aktiven Plan, innerhalb des verfügbaren Betrags jeder Kategorie. Reicht er nicht, <strong>stocke den Plan auf</strong>.',
   'informacao.passo6': '<strong>Die Herausforderung erstellen</strong> (Hinzufügen → Herausforderungen), um das Wachstum deiner Ersparnisse und Anlagen über die Jahre zu simulieren.',
+  'desafios.objetivoConseguido': 'Ziel erreicht: der aktuelle Wert erreicht bereits den kumulierten Betrag dieses Jahres.',
 }

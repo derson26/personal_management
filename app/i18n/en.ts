@@ -710,4 +710,5 @@ export const en: Record<ChaveMensagem, string> = {
   'informacao.passo4': '<strong>Record your income</strong> (Add → Income), e.g. your salary: it is split by the plan\'s percentages.',
   'informacao.passo5': '<strong>Record your expenses</strong> (Add → Expenses) in the active plan, within each category\'s available amount. If it is not enough, <strong>top up the plan</strong>.',
   'informacao.passo6': '<strong>Create the challenge</strong> (Add → Challenges) to simulate how your savings and investments grow over the years.',
+  'desafios.objetivoConseguido': 'Goal reached: the current value already reaches this year\'s accumulated amount.',
 }
