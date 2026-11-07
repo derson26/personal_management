@@ -3,6 +3,16 @@ const { t } = useI18n()
 const { conta } = useConta()
 const versao = useRuntimeConfig().public.appVersion
 
+/** Ordem de utilização: cada passo depende do anterior. */
+const passos = [
+  'informacao.passo1',
+  'informacao.passo2',
+  'informacao.passo3',
+  'informacao.passo4',
+  'informacao.passo5',
+  'informacao.passo6',
+] as const
+
 useHead({ title: computed(() => `${t('informacao.titulo')} — Personal Management`) })
 </script>
 
@@ -19,6 +29,11 @@ useHead({ title: computed(() => `${t('informacao.titulo')} — Personal Manageme
   <section class="cartao">
     <h2>{{ t('informacao.oQueE') }}</h2>
     <p v-html="t('informacao.oQueETexto')"></p>
+
+    <h3>{{ t('informacao.comoUtilizar') }}</h3>
+    <ol class="passos" data-testid="como-utilizar">
+      <li v-for="passo in passos" :key="passo" v-html="t(passo)"></li>
+    </ol>
   </section>
 
   <section class="cartao">
@@ -61,3 +76,14 @@ useHead({ title: computed(() => `${t('informacao.titulo')} — Personal Manageme
     {{ t('informacao.rodape', { versao }) }}
   </footer>
 </template>
+
+<style scoped>
+/* Ordem de utilização da app (passos numerados). */
+.passos {
+  margin: 0;
+  padding-left: 1.3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+</style>

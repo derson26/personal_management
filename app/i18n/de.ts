@@ -726,4 +726,11 @@ export const de: Record<ChaveMensagem, string> = {
   'planos.cancelarEdicaoReforco': 'Bearbeitung abbrechen',
   'planos.erroReforcoMinimo': 'Die Aufstockung für {categoria} darf nicht unter {valor} liegen: die Kategoriesumme wäre negativ.',
   'erros.reforcoNegativo': 'Die Aufstockung darf nicht unter das bereits Ausgegebene fallen: die Kategoriesumme wäre negativ.',
+  'informacao.comoUtilizar': 'So verwendest du sie (in dieser Reihenfolge)',
+  'informacao.passo1': '<strong>Login erstellen</strong>: tippe auf <strong>Anmelden</strong> und erstelle dein App-Konto mit E-Mail und Passwort.',
+  'informacao.passo2': '<strong>Bankkonten anlegen</strong> (Hinzufügen → Konten): zuerst ein <strong>Girokonto</strong>; danach, wenn du willst, Sparkonten (damit verknüpft), Anlage- oder Essenskonten.',
+  'informacao.passo3': '<strong>Den Monatsplan erstellen</strong> (Hinzufügen → Plan) und die Prozentsätze für Bedarf, Freizeit und Ersparnisse festlegen.',
+  'informacao.passo4': '<strong>Einkommen erfassen</strong> (Hinzufügen → Einnahmen), z. B. das Gehalt: es wird nach den Prozentsätzen des Plans aufgeteilt.',
+  'informacao.passo5': '<strong>Ausgaben erfassen</strong> (Hinzufügen → Ausgaben) im aktiven Plan, innerhalb des verfügbaren Betrags jeder Kategorie. Reicht er nicht, <strong>stocke den Plan auf</strong>.',
+  'informacao.passo6': '<strong>Die Herausforderung erstellen</strong> (Hinzufügen → Herausforderungen), um das Wachstum deiner Ersparnisse und Anlagen über die Jahre zu simulieren.',
 }

@@ -718,6 +718,13 @@ export const pt = {
   'planos.cancelarEdicaoReforco': 'Cancelar edição',
   'planos.erroReforcoMinimo': 'O reforço de {categoria} não pode ser inferior a {valor}: o total da categoria ficaria negativo.',
   'erros.reforcoNegativo': 'O reforço não pode ficar abaixo do que já foi gasto: o total da categoria ficaria negativo.',
+  'informacao.comoUtilizar': 'Como utilizar (por esta ordem)',
+  'informacao.passo1': '<strong>Criar o login</strong>: carrega em <strong>Login</strong> e cria a tua conta na app com email e password.',
+  'informacao.passo2': '<strong>Criar as contas bancárias</strong> (Inserir → Contas): primeiro uma conta à <strong>Ordem</strong>; depois, se quiseres, Poupanças (ligadas à Ordem), contas de Investimento ou Refeição.',
+  'informacao.passo3': '<strong>Criar o plano do mês</strong> (Inserir → Plano) e definir as percentagens de Necessidade, Lazer e Poupança.',
+  'informacao.passo4': '<strong>Registar os rendimentos</strong> (Inserir → Rendimentos), por exemplo o salário: são repartidos pelas percentagens do plano.',
+  'informacao.passo5': '<strong>Registar os gastos</strong> (Inserir → Gastos) no plano ativo, dentro do valor disponível de cada categoria. Se faltar valor, <strong>reforça o plano</strong>.',
+  'informacao.passo6': '<strong>Criar o desafio</strong> (Inserir → Desafios) para simular o crescimento das tuas poupanças e investimentos ao longo dos anos.',
 } satisfies Record<string, string>
 
 export type ChaveMensagem = keyof typeof pt

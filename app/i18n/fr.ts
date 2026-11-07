@@ -730,4 +730,11 @@ export const fr: Record<ChaveMensagem, string> = {
   'planos.cancelarEdicaoReforco': 'Annuler la modification',
   'planos.erroReforcoMinimo': 'Le renfort {categoria} ne peut pas être inférieur à {valor} : le total de la catégorie serait négatif.',
   'erros.reforcoNegativo': 'Le renfort ne peut pas descendre sous ce qui a déjà été dépensé : le total de la catégorie serait négatif.',
+  'informacao.comoUtilizar': 'Comment l\'utiliser (dans cet ordre)',
+  'informacao.passo1': '<strong>Créer ton login</strong> : appuie sur <strong>Connexion</strong> et crée ton compte dans l\'app avec email et mot de passe.',
+  'informacao.passo2': '<strong>Créer tes comptes bancaires</strong> (Ajouter → Comptes) : d\'abord un compte <strong>courant</strong> ; ensuite, si tu veux, des Épargnes (liées au compte courant), des comptes d\'Investissement ou Repas.',
+  'informacao.passo3': '<strong>Créer le plan du mois</strong> (Ajouter → Plan) et définir les pourcentages de Besoins, Loisirs et Épargne.',
+  'informacao.passo4': '<strong>Enregistrer tes revenus</strong> (Ajouter → Revenus), par exemple le salaire : ils sont répartis selon les pourcentages du plan.',
+  'informacao.passo5': '<strong>Enregistrer tes dépenses</strong> (Ajouter → Dépenses) dans le plan actif, dans la limite du disponible de chaque catégorie. S\'il ne suffit pas, <strong>renforce le plan</strong>.',
+  'informacao.passo6': '<strong>Créer le défi</strong> (Ajouter → Défis) pour simuler la croissance de tes épargnes et investissements au fil des années.',
 }
