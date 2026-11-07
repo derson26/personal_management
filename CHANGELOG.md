@@ -1,3 +1,10 @@
+# [0.13.0](https://github.com/derson26/personal_management/compare/v0.12.0...v0.13.0) (2026-11-07)
+
+
+### Features
+
+* **desafios:** valor disponível e indisponível em cada conta; nomes da carteira ([#18](https://github.com/derson26/personal_management/issues/18)) ([563d56c](https://github.com/derson26/personal_management/commit/563d56c168d455404abe90596ce689041b0d99bd))
+
 # [0.12.0](https://github.com/derson26/personal_management/compare/v0.11.0...v0.12.0) (2026-11-06)
 
 
