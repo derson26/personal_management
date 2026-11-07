@@ -723,5 +723,5 @@ export const fr: Record<ChaveMensagem, string> = {
   'planos.erroReforcoNegativo': 'Le montant à ajouter ne peut pas être négatif : les renforts ne peuvent pas être réduits.',
   'erros.reforcoReduzir': 'Un renfort ne peut qu\'augmenter : impossible de réduire un renfort déjà fait.',
   'desafios.valorDisponivel': 'Disponible : {valor}',
-  'desafios.valorIndisponivel': 'Indisponible : {valor}',
+  'desafios.valorCarteira': 'Portefeuille d\'investissement : {valor}',
 }

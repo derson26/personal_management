@@ -265,11 +265,12 @@ async function rebasar() {
       <ul class="lista-base">
         <li v-for="conta in contas" :key="conta.id_conta" data-testid="desafio-conta">
           {{ conta.nome }} {{ formatarDinheiro(conta.base, sigla) }}
-          <span v-if="conta.disponivel" class="conta-valor conta-valor--disponivel">
+          <!-- Sempre visível: pode ser a totalidade da conta ou 0 €. -->
+          <span class="conta-valor conta-valor--disponivel">
             - {{ t('desafios.valorDisponivel', { valor: formatarDinheiro(conta.disponivel, sigla) }) }}
           </span>
-          <span v-if="conta.indisponivel" class="conta-valor conta-valor--indisponivel">
-            - {{ t('desafios.valorIndisponivel', { valor: formatarDinheiro(conta.indisponivel, sigla) }) }}
+          <span v-if="conta.carteira" class="conta-valor conta-valor--carteira">
+            - {{ t('desafios.valorCarteira', { valor: formatarDinheiro(conta.carteira, sigla) }) }}
           </span>
         </li>
       </ul>
@@ -336,7 +337,7 @@ async function rebasar() {
 </template>
 
 <style scoped>
-/* Disponível / indisponível de imediato, por baixo de cada conta (mais pequeno). */
+/* Valor disponível e carteira de investimento, por baixo de cada conta (mais pequeno). */
 .conta-valor {
   display: block;
   font-size: 0.78rem;
@@ -346,7 +347,9 @@ async function rebasar() {
   color: var(--ok);
 }
 
-.conta-valor--indisponivel {
-  color: var(--erro);
+/* Carteira de investimento em destaque (índigo claro, legível no tema escuro). */
+.conta-valor--carteira {
+  color: #a5b4fc;
+  font-weight: 600;
 }
 </style>

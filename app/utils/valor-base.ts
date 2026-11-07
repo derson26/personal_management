@@ -21,8 +21,8 @@ export type ContaValorBase = {
  *   `Poupança Investimento`) contribuem com `valor + valor_atual`
  *   (saldo líquido + valor atual);
  * - Em cada conta: `disponivel` (utilização imediata: Poupança Normal e o saldo
- *   líquido das contas de investimento) e `indisponivel` (o valor atual da
- *   carteira de investimento e a Poupança Seguro);
+ *   líquido das contas de investimento; 0 na Poupança Seguro) e `carteira` (o
+ *   valor atual da carteira das contas de investimento);
  * - `liquido`: a soma do `disponivel` de todas as contas (o que se pode usar já).
  *
  * Contas com contribuição zero ficam fora da lista `contas`.
@@ -59,7 +59,7 @@ export function agruparValorBase(contas: ContaValorBase[]): ValorBasePorMoeda[] 
     // Disponível de imediato: o saldo líquido (fora da carteira) e a Poupança Normal.
     // Indisponível: o valor atual da carteira e a Poupança Seguro.
     const disponivel = ehInvestimento || conta.subtipo_de_conta === 'Poupança Normal' ? conta.valor : 0
-    const indisponivel = base - disponivel
+    const carteira = ehInvestimento ? conta.valor_atual : 0
     // O valor total líquido é a soma do que está disponível em cada conta.
     grupo.liquido += disponivel
 
@@ -69,7 +69,7 @@ export function agruparValorBase(contas: ContaValorBase[]): ValorBasePorMoeda[] 
         nome: conta.nome,
         base,
         disponivel,
-        indisponivel,
+        carteira,
       } satisfies ContaBase)
     }
   }

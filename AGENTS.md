@@ -128,10 +128,11 @@ into `main`.
   (`somarAnos`). Cada ano mostra a sua data («Ano 1 - 30 Out 2027»,
   `formatarDiaMesAno`). O valor atual soma as contas Poupança/Investimento e, por
   baixo, o **valor total líquido** (`liquido` em `agruparValorBase`: a soma do
-  `disponivel` de cada conta). Cada conta da lista mostra, a verde, o **valor
-  disponível** de imediato (Poupança Normal e o saldo líquido das contas de
-  investimento) e, a vermelho, o **valor indisponível** (o valor atual da carteira e
-  a Poupança Seguro) — `disponivel`/`indisponivel` em `ContaBase`.
+  `disponivel` de cada conta). Cada conta da lista mostra sempre, a verde, o
+  **valor disponível** de imediato (Poupança Normal e o saldo líquido das contas de
+  investimento; pode ser 0 €, ex. Poupança Seguro) e, nas contas de investimento, a
+  **Carteira de Investimento** em destaque (valor atual da carteira) —
+  `disponivel`/`carteira` em `ContaBase`.
 - **Nomes nas contas de investimento**: `valor_investido` aparece como «Carteira de
   Investimento» e `valor_atual` como «Valor Atual da Carteira».
 - **Investir/resgatar**: investir cria movimento com `origem_investimento = 1`

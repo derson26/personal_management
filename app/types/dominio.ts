@@ -79,8 +79,8 @@ export type ContaBase = {
   base: number
   /** Disponível para utilização imediata (saldo da Poupança Normal; saldo líquido das contas de investimento). */
   disponivel: number
-  /** Não disponível de imediato (carteira de investimento; Poupança Seguro). */
-  indisponivel: number
+  /** Valor atual da carteira de investimento (0 nas poupanças). */
+  carteira: number
 }
 
 /** Base de cálculo (poupança + investimento) de uma moeda. */
