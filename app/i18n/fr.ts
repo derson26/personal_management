@@ -738,4 +738,5 @@ export const fr: Record<ChaveMensagem, string> = {
   'informacao.passo5': '<strong>Enregistrer tes dépenses</strong> (Ajouter → Dépenses) dans le plan actif, dans la limite du disponible de chaque catégorie. S\'il ne suffit pas, <strong>renforce le plan</strong>.',
   'informacao.passo6': '<strong>Créer le défi</strong> (Ajouter → Défis) pour simuler la croissance de tes épargnes et investissements au fil des années.',
   'desafios.objetivoConseguido': 'Objectif atteint : la valeur actuelle atteint déjà le cumul de cette année.',
+  'desafios.objetivoPorAlcancar': 'Objectif pas encore atteint : la valeur actuelle n\'atteint pas encore le cumul de cette année.',
 }
