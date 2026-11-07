@@ -1,3 +1,10 @@
+## [0.13.1](https://github.com/derson26/personal_management/compare/v0.13.0...v0.13.1) (2026-11-07)
+
+
+### Bug Fixes
+
+* **desafios:** valor total líquido = soma do disponível de cada conta ([#19](https://github.com/derson26/personal_management/issues/19)) ([adc6cf5](https://github.com/derson26/personal_management/commit/adc6cf56de13331e84895a1ef6aa23b2992758cf))
+
 # [0.13.0](https://github.com/derson26/personal_management/compare/v0.12.0...v0.13.0) (2026-11-07)
 
 
