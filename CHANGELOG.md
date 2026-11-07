@@ -1,3 +1,10 @@
+# [0.15.0](https://github.com/derson26/personal_management/compare/v0.14.0...v0.15.0) (2026-11-07)
+
+
+### Features
+
+* **desafios:** cada conta da lista numa caixa com borda ([#21](https://github.com/derson26/personal_management/issues/21)) ([9a888f1](https://github.com/derson26/personal_management/commit/9a888f12a3a1369109467199085083ed6e90fa4d))
+
 # [0.14.0](https://github.com/derson26/personal_management/compare/v0.13.1...v0.14.0) (2026-11-07)
 
 
