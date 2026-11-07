@@ -262,7 +262,7 @@ async function rebasar() {
         </div>
       </div>
 
-      <ul class="lista-base">
+      <ul class="contas-desafio">
         <li v-for="conta in contas" :key="conta.id_conta" data-testid="desafio-conta">
           {{ conta.nome }} {{ formatarDinheiro(conta.base, sigla) }}
           <!-- Sempre visível: pode ser a totalidade da conta ou 0 €. -->
@@ -337,6 +337,24 @@ async function rebasar() {
 </template>
 
 <style scoped>
+/* Cada conta do desafio numa caixa com borda, para não se misturarem. */
+.contas-desafio {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  color: var(--texto-fraco);
+  font-size: 0.85rem;
+}
+
+.contas-desafio li {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+}
+
 /* Valor disponível e carteira de investimento, por baixo de cada conta (mais pequeno). */
 .conta-valor {
   display: block;
