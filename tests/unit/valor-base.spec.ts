@@ -102,4 +102,17 @@ describe('agruparValorBase', () => {
     expect(grupos[0].liquido).toBe(350000)
     expect(grupos[0].valor_base).toBe(520000)
   })
+
+  it('separa o disponível de imediato do indisponível em cada conta', () => {
+    const [grupo] = agruparValorBase([
+      conta({ id_conta: 1, nome: 'Poupança', subtipo_de_conta: 'Poupança Normal', valor: 300000 }),
+      conta({ id_conta: 2, nome: 'Seguro', subtipo_de_conta: 'Poupança Seguro', valor: 70000 }),
+      conta({ id_conta: 3, nome: 'Corretora', tipo_de_conta: 'Investimento', subtipo_de_conta: null, valor: 10000, valor_atual: 90000 }),
+    ])
+    expect(grupo!.contas).toEqual([
+      { id_conta: 1, nome: 'Poupança', base: 300000, disponivel: 300000, indisponivel: 0 },
+      { id_conta: 2, nome: 'Seguro', base: 70000, disponivel: 0, indisponivel: 70000 },
+      { id_conta: 3, nome: 'Corretora', base: 100000, disponivel: 10000, indisponivel: 90000 },
+    ])
+  })
 })

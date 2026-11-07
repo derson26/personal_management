@@ -28,6 +28,7 @@ test('desafio: data de início + anos dão a data de fim e a data de cada ano; m
       tipo_de_conta: 'Investimento',
       iban_id: 'PT52',
       valor: 50000,
+      valor_atual: 30000,
       nome: 'Corretora',
     })
     await db.criar('planos', { mes_ano: '11-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' })
@@ -40,8 +41,16 @@ test('desafio: data de início + anos dão a data de fim e a data de cada ano; m
   await expect(page.getByTestId('desafio-data-fim')).toContainText('30 Out 2028')
   await page.getByRole('button', { name: 'Criar simulação' }).click()
 
-  // Valor atual = 1500 € (poupança + corretora); valor líquido = só a Poupança Normal.
+  // Valor atual = 1800 € (poupança + corretora); valor líquido = só a Poupança Normal.
   await expect(page.getByTestId('desafio-liquido')).toContainText('1000,00')
+  // Cada conta mostra o que está disponível de imediato e o que não está.
+  const poupanca = page.getByTestId('desafio-conta').filter({ hasText: 'Poupança' })
+  await expect(poupanca).toContainText('Valor disponível: 1000,00')
+  await expect(poupanca).not.toContainText('Valor indisponível')
+  const corretora = page.getByTestId('desafio-conta').filter({ hasText: 'Corretora' })
+  // Na corretora, o saldo líquido está disponível e a carteira não.
+  await expect(corretora).toContainText('Valor disponível: 500,00')
+  await expect(corretora).toContainText('Valor indisponível: 300,00')
   const anos = page.getByTestId('desafio-ano')
   await expect(anos).toHaveCount(2)
   await expect(anos.nth(0)).toHaveText('Ano 1 - 30 Out 2027')

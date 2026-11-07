@@ -263,8 +263,14 @@ async function rebasar() {
       </div>
 
       <ul class="lista-base">
-        <li v-for="conta in contas" :key="conta.id_conta">
+        <li v-for="conta in contas" :key="conta.id_conta" data-testid="desafio-conta">
           {{ conta.nome }} {{ formatarDinheiro(conta.base, sigla) }}
+          <span v-if="conta.disponivel" class="conta-valor conta-valor--disponivel">
+            - {{ t('desafios.valorDisponivel', { valor: formatarDinheiro(conta.disponivel, sigla) }) }}
+          </span>
+          <span v-if="conta.indisponivel" class="conta-valor conta-valor--indisponivel">
+            - {{ t('desafios.valorIndisponivel', { valor: formatarDinheiro(conta.indisponivel, sigla) }) }}
+          </span>
         </li>
       </ul>
 
@@ -328,3 +334,19 @@ async function rebasar() {
     </div>
   </div>
 </template>
+
+<style scoped>
+/* Disponível / indisponível de imediato, por baixo de cada conta (mais pequeno). */
+.conta-valor {
+  display: block;
+  font-size: 0.78rem;
+}
+
+.conta-valor--disponivel {
+  color: var(--ok);
+}
+
+.conta-valor--indisponivel {
+  color: var(--erro);
+}
+</style>
