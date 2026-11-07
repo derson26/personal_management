@@ -1,3 +1,10 @@
+# [0.18.0](https://github.com/derson26/personal_management/compare/v0.17.0...v0.18.0) (2026-11-07)
+
+
+### Features
+
+* **desafios:** bola verde nos anos com o objetivo conseguido ([#24](https://github.com/derson26/personal_management/issues/24)) ([5c0cb65](https://github.com/derson26/personal_management/commit/5c0cb65cc13815003eb8a084cd02d3f52b2e599e))
+
 # [0.17.0](https://github.com/derson26/personal_management/compare/v0.16.0...v0.17.0) (2026-11-07)
 
 
