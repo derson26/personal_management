@@ -58,6 +58,23 @@ test('desafio: data de início + anos dão a data de fim e a data de cada ano; m
   await expect(anos.nth(0)).toHaveText('Ano 1 - 30 Out 2027')
   await expect(anos.nth(1)).toHaveText('Ano 2 - 30 Out 2028')
 
+  // Valor inicial = atual = 1800 €: o ano 1 (acumulado 1980 €) ainda não foi conseguido.
+  await expect(page.getByTestId('objetivo-conseguido')).toHaveCount(0)
+  // Depósito de 300 € na Poupança: atual 2100 € ≥ 1980 € (ano 1), mas < 2178 € (ano 2).
+  await page.evaluate(async () => {
+    const db = window.__db!
+    const poupanca = (await db.listar('contas')).find((c) => c.nome === 'Poupança')!
+    await db.criar('movimentos', {
+      id_conta: poupanca.id_conta,
+      tipo_operacao: 'Depósito',
+      data: '2026-11-07',
+      descricao: 'Depósito',
+      valor: 30000,
+    })
+  })
+  await expect(page.getByTestId('objetivo-conseguido')).toHaveCount(1)
+  await expect(page.locator('.juros__ano').first().getByTestId('objetivo-conseguido')).toBeVisible()
+
   // Fica guardado: ao recarregar, mantém a data de início e os anos.
   await page.reload()
   await expect(page.locator('#desafio-data-EUR')).toHaveValue('2026-10-30')

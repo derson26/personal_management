@@ -129,7 +129,8 @@ into `main`.
   a **data de início** (`Desafio.data_inicio`, migração `migrarDesafioDataInicio`) e o
   **número de anos** (`duracao` = anos × 12); a data de fim é calculada
   (`somarAnos`). Cada ano mostra a sua data («Ano 1 - 30 Out 2027»,
-  `formatarDiaMesAno`). O valor atual soma as contas Poupança/Investimento e, por
+  `formatarDiaMesAno`) e, antes da percentagem, uma **bola verde** quando o objetivo
+  desse ano está conseguido (valor atual ≥ acumulado). O valor atual soma as contas Poupança/Investimento e, por
   baixo, o **valor total líquido** (`liquido` em `agruparValorBase`: a soma do
   `disponivel` de cada conta). Cada conta da lista mostra sempre, a verde, o
   **valor disponível** de imediato (Poupança Normal e o saldo líquido das contas de
