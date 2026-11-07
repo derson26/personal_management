@@ -1,6 +1,6 @@
 import { expect, test } from './ajudantes'
 
-test('os reforços do plano somam-se e não podem ser reduzidos', async ({ page }) => {
+test('os reforços somam-se e podem ser editados sem deixar a categoria negativa', async ({ page }) => {
   await page.goto('/')
   await page.waitForLoadState('networkidle')
   const idPerc = await page.evaluate(async () => {
@@ -43,7 +43,38 @@ test('os reforços do plano somam-se e não podem ser reduzidos', async ({ page 
   await expect(page).toHaveURL(/\/planos$/)
   expect(await reforcoNecessidade()).toBe(7000)
 
-  // O servidor recusa reduzir um reforço já feito.
+  // Editar: com 30 € gastos em Necessidade, o reforço (70 €) pode baixar até 30 €.
+  await page.evaluate(async () => {
+    const db = window.__db!
+    const conta = (await db.listar('contas'))[0]!
+    await db.criar('gastos', {
+      mes_ano: '11-2026',
+      id_conta: conta.id_conta,
+      moeda: 'Euro',
+      sigla_da_moeda: 'EUR',
+      tipo_de_gasto: 'Necessidade',
+      subtipo: 'Outros',
+      valor: 3000,
+      descricao: 'Supermercado',
+    })
+  })
+  await page.goto('/planos/reforcar')
+  await page.getByTestId('reforco-editar-necessidade').click()
+  await expect(page.locator('#reforco-necessidade')).toHaveValue('70')
+  await expect(page.getByTestId('reforco-minimo-necessidade')).toContainText('30,00')
+
+  // Abaixo do mínimo: o ecrã não deixa guardar.
+  await page.fill('#reforco-necessidade', '20')
+  await expect(page.locator('button[type="submit"]')).toBeDisabled()
+
+  // Dentro do limite: aceite.
+  await page.fill('#reforco-necessidade', '40')
+  await expect(page.getByTestId('reforco-total-necessidade')).toContainText('40,00')
+  await page.click('button[type="submit"]')
+  await expect(page).toHaveURL(/\/planos$/)
+  expect(await reforcoNecessidade()).toBe(4000)
+
+  // O servidor recusa uma edição que deixaria a categoria negativa.
   const mensagem = await page.evaluate(async (id) => {
     try {
       await window.__db!.atualizar('percentagens-plano', id, { reforco_necessidade: 1000 })
@@ -52,6 +83,6 @@ test('os reforços do plano somam-se e não podem ser reduzidos', async ({ page 
       return (e as Error).message
     }
   }, idPerc)
-  expect(mensagem).toBe('O reforço só pode aumentar: não é possível reduzir um reforço já feito.')
-  expect(await reforcoNecessidade()).toBe(7000)
+  expect(mensagem).toBe('O reforço não pode ficar abaixo do que já foi gasto: o total da categoria ficaria negativo.')
+  expect(await reforcoNecessidade()).toBe(4000)
 })

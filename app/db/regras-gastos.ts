@@ -14,22 +14,27 @@
  * pior do que estava), a escrita é desfeita.
  */
 import type { Gasto, PercentagensPlano, Plano, Rendimento } from '../types/dominio'
-import { calcularPlanos } from '../utils/plano'
+import { calcularPlanos, type ResumoPlano } from '../utils/plano'
 import { ErroRecurso, type ContextoBD, type Linha } from './repositorio'
 
 export const ERRO_SEM_PLANO_ATIVO = 'Só podes registar gastos num plano ativo.'
 export const ERRO_SEM_PERCENTAGENS = 'Define primeiro as percentagens do plano.'
 export const ERRO_SEM_DISPONIVEL = 'O gasto excede o valor disponível no plano. Faz um reforço do plano.'
 
-/** Valor ainda disponível de uma categoria num plano (null se o plano não tem percentagens). */
-function disponivel(ctx: ContextoBD, mesAno: string, tipo: string): number | null {
+/** Orçamento de todos os planos do espaço (o mesmo cálculo do painel). */
+export function resumosDoEspaco(ctx: ContextoBD): Record<string, ResumoPlano> {
   const planos = ctx.consultar('SELECT * FROM Plano') as unknown as Plano[]
   const percentagens = ctx.consultar(
     'SELECT * FROM Percentagem_Plano ORDER BY id_percentagem_plano DESC',
   ) as unknown as PercentagensPlano[]
   const rendimentos = ctx.consultar('SELECT mes_ano, valor FROM Rendimento') as unknown as Rendimento[]
   const gastos = ctx.consultar('SELECT mes_ano, tipo_de_gasto, valor FROM Gasto') as unknown as Gasto[]
-  const resumo = calcularPlanos(planos, percentagens, rendimentos, gastos)[mesAno]
+  return calcularPlanos(planos, percentagens, rendimentos, gastos)
+}
+
+/** Valor ainda disponível de uma categoria num plano (null se o plano não tem percentagens). */
+function disponivel(ctx: ContextoBD, mesAno: string, tipo: string): number | null {
+  const resumo = resumosDoEspaco(ctx)[mesAno]
   const categoria = resumo?.categorias.find((c) => c.tipo === tipo)
   return categoria ? categoria.restante : null
 }

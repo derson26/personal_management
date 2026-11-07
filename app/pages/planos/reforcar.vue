@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { Conta, PercentagensPlano, Plano } from '~/types/dominio'
+import type { Conta, Gasto, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
+import { calcularPlanos } from '~/utils/plano'
 
 const { t } = useI18n()
 
@@ -7,6 +8,8 @@ const percentagens = useRecursos<PercentagensPlano>('percentagens-plano')
 
 const { data: listaPlanos } = useDados<Plano>('planos')
 const { data: listaContas } = useDados<Conta>('contas')
+const { data: listaGastos } = useDados<Gasto>('gastos')
+const { data: listaRendimentos } = useDados<Rendimento>('rendimentos')
 const { data: listaPercentagens, refresh: refreshPercentagens } = useDados<PercentagensPlano>(
   'percentagens-plano',
 )
@@ -32,13 +35,19 @@ const percentagemAtual = computed(() =>
   (listaPercentagens.value ?? []).find((linha) => linha.mes_ano === mesAlvo.value) ?? null,
 )
 
-// Os reforços acumulam: o formulário pede o valor a ACRESCENTAR a cada
-// categoria (o reforço nunca baixa; o servidor também o exige).
+// Por omissão os reforços acumulam: o campo pede o valor a ACRESCENTAR.
+// Com "Editar reforço", o campo passa a ter o NOVO valor do reforço (pode ser
+// menor), desde que a categoria não fique com o total negativo — o servidor
+// também o exige (app/db/regras-plano.ts).
 // A Poupança não é reforçada: o campo aparece desativado e guarda sempre 0.
+type Categoria = 'necessidade' | 'lazer'
+type Modo = 'acrescentar' | 'editar'
+
 const form = reactive({
   necessidade: 0,
   lazer: 0,
 })
+const modo = reactive<Record<Categoria, Modo>>({ necessidade: 'acrescentar', lazer: 'acrescentar' })
 
 /** Reforços já feitos no plano selecionado (em cêntimos). */
 const reforcoAtual = computed(() => ({
@@ -50,11 +59,59 @@ const reforcoAtual = computed(() => ({
 watch(mesAlvo, () => {
   form.necessidade = 0
   form.lazer = 0
+  modo.necessidade = 'acrescentar'
+  modo.lazer = 'acrescentar'
 })
 
-const adicionar = computed(() => ({
-  necessidade: Math.max(0, paraCentimos(form.necessidade)),
-  lazer: Math.max(0, paraCentimos(form.lazer)),
+/** "Editar reforço": o campo passa a ter o reforço atual, para o alterar. "Cancelar": volta a acrescentar. */
+function alternarEdicao(categoria: Categoria) {
+  if (modo[categoria] === 'acrescentar') {
+    modo[categoria] = 'editar'
+    form[categoria] = euroDeCentimos(reforcoAtual.value[categoria])
+  } else {
+    modo[categoria] = 'acrescentar'
+    form[categoria] = 0
+  }
+}
+
+/** Reforço de cada categoria depois de guardar (em cêntimos). */
+const novoReforco = computed<Record<Categoria, number>>(() => {
+  const valor = (categoria: Categoria) => Math.max(0, paraCentimos(form[categoria]))
+  return {
+    necessidade:
+      modo.necessidade === 'editar' ? valor('necessidade') : reforcoAtual.value.necessidade + valor('necessidade'),
+    lazer: modo.lazer === 'editar' ? valor('lazer') : reforcoAtual.value.lazer + valor('lazer'),
+  }
+})
+
+/** Total (restante) atual de cada categoria do plano: orçado − gastos. */
+const totalCategoria = computed<Record<Categoria, number>>(() => {
+  const resumo = calcularPlanos(
+    listaPlanos.value ?? [],
+    listaPercentagens.value ?? [],
+    listaRendimentos.value ?? [],
+    listaGastos.value ?? [],
+  )[mesAlvo.value]
+  const restante = (tipo: string) => resumo?.categorias.find((c) => c.tipo === tipo)?.restante ?? 0
+  return { necessidade: restante('Necessidade'), lazer: restante('Lazer') }
+})
+
+/** Menor reforço possível sem deixar a categoria com o total negativo. */
+const minimo = computed<Record<Categoria, number>>(() => ({
+  necessidade: Math.max(0, reforcoAtual.value.necessidade - Math.max(0, totalCategoria.value.necessidade)),
+  lazer: Math.max(0, reforcoAtual.value.lazer - Math.max(0, totalCategoria.value.lazer)),
+}))
+
+/** A edição de uma categoria baixa o reforço para menos do que o mínimo? */
+const abaixoDoMinimo = computed<Record<Categoria, boolean>>(() => ({
+  necessidade:
+    modo.necessidade === 'editar' &&
+    novoReforco.value.necessidade < reforcoAtual.value.necessidade &&
+    novoReforco.value.necessidade < minimo.value.necessidade,
+  lazer:
+    modo.lazer === 'editar' &&
+    novoReforco.value.lazer < reforcoAtual.value.lazer &&
+    novoReforco.value.lazer < minimo.value.lazer,
 }))
 
 const planoAtivo = computed(
@@ -69,16 +126,10 @@ const somaOrdem = computed(() =>
     .reduce((soma, conta) => soma + conta.valor, 0),
 )
 
-/** Total dos reforços depois deste (os já feitos + o que se acrescenta), em cêntimos. */
-const reforcoTotal = computed(
-  () =>
-    reforcoAtual.value.necessidade +
-    adicionar.value.necessidade +
-    reforcoAtual.value.lazer +
-    adicionar.value.lazer,
-)
+/** Total dos reforços depois de guardar, em cêntimos. */
+const reforcoTotal = computed(() => novoReforco.value.necessidade + novoReforco.value.lazer)
 
-/** Disponível para reforço = saldo das contas à Ordem - reforços (feitos + novos). */
+/** Disponível para reforço = saldo das contas à Ordem - reforços (depois de guardar). */
 const disponivel = computed(() => somaOrdem.value - reforcoTotal.value)
 
 async function guardar() {
@@ -100,9 +151,21 @@ async function guardar() {
     erro.value = t('planos.erroReforcoNegativo')
     return
   }
-  if (adicionar.value.necessidade + adicionar.value.lazer <= 0) {
+  if (
+    novoReforco.value.necessidade === reforcoAtual.value.necessidade &&
+    novoReforco.value.lazer === reforcoAtual.value.lazer
+  ) {
     erro.value = t('planos.erroReforcoVazio')
     return
+  }
+  for (const categoria of ['necessidade', 'lazer'] as const) {
+    if (abaixoDoMinimo.value[categoria]) {
+      erro.value = t('planos.erroReforcoMinimo', {
+        categoria: t(categoria === 'necessidade' ? 'comum.necessidades' : 'comum.lazer'),
+        valor: formatarDinheiro(minimo.value[categoria], sigla.value),
+      })
+      return
+    }
   }
 
   if (disponivel.value < 0) {
@@ -111,8 +174,8 @@ async function guardar() {
   }
 
   const corpo = {
-    reforco_necessidade: reforcoAtual.value.necessidade + adicionar.value.necessidade,
-    reforco_lazer: reforcoAtual.value.lazer + adicionar.value.lazer,
+    reforco_necessidade: novoReforco.value.necessidade,
+    reforco_lazer: novoReforco.value.lazer,
     reforco_poupanca: 0,
   }
 
@@ -165,35 +228,48 @@ async function guardar() {
 
       <template v-if="percentagemAtual">
         <div class="linha">
-          <div class="campo">
-            <label for="reforco-necessidade">{{ t('planos.reforcoNecessidades') }}</label>
+          <div v-for="categoria in (['necessidade', 'lazer'] as const)" :key="categoria" class="campo">
+            <label :for="`reforco-${categoria}`">
+              {{
+                modo[categoria] === 'editar'
+                  ? t(categoria === 'necessidade' ? 'planos.novoReforcoNecessidades' : 'planos.novoReforcoLazer')
+                  : t(categoria === 'necessidade' ? 'planos.reforcoNecessidades' : 'planos.reforcoLazer')
+              }}
+            </label>
             <input
-              id="reforco-necessidade"
-              v-model.number="form.necessidade"
+              :id="`reforco-${categoria}`"
+              v-model.number="form[categoria]"
               type="number"
               step="0.01"
               min="0"
             />
-            <small class="fraco" data-testid="reforco-total-necessidade">
+            <small class="fraco" :data-testid="`reforco-total-${categoria}`">
               {{
                 t('planos.reforcoAtualENovo', {
-                  atual: formatarDinheiro(reforcoAtual.necessidade, sigla),
-                  novo: formatarDinheiro(reforcoAtual.necessidade + adicionar.necessidade, sigla),
+                  atual: formatarDinheiro(reforcoAtual[categoria], sigla),
+                  novo: formatarDinheiro(novoReforco[categoria], sigla),
                 })
               }}
             </small>
-          </div>
-          <div class="campo">
-            <label for="reforco-lazer">{{ t('planos.reforcoLazer') }}</label>
-            <input id="reforco-lazer" v-model.number="form.lazer" type="number" step="0.01" min="0" />
-            <small class="fraco" data-testid="reforco-total-lazer">
-              {{
-                t('planos.reforcoAtualENovo', {
-                  atual: formatarDinheiro(reforcoAtual.lazer, sigla),
-                  novo: formatarDinheiro(reforcoAtual.lazer + adicionar.lazer, sigla),
-                })
-              }}
+            <small
+              v-if="modo[categoria] === 'editar'"
+              class="fraco"
+              :data-testid="`reforco-minimo-${categoria}`"
+              :style="abaixoDoMinimo[categoria] ? 'color: var(--erro); font-weight: 600;' : ''"
+            >
+              {{ t('planos.reforcoMinimo', { valor: formatarDinheiro(minimo[categoria], sigla) }) }}
             </small>
+            <div>
+              <button
+                class="btn btn--pequeno"
+                type="button"
+                :data-testid="`reforco-editar-${categoria}`"
+                :disabled="modo[categoria] === 'acrescentar' && reforcoAtual[categoria] === 0"
+                @click="alternarEdicao(categoria)"
+              >
+                {{ modo[categoria] === 'editar' ? t('planos.cancelarEdicaoReforco') : t('planos.editarReforco') }}
+              </button>
+            </div>
           </div>
         </div>
 
@@ -216,7 +292,7 @@ async function guardar() {
         <button
           class="btn btn--primario"
           type="submit"
-          :disabled="aProcessar || !percentagemAtual || disponivel < 0"
+          :disabled="aProcessar || !percentagemAtual || disponivel < 0 || abaixoDoMinimo.necessidade || abaixoDoMinimo.lazer"
         >
           {{ aProcessar ? t('comum.aGuardar') : t('planos.guardarReforcos') }}
         </button>

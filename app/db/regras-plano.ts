@@ -1,26 +1,54 @@
 /**
  * Regras dos reforços do plano (aplicadas no servidor a cada atualizar de
- * `percentagens-plano`): os reforços de Necessidade e Lazer acumulam e **só
- * podem aumentar**. Baixar um reforço depois de haver gastos feitos com ele
- * podia deixar a categoria com um total negativo.
+ * `percentagens-plano`): os reforços de Necessidade e Lazer podem aumentar
+ * sempre; podem também ser **editados para baixo**, mas só se nenhuma categoria
+ * ficar com o total negativo (ex.: já houve gastos feitos com o reforço). Se
+ * ficar, a edição é recusada e nada é gravado.
+ *
+ * Como o total de uma categoria depende de todos os planos anteriores (o
+ * rendimento transferido), a regra corre depois de gravar, numa transação: se
+ * algum total ficar negativo (e pior do que estava), a escrita é desfeita.
  *
  * A Poupança não é reforçada (o ecrã guarda sempre 0), por isso fica de fora.
  */
+import { resumosDoEspaco } from './regras-gastos'
 import { ErroRecurso, type ContextoBD } from './repositorio'
 
-export const ERRO_REFORCO_REDUZIR = 'O reforço só pode aumentar: não é possível reduzir um reforço já feito.'
+export const ERRO_REFORCO_NEGATIVO =
+  'O reforço não pode ficar abaixo do que já foi gasto: o total da categoria ficaria negativo.'
 
 const CAMPOS = ['reforco_necessidade', 'reforco_lazer'] as const
 
-export function verificarReforcos(ctx: ContextoBD, chave: unknown, corpo: Record<string, unknown>): void {
-  if (!CAMPOS.some((campo) => campo in corpo)) return
+/** Total (restante) de cada categoria de cada plano, por "mês|tipo". */
+function totais(ctx: ContextoBD): Map<string, number> {
+  const mapa = new Map<string, number>()
+  for (const resumo of Object.values(resumosDoEspaco(ctx))) {
+    for (const categoria of resumo.categorias) mapa.set(`${resumo.mes_ano}|${categoria.tipo}`, categoria.restante)
+  }
+  return mapa
+}
+
+export function comRegrasDeReforco<T>(
+  ctx: ContextoBD,
+  chave: unknown,
+  corpo: Record<string, unknown>,
+  escrever: () => T,
+): T {
+  if (!CAMPOS.some((campo) => campo in corpo)) return escrever()
   const atual = ctx.consultar(
     'SELECT reforco_necessidade, reforco_lazer FROM Percentagem_Plano WHERE id_percentagem_plano = ?',
     [chave],
   )[0]
-  if (!atual) return // o repositório responde "Registo não encontrado"
-  for (const campo of CAMPOS) {
-    if (!(campo in corpo)) continue
-    if (Number(corpo[campo]) < Number(atual[campo] ?? 0)) throw new ErroRecurso(ERRO_REFORCO_REDUZIR)
-  }
+  if (!atual) return escrever() // o repositório responde "Registo não encontrado"
+  const reduz = CAMPOS.some((campo) => campo in corpo && Number(corpo[campo]) < Number(atual[campo] ?? 0))
+  if (!reduz) return escrever() // aumentar um reforço nunca deixa nada negativo
+
+  const antes = totais(ctx)
+  return ctx.transacao(() => {
+    const resultado = escrever()
+    for (const [chaveCategoria, total] of totais(ctx)) {
+      if (total < 0 && total < (antes.get(chaveCategoria) ?? 0)) throw new ErroRecurso(ERRO_REFORCO_NEGATIVO)
+    }
+    return resultado
+  })
 }
