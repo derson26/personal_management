@@ -1,3 +1,10 @@
+# [0.17.0](https://github.com/derson26/personal_management/compare/v0.16.0...v0.17.0) (2026-11-07)
+
+
+### Features
+
+* **informacao:** ordem de utilização na secção "O que é" ([#23](https://github.com/derson26/personal_management/issues/23)) ([7ff1b4f](https://github.com/derson26/personal_management/commit/7ff1b4fa7b9605b38f33e6e9aa88b8bb8929e9da))
+
 # [0.16.0](https://github.com/derson26/personal_management/compare/v0.15.0...v0.16.0) (2026-11-07)
 
 
