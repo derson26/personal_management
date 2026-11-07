@@ -713,7 +713,7 @@ export const de: Record<ChaveMensagem, string> = {
   'desafios.erroDataInicio': 'Gib das Startdatum an.',
   'desafios.erroAnos': 'Die Anzahl der Jahre muss zwischen 1 und 50 liegen.',
   'desafios.valorLiquido': 'Liquider Gesamtwert',
-  'desafios.valorLiquidoInfo': 'Auf normalen Sparkonten (nicht investiert).',
+  'desafios.valorLiquidoInfo': 'Summe des verfügbaren Betrags jedes Kontos: normale Sparkonten und liquider Saldo der Anlagekonten.',
   'planos.reforcoAtualENovo': 'Aktuelle Aufstockung: {atual} · Nach dieser Aufstockung: {novo}',
   'planos.erroReforcoVazio': 'Gib den Betrag an, der zu Bedarf oder Freizeit hinzugefügt wird.',
   'planos.erroReforcoNegativo': 'Der hinzuzufügende Betrag darf nicht negativ sein: Aufstockungen können nicht verringert werden.',
