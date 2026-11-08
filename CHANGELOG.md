@@ -1,3 +1,10 @@
+# [0.21.0](https://github.com/derson26/personal_management/compare/v0.20.1...v0.21.0) (2026-11-08)
+
+
+### Features
+
+* **contas:** ver ações pelo menu e paginação das ações e do extrato ([#28](https://github.com/derson26/personal_management/issues/28)) ([e60ba8e](https://github.com/derson26/personal_management/commit/e60ba8e2d01d17a8d94396c7a4e69086d4eca1b0))
+
 ## [0.20.1](https://github.com/derson26/personal_management/compare/v0.20.0...v0.20.1) (2026-11-08)
 
 
