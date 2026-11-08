@@ -1,0 +1,79 @@
+import { expect, test } from './ajudantes'
+
+test('ações: só aparecem com «Ações → Ver ações» e são paginadas', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  await page.evaluate(async () => {
+    const db = window.__db!
+    const base = { moeda: 'Euro', sigla_da_moeda: 'EUR', tipo_de_conta: 'Investimento', valor: 0 }
+    const corretora = await db.criar('contas', { ...base, iban_id: 'PT01', nome: 'Corretora' })
+    await db.criar('contas', { ...base, iban_id: 'PT02', nome: 'Vazia' })
+    for (let i = 1; i <= 7; i++) {
+      await db.criar('posicoes-investimento', {
+        id_conta: corretora.id_conta,
+        tipo: 'Ação',
+        ticker: `Ativo ${i}`,
+        nome: `Ativo ${i}`,
+        industria: 'Tecnologia',
+        quantidade: i,
+      })
+    }
+  })
+  await page.goto('/contas')
+  const corretora = page.locator('li.item', { hasText: 'Corretora' }).first()
+  const vazia = page.locator('li.item', { hasText: 'Vazia' }).first()
+  await expect(corretora).toBeVisible()
+  // Escondidas por omissão.
+  await expect(page.getByTestId('acao')).toHaveCount(0)
+
+  // Conta sem ações: «Ver ações» desativado.
+  await vazia.getByRole('button', { name: /Ações/ }).first().click()
+  await expect(vazia.getByTestId('ver-acoes')).toBeDisabled()
+  await vazia.getByRole('button', { name: /Ações/ }).first().click()
+
+  await corretora.getByRole('button', { name: /Ações/ }).first().click()
+  await corretora.getByTestId('ver-acoes').click()
+  await expect(page.getByTestId('acao')).toHaveCount(5)
+  await expect(page.getByText('Página 1 de 2')).toBeVisible()
+  await page.getByRole('button', { name: /Seguinte/ }).click()
+  await expect(page.getByTestId('acao')).toHaveCount(2)
+  await page.locator('[id^="acoes-por-pagina-"]').selectOption('0')
+  await expect(page.getByTestId('acao')).toHaveCount(7)
+
+  // Fechar volta a esconder.
+  await page.getByTestId('lista-acoes').locator('..').getByRole('button', { name: 'Fechar' }).click()
+  await expect(page.getByTestId('acao')).toHaveCount(0)
+})
+
+test('extrato: paginado (10 por página)', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  await page.evaluate(async () => {
+    const db = window.__db!
+    const ordem = await db.criar('contas', {
+      moeda: 'Euro',
+      sigla_da_moeda: 'EUR',
+      tipo_de_conta: 'Ordem',
+      iban_id: 'PT50',
+      valor: 0,
+      nome: 'Ordem',
+    })
+    for (let i = 1; i <= 12; i++) {
+      await db.criar('movimentos', {
+        id_conta: ordem.id_conta,
+        tipo_operacao: 'Depósito',
+        data: `2026-10-${String(i).padStart(2, '0')}`,
+        descricao: `Depósito ${i}`,
+        valor: 100,
+      })
+    }
+  })
+  await page.goto('/contas')
+  await page.locator('li.item', { hasText: 'Ordem' }).first().getByRole('button', { name: 'Extrato' }).click()
+  await expect(page.getByTestId('movimento')).toHaveCount(10)
+  await expect(page.getByText('Página 1 de 2')).toBeVisible()
+  await page.getByRole('button', { name: /Seguinte/ }).click()
+  await expect(page.getByTestId('movimento')).toHaveCount(2)
+  // O mais antigo fica na última página.
+  await expect(page.getByTestId('movimento').last()).toContainText('Depósito 1')
+})

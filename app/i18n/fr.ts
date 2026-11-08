@@ -261,7 +261,6 @@ export const fr: Record<ChaveMensagem, string> = {
     'Il y a des dépenses ultérieures qui dépendent de ce dépôt',
   'contas.semMovimentos': 'Aucun mouvement dans ce compte.',
   'contas.unidades': 'unités',
-  'contas.semPosicoes': 'Aucune position dans ce compte.',
   'contas.valorInvestido': 'Portefeuille d\'investissement',
   'contas.valorAtual': 'Valeur actuelle du portefeuille',
   'contas.variacao': 'Variation',
@@ -737,4 +736,10 @@ export const fr: Record<ChaveMensagem, string> = {
   'desafios.objetivoConseguido': 'Objectif atteint : la valeur actuelle atteint déjà le cumul de cette année.',
   'desafios.objetivoPorAlcancar': 'Objectif pas encore atteint : la valeur actuelle n\'atteint pas encore le cumul de cette année.',
   'contas.erroNomeAtivo': 'Indique le nom de l\'actif (ex. : Apple Inc.).',
+  'comum.porPagina': 'Par page',
+  'comum.paginacao': 'Page {pagina} sur {total}',
+  'contas.verAcoes': 'Voir les actions',
+  'contas.ocultarAcoes': 'Masquer les actions',
+  'contas.semAcoesParaVer': 'Aucune action n’a encore été ajoutée à ce compte.',
+  'contas.acoesInseridas': 'Actions ajoutées',
 }

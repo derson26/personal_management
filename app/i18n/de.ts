@@ -263,7 +263,6 @@ export const de: Record<ChaveMensagem, string> = {
     'Es gibt spätere Ausgaben, die von dieser Einzahlung abhängen',
   'contas.semMovimentos': 'Keine Bewegungen in diesem Konto.',
   'contas.unidades': 'Stk.',
-  'contas.semPosicoes': 'Keine Positionen in diesem Konto.',
   'contas.valorInvestido': 'Anlageportfolio',
   'contas.valorAtual': 'Aktueller Portfoliowert',
   'contas.variacao': 'Veränderung',
@@ -733,4 +732,10 @@ export const de: Record<ChaveMensagem, string> = {
   'desafios.objetivoConseguido': 'Ziel erreicht: der aktuelle Wert erreicht bereits den kumulierten Betrag dieses Jahres.',
   'desafios.objetivoPorAlcancar': 'Ziel noch nicht erreicht: der aktuelle Wert erreicht den kumulierten Betrag dieses Jahres noch nicht.',
   'contas.erroNomeAtivo': 'Gib den Namen des Wertpapiers an (z. B. Apple Inc.).',
+  'comum.porPagina': 'Pro Seite',
+  'comum.paginacao': 'Seite {pagina} von {total}',
+  'contas.verAcoes': 'Aktien anzeigen',
+  'contas.ocultarAcoes': 'Aktien ausblenden',
+  'contas.semAcoesParaVer': 'Diesem Konto wurden noch keine Aktien hinzugefügt.',
+  'contas.acoesInseridas': 'Hinzugefügte Aktien',
 }

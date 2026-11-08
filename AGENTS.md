@@ -146,6 +146,11 @@ into `main`.
   A lista mostra o nome (ou o ticker, nas antigas sem nome).
   Ordem dos campos: Nome do ativo, Tipo de produto, Indústria, Quantidade e Data de
   compra (`.linha`: um por linha no telemóvel, dois por linha a partir de 480 px).
+- **Ações inseridas e extrato em `/contas`**: as ações (posições) de uma conta de
+  investimento ficam escondidas; abrem pelo menu **Ações → Ver ações** (desativado
+  quando a conta não tem ações) e são paginadas (5 por página). O extrato de cada
+  conta é paginado (10 por página). Paginação: `app/components/Paginacao.vue` +
+  `paginar()` (`app/utils/paginacao.ts`).
 - **Investir/resgatar**: investir cria movimento com `origem_investimento = 1`
   (trigger `trg_movimento_investimento_reverter` reverte `valor_investido` ao apagar).
 
