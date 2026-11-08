@@ -1,3 +1,10 @@
+## [0.20.1](https://github.com/derson26/personal_management/compare/v0.20.0...v0.20.1) (2026-11-08)
+
+
+### Bug Fixes
+
+* **contas:** ordenar os campos de registar ação (nome, tipo, indústria, quantidade, data) ([#27](https://github.com/derson26/personal_management/issues/27)) ([33ba7ce](https://github.com/derson26/personal_management/commit/33ba7ce25cfd380b1c97236620583f9a7b887791))
+
 # [0.20.0](https://github.com/derson26/personal_management/compare/v0.19.0...v0.20.0) (2026-11-08)
 
 
