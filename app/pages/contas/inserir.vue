@@ -35,7 +35,6 @@ const form = reactive({
 // --- Formulário de ação (Investimento) --------------------------------------
 const formAcao = reactive({
   id_conta: '' as string | number,
-  ticker: '',
   tipo: 'Ação',
   nome: '',
   industria: '',
@@ -185,8 +184,8 @@ async function guardarAcao() {
     erro.value = t('contas.erroEscolherInvestimento')
     return
   }
-  if (!formAcao.ticker.trim()) {
-    erro.value = t('contas.erroTicker')
+  if (!formAcao.nome.trim()) {
+    erro.value = t('contas.erroNomeAtivo')
     return
   }
   if (!formAcao.industria.trim()) {
@@ -201,8 +200,9 @@ async function guardarAcao() {
   const corpo = {
     id_conta: Number(formAcao.id_conta),
     tipo: formAcao.tipo,
-    ticker: formAcao.ticker.trim().toUpperCase(),
-    nome: formAcao.nome.trim() || null,
+    // O ticker deixou de ser pedido: guarda-se o nome do ativo (a coluna é obrigatória).
+    ticker: formAcao.nome.trim(),
+    nome: formAcao.nome.trim(),
     industria: formAcao.industria.trim(),
     quantidade: Number(formAcao.quantidade),
     data_compra: formAcao.data_compra || null,
@@ -303,10 +303,6 @@ async function guardarAcao() {
         </p>
 
         <div class="linha">
-          <div class="campo">
-            <label for="acao-ticker">{{ t('contas.ticker') }}</label>
-            <input id="acao-ticker" v-model="formAcao.ticker" type="text" placeholder="AAPL" />
-          </div>
           <div class="campo">
             <label for="acao-tipo">{{ t('contas.tipoProduto') }}</label>
             <select id="acao-tipo" v-model="formAcao.tipo">

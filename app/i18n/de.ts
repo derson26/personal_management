@@ -305,9 +305,8 @@ export const de: Record<ChaveMensagem, string> = {
   'contas.criarContaInvestimento': 'Investmentkonto erstellen',
   'contas.contaInvestimento': 'Investmentkonto',
   'contas.saldoDisponivel': 'Verfügbarer Saldo (Nettowert):',
-  'contas.ticker': 'Ticker',
   'contas.tipoProduto': 'Produkttyp',
-  'contas.nomeAtivo': 'Name des Vermögenswerts (optional)',
+  'contas.nomeAtivo': 'Name des Wertpapiers',
   'contas.industria': 'Branche',
   'contas.placeholderIndustria': 'z. B. Technologie',
   'contas.quantidade': 'Menge (Einheiten)',
@@ -334,7 +333,6 @@ export const de: Record<ChaveMensagem, string> = {
   'contas.erroSubtipo': 'Wähle den Untertyp des Sparkontos.',
   'contas.erroIban': 'IBAN/Kennung ist erforderlich.',
   'contas.erroEscolherInvestimento': 'Wähle das Investmentkonto.',
-  'contas.erroTicker': 'Gib den Ticker an (z. B. AAPL).',
   'contas.erroIndustria':
     'Gib die Branche an, in der das Unternehmen tätig ist.',
   'contas.depositoTransferenciaTitulo': 'Einzahlung und Überweisung',
@@ -370,7 +368,6 @@ export const de: Record<ChaveMensagem, string> = {
   'contas.adicionarPosicao': 'Position hinzufügen',
   'contas.semContaInvestimentoDetalhe':
     'Du hast noch kein Investmentkonto (Investimento oder Poupança Investimento).',
-  'contas.nomeOpcional': 'Name (optional)',
   'contas.isinOpcional': 'ISIN (optional)',
   'contas.movimentoTitulo': 'Bewegung',
   'contas.editarMovimento': 'Bewegung bearbeiten',
@@ -735,4 +732,5 @@ export const de: Record<ChaveMensagem, string> = {
   'informacao.passo6': '<strong>Die Herausforderung erstellen</strong> (Hinzufügen → Herausforderungen), um das Wachstum deiner Ersparnisse und Anlagen über die Jahre zu simulieren.',
   'desafios.objetivoConseguido': 'Ziel erreicht: der aktuelle Wert erreicht bereits den kumulierten Betrag dieses Jahres.',
   'desafios.objetivoPorAlcancar': 'Ziel noch nicht erreicht: der aktuelle Wert erreicht den kumulierten Betrag dieses Jahres noch nicht.',
+  'contas.erroNomeAtivo': 'Gib den Namen des Wertpapiers an (z. B. Apple Inc.).',
 }

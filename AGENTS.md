@@ -139,6 +139,11 @@ into `main`.
   `disponivel`/`carteira` em `ContaBase`.
 - **Nomes nas contas de investimento**: `valor_investido` aparece como «Carteira de
   Investimento» e `valor_atual` como «Valor Atual da Carteira».
+- **Registar ação** (posições das contas de investimento: `contas/posicao-inserir.vue`
+  e o formulário de ação em `contas/inserir.vue`): já não há campo Ticker; o **nome do
+  ativo é obrigatório**. A coluna `Posicao_Investimento.ticker` continua `NOT NULL`:
+  as posições novas guardam lá o nome do ativo e as antigas mantêm o ticker que tinham.
+  A lista mostra o nome (ou o ticker, nas antigas sem nome).
 - **Investir/resgatar**: investir cria movimento com `origem_investimento = 1`
   (trigger `trg_movimento_investimento_reverter` reverte `valor_investido` ao apagar).
 

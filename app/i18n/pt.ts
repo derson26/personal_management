@@ -308,9 +308,8 @@ export const pt = {
   'contas.criarContaInvestimento': 'Cria uma conta de investimento',
   'contas.contaInvestimento': 'Conta de investimento',
   'contas.saldoDisponivel': 'Saldo disponível (valor líquido):',
-  'contas.ticker': 'Ticker',
   'contas.tipoProduto': 'Tipo de produto',
-  'contas.nomeAtivo': 'Nome do ativo (opcional)',
+  'contas.nomeAtivo': 'Nome do ativo',
   'contas.industria': 'Indústria',
   'contas.placeholderIndustria': 'ex.: Tecnologia',
   'contas.quantidade': 'Quantidade (unidades)',
@@ -335,7 +334,6 @@ export const pt = {
   'contas.erroSubtipo': 'Escolhe o subtipo da conta Poupança.',
   'contas.erroIban': 'O IBAN/identificador é obrigatório.',
   'contas.erroEscolherInvestimento': 'Escolhe a conta de investimento.',
-  'contas.erroTicker': 'Indica o ticker (ex.: AAPL).',
   'contas.erroIndustria': 'Indica a indústria em que a empresa opera.',
   'contas.depositoTransferenciaTitulo': 'Depósito e transferência',
   'contas.deposito': 'Depósito',
@@ -368,7 +366,6 @@ export const pt = {
   'contas.adicionarPosicao': 'Adicionar posição',
   'contas.semContaInvestimentoDetalhe':
     'Ainda não tens nenhuma conta de investimento (Investimento ou Poupança Investimento).',
-  'contas.nomeOpcional': 'Nome (opcional)',
   'contas.isinOpcional': 'ISIN (opcional)',
   'contas.movimentoTitulo': 'Movimento',
   'contas.editarMovimento': 'Editar movimento',
@@ -727,6 +724,7 @@ export const pt = {
   'informacao.passo6': '<strong>Criar o desafio</strong> (Inserir → Desafios) para simular o crescimento das tuas poupanças e investimentos ao longo dos anos.',
   'desafios.objetivoConseguido': 'Objetivo conseguido: o valor atual já chega ao acumulado deste ano.',
   'desafios.objetivoPorAlcancar': 'Objetivo por alcançar: o valor atual ainda não chega ao acumulado deste ano.',
+  'contas.erroNomeAtivo': 'Indica o nome do ativo (ex.: Apple Inc.).',
 } satisfies Record<string, string>
 
 export type ChaveMensagem = keyof typeof pt
