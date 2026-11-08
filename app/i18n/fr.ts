@@ -305,9 +305,8 @@ export const fr: Record<ChaveMensagem, string> = {
   'contas.criarContaInvestimento': 'Crée un compte d\u2019investissement',
   'contas.contaInvestimento': 'Compte d\u2019investissement',
   'contas.saldoDisponivel': 'Solde disponible (valeur nette) :',
-  'contas.ticker': 'Ticker',
   'contas.tipoProduto': 'Type de produit',
-  'contas.nomeAtivo': 'Nom de l\u2019actif (facultatif)',
+  'contas.nomeAtivo': 'Nom de l\'actif',
   'contas.industria': 'Secteur d\u2019activité',
   'contas.placeholderIndustria': 'ex. : Technologie',
   'contas.quantidade': 'Quantité (unités)',
@@ -334,7 +333,6 @@ export const fr: Record<ChaveMensagem, string> = {
   'contas.erroSubtipo': 'Choisis le sous-type du compte épargne.',
   'contas.erroIban': 'L\u2019IBAN/identifiant est obligatoire.',
   'contas.erroEscolherInvestimento': 'Choisis le compte d\u2019investissement.',
-  'contas.erroTicker': 'Indique le ticker (ex. : AAPL).',
   'contas.erroIndustria':
     'Indique le secteur d\u2019activité de l\u2019entreprise.',
   'contas.depositoTransferenciaTitulo': 'Dépôt et virement',
@@ -372,7 +370,6 @@ export const fr: Record<ChaveMensagem, string> = {
   'contas.adicionarPosicao': 'Ajouter une position',
   'contas.semContaInvestimentoDetalhe':
     'Tu n\u2019as encore aucun compte d\u2019investissement (Investimento ou Poupança Investimento).',
-  'contas.nomeOpcional': 'Nom (facultatif)',
   'contas.isinOpcional': 'ISIN (facultatif)',
   'contas.movimentoTitulo': 'Mouvement',
   'contas.editarMovimento': 'Modifier le mouvement',
@@ -739,4 +736,5 @@ export const fr: Record<ChaveMensagem, string> = {
   'informacao.passo6': '<strong>Créer le défi</strong> (Ajouter → Défis) pour simuler la croissance de tes épargnes et investissements au fil des années.',
   'desafios.objetivoConseguido': 'Objectif atteint : la valeur actuelle atteint déjà le cumul de cette année.',
   'desafios.objetivoPorAlcancar': 'Objectif pas encore atteint : la valeur actuelle n\'atteint pas encore le cumul de cette année.',
+  'contas.erroNomeAtivo': 'Indique le nom de l\'actif (ex. : Apple Inc.).',
 }

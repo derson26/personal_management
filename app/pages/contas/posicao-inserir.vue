@@ -70,8 +70,8 @@ async function guardar() {
     erro.value = t('contas.erroEscolherInvestimento')
     return
   }
-  if (!form.ticker.trim()) {
-    erro.value = t('contas.erroTicker')
+  if (!form.nome.trim()) {
+    erro.value = t('contas.erroNomeAtivo')
     return
   }
   if (!form.industria.trim()) {
@@ -86,8 +86,10 @@ async function guardar() {
   const corpo = {
     id_conta: Number(form.id_conta),
     tipo: form.tipo,
-    ticker: form.ticker.trim().toUpperCase(),
-    nome: form.nome.trim() || null,
+    // O ticker deixou de ser pedido: as posições antigas mantêm o seu; as novas
+    // guardam o nome do ativo (a coluna é obrigatória).
+    ticker: form.ticker.trim() || form.nome.trim(),
+    nome: form.nome.trim(),
     isin: form.isin.trim() || null,
     industria: form.industria.trim(),
     quantidade: Number(form.quantidade),
@@ -140,15 +142,11 @@ async function guardar() {
             <option v-for="tipo in TIPOS_POSICAO" :key="tipo" :value="tipo">{{ tipo }}</option>
           </select>
         </div>
-        <div class="campo">
-          <label for="posicao-ticker">{{ t('contas.ticker') }}</label>
-          <input id="posicao-ticker" v-model="form.ticker" type="text" placeholder="AAPL" />
-        </div>
       </div>
 
       <div class="linha">
         <div class="campo">
-          <label for="posicao-nome">{{ t('contas.nomeOpcional') }}</label>
+          <label for="posicao-nome">{{ t('contas.nomeAtivo') }}</label>
           <input id="posicao-nome" v-model="form.nome" type="text" placeholder="Apple Inc." />
         </div>
         <div class="campo">

@@ -297,9 +297,8 @@ export const en: Record<ChaveMensagem, string> = {
   'contas.criarContaInvestimento': 'Create an investment account',
   'contas.contaInvestimento': 'Investment account',
   'contas.saldoDisponivel': 'Available balance (net value):',
-  'contas.ticker': 'Ticker',
   'contas.tipoProduto': 'Product type',
-  'contas.nomeAtivo': 'Asset name (optional)',
+  'contas.nomeAtivo': 'Asset name',
   'contas.industria': 'Industry',
   'contas.placeholderIndustria': 'e.g. Technology',
   'contas.quantidade': 'Quantity (units)',
@@ -324,7 +323,6 @@ export const en: Record<ChaveMensagem, string> = {
   'contas.erroSubtipo': 'Choose the savings account subtype.',
   'contas.erroIban': 'The IBAN/identifier is required.',
   'contas.erroEscolherInvestimento': 'Choose the investment account.',
-  'contas.erroTicker': 'Enter the ticker (e.g. AAPL).',
   'contas.erroIndustria': 'Enter the industry the company operates in.',
   'contas.depositoTransferenciaTitulo': 'Deposit and transfer',
   'contas.deposito': 'Deposit',
@@ -358,7 +356,6 @@ export const en: Record<ChaveMensagem, string> = {
   'contas.adicionarPosicao': 'Add position',
   'contas.semContaInvestimentoDetalhe':
     'You don\'t have an investment account yet (Investimento or Poupança Investimento).',
-  'contas.nomeOpcional': 'Name (optional)',
   'contas.isinOpcional': 'ISIN (optional)',
   'contas.movimentoTitulo': 'Movement',
   'contas.editarMovimento': 'Edit movement',
@@ -712,4 +709,5 @@ export const en: Record<ChaveMensagem, string> = {
   'informacao.passo6': '<strong>Create the challenge</strong> (Add → Challenges) to simulate how your savings and investments grow over the years.',
   'desafios.objetivoConseguido': 'Goal reached: the current value already reaches this year\'s accumulated amount.',
   'desafios.objetivoPorAlcancar': 'Goal not reached yet: the current value does not yet reach this year\'s accumulated amount.',
+  'contas.erroNomeAtivo': 'Enter the asset name (e.g. Apple Inc.).',
 }

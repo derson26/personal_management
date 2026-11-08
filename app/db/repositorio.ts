@@ -194,7 +194,7 @@ export const RECURSOS: Record<string, ConfigRecurso> = {
       'quantidade',
       'data_compra',
     ],
-    obrigatorios: ['id_conta', 'tipo', 'ticker', 'industria', 'quantidade'],
+    obrigatorios: ['id_conta', 'tipo', 'ticker', 'nome', 'industria', 'quantidade'],
     inteiros: ['id_conta'],
     decimais: ['quantidade'],
     filtros: ['id_conta'],

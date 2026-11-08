@@ -402,7 +402,7 @@ async function apagar(conta: Conta) {
 }
 
 async function apagarPosicao(posicao: PosicaoInvestimento) {
-  if (!(await confirmar(t('contas.confirmarRemoverPosicao', { ticker: posicao.ticker })))) return
+  if (!(await confirmar(t('contas.confirmarRemoverPosicao', { ticker: posicao.nome || posicao.ticker })))) return
   erro.value = ''
   sucesso.value = ''
   try {
@@ -639,11 +639,10 @@ function setaVariacao(valor: number): string {
               >
                 <span class="item__principal">
                   <span>
-                    {{ posicao.ticker }}
+                    {{ posicao.nome || posicao.ticker }}
                     <span class="badge">{{ posicao.tipo }}</span>
                   </span>
                   <small>
-                    <template v-if="posicao.nome">{{ posicao.nome }} · </template>
                     <template v-if="posicao.industria">{{ posicao.industria }} · </template>
                     {{ formatarNumero(posicao.quantidade, 4) }} {{ t('contas.unidades') }}
                   </small>
