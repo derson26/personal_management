@@ -1,3 +1,10 @@
+# [0.20.0](https://github.com/derson26/personal_management/compare/v0.19.0...v0.20.0) (2026-11-08)
+
+
+### Features
+
+* **contas:** registar ação sem ticker e com o nome do ativo obrigatório ([#26](https://github.com/derson26/personal_management/issues/26)) ([ee9d6aa](https://github.com/derson26/personal_management/commit/ee9d6aa5f2694f011467565673e420e2f595122d))
+
 # [0.19.0](https://github.com/derson26/personal_management/compare/v0.18.0...v0.19.0) (2026-11-07)
 
 
