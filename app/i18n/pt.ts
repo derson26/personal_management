@@ -266,7 +266,6 @@ export const pt = {
   'contas.depositoProtegido': 'Há gastos posteriores que dependem deste depósito',
   'contas.semMovimentos': 'Sem movimentos nesta conta.',
   'contas.unidades': 'un',
-  'contas.semPosicoes': 'Sem posições nesta conta.',
   'contas.valorInvestido': 'Carteira de Investimento',
   'contas.valorAtual': 'Valor Atual da Carteira',
   'contas.variacao': 'Variação',
@@ -725,6 +724,12 @@ export const pt = {
   'desafios.objetivoConseguido': 'Objetivo conseguido: o valor atual já chega ao acumulado deste ano.',
   'desafios.objetivoPorAlcancar': 'Objetivo por alcançar: o valor atual ainda não chega ao acumulado deste ano.',
   'contas.erroNomeAtivo': 'Indica o nome do ativo (ex.: Apple Inc.).',
+  'comum.porPagina': 'Por página',
+  'comum.paginacao': 'Página {pagina} de {total}',
+  'contas.verAcoes': 'Ver ações',
+  'contas.ocultarAcoes': 'Ocultar ações',
+  'contas.semAcoesParaVer': 'Ainda não há ações inseridas nesta conta.',
+  'contas.acoesInseridas': 'Ações inseridas',
 } satisfies Record<string, string>
 
 export type ChaveMensagem = keyof typeof pt

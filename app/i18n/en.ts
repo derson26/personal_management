@@ -256,7 +256,6 @@ export const en: Record<ChaveMensagem, string> = {
   'contas.depositoProtegido': 'There are later expenses that depend on this deposit',
   'contas.semMovimentos': 'No movements in this account.',
   'contas.unidades': 'units',
-  'contas.semPosicoes': 'No positions in this account.',
   'contas.valorInvestido': 'Investment Portfolio',
   'contas.valorAtual': 'Current Portfolio Value',
   'contas.variacao': 'Change',
@@ -710,4 +709,10 @@ export const en: Record<ChaveMensagem, string> = {
   'desafios.objetivoConseguido': 'Goal reached: the current value already reaches this year\'s accumulated amount.',
   'desafios.objetivoPorAlcancar': 'Goal not reached yet: the current value does not yet reach this year\'s accumulated amount.',
   'contas.erroNomeAtivo': 'Enter the asset name (e.g. Apple Inc.).',
+  'comum.porPagina': 'Per page',
+  'comum.paginacao': 'Page {pagina} of {total}',
+  'contas.verAcoes': 'View shares',
+  'contas.ocultarAcoes': 'Hide shares',
+  'contas.semAcoesParaVer': 'No shares have been added to this account yet.',
+  'contas.acoesInseridas': 'Added shares',
 }

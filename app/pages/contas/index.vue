@@ -270,7 +270,44 @@ function ehProtegido(mov: Movimento): boolean {
 
 function alternarExtrato(idConta: number) {
   extratoAberto.value = extratoAberto.value === idConta ? null : idConta
+  paginaExtrato.value = 1
 }
+
+// Paginação do extrato (só um extrato aberto de cada vez).
+const paginaExtrato = ref(1)
+const porPaginaExtrato = ref(10)
+const extratoPaginado = computed(() => paginar(extratoFiltrado.value, paginaExtrato.value, porPaginaExtrato.value))
+watch([filtroModo, filtroDia, filtroMes, filtroAno], () => {
+  paginaExtrato.value = 1
+})
+
+// --- ações inseridas (posições) das contas de investimento --------------------
+
+/** Conta cujas ações estão visíveis (só abrem pelo menu «Ações → Ver ações»). */
+const acoesAbertas = ref<number | null>(null)
+const paginaAcoes = ref(1)
+const porPaginaAcoes = ref(5)
+
+function temAcoes(idConta: number): boolean {
+  return (posicoesPorConta.value[idConta]?.length ?? 0) > 0
+}
+
+function alternarAcoes(idConta: number) {
+  fecharMenu()
+  acoesAbertas.value = acoesAbertas.value === idConta ? null : idConta
+  paginaAcoes.value = 1
+}
+
+const acoesPaginadas = computed(() => {
+  const id = acoesAbertas.value
+  if (id === null) return []
+  return paginar(posicoesPorConta.value[id] ?? [], paginaAcoes.value, porPaginaAcoes.value)
+})
+
+// Ao apagar a última ação, a lista fecha.
+watch(posicoesPorConta, () => {
+  if (acoesAbertas.value !== null && !temAcoes(acoesAbertas.value)) acoesAbertas.value = null
+})
 
 // --- menu de ações da conta --------------------------------------------------
 
@@ -500,6 +537,14 @@ function setaVariacao(valor: number): string {
                   >
                     {{ t('contas.inserirAcoes') }}
                   </span>
+                  <button
+                    data-testid="ver-acoes"
+                    :disabled="!temAcoes(conta.id_conta)"
+                    :title="temAcoes(conta.id_conta) ? '' : t('contas.semAcoesParaVer')"
+                    @click="alternarAcoes(conta.id_conta)"
+                  >
+                    {{ acoesAbertas === conta.id_conta ? t('contas.ocultarAcoes') : t('contas.verAcoes') }}
+                  </button>
                 </template>
                 <NuxtLink
                   v-else
@@ -580,7 +625,7 @@ function setaVariacao(valor: number): string {
             </div>
 
             <ul v-if="extratoFiltrado.length" class="lista">
-              <li v-for="mov in extratoFiltrado" :key="mov.id_movimento" class="item">
+              <li v-for="mov in extratoPaginado" :key="mov.id_movimento" class="item" data-testid="movimento">
                 <span class="item__principal">
                   <span>
                     {{ mov.descricao || mov.tipo_operacao }}
@@ -628,39 +673,59 @@ function setaVariacao(valor: number): string {
               </li>
             </ul>
             <p v-else class="vazio">{{ t('contas.semMovimentos') }}</p>
+            <Paginacao
+              :id="`extrato-por-pagina-${conta.id_conta}`"
+              v-model:pagina="paginaExtrato"
+              v-model:por-pagina="porPaginaExtrato"
+              :total="extratoFiltrado.length"
+            />
           </div>
 
           <div v-if="ehContaInvestimento(conta)" class="extrato">
-            <ul v-if="posicoesPorConta[conta.id_conta]?.length" class="lista">
-              <li
-                v-for="posicao in posicoesPorConta[conta.id_conta]"
-                :key="posicao.id_posicao"
-                class="item"
-              >
-                <span class="item__principal">
-                  <span>
-                    {{ posicao.nome || posicao.ticker }}
-                    <span class="badge">{{ posicao.tipo }}</span>
+            <template v-if="acoesAbertas === conta.id_conta && temAcoes(conta.id_conta)">
+              <div class="extrato__barra">
+                <h3 style="margin: 0">{{ t('contas.acoesInseridas') }}</h3>
+                <button class="btn btn--pequeno" type="button" @click="alternarAcoes(conta.id_conta)">
+                  {{ t('comum.fechar') }}
+                </button>
+              </div>
+              <ul class="lista" data-testid="lista-acoes">
+                <li
+                  v-for="posicao in acoesPaginadas"
+                  :key="posicao.id_posicao"
+                  class="item"
+                  data-testid="acao"
+                >
+                  <span class="item__principal">
+                    <span>
+                      {{ posicao.nome || posicao.ticker }}
+                      <span class="badge">{{ posicao.tipo }}</span>
+                    </span>
+                    <small>
+                      <template v-if="posicao.industria">{{ posicao.industria }} · </template>
+                      {{ formatarNumero(posicao.quantidade, 4) }} {{ t('contas.unidades') }}
+                    </small>
                   </span>
-                  <small>
-                    <template v-if="posicao.industria">{{ posicao.industria }} · </template>
-                    {{ formatarNumero(posicao.quantidade, 4) }} {{ t('contas.unidades') }}
-                  </small>
-                </span>
-                <div class="acoes">
-                  <NuxtLink
-                    class="btn btn--pequeno"
-                    :to="`/contas/posicao-inserir?id=${posicao.id_posicao}`"
-                  >
-                    {{ t('comum.editar') }}
-                  </NuxtLink>
-                  <button class="btn btn--pequeno btn--perigo" @click="apagarPosicao(posicao)">
-                    {{ t('comum.remover') }}
-                  </button>
-                </div>
-              </li>
-            </ul>
-            <p v-else class="vazio">{{ t('contas.semPosicoes') }}</p>
+                  <div class="acoes">
+                    <NuxtLink
+                      class="btn btn--pequeno"
+                      :to="`/contas/posicao-inserir?id=${posicao.id_posicao}`"
+                    >
+                      {{ t('comum.editar') }}
+                    </NuxtLink>
+                    <button class="btn btn--pequeno btn--perigo" @click="apagarPosicao(posicao)">
+                      {{ t('comum.remover') }}
+                    </button>
+                  </div>
+                </li>
+              </ul>
+              <Paginacao
+                :id="`acoes-por-pagina-${conta.id_conta}`"
+                v-model:pagina="paginaAcoes"
+                v-model:por-pagina="porPaginaAcoes"
+                :total="posicoesPorConta[conta.id_conta]?.length ?? 0"
+              />
+            </template>
 
             <div class="grelha" style="margin-top: 0.75rem">
               <div class="indicador">
