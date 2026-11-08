@@ -144,6 +144,8 @@ into `main`.
   ativo é obrigatório**. A coluna `Posicao_Investimento.ticker` continua `NOT NULL`:
   as posições novas guardam lá o nome do ativo e as antigas mantêm o ticker que tinham.
   A lista mostra o nome (ou o ticker, nas antigas sem nome).
+  Ordem dos campos: Nome do ativo, Tipo de produto, Indústria, Quantidade e Data de
+  compra (`.linha`: um por linha no telemóvel, dois por linha a partir de 480 px).
 - **Investir/resgatar**: investir cria movimento com `origem_investimento = 1`
   (trigger `trg_movimento_investimento_reverter` reverte `valor_investido` ao apagar).
 
