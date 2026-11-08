@@ -137,6 +137,10 @@ async function guardar() {
 
       <div class="linha">
         <div class="campo">
+          <label for="posicao-nome">{{ t('contas.nomeAtivo') }}</label>
+          <input id="posicao-nome" v-model="form.nome" type="text" placeholder="Apple Inc." />
+        </div>
+        <div class="campo">
           <label for="posicao-tipo">{{ t('contas.tipoProduto') }}</label>
           <select id="posicao-tipo" v-model="form.tipo">
             <option v-for="tipo in TIPOS_POSICAO" :key="tipo" :value="tipo">{{ tipo }}</option>
@@ -146,26 +150,14 @@ async function guardar() {
 
       <div class="linha">
         <div class="campo">
-          <label for="posicao-nome">{{ t('contas.nomeAtivo') }}</label>
-          <input id="posicao-nome" v-model="form.nome" type="text" placeholder="Apple Inc." />
+          <label for="posicao-industria">{{ t('contas.industria') }}</label>
+          <input
+            id="posicao-industria"
+            v-model="form.industria"
+            type="text"
+            placeholder="ex.: Tecnologia"
+          />
         </div>
-        <div class="campo">
-          <label for="posicao-isin">{{ t('contas.isinOpcional') }}</label>
-          <input id="posicao-isin" v-model="form.isin" type="text" placeholder="US0378331005" />
-        </div>
-      </div>
-
-      <div class="campo">
-        <label for="posicao-industria">{{ t('contas.industria') }}</label>
-        <input
-          id="posicao-industria"
-          v-model="form.industria"
-          type="text"
-          placeholder="ex.: Tecnologia"
-        />
-      </div>
-
-      <div class="linha">
         <div class="campo">
           <label for="posicao-quantidade">{{ t('contas.quantidade') }}</label>
           <input
@@ -176,9 +168,16 @@ async function guardar() {
             min="0"
           />
         </div>
+      </div>
+
+      <div class="linha">
         <div class="campo">
           <label for="posicao-data">{{ t('contas.dataCompra') }}</label>
           <input id="posicao-data" v-model="form.data_compra" type="date" :max="dataHoje()" />
+        </div>
+        <div class="campo">
+          <label for="posicao-isin">{{ t('contas.isinOpcional') }}</label>
+          <input id="posicao-isin" v-model="form.isin" type="text" placeholder="US0378331005" />
         </div>
       </div>
 

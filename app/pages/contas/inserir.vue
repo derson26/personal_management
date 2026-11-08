@@ -304,6 +304,10 @@ async function guardarAcao() {
 
         <div class="linha">
           <div class="campo">
+            <label for="acao-nome">{{ t('contas.nomeAtivo') }}</label>
+            <input id="acao-nome" v-model="formAcao.nome" type="text" placeholder="Apple Inc." />
+          </div>
+          <div class="campo">
             <label for="acao-tipo">{{ t('contas.tipoProduto') }}</label>
             <select id="acao-tipo" v-model="formAcao.tipo">
               <option v-for="tipo in TIPOS_POSICAO" :key="tipo" :value="tipo">{{ tipo }}</option>
@@ -313,10 +317,6 @@ async function guardarAcao() {
 
         <div class="linha">
           <div class="campo">
-            <label for="acao-nome">{{ t('contas.nomeAtivo') }}</label>
-            <input id="acao-nome" v-model="formAcao.nome" type="text" placeholder="Apple Inc." />
-          </div>
-          <div class="campo">
             <label for="acao-industria">{{ t('contas.industria') }}</label>
             <input
               id="acao-industria"
@@ -325,9 +325,6 @@ async function guardarAcao() {
               :placeholder="t('contas.placeholderIndustria')"
             />
           </div>
-        </div>
-
-        <div class="linha">
           <div class="campo">
             <label for="acao-quantidade">{{ t('contas.quantidade') }}</label>
             <input
@@ -338,6 +335,9 @@ async function guardarAcao() {
               min="0"
             />
           </div>
+        </div>
+
+        <div class="linha">
           <div class="campo">
             <label for="acao-data">{{ t('contas.dataCompra') }}</label>
             <input id="acao-data" v-model="formAcao.data_compra" type="date" :max="dataHoje()" />

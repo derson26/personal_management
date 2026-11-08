@@ -18,6 +18,21 @@ test('registar ação: sem campo ticker e com o nome do ativo obrigatório', asy
   await page.goto(`/contas/posicao-inserir?id_conta=${idConta}`)
   await expect(page.locator('#posicao-ticker')).toHaveCount(0)
 
+  // Ordem: nome, tipo, indústria, quantidade e data de compra.
+  const ids = ['#posicao-nome', '#posicao-tipo', '#posicao-industria', '#posicao-quantidade', '#posicao-data']
+  const caixas = await Promise.all(ids.map(async (id) => (await page.locator(id).boundingBox())!))
+  const largo = (page.viewportSize()?.width ?? 0) >= 480
+  for (let i = 1; i < caixas.length; i++) {
+    const [antes, atual] = [caixas[i - 1]!, caixas[i]!]
+    if (largo && i % 2 === 1) {
+      // Dois por linha: o segundo do par fica à direita, na mesma linha.
+      expect(atual.y).toBeCloseTo(antes.y, 0)
+      expect(atual.x).toBeGreaterThan(antes.x)
+    } else {
+      expect(atual.y).toBeGreaterThan(antes.y)
+    }
+  }
+
   // Sem nome do ativo: não grava.
   await page.fill('#posicao-industria', 'Tecnologia')
   await page.fill('#posicao-quantidade', '2')
