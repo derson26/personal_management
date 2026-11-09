@@ -1,3 +1,10 @@
+## [0.22.1](https://github.com/derson26/personal_management/compare/v0.22.0...v0.22.1) (2026-11-09)
+
+
+### Bug Fixes
+
+* **plano:** limitar o transferido da Poupança, esconder o reforço e libertar depósitos e transferências entre Ordem ([#30](https://github.com/derson26/personal_management/issues/30)) ([bf7ee5c](https://github.com/derson26/personal_management/commit/bf7ee5c3406b50aaa2718f84267f859951a138cf))
+
 # [0.22.0](https://github.com/derson26/personal_management/compare/v0.21.0...v0.22.0) (2026-11-09)
 
 
