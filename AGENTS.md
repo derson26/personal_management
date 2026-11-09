@@ -124,7 +124,19 @@ into `main`.
   reforço** troca o campo para o **novo valor do reforço** (pode baixar) e mostra o
   mínimo permitido; baixar só é aceite se nenhuma categoria ficar com o total negativo
   (o servidor verifica numa transação, com `calcularPlanos`, e desfaz a escrita se
-  ficar). A Poupança não é reforçada (guarda sempre 0).
+  ficar). A Poupança não é reforçada à mão (guarda sempre 0).
+- **O plano controla as operações** (`app/db/regras-operacoes.ts`, aplicado no
+  servidor em `server/lib/espaco.ts`): rendimentos só no plano **Ativo**; movimentos
+  do extrato (depósitos, acertos, ...) e transferências só com a data no mês do plano
+  **Ativo** (sem plano não se aceita nada). Criar contas e planos, investir,
+  resgatar e registar ações continuam livres. O formulário de rendimentos só deixa
+  escolher o plano Ativo.
+- **Poupança e transferências** (`transferenciasPoupancaPorMes` em `app/utils/plano.ts`,
+  pelo mês da data): Ordem → Poupança entra em **Transferido** (linha antes do Total
+  na Poupança, em `/planos`) e baixa o total até 0, nunca negativo; Poupança → Ordem
+  entra como **reforço** da Poupança.
+- **Rendimentos** (`/rendimentos`): o rodapé de cada rendimento mostra a conta onde
+  foi creditado («Creditado em: nome · IBAN/ID»).
 - **Desafios** (`app/components/SimuladorJuros.vue`): o utilizador define a percentagem,
   a **data de início** (`Desafio.data_inicio`, migração `migrarDesafioDataInicio`) e o
   **número de anos** (`duracao` = anos × 12); a data de fim é calculada

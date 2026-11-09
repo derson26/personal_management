@@ -13,8 +13,8 @@
  * corre depois de gravar, numa transação: se a categoria ficar negativa (e
  * pior do que estava), a escrita é desfeita.
  */
-import type { Gasto, PercentagensPlano, Plano, Rendimento } from '../types/dominio'
-import { calcularPlanos, type ResumoPlano } from '../utils/plano'
+import type { Conta, Gasto, Movimento, PercentagensPlano, Plano, Rendimento } from '../types/dominio'
+import { calcularPlanos, transferenciasPoupancaPorMes, type ResumoPlano } from '../utils/plano'
 import { ErroRecurso, type ContextoBD, type Linha } from './repositorio'
 
 export const ERRO_SEM_PLANO_ATIVO = 'Só podes registar gastos num plano ativo.'
@@ -29,7 +29,11 @@ export function resumosDoEspaco(ctx: ContextoBD): Record<string, ResumoPlano> {
   ) as unknown as PercentagensPlano[]
   const rendimentos = ctx.consultar('SELECT mes_ano, valor FROM Rendimento') as unknown as Rendimento[]
   const gastos = ctx.consultar('SELECT mes_ano, tipo_de_gasto, valor FROM Gasto') as unknown as Gasto[]
-  return calcularPlanos(planos, percentagens, rendimentos, gastos)
+  const movimentos = ctx.consultar(
+    'SELECT id_conta, id_conta_contraparte, data, valor, id_transferencia FROM Movimento WHERE id_transferencia IS NOT NULL',
+  ) as unknown as Movimento[]
+  const contas = ctx.consultar('SELECT id_conta, tipo_de_conta FROM Conta') as unknown as Conta[]
+  return calcularPlanos(planos, percentagens, rendimentos, gastos, transferenciasPoupancaPorMes(movimentos, contas))
 }
 
 /** Valor ainda disponível de uma categoria num plano (null se o plano não tem percentagens). */

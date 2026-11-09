@@ -2,12 +2,13 @@
 import type {
   Conta,
   Gasto,
+  Movimento,
   PercentagensPlano,
   Plano,
   Rendimento,
 } from '~/types/dominio'
 import { ehContaInvestimento } from '~/utils/dominio'
-import { calcularPlanos, type TipoCategoria } from '~/utils/plano'
+import { calcularPlanos, transferenciasPoupancaPorMes, type TipoCategoria } from '~/utils/plano'
 
 const { t } = useI18n()
 
@@ -23,6 +24,7 @@ const { data: percentagens } = useDados<PercentagensPlano>('percentagens-plano')
 const { data: gastos } = useDados<Gasto>('gastos')
 const { data: rendimentos } = useDados<Rendimento>('rendimentos')
 const { data: contas } = useDados<Conta>('contas')
+const { data: listaMovimentos } = useDados<Movimento>('movimentos')
 
 // --- Seleção (relatório) ----------------------------------------------------
 const filtroMesAno = ref('')
@@ -64,7 +66,13 @@ const rotuloModo = computed(() => {
 
 /** Resumo do plano selecionado (inclui o rendimento transferido do plano anterior). */
 const resumoSelecionado = computed(() =>
-  calcularPlanos(planos.value ?? [], percentagens.value ?? [], rendimentos.value ?? [], gastos.value ?? [])[
+  calcularPlanos(
+    planos.value ?? [],
+    percentagens.value ?? [],
+    rendimentos.value ?? [],
+    gastos.value ?? [],
+    transferenciasPoupancaPorMes(listaMovimentos.value ?? [], contas.value ?? []),
+  )[
     mesAnoSelecionado.value
   ] ?? null,
 )
