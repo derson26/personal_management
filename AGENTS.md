@@ -128,13 +128,16 @@ into `main`.
 - **O plano controla as operações** (`app/db/regras-operacoes.ts`, aplicado no
   servidor em `server/lib/espaco.ts`): rendimentos só no plano **Ativo**; movimentos
   do extrato (depósitos, acertos, ...) e transferências só com a data no mês do plano
-  **Ativo** (sem plano não se aceita nada). Criar contas e planos, investir,
-  resgatar e registar ações continuam livres. O formulário de rendimentos só deixa
+  **Ativo**. Não precisam de plano: depósitos (e o acerto do mesmo formulário) e
+  transferências entre contas à Ordem, nem criar contas e planos, investir,
+  resgatar e registar ações. O formulário de rendimentos só deixa
   escolher o plano Ativo.
 - **Poupança e transferências** (`transferenciasPoupancaPorMes` em `app/utils/plano.ts`,
   pelo mês da data): Ordem → Poupança entra em **Transferido** (linha antes do Total
-  na Poupança, em `/planos`) e baixa o total até 0, nunca negativo; Poupança → Ordem
-  entra como **reforço** da Poupança.
+  na Poupança, em `/planos`) e baixa o total até 0, nunca negativo. O Transferido
+  mostrado é limitado ao que o plano tem para poupar (orçado − gasto); o excesso é
+  capital extra da Ordem. Poupança → Ordem entra como reforço da Poupança (soma ao
+  total), mas a linha **Reforço não aparece** na Poupança (painel e `/planos`).
 - **Rendimentos** (`/rendimentos`): o rodapé de cada rendimento mostra a conta onde
   foi creditado («Creditado em: nome · IBAN/ID»).
 - **Desafios** (`app/components/SimuladorJuros.vue`): o utilizador define a percentagem,

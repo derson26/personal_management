@@ -30,7 +30,10 @@ export type ResumoCategoria = {
   base: number
   reforco: number
   gasto: number
-  /** Só na Poupança: valor transferido da conta à Ordem para contas Poupança. */
+  /**
+   * Só na Poupança: valor transferido da conta à Ordem para contas Poupança,
+   * limitado ao que o plano tem para poupar (nunca mais do que orçado − gasto).
+   */
   transferido: number
   /** base + reforço */
   orcado: number
@@ -107,15 +110,17 @@ function categoria(
   const base = Math.round(percentagem * rendimentoTotal)
   const orcado = base + reforco
   const antes = orcado - gasto
-  // O transferido só baixa até 0 (o utilizador pode ter mais capital na Ordem).
-  const restante = antes - Math.min(transferido, Math.max(0, antes))
+  // Conta no máximo o que o plano tem para poupar: o resto é capital extra que o
+  // utilizador já tinha na Ordem. Assim o total da Poupança nunca fica negativo.
+  const transferidoNoPlano = Math.min(transferido, Math.max(0, antes))
+  const restante = antes - transferidoNoPlano
   return {
     tipo,
     percentagem,
     base,
     reforco,
     gasto,
-    transferido,
+    transferido: transferidoNoPlano,
     orcado,
     restante,
     progresso: orcado > 0 ? Math.max(0, Math.min(100, (restante / orcado) * 100)) : 0,

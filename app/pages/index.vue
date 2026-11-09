@@ -259,8 +259,9 @@ const rendimentoTransferido = computed(() => resumoSelecionado.value?.rendimento
                 {{ formatarDinheiro(categoria.gasto, planoSelecionado.sigla_da_moeda) }}
               </span>
             </div>
-            <hr class="pct__traco" />
-            <div class="pct__reforco">
+            <!-- A Poupança não é reforçada à mão: a linha Reforço fica escondida. -->
+            <hr v-if="categoria.tipo !== 'Poupanca'" class="pct__traco" />
+            <div v-if="categoria.tipo !== 'Poupanca'" class="pct__reforco">
               <span class="pct__reforco-rotulo">{{ t('painel.reforco') }}</span>
               <span class="pct__reforco-valor">
                 {{ formatarDinheiro(categoria.reforco, planoSelecionado.sigla_da_moeda) }}
