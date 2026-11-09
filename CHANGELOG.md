@@ -1,3 +1,10 @@
+# [0.22.0](https://github.com/derson26/personal_management/compare/v0.21.0...v0.22.0) (2026-11-09)
+
+
+### Features
+
+* **plano:** o plano ativo controla as operações e a Poupança mostra o transferido ([#29](https://github.com/derson26/personal_management/issues/29)) ([9ab5b88](https://github.com/derson26/personal_management/commit/9ab5b88c302c23ea114c13ca336f742f733ea2ac))
+
 # [0.21.0](https://github.com/derson26/personal_management/compare/v0.20.1...v0.21.0) (2026-11-08)
 
 
