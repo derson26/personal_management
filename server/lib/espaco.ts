@@ -25,7 +25,12 @@ import {
 } from '../../app/db/repositorio'
 import { comRegrasDeGasto } from '../../app/db/regras-gastos'
 import { comRegrasDeReforco } from '../../app/db/regras-plano'
-import { exigirPlanoAtivoData, exigirPlanoAtivoRendimento } from '../../app/db/regras-operacoes'
+import {
+  exigirPlanoAtivoData,
+  exigirPlanoAtivoRendimento,
+  movimentoPrecisaDePlano,
+  transferenciaPrecisaDePlano,
+} from '../../app/db/regras-operacoes'
 import { anularTransferencia, investir, resgatar, transferencia } from '../../app/db/operacoes'
 import { garantirSchemaSync } from '../../app/db/migracoes'
 import { validarBackup } from '../../app/db/backup'
@@ -145,7 +150,9 @@ function aplicar(ctx: ContextoBD, op: Operacao): unknown {
       const criar = () => ({ linha: criarRecurso(ctx, config, corpo) })
       // O plano Ativo controla rendimentos e movimentos (app/db/regras-operacoes.ts).
       if (op.recurso === 'rendimentos') exigirPlanoAtivoRendimento(ctx, corpo, null)
-      if (op.recurso === 'movimentos') exigirPlanoAtivoData(ctx, corpo.data)
+      if (op.recurso === 'movimentos' && movimentoPrecisaDePlano(corpo.tipo_operacao)) {
+        exigirPlanoAtivoData(ctx, corpo.data)
+      }
       // Gastos: só num plano ativo e dentro do valor disponível (app/db/regras-gastos.ts).
       return op.recurso === 'gastos' ? comRegrasDeGasto(ctx, corpo, null, criar) : criar()
     }
@@ -155,7 +162,12 @@ function aplicar(ctx: ContextoBD, op: Operacao): unknown {
       const chave = String(op.chave)
       const atualizar = () => ({ linha: atualizarRecurso(ctx, config, chave, corpo) })
       if (op.recurso === 'rendimentos') exigirPlanoAtivoRendimento(ctx, corpo, obterRecurso(ctx, config, chave))
-      if (op.recurso === 'movimentos') exigirPlanoAtivoData(ctx, corpo.data ?? obterRecurso(ctx, config, chave).data)
+      if (op.recurso === 'movimentos') {
+        const atual = obterRecurso(ctx, config, chave)
+        if (movimentoPrecisaDePlano(corpo.tipo_operacao ?? atual.tipo_operacao)) {
+          exigirPlanoAtivoData(ctx, corpo.data ?? atual.data)
+        }
+      }
       // Reforços do plano: editar para baixo só sem deixar totais negativos (app/db/regras-plano.ts).
       if (op.recurso === 'percentagens-plano') return comRegrasDeReforco(ctx, chave, corpo, atualizar)
       if (op.recurso !== 'gastos') return atualizar()
@@ -168,7 +180,7 @@ function aplicar(ctx: ContextoBD, op: Operacao): unknown {
     case 'resgatar':
       return resgatar(ctx, op.corpo ?? {})
     case 'transferencia':
-      exigirPlanoAtivoData(ctx, op.corpo?.data)
+      if (transferenciaPrecisaDePlano(ctx, op.corpo ?? {})) exigirPlanoAtivoData(ctx, op.corpo?.data)
       return transferencia(ctx, op.corpo ?? {})
     case 'anular-transferencia':
       return anularTransferencia(ctx, Number(op.idMovimento))

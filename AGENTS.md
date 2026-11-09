@@ -128,8 +128,9 @@ into `main`.
 - **O plano controla as operações** (`app/db/regras-operacoes.ts`, aplicado no
   servidor em `server/lib/espaco.ts`): rendimentos só no plano **Ativo**; movimentos
   do extrato (depósitos, acertos, ...) e transferências só com a data no mês do plano
-  **Ativo** (sem plano não se aceita nada). Criar contas e planos, investir,
-  resgatar e registar ações continuam livres. O formulário de rendimentos só deixa
+  **Ativo**. Não precisam de plano: depósitos (e o acerto do mesmo formulário) e
+  transferências entre contas à Ordem, nem criar contas e planos, investir,
+  resgatar e registar ações. O formulário de rendimentos só deixa
   escolher o plano Ativo.
 - **Poupança e transferências** (`transferenciasPoupancaPorMes` em `app/utils/plano.ts`,
   pelo mês da data): Ordem → Poupança entra em **Transferido** (linha antes do Total

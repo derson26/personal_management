@@ -1,25 +1,20 @@
 import { expect, test } from './ajudantes'
 
-test('o plano controla tudo: sem plano ativo não há rendimentos, movimentos nem transferências', async ({ page }) => {
+test('sem plano ativo: depósitos e transferências entre contas à Ordem passam; para a Poupança não', async ({ page }) => {
   await page.goto('/')
   await page.waitForLoadState('networkidle')
-  const erros = await page.evaluate(async () => {
+  const resultados = await page.evaluate(async () => {
     const db = window.__db!
-    const conta = await db.criar('contas', {
-      moeda: 'Euro',
-      sigla_da_moeda: 'EUR',
-      tipo_de_conta: 'Ordem',
-      iban_id: 'PT50',
-      valor: 10000,
-      nome: 'Ordem',
-    })
-    const outra = await db.criar('contas', {
-      moeda: 'Euro',
-      sigla_da_moeda: 'EUR',
-      tipo_de_conta: 'Ordem',
-      iban_id: 'PT51',
-      valor: 0,
-      nome: 'Outra',
+    const base = { moeda: 'Euro', sigla_da_moeda: 'EUR', valor: 0 }
+    const conta = await db.criar('contas', { ...base, tipo_de_conta: 'Ordem', iban_id: 'PT50', nome: 'Ordem' })
+    const outra = await db.criar('contas', { ...base, tipo_de_conta: 'Ordem', iban_id: 'PT51', nome: 'Outra' })
+    const poupanca = await db.criar('contas', {
+      ...base,
+      tipo_de_conta: 'Poupança',
+      subtipo_de_conta: 'Poupança Normal',
+      id_conta_mae: conta.id_conta,
+      iban_id: 'PT52',
+      nome: 'Poupança',
     })
     const tentar = async (f: () => Promise<unknown>) => {
       try {
@@ -31,17 +26,17 @@ test('o plano controla tudo: sem plano ativo não há rendimentos, movimentos ne
     }
     return [
       await tentar(() =>
-        db.criar('movimentos', { id_conta: conta.id_conta, tipo_operacao: 'Depósito', data: '2026-10-01', valor: 100 }),
+        db.criar('movimentos', { id_conta: conta.id_conta, tipo_operacao: 'Depósito', data: '2026-10-01', valor: 10000 }),
       ),
       await tentar(() =>
         db.transferencia({ id_conta_origem: conta.id_conta, id_conta_destino: outra.id_conta, data: '2026-10-01', valor: 100 }),
       ),
+      await tentar(() =>
+        db.transferencia({ id_conta_origem: conta.id_conta, id_conta_destino: poupanca.id_conta, data: '2026-10-01', valor: 100 }),
+      ),
     ]
   })
-  expect(erros).toEqual([
-    expect.stringContaining('plano ativo'),
-    expect.stringContaining('plano ativo'),
-  ])
+  expect(resultados).toEqual(['aceite', 'aceite', expect.stringContaining('plano ativo')])
 })
 
 test('Poupança do plano: «Transferido» antes do total; rendimento mostra o banco', async ({ page }) => {

@@ -2,11 +2,13 @@
  * O plano controla as operações financeiras (aplicado no servidor):
  *
  * - rendimentos (criar/atualizar): o `mes_ano` tem de ser o do plano **Ativo**;
- * - movimentos do extrato (criar/atualizar: depósitos, acertos, ...) e
- *   transferências: a data tem de cair no mês do plano **Ativo**.
+ * - movimentos do extrato (criar/atualizar) e transferências: a data tem de
+ *   cair no mês do plano **Ativo**.
  *
- * Os gastos têm a sua própria regra (`regras-gastos.ts`). Criar contas e
- * planos, investir, resgatar e registar ações continuam livres.
+ * Não precisam de plano: depósitos (e o acerto do mesmo formulário) e as
+ * transferências entre contas à Ordem. Os gastos têm a sua própria regra
+ * (`regras-gastos.ts`). Criar contas e planos, investir, resgatar e registar
+ * ações continuam livres.
  */
 import { ErroRecurso, type ContextoBD, type Linha } from './repositorio'
 
@@ -28,6 +30,20 @@ function ehPlanoAtivo(ctx: ContextoBD, mesAno: string): boolean {
 export function exigirPlanoAtivoRendimento(ctx: ContextoBD, corpo: Record<string, unknown>, atual: Linha | null) {
   const mesAno = String(corpo.mes_ano ?? atual?.mes_ano ?? '')
   if (!ehPlanoAtivo(ctx, mesAno)) throw new ErroRecurso(ERRO_RENDIMENTO_SEM_PLANO)
+}
+
+/** Depósitos (e acertos do formulário de depósito) não precisam de plano. */
+export function movimentoPrecisaDePlano(tipoOperacao: unknown): boolean {
+  return tipoOperacao !== 'Depósito' && tipoOperacao !== 'Acerto'
+}
+
+/** Transferências entre contas à Ordem não precisam de plano. */
+export function transferenciaPrecisaDePlano(ctx: ContextoBD, corpo: Record<string, unknown>): boolean {
+  const contas = ctx.consultar('SELECT tipo_de_conta FROM Conta WHERE id_conta IN (?, ?)', [
+    Number(corpo.id_conta_origem),
+    Number(corpo.id_conta_destino),
+  ])
+  return !(contas.length === 2 && contas.every((c) => c.tipo_de_conta === 'Ordem'))
 }
 
 /** Movimentos e transferências: a data tem de cair no mês do plano Ativo. */
