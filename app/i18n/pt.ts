@@ -730,6 +730,10 @@ export const pt = {
   'contas.ocultarAcoes': 'Ocultar ações',
   'contas.semAcoesParaVer': 'Ainda não há ações inseridas nesta conta.',
   'contas.acoesInseridas': 'Ações inseridas',
+  'planos.transferido': 'Transferido',
+  'rendimentos.alocadoEm': 'Creditado em:',
+  'erros.rendimentoSemPlanoAtivo': 'Só podes registar rendimentos no plano ativo.',
+  'erros.operacaoSemPlanoAtivo': 'Só podes registar movimentos e transferências no mês do plano ativo. Cria o plano primeiro.',
 } satisfies Record<string, string>
 
 export type ChaveMensagem = keyof typeof pt

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calcularPlanos, planoMaisRecente } from '../../app/utils/plano'
+import { calcularPlanos, planoMaisRecente, transferenciasPoupancaPorMes } from '../../app/utils/plano'
 import type { Gasto, PercentagensPlano, Plano, Rendimento } from '../../app/types/dominio'
 
 const plano = (mes_ano: string): Plano => ({ mes_ano, moeda: 'Euro', sigla_da_moeda: 'EUR', estado: 'Ativo' })
@@ -117,5 +117,39 @@ describe('rendimento transferido do plano anterior', () => {
 
   it('identifica o plano mais recente', () => {
     expect(planoMaisRecente([plano('12-2025'), plano('01-2026'), plano('11-2025')])?.mes_ano).toBe('01-2026')
+  })
+})
+
+describe('Poupança: transferências entre a Ordem e as contas Poupança', () => {
+  const contas = [
+    { id_conta: 1, tipo_de_conta: 'Ordem' },
+    { id_conta: 2, tipo_de_conta: 'Poupança' },
+    { id_conta: 3, tipo_de_conta: 'Investimento' },
+  ]
+  // Perna de crédito de uma transferência (a de débito é ignorada).
+  const credito = (de: number, para: number, valor: number, data = '2026-10-15', id = 1) => [
+    { id_conta: de, id_conta_contraparte: para, data, valor: -valor, id_transferencia: id },
+    { id_conta: para, id_conta_contraparte: de, data, valor, id_transferencia: id },
+  ]
+
+  it('Ordem → Poupança é «transferido»; Poupança → Ordem é reforço; o resto não conta', () => {
+    const mapa = transferenciasPoupancaPorMes(
+      [...credito(1, 2, 3_000), ...credito(1, 2, 1_000, '2026-10-20', 2), ...credito(2, 1, 500, '2026-10-21', 3), ...credito(1, 3, 9_999, '2026-10-22', 4)],
+      contas,
+    )
+    expect(mapa).toEqual({ '10-2026': { transferido: 4_000, reforco: 500 } })
+  })
+
+  it('o transferido baixa o total da Poupança até 0, nunca negativo; o reforço soma', () => {
+    // 1000 € → Poupança 30 % = 300 €.
+    const calcular = (transferido: number, reforco = 0) =>
+      calcularPlanos([plano('10-2026')], [perc('10-2026', 0.5, 0.2, 0.3)], [rend('10-2026', 100_000)], [], {
+        '10-2026': { transferido, reforco },
+      })['10-2026']!.categorias.find((c) => c.tipo === 'Poupanca')!
+
+    expect(calcular(10_000)).toMatchObject({ transferido: 10_000, restante: 20_000 })
+    expect(calcular(50_000)).toMatchObject({ transferido: 50_000, restante: 0 })
+    expect(calcular(50_000, 5_000)).toMatchObject({ reforco: 5_000, orcado: 35_000, restante: 0 })
+    expect(calcular(0, 5_000)).toMatchObject({ reforco: 5_000, restante: 35_000 })
   })
 })

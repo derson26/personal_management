@@ -10,8 +10,13 @@
  * O total é distribuído pelas percentagens do plano. Exemplo: transferidos
  * 100 € para um plano com Necessidade 50 %, Lazer 10 % e Poupança 40 % dão
  * 50 €, 10 € e 40 €.
+ *
+ * Poupança e transferências (pelo mês da data da transferência):
+ * - Ordem → Poupança: entra em «Transferido» e baixa o que falta poupar; o
+ *   total nunca fica negativo por causa disto (fica a 0);
+ * - Poupança → Ordem: entra como reforço da Poupança.
  */
-import type { Gasto, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
+import type { Conta, Gasto, Movimento, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
 import { indiceMesAno } from './formato'
 
 export type TipoCategoria = 'Necessidade' | 'Lazer' | 'Poupanca'
@@ -25,9 +30,11 @@ export type ResumoCategoria = {
   base: number
   reforco: number
   gasto: number
+  /** Só na Poupança: valor transferido da conta à Ordem para contas Poupança. */
+  transferido: number
   /** base + reforço */
   orcado: number
-  /** orçado − gasto (pode ser negativo) */
+  /** orçado − gasto − transferido (pode ser negativo pelos gastos, nunca pelo transferido) */
   restante: number
   /** 0–100, para a barra de progresso. */
   progresso: number
@@ -61,22 +68,54 @@ function somarPorMes<T extends { mes_ano: string; valor: number }>(linhas: T[]):
   return mapa
 }
 
+/** Transferências entre a conta à Ordem e as contas Poupança de um mês. */
+export type TransferenciasPoupanca = { transferido: number; reforco: number }
+
+/**
+ * Soma, por `mes_ano` (mês da data), o que foi transferido da Ordem para
+ * Poupança (`transferido`) e da Poupança para a Ordem (`reforco`). Usa a perna
+ * de crédito de cada transferência (valor > 0) e o tipo da conta contraparte.
+ */
+export function transferenciasPoupancaPorMes(
+  movimentos: Pick<Movimento, 'id_conta' | 'id_conta_contraparte' | 'data' | 'valor' | 'id_transferencia'>[],
+  contas: Pick<Conta, 'id_conta' | 'tipo_de_conta'>[],
+): Record<string, TransferenciasPoupanca> {
+  const tipo = new Map(contas.map((c) => [c.id_conta, c.tipo_de_conta]))
+  const mapa: Record<string, TransferenciasPoupanca> = {}
+  for (const m of movimentos) {
+    if (!m.id_transferencia || !m.id_conta_contraparte || m.valor <= 0 || !m.data) continue
+    const destino = tipo.get(m.id_conta)
+    const origem = tipo.get(m.id_conta_contraparte)
+    const mesAno = `${m.data.slice(5, 7)}-${m.data.slice(0, 4)}`
+    if (origem === 'Ordem' && destino === 'Poupança') {
+      ;(mapa[mesAno] ??= { transferido: 0, reforco: 0 }).transferido += m.valor
+    } else if (origem === 'Poupança' && destino === 'Ordem') {
+      ;(mapa[mesAno] ??= { transferido: 0, reforco: 0 }).reforco += m.valor
+    }
+  }
+  return mapa
+}
+
 function categoria(
   tipo: TipoCategoria,
   percentagem: number,
   rendimentoTotal: number,
   reforco: number,
   gasto: number,
+  transferido = 0,
 ): ResumoCategoria {
   const base = Math.round(percentagem * rendimentoTotal)
   const orcado = base + reforco
-  const restante = orcado - gasto
+  const antes = orcado - gasto
+  // O transferido só baixa até 0 (o utilizador pode ter mais capital na Ordem).
+  const restante = antes - Math.min(transferido, Math.max(0, antes))
   return {
     tipo,
     percentagem,
     base,
     reforco,
     gasto,
+    transferido,
     orcado,
     restante,
     progresso: orcado > 0 ? Math.max(0, Math.min(100, (restante / orcado) * 100)) : 0,
@@ -93,6 +132,7 @@ export function calcularPlanos(
   percentagens: PercentagensPlano[],
   rendimentos: Rendimento[],
   gastos: Gasto[],
+  transferencias: Record<string, TransferenciasPoupanca> = {},
 ): Record<string, ResumoPlano> {
   const porMes = percentagensPorMes(percentagens)
   const rendimentoPorMes = somarPorMes(rendimentos)
@@ -117,7 +157,14 @@ export function calcularPlanos(
       ? [
           categoria('Necessidade', perc.percentagem_necessidade, rendimentoTotal, perc.reforco_necessidade ?? 0, gastosDoMes.Necessidade ?? 0),
           categoria('Lazer', perc.percentagem_lazer, rendimentoTotal, perc.reforco_lazer ?? 0, gastosDoMes.Lazer ?? 0),
-          categoria('Poupanca', perc.percentagem_poupanca, rendimentoTotal, perc.reforco_poupanca ?? 0, gastosDoMes.Poupanca ?? 0),
+          categoria(
+            'Poupanca',
+            perc.percentagem_poupanca,
+            rendimentoTotal,
+            (perc.reforco_poupanca ?? 0) + (transferencias[plano.mes_ano]?.reforco ?? 0),
+            gastosDoMes.Poupanca ?? 0,
+            transferencias[plano.mes_ano]?.transferido ?? 0,
+          ),
         ]
       : []
 

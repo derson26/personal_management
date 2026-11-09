@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { Conta, Gasto, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
-import { calcularPlanos } from '~/utils/plano'
+import type { Conta, Gasto, Movimento, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
+import { calcularPlanos, transferenciasPoupancaPorMes } from '~/utils/plano'
 
 const { t } = useI18n()
 
@@ -10,6 +10,7 @@ const gastos = useRecursos<Gasto>('gastos')
 
 const { data: planos } = useDados<Plano>('planos')
 const { data: contas } = useDados<Conta>('contas')
+const { data: listaMovimentos } = useDados<Movimento>('movimentos')
 const { data: listaGastos } = useDados<Gasto>('gastos')
 const { data: listaPercentagens } = useDados<PercentagensPlano>('percentagens-plano')
 const { data: listaRendimentos } = useDados<Rendimento>('rendimentos')
@@ -94,6 +95,7 @@ const disponivelNoPlano = computed(() => {
     listaPercentagens.value ?? [],
     listaRendimentos.value ?? [],
     listaGastos.value ?? [],
+    transferenciasPoupancaPorMes(listaMovimentos.value ?? [], contas.value ?? []),
   )[form.mes_ano]
   const categoria = resumo?.categorias.find((c) => c.tipo === form.tipo_de_gasto)
   if (!categoria) return null

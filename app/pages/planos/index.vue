@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { Gasto, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
-import { calcularPlanos, type TipoCategoria } from '~/utils/plano'
+import type { Conta, Gasto, Movimento, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
+import { calcularPlanos, transferenciasPoupancaPorMes, type TipoCategoria } from '~/utils/plano'
 
 const { t } = useI18n()
 
@@ -10,6 +10,8 @@ const { data: lista, refresh, pending } = useDados<Plano>('planos')
 const { data: listaPercentagens } = useDados<PercentagensPlano>('percentagens-plano')
 const { data: listaRendimentos } = useDados<Rendimento>('rendimentos')
 const { data: listaGastos } = useDados<Gasto>('gastos')
+const { data: listaContas } = useDados<Conta>('contas')
+const { data: listaMovimentos } = useDados<Movimento>('movimentos')
 
 const erro = ref('')
 const sucesso = ref('')
@@ -53,7 +55,13 @@ watch(totalPaginas, () => {
 
 /** Orçamento de cada plano (rendimento registado + transferido do plano anterior). */
 const resumos = computed(() =>
-  calcularPlanos(lista.value ?? [], listaPercentagens.value ?? [], listaRendimentos.value ?? [], listaGastos.value ?? []),
+  calcularPlanos(
+    lista.value ?? [],
+    listaPercentagens.value ?? [],
+    listaRendimentos.value ?? [],
+    listaGastos.value ?? [],
+    transferenciasPoupancaPorMes(listaMovimentos.value ?? [], listaContas.value ?? []),
+  ),
 )
 
 const ROTULO_CATEGORIA = computed<Record<TipoCategoria, string>>(() => ({
@@ -80,6 +88,7 @@ function categoriasDoPlano(plano: Plano) {
     reforco: c.reforco,
     valor: c.base,
     gasto: c.gasto,
+    transferido: c.transferido,
     total: c.restante,
     progresso: c.progresso,
   }))
@@ -170,6 +179,15 @@ async function apagar(mesAno: string) {
                 {{ formatarDinheiro(categoria.reforco, plano.sigla_da_moeda) }}
               </span>
             </div>
+            <template v-if="categoria.tipo === 'Poupanca'">
+              <hr class="pct__traco" />
+              <div class="pct__reforco" data-testid="poupanca-transferido">
+                <span class="pct__reforco-rotulo">{{ t('planos.transferido') }}</span>
+                <span class="pct__reforco-valor">
+                  {{ formatarDinheiro(categoria.transferido, plano.sigla_da_moeda) }}
+                </span>
+              </div>
+            </template>
             <hr class="pct__traco" />
             <div class="pct__total">
               <span class="pct__total-rotulo">{{ t('comum.total') }}</span>

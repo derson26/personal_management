@@ -773,6 +773,20 @@ optgroup {
 }
 
 /* Subdivisão do salário (estratégia) na lista de rendimentos. */
+/* Rodapé do rendimento: conta (banco) onde foi creditado. */
+.rendimento__banco {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  align-items: baseline;
+  margin-top: 0.35rem;
+  padding-top: 0.45rem;
+  border-top: 1px dashed var(--borda);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
 .subdivisao {
   flex-basis: 100%;
   display: flex;

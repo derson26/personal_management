@@ -25,6 +25,8 @@ test.describe('Operações financeiras locais (Fase 2)', () => {
       })
 
       await db.investir({ id_conta: corretora.id_conta, valor: 30000, data: '2026-10-01' })
+      // As transferências só são aceites no mês do plano ativo.
+      await db.criar('planos', { mes_ano: '10-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' })
 
       await db.transferencia({
         id_conta_origem: ordem.id_conta,

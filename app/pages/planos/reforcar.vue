@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { Conta, Gasto, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
-import { calcularPlanos } from '~/utils/plano'
+import type { Conta, Gasto, Movimento, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
+import { calcularPlanos, transferenciasPoupancaPorMes } from '~/utils/plano'
 
 const { t } = useI18n()
 
@@ -8,6 +8,7 @@ const percentagens = useRecursos<PercentagensPlano>('percentagens-plano')
 
 const { data: listaPlanos } = useDados<Plano>('planos')
 const { data: listaContas } = useDados<Conta>('contas')
+const { data: listaMovimentos } = useDados<Movimento>('movimentos')
 const { data: listaGastos } = useDados<Gasto>('gastos')
 const { data: listaRendimentos } = useDados<Rendimento>('rendimentos')
 const { data: listaPercentagens, refresh: refreshPercentagens } = useDados<PercentagensPlano>(
@@ -91,6 +92,7 @@ const totalCategoria = computed<Record<Categoria, number>>(() => {
     listaPercentagens.value ?? [],
     listaRendimentos.value ?? [],
     listaGastos.value ?? [],
+    transferenciasPoupancaPorMes(listaMovimentos.value ?? [], listaContas.value ?? []),
   )[mesAlvo.value]
   const restante = (tipo: string) => resumo?.categorias.find((c) => c.tipo === tipo)?.restante ?? 0
   return { necessidade: restante('Necessidade'), lazer: restante('Lazer') }

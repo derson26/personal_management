@@ -33,7 +33,8 @@ watch(
   { immediate: true },
 )
 
-const semPlano = computed(() => !(planos.value ?? []).length)
+// O plano Ativo controla os rendimentos: só ele pode ser escolhido (o servidor também o exige).
+const semPlano = computed(() => !(planos.value ?? []).some((plano) => plano.estado === 'Ativo'))
 const semConta = computed(() => !(contas.value ?? []).length)
 
 const form = reactive({
@@ -49,7 +50,8 @@ const form = reactive({
 watch(
   [id, planos, contas, listaRendimentos],
   () => {
-    if (!form.mes_ano && planos.value?.length) form.mes_ano = planos.value[0]!.mes_ano
+    const ativo = (planos.value ?? []).find((plano) => plano.estado === 'Ativo')
+    if (!form.mes_ano && ativo) form.mes_ano = ativo.mes_ano
     if (!form.id_conta && contas.value?.length) form.id_conta = contas.value[0]!.id_conta
 
     const registo = (listaRendimentos.value ?? []).find(
@@ -155,8 +157,13 @@ async function guardar() {
           <label for="rend-mes">{{ t('comum.mes') }}</label>
           <select id="rend-mes" v-model="form.mes_ano">
             <option value="" disabled>{{ t('comum.escolherMes') }}</option>
-            <option v-for="plano in planos" :key="plano.mes_ano" :value="plano.mes_ano">
-              {{ nomeDoMes(plano.mes_ano) }}
+            <option
+              v-for="plano in planos"
+              :key="plano.mes_ano"
+              :value="plano.mes_ano"
+              :disabled="plano.estado !== 'Ativo'"
+            >
+              {{ nomeDoMes(plano.mes_ano) }}{{ plano.estado !== 'Ativo' ? ` — ${plano.estado}` : '' }}
             </option>
           </select>
         </div>

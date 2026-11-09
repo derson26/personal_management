@@ -742,4 +742,8 @@ export const fr: Record<ChaveMensagem, string> = {
   'contas.ocultarAcoes': 'Masquer les actions',
   'contas.semAcoesParaVer': 'Aucune action n’a encore été ajoutée à ce compte.',
   'contas.acoesInseridas': 'Actions ajoutées',
+  'planos.transferido': 'Transféré',
+  'rendimentos.alocadoEm': 'Crédité sur :',
+  'erros.rendimentoSemPlanoAtivo': 'Tu ne peux enregistrer des revenus que dans le plan actif.',
+  'erros.operacaoSemPlanoAtivo': 'Tu ne peux enregistrer des mouvements et des virements que dans le mois du plan actif. Crée d\'abord le plan.',
 }

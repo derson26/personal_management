@@ -32,6 +32,12 @@ const nomeDaConta = computed(() => {
   return (id: number) => mapa.get(id) ?? '—'
 })
 
+/** Conta (banco) onde o rendimento foi creditado: nome e IBAN/ID. */
+const contaDoRendimento = computed(() => {
+  const mapa = new Map((contas.value ?? []).map((conta) => [conta.id_conta, conta]))
+  return (id: number) => mapa.get(id) ?? null
+})
+
 const total = computed(() => (lista.value ?? []).reduce((soma, item) => soma + item.valor, 0))
 const sigla = computed(() => contas.value?.[0]?.sigla_da_moeda ?? MOEDA_PADRAO)
 
@@ -250,6 +256,12 @@ async function apagar(rendimento: Rendimento) {
               {{ formatarDinheiro(c.valor, rendimento.sigla_da_moeda) }}
             </span>
           </span>
+        </div>
+
+        <div v-if="contaDoRendimento(rendimento.id_conta)" class="rendimento__banco" data-testid="rendimento-banco">
+          <span class="fraco">{{ t('rendimentos.alocadoEm') }}</span>
+          <strong>{{ contaDoRendimento(rendimento.id_conta)!.nome }}</strong>
+          <span class="fraco">· {{ contaDoRendimento(rendimento.id_conta)!.iban_id }}</span>
         </div>
       </li>
     </ul>
