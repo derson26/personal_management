@@ -140,7 +140,7 @@ describe('Poupança: transferências entre a Ordem e as contas Poupança', () =>
     expect(mapa).toEqual({ '10-2026': { transferido: 4_000, reforco: 500 } })
   })
 
-  it('o transferido baixa o total da Poupança até 0, nunca negativo; o reforço soma', () => {
+  it('o transferido conta no máximo o que o plano tem para poupar (total nunca negativo); o reforço soma', () => {
     // 1000 € → Poupança 30 % = 300 €.
     const calcular = (transferido: number, reforco = 0) =>
       calcularPlanos([plano('10-2026')], [perc('10-2026', 0.5, 0.2, 0.3)], [rend('10-2026', 100_000)], [], {
@@ -148,8 +148,8 @@ describe('Poupança: transferências entre a Ordem e as contas Poupança', () =>
       })['10-2026']!.categorias.find((c) => c.tipo === 'Poupanca')!
 
     expect(calcular(10_000)).toMatchObject({ transferido: 10_000, restante: 20_000 })
-    expect(calcular(50_000)).toMatchObject({ transferido: 50_000, restante: 0 })
-    expect(calcular(50_000, 5_000)).toMatchObject({ reforco: 5_000, orcado: 35_000, restante: 0 })
+    expect(calcular(50_000)).toMatchObject({ transferido: 30_000, restante: 0 })
+    expect(calcular(50_000, 5_000)).toMatchObject({ reforco: 5_000, orcado: 35_000, transferido: 35_000, restante: 0 })
     expect(calcular(0, 5_000)).toMatchObject({ reforco: 5_000, restante: 35_000 })
   })
 })

@@ -94,9 +94,11 @@ test('Poupança do plano: «Transferido» antes do total; rendimento mostra o ba
 
   await page.goto('/planos')
   const poupanca = page.locator('.pct', { hasText: 'Poupança' }).first()
-  await expect(poupanca.getByTestId('poupanca-transferido')).toContainText('300,00')
-  await expect(poupanca.locator('.pct__reforco').first()).toContainText('50,00')
-  // 200 + 50 − 300 → 0 (nunca negativo).
+  // Transferidos 300 €, mas o plano só tinha 200 € + 50 € (reforço) para poupar.
+  await expect(poupanca.getByTestId('poupanca-transferido')).toContainText('250,00')
+  // A linha Reforço não aparece na Poupança.
+  await expect(poupanca.getByText('Reforço')).toHaveCount(0)
+  // 200 + 50 − 250 → 0 (nunca negativo).
   await expect(poupanca.locator('.pct__total-valor')).toContainText('0,00')
   await expect(poupanca.locator('.pct__total-valor')).not.toContainText('-')
   // «Transferido» aparece antes do total.
