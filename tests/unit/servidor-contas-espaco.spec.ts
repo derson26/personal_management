@@ -1,6 +1,6 @@
 import initSqlJs from 'sql.js'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { definirBd, executorPglite } from '../../server/lib/bd'
+import { bd, definirBd, executorPglite } from '../../server/lib/bd'
 import {
   alterarPassword,
   autenticarUtilizador,
@@ -134,6 +134,38 @@ describe('motor do espaço (SQLite por espaço no servidor)', opcoes, () => {
     expect(db.exec('SELECT valor FROM Conta')[0]!.values[0]![0]).toBe(97500)
     expect(db.exec('SELECT COUNT(*) FROM Gasto')[0]!.values[0]![0]).toBe(1)
     expect(await temDados(id)).toBe(true)
+  })
+
+  it('a fotografia «Antes» do plano tirada pela migração fica gravada (nova versão, fixa)', async () => {
+    const { u, id } = await espacoNovo()
+    await aplicarOperacao(id, u.id, { tipo: 'criar', recurso: 'contas', corpo: conta })
+    await aplicarOperacao(id, u.id, {
+      tipo: 'criar',
+      recurso: 'planos',
+      corpo: { mes_ano: '10-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' },
+    })
+    // Simula uma base de antes desta versão: o plano Ativo sem fotografia.
+    const SQL = await initSqlJs()
+    const antiga = new SQL.Database((await obterSnapshot(id)).bytes)
+    antiga.run('UPDATE Plano SET poupanca_inicial = NULL, poupanca_inicial_em = NULL')
+    await (await bd()).consulta('UPDATE espacos SET dados = $1 WHERE id = $2', [antiga.export(), id])
+    limparCacheEspacos()
+    const versaoAntes = await obterVersao(id)
+
+    // Ao abrir, a migração fotografa o plano Ativo e grava logo (o browser vê a versão nova).
+    const foto = await obterSnapshot(id)
+    expect(foto.versao).toBe(versaoAntes + 1)
+    expect(await obterVersao(id)).toBe(versaoAntes + 1)
+    const plano = () => new SQL.Database(foto.bytes).exec('SELECT poupanca_inicial, poupanca_inicial_em FROM Plano')[0]!.values[0]!
+    const [valor, em] = plano()
+    expect(valor).toBe(0)
+    expect(em).toBeTruthy()
+
+    // Num reinício do servidor não volta a fotografar: a data e a versão ficam iguais.
+    limparCacheEspacos()
+    const outra = await obterSnapshot(id)
+    expect(outra.versao).toBe(versaoAntes + 1)
+    expect(new SQL.Database(outra.bytes).exec('SELECT poupanca_inicial_em FROM Plano')[0]!.values[0]![0]).toBe(em)
   })
 
   it('a fotografia vem do Postgres (sobrevive a um reinício do servidor)', async () => {

@@ -80,12 +80,17 @@ function emFila<T>(idEspaco: number, fn: () => Promise<T>): Promise<T> {
   return resultado
 }
 
-function abrir(sql: SqlJsStatic, bytes: Uint8Array | null): Database {
+/** Abre a base e aplica as migrações. `alterado`: as migrações mudaram dados a gravar. */
+function abrirComMigracoes(sql: SqlJsStatic, bytes: Uint8Array | null): { db: Database; alterado: boolean } {
   const db = bytes && bytes.length ? new sql.Database(bytes) : new sql.Database()
   if (!bytes || !bytes.length) db.run(SCHEMA_SQL)
-  garantirSchemaSync(db, SCHEMA_SQL)
+  const alterado = garantirSchemaSync(db, SCHEMA_SQL)
   db.run('PRAGMA foreign_keys = ON')
-  return db
+  return { db, alterado }
+}
+
+function abrir(sql: SqlJsStatic, bytes: Uint8Array | null): Database {
+  return abrirComMigracoes(sql, bytes).db
 }
 
 /** Exporta a base (o `export()` fecha/reabre a ligação: reativa as FKs). */
@@ -107,7 +112,17 @@ async function carregar(idEspaco: number): Promise<EmCache> {
   const { rows } = await ligacao.consulta('SELECT dados FROM espacos WHERE id = $1', [idEspaco])
   const dados = rows[0]?.dados as Uint8Array | null
   emCache?.db.close()
-  const novo = { db: abrir(await obterSql(), dados ? new Uint8Array(dados) : null), versao }
+  const { db, alterado } = abrirComMigracoes(await obterSql(), dados ? new Uint8Array(dados) : null)
+  const novo = { db, versao }
+  // As migrações mudaram dados (ex.: a fotografia «Antes» da poupança do plano):
+  // grava já como nova versão, para ficar fixa e o browser descarregar a fotografia.
+  if (alterado && dados) {
+    const { rows: r } = await ligacao.consulta(
+      'UPDATE espacos SET dados = $1, versao = versao + 1, atualizado_em = now() WHERE id = $2 AND versao = $3 RETURNING versao',
+      [exportar(db), idEspaco, versao],
+    )
+    if (r[0]) novo.versao = Number(r[0].versao)
+  }
   cache.set(idEspaco, novo)
   return novo
 }

@@ -142,8 +142,12 @@ function colunas(db: Database, tabela: string): string[] {
  * (fotografia ao criar o plano) e `Conta.atualizado_em` (com os triggers que a
  * mantêm, criados só aqui, depois de a coluna existir). O plano Ativo recebe a
  * fotografia agora; os anteriores ficam sem ela.
+ *
+ * Devolve `true` quando tirou alguma fotografia: o servidor tem de gravar a base
+ * logo a seguir, senão a fotografia perdia-se e era tirada de novo (com outra
+ * data) da próxima vez que a base fosse aberta.
  */
-export function migrarPoupancaPlano(db: Database): void {
+export function migrarPoupancaPlano(db: Database): boolean {
   const plano = colunas(db, 'Plano')
   if (plano.length && !plano.includes('poupanca_inicial')) {
     db.run('ALTER TABLE Plano ADD COLUMN poupanca_inicial INTEGER')
@@ -151,7 +155,7 @@ export function migrarPoupancaPlano(db: Database): void {
   }
   const conta = colunas(db, 'Conta')
   if (conta.length && !conta.includes('atualizado_em')) db.run('ALTER TABLE Conta ADD COLUMN atualizado_em TEXT')
-  if (!plano.length || !conta.length) return
+  if (!plano.length || !conta.length) return false
 
   db.run(`
     CREATE TRIGGER IF NOT EXISTS trg_conta_atualizado_em_ins AFTER INSERT ON Conta
@@ -165,7 +169,7 @@ export function migrarPoupancaPlano(db: Database): void {
   `)
 
   const ativos = db.exec("SELECT mes_ano, sigla_da_moeda FROM Plano WHERE estado = 'Ativo' AND poupanca_inicial IS NULL")
-  if (!ativos[0]?.values.length) return
+  if (!ativos[0]?.values.length) return false
   const res = db.exec(
     'SELECT id_conta, nome, moeda, sigla_da_moeda, tipo_de_conta, subtipo_de_conta, valor, valor_atual FROM Conta',
   )
@@ -179,15 +183,19 @@ export function migrarPoupancaPlano(db: Database): void {
       String(mesAno),
     ])
   }
+  return true
 }
 
-/** Migração: garante que a tabela de eventos existe em bases de dados antigas. */
-export function garantirSchemaSync(db: Database, schemaSql: string): void {
+/**
+ * Aplica as migrações. Devolve `true` quando alguma mudou dados que têm de ficar
+ * gravados (a fotografia da poupança do plano); o resto é idempotente.
+ */
+export function garantirSchemaSync(db: Database, schemaSql: string): boolean {
   repararTriggersMovimento(db, schemaSql)
   migrarMovimento(db, schemaSql)
   migrarTriggerAcerto(db, schemaSql)
   migrarDesafioDataInicio(db)
-  migrarPoupancaPlano(db)
+  const dadosAlterados = migrarPoupancaPlano(db)
 
   db.run(`
     CREATE TABLE IF NOT EXISTS Evento (
@@ -245,4 +253,5 @@ export function garantirSchemaSync(db: Database, schemaSql: string): void {
   // regra passou a ser do frontend (planos/inserir.vue), porque na sincronização
   // ele bloqueava a fusão de planos de meses diferentes entre dispositivos.
   db.run('DROP TRIGGER IF EXISTS trg_plano_nao_anterior;')
+  return dadosAlterados
 }
