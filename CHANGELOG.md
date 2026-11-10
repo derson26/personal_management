@@ -1,3 +1,10 @@
+## [0.23.1](https://github.com/derson26/personal_management/compare/v0.23.0...v0.23.1) (2026-11-10)
+
+
+### Bug Fixes
+
+* **plano:** gravar a fotografia «Antes» da migração e não partir valores nos cartões ([#33](https://github.com/derson26/personal_management/issues/33)) ([b1309ec](https://github.com/derson26/personal_management/commit/b1309ec283bfdbc3588626f9f0796e04fcfac653))
+
 # [0.23.0](https://github.com/derson26/personal_management/compare/v0.22.1...v0.23.0) (2026-11-10)
 
 
