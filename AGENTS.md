@@ -147,7 +147,11 @@ into `main`.
   desafio (`agruparValorBase`: contas Poupança e de investimento, saldo + carteira,
   na moeda do plano). Sem Gasto, Transferido, Reforço nem Total. Migração
   `migrarPoupancaPlano`: só o plano Ativo recebe a fotografia na atualização; os
-  planos antigos mostram «—».
+  planos antigos mostram «—». Quando a migração fotografa, `garantirSchemaSync`
+  devolve `true` e o servidor (`carregar` em `server/lib/espaco.ts`) grava logo a
+  base como nova versão: a fotografia fica fixa e o browser descarrega-a.
+- **Valores nos cartões do plano** (`.pct__*-valor`): nunca partem a meio; se não
+  couberem ao lado do rótulo passam inteiros para a linha de baixo, à direita.
 - **Rendimentos** (`/rendimentos`): o rodapé de cada rendimento mostra a conta onde
   foi creditado («Creditado em: nome · IBAN/ID»).
 - **Desafios** (`app/components/SimuladorJuros.vue`): o utilizador define a percentagem,

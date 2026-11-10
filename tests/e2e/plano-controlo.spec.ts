@@ -94,7 +94,7 @@ test('Poupança do plano: Antes, Depois e Variação; rendimento mostra o banco'
   await expect(poupanca.getByText('Transferido')).toHaveCount(0)
   await expect(poupanca.getByText('Total')).toHaveCount(0)
   // Antes: fotografia ao criar o plano (a Poupança estava a 0 €).
-  await expect(poupanca.getByTestId('poupanca-antes')).toContainText(/Antes\s+\d{2}\/\d{2}\/\d{4}/)
+  await expect(poupanca.getByTestId('poupanca-antes')).toContainText(/Antes · \d{2}\/\d{2}\/\d{4}/)
   await expect(poupanca.getByTestId('poupanca-antes')).toContainText('0,00')
   // Depois: 300 € entraram e 50 € saíram → 250 €.
   await expect(poupanca.getByTestId('poupanca-depois')).toContainText('250,00')

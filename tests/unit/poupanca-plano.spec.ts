@@ -109,3 +109,15 @@ describe('fotografia ao criar o plano e migração', () => {
     expect(db.exec('SELECT atualizado_em FROM Conta')[0]!.values[0]![0]).toBeTruthy()
   })
 })
+
+describe('migrarPoupancaPlano indica quando há dados a gravar', () => {
+  it('true só na primeira vez que fotografa o plano Ativo', async () => {
+    const SQL = await initSqlJs()
+    const db = new SQL.Database()
+    db.run(SCHEMA_SQL)
+    expect(migrarPoupancaPlano(db)).toBe(false) // sem planos
+    db.run("INSERT INTO Plano (mes_ano, moeda, sigla_da_moeda) VALUES ('11-2026', 'Euro', 'EUR')")
+    expect(migrarPoupancaPlano(db)).toBe(true)
+    expect(migrarPoupancaPlano(db)).toBe(false)
+  })
+})
