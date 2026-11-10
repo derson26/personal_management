@@ -39,7 +39,7 @@ test('sem plano ativo: depósitos e transferências entre contas à Ordem passam
   expect(resultados).toEqual(['aceite', 'aceite', expect.stringContaining('plano ativo')])
 })
 
-test('Poupança do plano: «Transferido» antes do total; rendimento mostra o banco', async ({ page }) => {
+test('Poupança do plano: Antes, Depois e Variação; rendimento mostra o banco', async ({ page }) => {
   await page.goto('/')
   await page.waitForLoadState('networkidle')
   await page.evaluate(async () => {
@@ -89,16 +89,20 @@ test('Poupança do plano: «Transferido» antes do total; rendimento mostra o ba
 
   await page.goto('/planos')
   const poupanca = page.locator('.pct', { hasText: 'Poupança' }).first()
-  // Transferidos 300 €, mas o plano só tinha 200 € + 50 € (reforço) para poupar.
-  await expect(poupanca.getByTestId('poupanca-transferido')).toContainText('250,00')
-  // A linha Reforço não aparece na Poupança.
-  await expect(poupanca.getByText('Reforço')).toHaveCount(0)
-  // 200 + 50 − 250 → 0 (nunca negativo).
-  await expect(poupanca.locator('.pct__total-valor')).toContainText('0,00')
-  await expect(poupanca.locator('.pct__total-valor')).not.toContainText('-')
-  // «Transferido» aparece antes do total.
-  const rotulos = await poupanca.locator('span[class$="-rotulo"]').allTextContents()
-  expect(rotulos.indexOf('Transferido')).toBe(rotulos.length - 2)
+  // Sem Gasto, Transferido, Reforço nem Total na Poupança.
+  await expect(poupanca.getByText('Gasto')).toHaveCount(0)
+  await expect(poupanca.getByText('Transferido')).toHaveCount(0)
+  await expect(poupanca.getByText('Total')).toHaveCount(0)
+  // Antes: fotografia ao criar o plano (a Poupança estava a 0 €).
+  await expect(poupanca.getByTestId('poupanca-antes')).toContainText(/Antes\s+\d{2}\/\d{2}\/\d{4}/)
+  await expect(poupanca.getByTestId('poupanca-antes')).toContainText('0,00')
+  // Depois: 300 € entraram e 50 € saíram → 250 €.
+  await expect(poupanca.getByTestId('poupanca-depois')).toContainText('250,00')
+  // Variação a verde, com seta para cima.
+  const variacao = poupanca.getByTestId('poupanca-variacao').locator('.pct__total-valor')
+  await expect(variacao).toContainText('↑')
+  await expect(variacao).toContainText('250,00')
+  await expect(variacao).toHaveClass(/pct__valor--ok/)
 
   await page.goto('/rendimentos')
   await expect(page.getByTestId('rendimento-banco')).toContainText('Banco Ordem')

@@ -1232,6 +1232,10 @@ optgroup {
   color: var(--erro);
 }
 
+.pct__valor--ok {
+  color: var(--ok);
+}
+
 .pct__traco {
   border: 0;
   border-top: 1px solid var(--borda);

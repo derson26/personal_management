@@ -6,6 +6,8 @@
  * Extraídas do worker para serem testáveis em Node.
  */
 import type { Database } from 'sql.js'
+import { poupancaTotal } from '../utils/poupanca-plano'
+import type { ContaValorBase } from '../utils/valor-base'
 
 /**
  * Migração do `Movimento`: adiciona `id_conta_contraparte`, `id_transferencia` e
@@ -130,12 +132,62 @@ export function migrarDesafioDataInicio(db: Database): void {
   db.run('UPDATE Desafio SET data_inicio = substr(criado_em, 1, 10) WHERE data_inicio IS NULL')
 }
 
+function colunas(db: Database, tabela: string): string[] {
+  const info = db.exec(`PRAGMA table_info('${tabela}')`)
+  return (info[0]?.values ?? []).map((linha) => String(linha[1]))
+}
+
+/**
+ * Migração da poupança do plano: `Plano.poupanca_inicial`/`poupanca_inicial_em`
+ * (fotografia ao criar o plano) e `Conta.atualizado_em` (com os triggers que a
+ * mantêm, criados só aqui, depois de a coluna existir). O plano Ativo recebe a
+ * fotografia agora; os anteriores ficam sem ela.
+ */
+export function migrarPoupancaPlano(db: Database): void {
+  const plano = colunas(db, 'Plano')
+  if (plano.length && !plano.includes('poupanca_inicial')) {
+    db.run('ALTER TABLE Plano ADD COLUMN poupanca_inicial INTEGER')
+    db.run('ALTER TABLE Plano ADD COLUMN poupanca_inicial_em TEXT')
+  }
+  const conta = colunas(db, 'Conta')
+  if (conta.length && !conta.includes('atualizado_em')) db.run('ALTER TABLE Conta ADD COLUMN atualizado_em TEXT')
+  if (!plano.length || !conta.length) return
+
+  db.run(`
+    CREATE TRIGGER IF NOT EXISTS trg_conta_atualizado_em_ins AFTER INSERT ON Conta
+    BEGIN
+      UPDATE Conta SET atualizado_em = datetime('now') WHERE id_conta = NEW.id_conta;
+    END;
+    CREATE TRIGGER IF NOT EXISTS trg_conta_atualizado_em_upd AFTER UPDATE OF valor, valor_atual, valor_investido ON Conta
+    BEGIN
+      UPDATE Conta SET atualizado_em = datetime('now') WHERE id_conta = NEW.id_conta;
+    END;
+  `)
+
+  const ativos = db.exec("SELECT mes_ano, sigla_da_moeda FROM Plano WHERE estado = 'Ativo' AND poupanca_inicial IS NULL")
+  if (!ativos[0]?.values.length) return
+  const res = db.exec(
+    'SELECT id_conta, nome, moeda, sigla_da_moeda, tipo_de_conta, subtipo_de_conta, valor, valor_atual FROM Conta',
+  )
+  const cols = res[0]?.columns ?? []
+  const contas = (res[0]?.values ?? []).map(
+    (linha) => Object.fromEntries(cols.map((c, i) => [c, linha[i]])) as unknown as ContaValorBase,
+  )
+  for (const [mesAno, sigla] of ativos[0].values) {
+    db.run("UPDATE Plano SET poupanca_inicial = ?, poupanca_inicial_em = datetime('now') WHERE mes_ano = ?", [
+      poupancaTotal(contas, String(sigla)),
+      String(mesAno),
+    ])
+  }
+}
+
 /** Migração: garante que a tabela de eventos existe em bases de dados antigas. */
 export function garantirSchemaSync(db: Database, schemaSql: string): void {
   repararTriggersMovimento(db, schemaSql)
   migrarMovimento(db, schemaSql)
   migrarTriggerAcerto(db, schemaSql)
   migrarDesafioDataInicio(db)
+  migrarPoupancaPlano(db)
 
   db.run(`
     CREATE TABLE IF NOT EXISTS Evento (

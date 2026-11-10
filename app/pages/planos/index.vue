@@ -88,7 +88,6 @@ function categoriasDoPlano(plano: Plano) {
     reforco: c.reforco,
     valor: c.base,
     gasto: c.gasto,
-    transferido: c.transferido,
     total: c.restante,
     progresso: c.progresso,
   }))
@@ -159,46 +158,40 @@ async function apagar(mesAno: string) {
               <span class="badge" :class="categoria.classe">{{ categoria.rotulo }}</span>
               <span class="pct__percentagem">{{ formatarPercentagem(categoria.percentagem) }}</span>
             </div>
-            <div class="pct__barra" aria-hidden="true">
+            <div v-if="categoria.tipo !== 'Poupanca'" class="pct__barra" aria-hidden="true">
               <span :style="{ width: `${categoria.progresso}%` }" />
             </div>
             <span class="pct__valor">
               {{ formatarDinheiro(categoria.valor, plano.sigla_da_moeda) }}
             </span>
-            <hr class="pct__traco" />
-            <div class="pct__gasto">
-              <span class="pct__gasto-rotulo">{{ t('comum.gasto') }}</span>
-              <span class="pct__gasto-valor">
-                {{ formatarDinheiro(categoria.gasto, plano.sigla_da_moeda) }}
-              </span>
-            </div>
-            <!-- A Poupança não é reforçada à mão: a linha Reforço fica escondida. -->
-            <hr v-if="categoria.tipo !== 'Poupanca'" class="pct__traco" />
-            <div v-if="categoria.tipo !== 'Poupanca'" class="pct__reforco">
-              <span class="pct__reforco-rotulo">{{ t('comum.reforco') }}</span>
-              <span class="pct__reforco-valor">
-                {{ formatarDinheiro(categoria.reforco, plano.sigla_da_moeda) }}
-              </span>
-            </div>
-            <template v-if="categoria.tipo === 'Poupanca'">
+            <!-- Poupança: Antes (fotografia ao criar o plano), Depois (atual) e Variação. -->
+            <PoupancaPlano v-if="categoria.tipo === 'Poupanca'" :plano="plano" :contas="listaContas ?? []" />
+            <template v-else>
               <hr class="pct__traco" />
-              <div class="pct__reforco" data-testid="poupanca-transferido">
-                <span class="pct__reforco-rotulo">{{ t('planos.transferido') }}</span>
+              <div class="pct__gasto">
+                <span class="pct__gasto-rotulo">{{ t('comum.gasto') }}</span>
+                <span class="pct__gasto-valor">
+                  {{ formatarDinheiro(categoria.gasto, plano.sigla_da_moeda) }}
+                </span>
+              </div>
+              <hr class="pct__traco" />
+              <div class="pct__reforco">
+                <span class="pct__reforco-rotulo">{{ t('comum.reforco') }}</span>
                 <span class="pct__reforco-valor">
-                  {{ formatarDinheiro(categoria.transferido, plano.sigla_da_moeda) }}
+                  {{ formatarDinheiro(categoria.reforco, plano.sigla_da_moeda) }}
+                </span>
+              </div>
+              <hr class="pct__traco" />
+              <div class="pct__total">
+                <span class="pct__total-rotulo">{{ t('comum.total') }}</span>
+                <span
+                  class="pct__total-valor"
+                  :class="{ 'pct__valor--erro': categoria.total < 0 }"
+                >
+                  {{ formatarDinheiro(categoria.total, plano.sigla_da_moeda) }}
                 </span>
               </div>
             </template>
-            <hr class="pct__traco" />
-            <div class="pct__total">
-              <span class="pct__total-rotulo">{{ t('comum.total') }}</span>
-              <span
-                class="pct__total-valor"
-                :class="{ 'pct__valor--erro': categoria.total < 0 }"
-              >
-                {{ formatarDinheiro(categoria.total, plano.sigla_da_moeda) }}
-              </span>
-            </div>
           </div>
         </div>
         <small v-else class="fraco" style="flex-basis: 100%; margin-top: 0.25rem">

@@ -246,37 +246,40 @@ const rendimentoTransferido = computed(() => resumoSelecionado.value?.rendimento
               <span class="badge" :class="categoria.classe">{{ categoria.rotulo }}</span>
               <span class="pct__percentagem">{{ formatarPercentagem(categoria.percentagem) }}</span>
             </div>
-            <div class="pct__barra" aria-hidden="true">
+            <div v-if="categoria.tipo !== 'Poupanca'" class="pct__barra" aria-hidden="true">
               <span :style="{ width: `${categoria.progresso}%` }" />
             </div>
             <span class="pct__valor">
               {{ formatarDinheiro(categoria.valor, planoSelecionado.sigla_da_moeda) }}
             </span>
-            <hr class="pct__traco" />
-            <div class="pct__gasto">
-              <span class="pct__gasto-rotulo">{{ t('painel.gasto') }}</span>
-              <span class="pct__gasto-valor">
-                {{ formatarDinheiro(categoria.gasto, planoSelecionado.sigla_da_moeda) }}
-              </span>
-            </div>
-            <!-- A Poupança não é reforçada à mão: a linha Reforço fica escondida. -->
-            <hr v-if="categoria.tipo !== 'Poupanca'" class="pct__traco" />
-            <div v-if="categoria.tipo !== 'Poupanca'" class="pct__reforco">
-              <span class="pct__reforco-rotulo">{{ t('painel.reforco') }}</span>
-              <span class="pct__reforco-valor">
-                {{ formatarDinheiro(categoria.reforco, planoSelecionado.sigla_da_moeda) }}
-              </span>
-            </div>
-            <hr class="pct__traco" />
-            <div class="pct__total">
-              <span class="pct__total-rotulo">{{ t('painel.total') }}</span>
-              <span
-                class="pct__total-valor"
-                :class="{ 'pct__valor--erro': categoria.total < 0 }"
-              >
-                {{ formatarDinheiro(categoria.total, planoSelecionado.sigla_da_moeda) }}
-              </span>
-            </div>
+            <!-- Poupança: Antes (fotografia ao criar o plano), Depois (atual) e Variação. -->
+            <PoupancaPlano v-if="categoria.tipo === 'Poupanca'" :plano="planoSelecionado" :contas="contas ?? []" />
+            <template v-else>
+              <hr class="pct__traco" />
+              <div class="pct__gasto">
+                <span class="pct__gasto-rotulo">{{ t('painel.gasto') }}</span>
+                <span class="pct__gasto-valor">
+                  {{ formatarDinheiro(categoria.gasto, planoSelecionado.sigla_da_moeda) }}
+                </span>
+              </div>
+              <hr class="pct__traco" />
+              <div class="pct__reforco">
+                <span class="pct__reforco-rotulo">{{ t('painel.reforco') }}</span>
+                <span class="pct__reforco-valor">
+                  {{ formatarDinheiro(categoria.reforco, planoSelecionado.sigla_da_moeda) }}
+                </span>
+              </div>
+              <hr class="pct__traco" />
+              <div class="pct__total">
+                <span class="pct__total-rotulo">{{ t('painel.total') }}</span>
+                <span
+                  class="pct__total-valor"
+                  :class="{ 'pct__valor--erro': categoria.total < 0 }"
+                >
+                  {{ formatarDinheiro(categoria.total, planoSelecionado.sigla_da_moeda) }}
+                </span>
+              </div>
+            </template>
           </div>
         </div>
         <small v-else class="fraco" style="flex-basis: 100%; margin-top: 0.25rem">

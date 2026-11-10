@@ -25,6 +25,7 @@ import {
 } from '../../app/db/repositorio'
 import { comRegrasDeGasto } from '../../app/db/regras-gastos'
 import { comRegrasDeReforco } from '../../app/db/regras-plano'
+import { fotografarPoupanca } from '../../app/db/poupanca-plano'
 import {
   exigirPlanoAtivoData,
   exigirPlanoAtivoRendimento,
@@ -152,6 +153,14 @@ function aplicar(ctx: ContextoBD, op: Operacao): unknown {
       if (op.recurso === 'rendimentos') exigirPlanoAtivoRendimento(ctx, corpo, null)
       if (op.recurso === 'movimentos' && movimentoPrecisaDePlano(corpo.tipo_operacao)) {
         exigirPlanoAtivoData(ctx, corpo.data)
+      }
+      // Plano novo: fotografia da poupança total nesse momento («Antes»).
+      if (op.recurso === 'planos') {
+        return ctx.transacao(() => {
+          const mesAno = String(criar().linha.mes_ano)
+          fotografarPoupanca(ctx, mesAno)
+          return { linha: obterRecurso(ctx, config, mesAno) }
+        })
       }
       // Gastos: só num plano ativo e dentro do valor disponível (app/db/regras-gastos.ts).
       return op.recurso === 'gastos' ? comRegrasDeGasto(ctx, corpo, null, criar) : criar()
