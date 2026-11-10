@@ -1,3 +1,10 @@
+# [0.23.0](https://github.com/derson26/personal_management/compare/v0.22.1...v0.23.0) (2026-11-10)
+
+
+### Features
+
+* **plano:** Poupança com Antes, Depois e Variação ([#32](https://github.com/derson26/personal_management/issues/32)) ([9fb3006](https://github.com/derson26/personal_management/commit/9fb3006ee6a28e386d6b7580f515040f7ff42d29))
+
 ## [0.22.1](https://github.com/derson26/personal_management/compare/v0.22.0...v0.22.1) (2026-11-09)
 
 
