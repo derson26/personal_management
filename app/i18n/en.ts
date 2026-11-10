@@ -715,8 +715,10 @@ export const en: Record<ChaveMensagem, string> = {
   'contas.ocultarAcoes': 'Hide shares',
   'contas.semAcoesParaVer': 'No shares have been added to this account yet.',
   'contas.acoesInseridas': 'Added shares',
-  'planos.transferido': 'Transferred',
   'rendimentos.alocadoEm': 'Credited to:',
   'erros.rendimentoSemPlanoAtivo': 'You can only record income in the active plan.',
   'erros.operacaoSemPlanoAtivo': 'You can only record transactions and transfers in the active plan\'s month. Create the plan first.',
+  'planos.antes': 'Before',
+  'planos.depois': 'After',
+  'planos.variacao': 'Change',
 }

@@ -3,6 +3,9 @@ export type Plano = {
   moeda: string
   sigla_da_moeda: string
   estado: 'Ativo' | 'Anterior' | 'Arquivado'
+  /** Poupança total quando o plano foi criado (fixa; null nos planos antigos). */
+  poupanca_inicial?: number | null
+  poupanca_inicial_em?: string | null
 }
 
 export type PercentagensPlano = {
@@ -28,6 +31,8 @@ export type Conta = {
   valor_atual: number
   nome: string
   id_conta_mae: number | null
+  /** Última alteração do valor (trigger). */
+  atualizado_em?: string | null
 }
 
 export type Gasto = {

@@ -738,8 +738,10 @@ export const de: Record<ChaveMensagem, string> = {
   'contas.ocultarAcoes': 'Aktien ausblenden',
   'contas.semAcoesParaVer': 'Diesem Konto wurden noch keine Aktien hinzugefügt.',
   'contas.acoesInseridas': 'Hinzugefügte Aktien',
-  'planos.transferido': 'Überwiesen',
   'rendimentos.alocadoEm': 'Gutgeschrieben auf:',
   'erros.rendimentoSemPlanoAtivo': 'Einnahmen können nur im aktiven Plan erfasst werden.',
   'erros.operacaoSemPlanoAtivo': 'Buchungen und Überweisungen sind nur im Monat des aktiven Plans möglich. Lege zuerst den Plan an.',
+  'planos.antes': 'Vorher',
+  'planos.depois': 'Nachher',
+  'planos.variacao': 'Veränderung',
 }

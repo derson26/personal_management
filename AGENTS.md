@@ -133,11 +133,21 @@ into `main`.
   resgatar e registar ações. O formulário de rendimentos só deixa
   escolher o plano Ativo.
 - **Poupança e transferências** (`transferenciasPoupancaPorMes` em `app/utils/plano.ts`,
-  pelo mês da data): Ordem → Poupança entra em **Transferido** (linha antes do Total
-  na Poupança, em `/planos`) e baixa o total até 0, nunca negativo. O Transferido
-  mostrado é limitado ao que o plano tem para poupar (orçado − gasto); o excesso é
-  capital extra da Ordem. Poupança → Ordem entra como reforço da Poupança (soma ao
-  total), mas a linha **Reforço não aparece** na Poupança (painel e `/planos`).
+  pelo mês da data): Ordem → Poupança baixa o total da Poupança do plano até 0
+  (limitado ao que o plano tem para poupar) e Poupança → Ordem soma como reforço.
+  Estes valores contam para a regra dos gastos de Poupança, mas já não aparecem
+  no cartão.
+- **Cartão da Poupança do plano** (painel e `/planos`, componente
+  `PoupancaPlano.vue` + `app/utils/poupanca-plano.ts`): mostra a percentagem, o
+  valor do plano e **Antes** (fotografia fixa da poupança total quando o plano foi
+  criado: `Plano.poupanca_inicial`/`poupanca_inicial_em`, gravada no servidor em
+  `app/db/poupanca-plano.ts`), **Depois** (poupança total atual, com a data da
+  última alteração: `Conta.atualizado_em`, mantida por trigger) e **Variação**
+  (depois − antes, com seta ↑ verde / ↓ vermelha). A poupança total é a do
+  desafio (`agruparValorBase`: contas Poupança e de investimento, saldo + carteira,
+  na moeda do plano). Sem Gasto, Transferido, Reforço nem Total. Migração
+  `migrarPoupancaPlano`: só o plano Ativo recebe a fotografia na atualização; os
+  planos antigos mostram «—».
 - **Rendimentos** (`/rendimentos`): o rodapé de cada rendimento mostra a conta onde
   foi creditado («Creditado em: nome · IBAN/ID»).
 - **Desafios** (`app/components/SimuladorJuros.vue`): o utilizador define a percentagem,

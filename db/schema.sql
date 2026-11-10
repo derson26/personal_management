@@ -19,7 +19,11 @@ CREATE TABLE IF NOT EXISTS Plano (
   ),
   moeda TEXT NOT NULL,
   sigla_da_moeda TEXT NOT NULL,
-  estado TEXT NOT NULL DEFAULT 'Ativo' CHECK (estado IN ('Ativo', 'Anterior', 'Arquivado'))
+  estado TEXT NOT NULL DEFAULT 'Ativo' CHECK (estado IN ('Ativo', 'Anterior', 'Arquivado')),
+  -- Fotografia da poupança total (contas Poupança e de investimento, na moeda do
+  -- plano) no momento em que o plano foi criado. Fixa; NULL nos planos antigos.
+  poupanca_inicial INTEGER,
+  poupanca_inicial_em TEXT
 );
 
 CREATE TABLE IF NOT EXISTS Percentagem_Plano (
@@ -48,7 +52,9 @@ CREATE TABLE IF NOT EXISTS Conta (
   valor_investido INTEGER NOT NULL DEFAULT 0,
   valor_atual INTEGER NOT NULL DEFAULT 0,
   nome TEXT NOT NULL,
-  id_conta_mae INTEGER REFERENCES Conta(id_conta)
+  id_conta_mae INTEGER REFERENCES Conta(id_conta),
+  -- Última alteração do saldo ou da carteira (mantida por trigger).
+  atualizado_em TEXT
 );
 
 CREATE TABLE IF NOT EXISTS Gasto (
@@ -467,3 +473,7 @@ WHEN OLD.origem_investimento = 1
 BEGIN
   UPDATE Conta SET valor_investido = valor_investido + OLD.valor WHERE id_conta = OLD.id_conta;
 END;
+
+-- Os triggers que mantêm `Conta.atualizado_em` são criados em `migrarPoupancaPlano`
+-- (app/db/migracoes.ts), depois de garantir a coluna: este ficheiro também é
+-- reaplicado a bases antigas que ainda não a têm.
