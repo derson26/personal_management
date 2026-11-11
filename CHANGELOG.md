@@ -1,3 +1,10 @@
+# [0.24.0](https://github.com/derson26/personal_management/compare/v0.23.2...v0.24.0) (2026-11-11)
+
+
+### Features
+
+* **plano:** vários planos no mesmo mês em moedas diferentes ([#35](https://github.com/derson26/personal_management/issues/35)) ([2a20e15](https://github.com/derson26/personal_management/commit/2a20e15c17953488d5e7a7c632ad63d093a62003))
+
 ## [0.23.2](https://github.com/derson26/personal_management/compare/v0.23.1...v0.23.2) (2026-11-11)
 
 
