@@ -23,7 +23,7 @@ const CAMPOS = ['reforco_necessidade', 'reforco_lazer'] as const
 function totais(ctx: ContextoBD): Map<string, number> {
   const mapa = new Map<string, number>()
   for (const resumo of Object.values(resumosDoEspaco(ctx))) {
-    for (const categoria of resumo.categorias) mapa.set(`${resumo.mes_ano}|${categoria.tipo}`, categoria.restante)
+    for (const categoria of resumo.categorias) mapa.set(`${resumo.id_plano}|${categoria.tipo}`, categoria.restante)
   }
   return mapa
 }

@@ -27,23 +27,35 @@ const { data: contas } = useDados<Conta>('contas')
 const { data: listaMovimentos } = useDados<Movimento>('movimentos')
 
 // --- Seleção (relatório) ----------------------------------------------------
+/** Plano escolhido: «MM-AAAA|SIGLA» (há um plano por mês e por moeda). */
 const filtroMesAno = ref('')
+const { sigla: siglaAtiva } = useMoedaAtiva()
+const planosDaMoeda = computed(() => (planos.value ?? []).filter((p) => p.sigla_da_moeda === siglaAtiva.value))
+// Ao mudar de moeda, o plano escolhido da outra moeda deixa de servir.
+watch(siglaAtiva, () => {
+  if (planoSelecionado.value && planoSelecionado.value.sigla_da_moeda !== siglaAtiva.value) filtroMesAno.value = ''
+})
 const modo = ref<'' | 'Rendimento' | 'Gastos' | 'Contas' | 'Plano'>('')
 
 // --- Derivados -------------------------------------------------------------
 const planoSelecionado = computed(() =>
-  (planos.value ?? []).find((p) => p.mes_ano === filtroMesAno.value) ?? null,
+  (planos.value ?? []).find((p) => p.id_plano === filtroMesAno.value) ?? null,
 )
 
 const mesAnoSelecionado = computed(() => planoSelecionado.value?.mes_ano ?? '')
 const moedaAtiva = computed(() => planoSelecionado.value?.sigla_da_moeda ?? MOEDA_PADRAO)
 
 const gastosDoMes = computed(() =>
-  (gastos.value ?? []).filter((g) => g.mes_ano === mesAnoSelecionado.value),
+  (gastos.value ?? []).filter((g) => g.mes_ano === mesAnoSelecionado.value && g.sigla_da_moeda === moedaAtiva.value),
 )
 const rendimentosDoMes = computed(() =>
-  (rendimentos.value ?? []).filter((r) => r.mes_ano === mesAnoSelecionado.value),
+  (rendimentos.value ?? []).filter(
+    (r) => r.mes_ano === mesAnoSelecionado.value && r.sigla_da_moeda === moedaAtiva.value,
+  ),
 )
+
+/** Contas na moeda do plano escolhido. */
+const contasDaMoeda = computed(() => (contas.value ?? []).filter((c) => c.sigla_da_moeda === moedaAtiva.value))
 
 const totalGastos = computed(() => gastosDoMes.value.reduce((s, g) => s + g.valor, 0))
 const totalRendimentos = computed(() => rendimentosDoMes.value.reduce((s, r) => s + r.valor, 0))
@@ -72,9 +84,7 @@ const resumoSelecionado = computed(() =>
     rendimentos.value ?? [],
     gastos.value ?? [],
     transferenciasPoupancaPorMes(listaMovimentos.value ?? [], contas.value ?? []),
-  )[
-    mesAnoSelecionado.value
-  ] ?? null,
+  )[filtroMesAno.value] ?? null,
 )
 
 const ROTULO_CATEGORIA = {
@@ -112,12 +122,14 @@ const rendimentoTransferido = computed(() => resumoSelecionado.value?.rendimento
   <section>
     <h1>{{ t('painel.titulo') }}</h1>
 
+    <SeletorMoeda />
+
     <div class="linha">
       <div class="campo">
         <label for="p-plano">{{ t('painel.plano') }}</label>
         <select id="p-plano" v-model="filtroMesAno">
           <option value="" disabled>{{ t('painel.escolhePlano') }}</option>
-          <option v-for="plano in planos" :key="plano.mes_ano" :value="plano.mes_ano">
+          <option v-for="plano in planosDaMoeda" :key="plano.id_plano" :value="plano.id_plano">
             {{ nomeDoMes(plano.mes_ano) }} · {{ plano.sigla_da_moeda }}
           </option>
         </select>
@@ -289,8 +301,8 @@ const rendimentoTransferido = computed(() => resumoSelecionado.value?.rendimento
     </template>
 
     <template v-else>
-      <ul v-if="contas?.length" class="lista">
-        <li v-for="conta in contas" :key="conta.id_conta" class="item">
+      <ul v-if="contasDaMoeda.length" class="lista">
+        <li v-for="conta in contasDaMoeda" :key="conta.id_conta" class="item">
           <span class="item__principal">
             <span>{{ conta.nome }}</span>
             <small>

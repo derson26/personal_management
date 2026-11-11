@@ -41,6 +41,7 @@ function criarPlano(mesAno: string, percentagens = true, extra: Record<string, u
   if (percentagens) {
     criarRecurso(ctx, configRecurso('percentagens-plano'), {
       mes_ano: mesAno,
+      sigla_da_moeda: 'EUR',
       percentagem_necessidade: 50,
       percentagem_lazer: 30,
       percentagem_poupanca: 20,

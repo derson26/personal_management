@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Conta, Gasto, Movimento, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
 import { calcularMovimentosProtegidos } from '~/utils/dominio'
-import { calcularPlanos, percentagensPorMes as agruparPercentagens } from '~/utils/plano'
+import { calcularPlanos, chavePlano, percentagensPorPlano } from '~/utils/plano'
 
 const { t } = useI18n()
 
@@ -38,11 +38,20 @@ const contaDoRendimento = computed(() => {
   return (id: number) => mapa.get(id) ?? null
 })
 
-const total = computed(() => (lista.value ?? []).reduce((soma, item) => soma + item.valor, 0))
-const sigla = computed(() => contas.value?.[0]?.sigla_da_moeda ?? MOEDA_PADRAO)
+const total = computed(() => daMoeda.value.reduce((soma, item) => soma + item.valor, 0))
+// Só a moeda escolhida (há um plano por mês e por moeda).
+const { sigla } = useMoedaAtiva()
+const daMoeda = computed(() => (lista.value ?? []).filter((x) => x.sigla_da_moeda === sigla.value))
+const planosDaMoeda = computed(() => (planos.value ?? []).filter((p) => p.sigla_da_moeda === sigla.value))
+const contasDaMoeda = computed(() => (contas.value ?? []).filter((c) => c.sigla_da_moeda === sigla.value))
+// Ao mudar de moeda, os filtros de mês e conta da outra moeda deixam de servir.
+watch(sigla, () => {
+  filtroMes.value = ''
+  filtroConta.value = ''
+})
 
-/** Últimas percentagens registadas por mês. */
-const percentagensPorMes = computed(() => agruparPercentagens(listaPercentagens.value ?? []))
+/** Últimas percentagens registadas por plano («MM-AAAA|SIGLA»). */
+const percentagensDoPlano = computed(() => percentagensPorPlano(listaPercentagens.value ?? []))
 
 type Subdivisao = { rotulo: string; classe: string; percentagem: number; valor: number }
 
@@ -62,9 +71,8 @@ function subdividir(valor: number, perc: PercentagensPlano): Subdivisao[] {
  */
 const transferidos = computed(() => {
   if (filtroConta.value || filtroTipo.value) return []
-  const listaPlanos = planos.value ?? []
   const resumos = calcularPlanos(
-    listaPlanos,
+    planos.value ?? [],
     listaPercentagens.value ?? [],
     todosRendimentos.value ?? [],
     todosGastos.value ?? [],
@@ -77,12 +85,12 @@ const transferidos = computed(() => {
     subdivisao: Subdivisao[]
   }[] = []
 
-  const porData = [...listaPlanos].sort((x, y) => indiceMesAno(y.mes_ano) - indiceMesAno(x.mes_ano))
+  const porData = [...planosDaMoeda.value].sort((x, y) => indiceMesAno(y.mes_ano) - indiceMesAno(x.mes_ano))
   for (const plano of porData) {
-    const resumo = resumos[plano.mes_ano]
+    const resumo = resumos[plano.id_plano]
     if (!resumo || resumo.rendimentoTransferido <= 0) continue
     linhas.push({
-      chave: `transferido-${plano.mes_ano}`,
+      chave: `transferido-${plano.id_plano}`,
       mes_ano: plano.mes_ano,
       valor: resumo.rendimentoTransferido,
       sigla: plano.sigla_da_moeda,
@@ -97,7 +105,7 @@ const subdivisoes = computed(() => {
   const mapa: Record<number, Subdivisao[]> = {}
   for (const rendimento of lista.value ?? []) {
     if (rendimento.tipo_de_rendimento !== 'Salario') continue
-    const perc = percentagensPorMes.value[rendimento.mes_ano]
+    const perc = percentagensDoPlano.value[chavePlano(rendimento.mes_ano, rendimento.sigla_da_moeda)]
     if (!perc) continue
     mapa[rendimento.id_rendimento] = subdividir(rendimento.valor, perc)
   }
@@ -157,12 +165,14 @@ async function apagar(rendimento: Rendimento) {
       </span>
     </div>
 
+    <SeletorMoeda />
+
     <div class="linha">
       <div class="campo">
         <label for="filtro-rend-mes">{{ t('rendimentos.filtrarMes') }}</label>
         <select id="filtro-rend-mes" v-model="filtroMes">
           <option value="">{{ t('comum.todos') }}</option>
-          <option v-for="plano in planos" :key="plano.mes_ano" :value="plano.mes_ano">
+          <option v-for="plano in planosDaMoeda" :key="plano.mes_ano" :value="plano.mes_ano">
             {{ nomeDoMes(plano.mes_ano) }}
           </option>
         </select>
@@ -172,7 +182,7 @@ async function apagar(rendimento: Rendimento) {
         <select id="filtro-rend-conta" v-model="filtroConta">
           <option value="">{{ t('comum.todas') }}</option>
           <optgroup
-            v-for="grupo in agruparContasPorTipo(contas)"
+            v-for="grupo in agruparContasPorTipo(contasDaMoeda)"
             :key="grupo.tipo"
             :label="NOMES_TIPO_CONTA[grupo.tipo] ?? grupo.tipo"
           >
@@ -194,7 +204,7 @@ async function apagar(rendimento: Rendimento) {
 
     <Carregando v-if="pending && !lista" />
 
-    <ul v-else-if="lista?.length || transferidos.length" class="lista">
+    <ul v-else-if="daMoeda.length || transferidos.length" class="lista">
       <li
         v-for="linha in transferidos"
         :key="linha.chave"
@@ -216,7 +226,7 @@ async function apagar(rendimento: Rendimento) {
           </span>
         </div>
       </li>
-      <li v-for="rendimento in lista" :key="rendimento.id_rendimento" class="item">
+      <li v-for="rendimento in daMoeda" :key="rendimento.id_rendimento" class="item">
         <span class="item__principal">
           <span>{{ rendimento.descricao }}</span>
           <small>

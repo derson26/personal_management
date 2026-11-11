@@ -1,0 +1,127 @@
+import { expect, test } from './ajudantes'
+
+test('dois planos no mesmo mês em moedas diferentes, com seletor de moeda', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  await page.evaluate(async () => {
+    const db = window.__db!
+    const eur = await db.criar('contas', {
+      moeda: 'Euro',
+      sigla_da_moeda: 'EUR',
+      tipo_de_conta: 'Ordem',
+      iban_id: 'PT50',
+      valor: 0,
+      nome: 'Conta EUR',
+    })
+    const usd = await db.criar('contas', {
+      moeda: 'Dólar dos Estados Unidos',
+      sigla_da_moeda: 'USD',
+      tipo_de_conta: 'Ordem',
+      iban_id: 'US01',
+      valor: 0,
+      nome: 'Conta USD',
+    })
+    for (const [moeda, sigla] of [
+      ['Euro', 'EUR'],
+      ['Dólar dos Estados Unidos', 'USD'],
+    ]) {
+      await db.criar('planos', { mes_ano: '11-2026', moeda, sigla_da_moeda: sigla })
+      await db.criar('percentagens-plano', {
+        mes_ano: '11-2026',
+        sigla_da_moeda: sigla,
+        percentagem_necessidade: 50,
+        percentagem_lazer: 30,
+        percentagem_poupanca: 20,
+      })
+    }
+    // Cada rendimento entra no plano da moeda da sua conta.
+    await db.criar('rendimentos', {
+      mes_ano: '11-2026',
+      id_conta: eur.id_conta,
+      moeda: 'Euro',
+      sigla_da_moeda: 'EUR',
+      tipo_de_rendimento: 'Salario',
+      valor: 100000,
+      descricao: 'Salário EUR',
+    })
+    await db.criar('rendimentos', {
+      mes_ano: '11-2026',
+      id_conta: usd.id_conta,
+      moeda: 'Dólar dos Estados Unidos',
+      sigla_da_moeda: 'USD',
+      tipo_de_rendimento: 'Salario',
+      valor: 200000,
+      descricao: 'Salário USD',
+    })
+  })
+
+  // /planos: os dois planos de Novembro existem; o seletor mostra um de cada vez.
+  await page.goto('/planos')
+  const seletor = page.getByTestId('seletor-moeda')
+  await expect(seletor).toBeVisible()
+  await seletor.getByRole('button', { name: 'EUR' }).click()
+  await expect(page.getByTestId('plano')).toHaveCount(1)
+  await expect(page.getByTestId('plano')).toContainText('EUR')
+  await expect(page.getByTestId('plano')).toContainText('500,00') // Necessidades 50 % de 1000 €
+  await seletor.getByRole('button', { name: 'USD' }).click()
+  await expect(page.getByTestId('plano')).toHaveCount(1)
+  await expect(page.getByTestId('plano')).toContainText('USD')
+  await expect(page.getByTestId('plano')).toContainText('1000,00') // Necessidades 50 % de 2000 $
+  // Ambos estão Ativos (um plano Ativo por moeda).
+  await expect(page.getByTestId('plano')).toContainText('Ativo')
+
+  // A escolha fica memorizada entre páginas: /rendimentos mostra só os de USD.
+  await page.goto('/rendimentos')
+  await expect(page.getByText('Salário USD')).toBeVisible()
+  await expect(page.getByText('Salário EUR')).toHaveCount(0)
+
+  // Gastos: com a conta em USD, os meses disponíveis são os do plano em USD.
+  await page.goto('/gastos/inserir')
+  await page.locator('#gasto-conta').selectOption({ label: 'Conta USD — US01 (USD)' })
+  await expect(page.locator('#gasto-mes option:not([disabled])')).toHaveText(['Novembro 2026 (USD)'])
+  await page.locator('#gasto-conta').selectOption({ label: 'Conta EUR — PT50 (EUR)' })
+  await expect(page.locator('#gasto-mes option:not([disabled])')).toHaveText(['Novembro 2026 (EUR)'])
+})
+
+test('criar pelo formulário um plano noutra moeda para um mês que já tem plano', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  await page.evaluate(async () => {
+    const db = window.__db!
+    await db.criar('contas', {
+      moeda: 'Euro',
+      sigla_da_moeda: 'EUR',
+      tipo_de_conta: 'Ordem',
+      iban_id: 'PT50',
+      valor: 0,
+      nome: 'Conta EUR',
+    })
+    await db.criar('planos', { mes_ano: '11-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' })
+  })
+
+  const criarUsd = async () => {
+    await page.goto('/planos/inserir')
+    const moeda = page.locator('#plano-moeda')
+    const valorUsd = await moeda.locator('option', { hasText: '(USD)' }).first().getAttribute('value')
+    await moeda.selectOption(valorUsd!)
+    await page.locator('#plano-mes').fill('2026-11')
+    await page.getByRole('button', { name: 'Criar plano' }).click()
+  }
+
+  await criarUsd()
+  await expect(page).toHaveURL(/\/planos$/)
+  const planos = await page.evaluate(async () =>
+    (await window.__db!.listar('planos')).map((p) => `${p.id_plano} ${p.estado}`).sort(),
+  )
+  expect(planos).toEqual(['11-2026|EUR Ativo', '11-2026|USD Ativo'])
+  // A página passa a mostrar a moeda do plano novo.
+  await expect(page.getByTestId('plano')).toContainText('USD')
+
+  // O mesmo mês na mesma moeda não pode repetir: o mês mínimo do novo plano em
+  // USD passa a ser Dezembro (o browser não deixa enviar Novembro).
+  await criarUsd()
+  await expect(page.locator('#plano-mes')).toHaveAttribute('min', '2026-12')
+  await expect(page).toHaveURL(/\/planos\/inserir/)
+  const depois = await page.evaluate(async () => (await window.__db!.listar('planos')).length)
+  expect(depois).toBe(2)
+})

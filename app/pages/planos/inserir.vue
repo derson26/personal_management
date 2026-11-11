@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { PercentagensPlano, Plano } from '~/types/dominio'
+import { percentagensPorPlano, planoMaisRecente as maisRecenteDaMoeda } from '~/utils/plano'
 
 const route = useRoute()
 
@@ -11,14 +12,28 @@ const percentagens = useRecursos<PercentagensPlano>('percentagens-plano')
 const { data: listaPlanos } = useDados<Plano>('planos')
 const { data: listaPercentagens } = useDados<PercentagensPlano>('percentagens-plano')
 const { moedas, siglaDe } = useMoedas()
+const { sigla: siglaAtiva, escolher: escolherMoeda } = useMoedaAtiva()
 
 const erro = ref('')
 const sucesso = ref('')
 const aProcessar = ref(false)
 
-/** `?mes=MM-AAAA` -> editar percentagens de um plano existente. */
-const mesEdicao = computed(() => (typeof route.query.mes === 'string' ? route.query.mes : ''))
-const emEdicao = computed(() => Boolean(mesEdicao.value))
+/**
+ * `?plano=MM-AAAA|SIGLA` -> editar as percentagens de um plano existente (há um
+ * plano por mês e por moeda). Aceita ainda `?mes=MM-AAAA` (o plano desse mês na
+ * moeda escolhida).
+ */
+const idEdicao = computed(() => {
+  if (typeof route.query.plano === 'string') return route.query.plano
+  if (typeof route.query.mes === 'string') return `${route.query.mes}|${siglaAtiva.value}`
+  return ''
+})
+const emEdicao = computed(() => Boolean(idEdicao.value))
+const planoEdicao = computed(() => (listaPlanos.value ?? []).find((p) => p.id_plano === idEdicao.value) ?? null)
+const mesEdicao = computed(() => planoEdicao.value?.mes_ano ?? idEdicao.value.split('|')[0] ?? '')
+const nomeEdicao = computed(() =>
+  planoEdicao.value ? `${nomeDoMes(planoEdicao.value.mes_ano)} (${planoEdicao.value.sigla_da_moeda})` : nomeDoMes(mesEdicao.value),
+)
 
 /** Para onde voltar depois de criar (quando encaminhado com ?return=). */
 const retorno = computed(() => (typeof route.query.return === 'string' ? route.query.return : ''))
@@ -35,13 +50,7 @@ watch(
   { immediate: true },
 )
 
-const percentagensPorMes = computed(() => {
-  const mapa: Record<string, PercentagensPlano> = {}
-  for (const linha of listaPercentagens.value ?? []) {
-    if (!mapa[linha.mes_ano]) mapa[linha.mes_ano] = linha
-  }
-  return mapa
-})
+const percentagensDoPlano = computed(() => percentagensPorPlano(listaPercentagens.value ?? []))
 
 const form = reactive({
   mes: mesAnoParaInput(mesAnoAtual()),
@@ -56,27 +65,27 @@ const soma = computed(
   () => Number(form.necessidade) + Number(form.lazer) + Number(form.poupanca),
 )
 
-/** Plano mais recente (o ativo). A lista vem ordenada do mais recente para o mais antigo. */
-const planoMaisRecente = computed(() => (listaPlanos.value ?? [])[0]?.mes_ano ?? '')
+/** Plano mais recente (o ativo) na moeda do formulário: cada moeda tem o seu. */
+const planoMaisRecente = computed(() => maisRecenteDaMoeda(listaPlanos.value ?? [], form.sigla)?.mes_ano ?? '')
 
-/** Mês mínimo permitido (o seguinte ao plano ativo), no formato do input type="month". */
+/** Mês mínimo permitido (o seguinte ao plano ativo desta moeda), no formato do input type="month". */
 const mesMinimo = computed(() =>
   planoMaisRecente.value ? mesAnoParaInput(proximoMesAno(planoMaisRecente.value)) : '',
 )
 
-/** Preenche moeda/percentagens quando se edita (?mes=). */
+/** Preenche moeda/percentagens quando se edita (?plano=). */
 watch(
-  [mesEdicao, listaPlanos, listaPercentagens],
+  [idEdicao, listaPlanos, listaPercentagens],
   () => {
-    if (!mesEdicao.value) return
+    if (!idEdicao.value) return
 
-    const plano = (listaPlanos.value ?? []).find((item) => item.mes_ano === mesEdicao.value)
+    const plano = planoEdicao.value
     if (plano) {
       form.moeda = plano.moeda
       form.sigla = plano.sigla_da_moeda
     }
 
-    const atuais = percentagensPorMes.value[mesEdicao.value]
+    const atuais = percentagensDoPlano.value[idEdicao.value]
     if (atuais) {
       form.necessidade = percentagemDeDecimal(atuais.percentagem_necessidade)
       form.lazer = percentagemDeDecimal(atuais.percentagem_lazer)
@@ -86,13 +95,24 @@ watch(
   { immediate: true },
 )
 
-/** Em modo de criação, sugere o mês seguinte ao plano ativo. */
+/** Em modo de criação, começa na moeda escolhida nas páginas. */
 watch(
-  listaPlanos,
-  (atual) => {
+  siglaAtiva,
+  (sigla) => {
+    if (emEdicao.value || !sigla) return
+    const moeda = (listaPlanos.value ?? []).find((p) => p.sigla_da_moeda === sigla)?.moeda
+    form.sigla = sigla
+    form.moeda = moeda ?? moedas.value.find((m) => m.sigla === sigla)?.moeda ?? form.moeda
+  },
+  { immediate: true },
+)
+
+/** Em modo de criação, sugere o mês seguinte ao plano ativo da moeda escolhida. */
+watch(
+  [listaPlanos, () => form.sigla],
+  () => {
     if (emEdicao.value) return
-    const maisRecente = (atual ?? [])[0]?.mes_ano
-    if (maisRecente) form.mes = mesAnoParaInput(proximoMesAno(maisRecente))
+    if (planoMaisRecente.value) form.mes = mesAnoParaInput(proximoMesAno(planoMaisRecente.value))
   },
   { immediate: true },
 )
@@ -119,6 +139,10 @@ async function guardar() {
 
   if (!emEdicao.value) {
     const mesAno = inputParaMesAno(form.mes)
+    if ((listaPlanos.value ?? []).some((p) => p.mes_ano === mesAno && p.sigla_da_moeda === form.sigla)) {
+      erro.value = t('planos.erroJaExiste', { mes: nomeDoMes(mesAno), moeda: form.sigla })
+      return
+    }
     if (planoMaisRecente.value && indiceMesAno(mesAno) <= indiceMesAno(planoMaisRecente.value)) {
       erro.value = t('planos.erroAnteriorAtivo', { mes: nomeDoMes(planoMaisRecente.value) })
       return
@@ -128,11 +152,11 @@ async function guardar() {
   aProcessar.value = true
   try {
     if (emEdicao.value) {
-      const atuais = percentagensPorMes.value[mesEdicao.value]
+      const atuais = percentagensDoPlano.value[idEdicao.value]
       if (atuais) {
         await percentagens.atualizar(atuais.id_percentagem_plano, corpoPercentagens)
       } else {
-        await percentagens.criar({ mes_ano: mesEdicao.value, ...corpoPercentagens })
+        await percentagens.criar({ mes_ano: mesEdicao.value, sigla_da_moeda: form.sigla, ...corpoPercentagens })
       }
       await navigateTo(retorno.value || '/planos')
       return
@@ -144,7 +168,9 @@ async function guardar() {
       moeda: form.moeda,
       sigla_da_moeda: form.sigla,
     })
-    await percentagens.criar({ mes_ano: mesAno, ...corpoPercentagens })
+    await percentagens.criar({ mes_ano: mesAno, sigla_da_moeda: form.sigla, ...corpoPercentagens })
+    // Mostra a moeda do plano novo nas páginas.
+    escolherMoeda(form.sigla)
 
     await navigateTo(retorno.value || '/planos')
   } catch (e) {
@@ -157,14 +183,14 @@ async function guardar() {
 
 <template>
   <section class="cartao">
-    <h2>{{ emEdicao ? t('planos.editarPercentagensDe', { mes: nomeDoMes(mesEdicao) }) : t('planos.novo') }}</h2>
+    <h2>{{ emEdicao ? t('planos.editarPercentagensDe', { mes: nomeEdicao }) : t('planos.novo') }}</h2>
 
     <Avisos :erro="erro" :sucesso="sucesso" />
 
     <form @submit.prevent="guardar">
       <template v-if="emEdicao">
         <p class="aviso aviso--info">
-          {{ t('planos.edicaoInfo', { mes: nomeDoMes(mesEdicao) }) }}
+          {{ t('planos.edicaoInfo', { mes: nomeEdicao }) }}
         </p>
       </template>
 

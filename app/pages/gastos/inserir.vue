@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Conta, Gasto, Movimento, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
-import { calcularPlanos, transferenciasPoupancaPorMes } from '~/utils/plano'
+import { calcularPlanos, chavePlano, transferenciasPoupancaPorMes } from '~/utils/plano'
 
 const { t } = useI18n()
 
@@ -50,13 +50,17 @@ const form = reactive({
   data: '',
 })
 
+// Moeda escolhida nas páginas: a conta por omissão é dessa moeda.
+const { sigla: siglaAtiva } = useMoedaAtiva()
+
 /** Valores por omissão + preenchimento quando se edita (?id=). */
 watch(
   [id, planos, contas, listaGastos],
   () => {
-    const ativo = (planos.value ?? []).find((plano) => plano.estado === 'Ativo')
-    if (!form.mes_ano && ativo) form.mes_ano = ativo.mes_ano
-    if (!form.id_conta && contas.value?.length) form.id_conta = contas.value[0]!.id_conta
+    if (!form.id_conta && contas.value?.length) {
+      const daMoeda = contas.value.find((c) => c.sigla_da_moeda === siglaAtiva.value)
+      form.id_conta = (daMoeda ?? contas.value[0]!).id_conta
+    }
 
     const registo = (listaGastos.value ?? []).find((gasto) => gasto.id_gasto === id.value)
     if (!registo) return
@@ -76,8 +80,26 @@ const contaSelecionada = computed(
   () => (contas.value ?? []).find((conta) => conta.id_conta === Number(form.id_conta)) ?? null,
 )
 
+/**
+ * O gasto entra no plano do mês na moeda da conta (há um plano por mês e por
+ * moeda): os meses disponíveis são os dos planos dessa moeda.
+ */
+const siglaConta = computed(() => contaSelecionada.value?.sigla_da_moeda ?? siglaAtiva.value)
+const planosDaConta = computed(() => (planos.value ?? []).filter((p) => p.sigla_da_moeda === siglaConta.value))
+
 const planoEscolhido = computed(
-  () => (planos.value ?? []).find((plano) => plano.mes_ano === form.mes_ano) ?? null,
+  () => planosDaConta.value.find((plano) => plano.mes_ano === form.mes_ano) ?? null,
+)
+
+// Ao mudar de conta (e de moeda), o mês passa para o plano Ativo dessa moeda.
+watch(
+  [siglaConta, planos],
+  () => {
+    if (planoEscolhido.value) return
+    const ativo = planosDaConta.value.find((plano) => plano.estado === 'Ativo')
+    form.mes_ano = ativo?.mes_ano ?? ''
+  },
+  { immediate: true },
 )
 
 /** O gasto que está a ser editado (o seu valor antigo volta a ficar disponível). */
@@ -96,12 +118,15 @@ const disponivelNoPlano = computed(() => {
     listaRendimentos.value ?? [],
     listaGastos.value ?? [],
     transferenciasPoupancaPorMes(listaMovimentos.value ?? [], contas.value ?? []),
-  )[form.mes_ano]
+  )[chavePlano(form.mes_ano, siglaConta.value)]
   const categoria = resumo?.categorias.find((c) => c.tipo === form.tipo_de_gasto)
   if (!categoria) return null
   const original = gastoOriginal.value
   const devolvido =
-    original && original.mes_ano === form.mes_ano && original.tipo_de_gasto === form.tipo_de_gasto
+    original &&
+    original.mes_ano === form.mes_ano &&
+    original.sigla_da_moeda === siglaConta.value &&
+    original.tipo_de_gasto === form.tipo_de_gasto
       ? original.valor
       : 0
   return categoria.restante + devolvido
@@ -184,12 +209,12 @@ async function guardar() {
           <select id="gasto-mes" v-model="form.mes_ano">
             <option value="" disabled>{{ t('comum.escolherMes') }}</option>
             <option
-              v-for="plano in planos"
-              :key="plano.mes_ano"
+              v-for="plano in planosDaConta"
+              :key="plano.id_plano"
               :value="plano.mes_ano"
               :disabled="plano.estado !== 'Ativo'"
             >
-              {{ nomeDoMes(plano.mes_ano) }}{{ plano.estado !== 'Ativo' ? ` — ${plano.estado}` : '' }}
+              {{ nomeDoMes(plano.mes_ano) }} ({{ plano.sigla_da_moeda }}){{ plano.estado !== 'Ativo' ? ` — ${plano.estado}` : '' }}
             </option>
           </select>
         </div>
@@ -203,7 +228,7 @@ async function guardar() {
               :label="NOMES_TIPO_CONTA[grupo.tipo] ?? grupo.tipo"
             >
               <option v-for="conta in grupo.contas" :key="conta.id_conta" :value="conta.id_conta">
-                {{ conta.nome }} — {{ conta.iban_id }}
+                {{ conta.nome }} — {{ conta.iban_id }} ({{ conta.sigla_da_moeda }})
               </option>
             </optgroup>
           </select>
@@ -266,7 +291,7 @@ async function guardar() {
       <p v-if="planoInativo" class="aviso aviso--erro">{{ t('gastos.planoNaoAtivo') }}</p>
       <p v-else-if="semPercentagens" class="aviso aviso--erro">
         {{ t('planos.semPercentagensDefinidas') }}
-        <NuxtLink :to="`/planos/inserir?mes=${form.mes_ano}`">{{ t('planos.definePercentagens') }}</NuxtLink>
+        <NuxtLink :to="`/planos/inserir?plano=${encodeURIComponent(chavePlano(form.mes_ano, siglaConta))}`">{{ t('planos.definePercentagens') }}</NuxtLink>
         {{ t('comum.primeiro') }}.
       </p>
       <p v-else-if="excedePlano" class="aviso aviso--erro" data-testid="excede-plano">

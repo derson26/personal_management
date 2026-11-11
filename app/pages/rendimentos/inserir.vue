@@ -46,13 +46,17 @@ const form = reactive({
   data: '',
 })
 
+// Moeda escolhida nas páginas: a conta por omissão é dessa moeda.
+const { sigla: siglaAtiva } = useMoedaAtiva()
+
 /** Valores por omissão + preenchimento quando se edita (?id=). */
 watch(
   [id, planos, contas, listaRendimentos],
   () => {
-    const ativo = (planos.value ?? []).find((plano) => plano.estado === 'Ativo')
-    if (!form.mes_ano && ativo) form.mes_ano = ativo.mes_ano
-    if (!form.id_conta && contas.value?.length) form.id_conta = contas.value[0]!.id_conta
+    if (!form.id_conta && contas.value?.length) {
+      const daMoeda = contas.value.find((c) => c.sigla_da_moeda === siglaAtiva.value)
+      form.id_conta = (daMoeda ?? contas.value[0]!).id_conta
+    }
 
     const registo = (listaRendimentos.value ?? []).find(
       (item) => item.id_rendimento === id.value,
@@ -71,6 +75,23 @@ watch(
 
 const contaSelecionada = computed(
   () => (contas.value ?? []).find((conta) => conta.id_conta === Number(form.id_conta)) ?? null,
+)
+
+/**
+ * O rendimento entra no plano do mês na moeda da conta (há um plano por mês e
+ * por moeda): os meses disponíveis são os dos planos dessa moeda.
+ */
+const siglaConta = computed(() => contaSelecionada.value?.sigla_da_moeda ?? siglaAtiva.value)
+const planosDaConta = computed(() => (planos.value ?? []).filter((p) => p.sigla_da_moeda === siglaConta.value))
+
+// Ao mudar de conta (e de moeda), o mês passa para o plano Ativo dessa moeda.
+watch(
+  [siglaConta, planos],
+  () => {
+    if (planosDaConta.value.some((p) => p.mes_ano === form.mes_ano)) return
+    form.mes_ano = planosDaConta.value.find((plano) => plano.estado === 'Ativo')?.mes_ano ?? ''
+  },
+  { immediate: true },
 )
 
 /** Mínimo permitido (em cêntimos) quando o rendimento está protegido (?min=). */
@@ -158,12 +179,12 @@ async function guardar() {
           <select id="rend-mes" v-model="form.mes_ano">
             <option value="" disabled>{{ t('comum.escolherMes') }}</option>
             <option
-              v-for="plano in planos"
-              :key="plano.mes_ano"
+              v-for="plano in planosDaConta"
+              :key="plano.id_plano"
               :value="plano.mes_ano"
               :disabled="plano.estado !== 'Ativo'"
             >
-              {{ nomeDoMes(plano.mes_ano) }}{{ plano.estado !== 'Ativo' ? ` — ${plano.estado}` : '' }}
+              {{ nomeDoMes(plano.mes_ano) }} ({{ plano.sigla_da_moeda }}){{ plano.estado !== 'Ativo' ? ` — ${plano.estado}` : '' }}
             </option>
           </select>
         </div>
@@ -177,7 +198,7 @@ async function guardar() {
               :label="NOMES_TIPO_CONTA[grupo.tipo] ?? grupo.tipo"
             >
               <option v-for="conta in grupo.contas" :key="conta.id_conta" :value="conta.id_conta">
-                {{ conta.nome }}
+                {{ conta.nome }} ({{ conta.sigla_da_moeda }})
               </option>
             </optgroup>
           </select>

@@ -17,6 +17,7 @@ test('um gasto só passa com plano ativo e valor disponível; sem valor, pede re
     await db.criar('planos', { mes_ano: '10-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' })
     const perc = await db.criar('percentagens-plano', {
       mes_ano: '10-2026',
+      sigla_da_moeda: 'EUR',
       percentagem_necessidade: 50,
       percentagem_lazer: 30,
       percentagem_poupanca: 20,

@@ -16,6 +16,10 @@ const { data: listaMovimentos } = useDados<Movimento>('movimentos')
 const erro = ref('')
 const sucesso = ref('')
 
+// Um plano por mês e por moeda: a lista mostra os planos da moeda escolhida.
+const { sigla } = useMoedaAtiva()
+const listaMoeda = computed(() => (lista.value ?? []).filter((p) => p.sigla_da_moeda === sigla.value))
+
 // --- Paginação --------------------------------------------------------------
 /** 0 = "Todos" (sem paginação). */
 const porPagina = ref(0)
@@ -29,7 +33,7 @@ const OPCOES_POR_PAGINA = computed(() => [
   { rotulo: '10', valor: 10 },
 ])
 
-const totalPlanos = computed(() => lista.value?.length ?? 0)
+const totalPlanos = computed(() => listaMoeda.value.length)
 
 const totalPaginas = computed(() =>
   porPagina.value > 0 ? Math.max(1, Math.ceil(totalPlanos.value / porPagina.value)) : 1,
@@ -37,7 +41,7 @@ const totalPaginas = computed(() =>
 
 /** Planos da página atual (ou todos, quando `porPagina` é 0). */
 const planosPaginados = computed(() => {
-  const todos = lista.value ?? []
+  const todos = listaMoeda.value
   if (porPagina.value <= 0) return todos
   const inicio = (pagina.value - 1) * porPagina.value
   return todos.slice(inicio, inicio + porPagina.value)
@@ -78,7 +82,7 @@ const CLASSE_CATEGORIA: Record<TipoCategoria, string> = {
 
 /** As três categorias de um plano com orçado, gasto, restante e progresso. */
 function categoriasDoPlano(plano: Plano) {
-  const resumo = resumos.value[plano.mes_ano]
+  const resumo = resumos.value[plano.id_plano]
   if (!resumo?.categorias.length) return null
   return resumo.categorias.map((c) => ({
     rotulo: ROTULO_CATEGORIA.value[c.tipo],
@@ -94,24 +98,25 @@ function categoriasDoPlano(plano: Plano) {
 }
 
 function transferidoDoPlano(plano: Plano): number {
-  return resumos.value[plano.mes_ano]?.rendimentoTransferido ?? 0
+  return resumos.value[plano.id_plano]?.rendimentoTransferido ?? 0
 }
 
-async function editarPercentagens(mesAno: string) {
-  await navigateTo(`/planos/inserir?mes=${mesAno}`)
+async function editarPercentagens(idPlano: string) {
+  await navigateTo(`/planos/inserir?plano=${encodeURIComponent(idPlano)}`)
 }
 
-async function apagar(mesAno: string) {
-  const plano = (lista.value ?? []).find((item) => item.mes_ano === mesAno)
+async function apagar(idPlano: string) {
+  const plano = (lista.value ?? []).find((item) => item.id_plano === idPlano)
   if (plano && plano.estado !== 'Ativo') {
     erro.value = t('planos.erroSoAtivoApagar')
     return
   }
-  if (!(await confirmar(t('planos.confirmarApagar', { mes: nomeDoMes(mesAno) })))) return
+  const nome = plano ? `${nomeDoMes(plano.mes_ano)} (${plano.sigla_da_moeda})` : idPlano
+  if (!(await confirmar(t('planos.confirmarApagar', { mes: nome })))) return
   erro.value = ''
   sucesso.value = ''
   try {
-    await planos.remover(mesAno)
+    await planos.remover(idPlano)
     await refresh()
     sucesso.value = t('planos.apagado')
   } catch (e) {
@@ -129,10 +134,18 @@ async function apagar(mesAno: string) {
       <NuxtLink class="btn btn--pequeno btn--primario" to="/planos/inserir">{{ t('planos.novo') }}</NuxtLink>
     </div>
 
+    <SeletorMoeda />
+
     <Carregando v-if="pending && !lista" />
 
-    <ul v-else-if="lista?.length" class="lista">
-      <li v-for="plano in planosPaginados" :key="plano.mes_ano" class="item" style="align-items: flex-start">
+    <ul v-else-if="listaMoeda.length" class="lista">
+      <li
+        v-for="plano in planosPaginados"
+        :key="plano.id_plano"
+        class="item"
+        style="align-items: flex-start"
+        data-testid="plano"
+      >
         <div class="item__principal" style="flex: 1 1 14rem">
           <span>
             <strong>{{ nomeDoMes(plano.mes_ano) }}</strong>
@@ -203,7 +216,7 @@ async function apagar(mesAno: string) {
             class="btn btn--pequeno"
             :disabled="plano.estado !== 'Ativo'"
             :title="plano.estado !== 'Ativo' ? t('planos.erroSoAtivoAlterar') : ''"
-            @click="editarPercentagens(plano.mes_ano)"
+            @click="editarPercentagens(plano.id_plano)"
           >
             {{ t('planos.editarPercentagens') }}
           </button>
@@ -211,7 +224,7 @@ async function apagar(mesAno: string) {
             class="btn btn--pequeno"
             :disabled="plano.estado !== 'Ativo'"
             :title="plano.estado !== 'Ativo' ? t('planos.erroSoAtivoAlterar') : ''"
-            @click="navigateTo('/planos/reforcar')"
+            @click="navigateTo(`/planos/reforcar?plano=${encodeURIComponent(plano.id_plano)}`)"
           >
             {{ t('comum.reforcar') }}
           </button>
@@ -222,7 +235,7 @@ async function apagar(mesAno: string) {
             class="btn btn--pequeno btn--perigo"
             :disabled="plano.estado !== 'Ativo'"
             :title="plano.estado !== 'Ativo' ? t('planos.erroSoAtivoApagar') : ''"
-            @click="apagar(plano.mes_ano)"
+            @click="apagar(plano.id_plano)"
           >
             {{ t('comum.apagar') }}
           </button>

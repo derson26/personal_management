@@ -21,9 +21,12 @@ const colunas = computed<ColunaAnalise[]>(() => [
 
 type GrupoGasto = { mes_ano: string; sigla: string; necessidade: number; lazer: number; poupanca: number }
 
+// Só os gastos da moeda escolhida (há um plano por mês e por moeda).
+const { sigla } = useMoedaAtiva()
+
 const grupos = computed<GrupoGasto[]>(() => {
   const mapa = new Map<string, GrupoGasto>()
-  for (const g of lista.value ?? []) {
+  for (const g of (lista.value ?? []).filter((x) => x.sigla_da_moeda === sigla.value)) {
     const e = mapa.get(g.mes_ano) ?? {
       mes_ano: g.mes_ano,
       sigla: g.sigla_da_moeda,
@@ -39,7 +42,6 @@ const grupos = computed<GrupoGasto[]>(() => {
   return [...mapa.values()].sort((a, b) => indiceMesAno(a.mes_ano) - indiceMesAno(b.mes_ano))
 })
 
-const sigla = computed(() => lista.value?.[0]?.sigla_da_moeda ?? 'EUR')
 
 function linhaDe(g: GrupoGasto): LinhaAnalise {
   return {
@@ -98,6 +100,8 @@ async function descarregarAnalise() {
         </button>
       </div>
     </div>
+
+    <SeletorMoeda />
 
     <p v-if="!grupos.length" class="fraco">{{ t('gastos.semGastosAnalise') }}</p>
 

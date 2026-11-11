@@ -178,11 +178,91 @@ export function migrarPoupancaPlano(db: Database): boolean {
     (linha) => Object.fromEntries(cols.map((c, i) => [c, linha[i]])) as unknown as ContaValorBase,
   )
   for (const [mesAno, sigla] of ativos[0].values) {
-    db.run("UPDATE Plano SET poupanca_inicial = ?, poupanca_inicial_em = datetime('now') WHERE mes_ano = ?", [
-      poupancaTotal(contas, String(sigla)),
-      String(mesAno),
-    ])
+    db.run(
+      "UPDATE Plano SET poupanca_inicial = ?, poupanca_inicial_em = datetime('now') WHERE mes_ano = ? AND sigla_da_moeda = ?",
+      [poupancaTotal(contas, String(sigla)), String(mesAno), String(sigla)],
+    )
   }
+  return true
+}
+
+/** Extrai o `CREATE TABLE IF NOT EXISTS <tabela> (...);` do schema. */
+function criarTabelaDoSchema(schemaSql: string, tabela: string): string {
+  const inicio = schemaSql.indexOf(`CREATE TABLE IF NOT EXISTS ${tabela} (`)
+  if (inicio < 0) throw new Error(`Tabela ${tabela} não encontrada no schema`)
+  const fim = schemaSql.indexOf('\n);', inicio)
+  return schemaSql.slice(inicio, fim + 3)
+}
+
+/** Colunas normais de uma tabela (sem as colunas geradas). */
+function colunasNormais(db: Database, tabela: string): string[] {
+  const info = db.exec(`PRAGMA table_xinfo('${tabela}')`)
+  // `hidden`: 0 = normal; 2/3 = coluna gerada.
+  return (info[0]?.values ?? []).filter((linha) => Number(linha[6]) === 0).map((linha) => String(linha[1]))
+}
+
+/** Índices que dependem das colunas novas (não podem estar no schema: bases antigas). */
+function indicesPlanoMoeda(db: Database): void {
+  if (colunasNormais(db, 'Percentagem_Plano').includes('sigla_da_moeda')) {
+    db.run('CREATE INDEX IF NOT EXISTS idx_percentagem_plano_plano ON Percentagem_Plano(mes_ano, sigla_da_moeda)')
+  }
+  const plano = db.exec("PRAGMA table_xinfo('Plano')")
+  if ((plano[0]?.values ?? []).some((linha) => linha[1] === 'id_plano')) {
+    db.run('CREATE UNIQUE INDEX IF NOT EXISTS idx_plano_id ON Plano(id_plano)')
+  }
+}
+
+/**
+ * Migração «um plano por mês e por moeda»: o `Plano` passa a ter a chave
+ * (mes_ano, sigla_da_moeda) e a coluna `id_plano`; o `Percentagem_Plano` ganha a
+ * moeda (a do plano desse mês); `Gasto` e `Rendimento` deixam a chave estrangeira
+ * para `Plano(mes_ano)` (deixava de ser válida). As quatro tabelas são
+ * reconstruídas (criar nova → copiar → apagar → renomear) e os triggers e índices
+ * recriados a partir do schema. Devolve `true` quando migrou (há dados a gravar).
+ */
+export function migrarPlanoMoeda(db: Database, schemaSql: string): boolean {
+  const info = db.exec("PRAGMA table_info('Plano')")
+  const chave = (info[0]?.values ?? []).filter((linha) => Number(linha[5]) > 0)
+  if (chave.length !== 1) {
+    indicesPlanoMoeda(db)
+    return false // base nova ou já migrada
+  }
+
+  const tabelas = ['Plano', 'Percentagem_Plano', 'Gasto', 'Rendimento'] as const
+  db.run('BEGIN')
+  try {
+    for (const tabela of tabelas) {
+      db.run(
+        criarTabelaDoSchema(schemaSql, tabela).replace(
+          `CREATE TABLE IF NOT EXISTS ${tabela} (`,
+          `CREATE TABLE ${tabela}_novo (`,
+        ),
+      )
+      const antigas = colunasNormais(db, tabela)
+      const comuns = colunasNormais(db, `${tabela}_novo`).filter((c) => antigas.includes(c))
+      if (tabela === 'Percentagem_Plano') {
+        // A moeda das percentagens é a do plano desse mês (havia um só por mês).
+        const lista = comuns.filter((c) => c !== 'sigla_da_moeda')
+        db.run(`
+          INSERT INTO Percentagem_Plano_novo (${lista.join(', ')}, sigla_da_moeda)
+          SELECT ${lista.map((c) => `p.${c}`).join(', ')},
+                 COALESCE((SELECT pl.sigla_da_moeda FROM Plano pl WHERE pl.mes_ano = p.mes_ano),
+                          (SELECT sigla_da_moeda FROM Plano LIMIT 1), 'EUR')
+            FROM Percentagem_Plano p`)
+      } else {
+        db.run(`INSERT INTO ${tabela}_novo (${comuns.join(', ')}) SELECT ${comuns.join(', ')} FROM ${tabela}`)
+      }
+    }
+    for (const tabela of [...tabelas].reverse()) db.run(`DROP TABLE ${tabela}`)
+    for (const tabela of tabelas) db.run(`ALTER TABLE ${tabela}_novo RENAME TO ${tabela}`)
+    // Triggers (Gasto/Rendimento/Percentagem) e índices voltam a ser criados.
+    db.run(schemaSql)
+    db.run('COMMIT')
+  } catch (erro) {
+    db.run('ROLLBACK')
+    throw erro
+  }
+  indicesPlanoMoeda(db)
   return true
 }
 
@@ -195,7 +275,8 @@ export function garantirSchemaSync(db: Database, schemaSql: string): boolean {
   migrarMovimento(db, schemaSql)
   migrarTriggerAcerto(db, schemaSql)
   migrarDesafioDataInicio(db)
-  const dadosAlterados = migrarPoupancaPlano(db)
+  const planoMoeda = migrarPlanoMoeda(db, schemaSql)
+  const dadosAlterados = migrarPoupancaPlano(db) || planoMoeda
 
   db.run(`
     CREATE TABLE IF NOT EXISTS Evento (

@@ -16,6 +16,7 @@ test('os reforços somam-se e podem ser editados sem deixar a categoria negativa
     await db.criar('planos', { mes_ano: '11-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' })
     const perc = await db.criar('percentagens-plano', {
       mes_ano: '11-2026',
+      sigla_da_moeda: 'EUR',
       percentagem_necessidade: 50,
       percentagem_lazer: 30,
       percentagem_poupanca: 20,

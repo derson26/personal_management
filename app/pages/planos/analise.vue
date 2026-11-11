@@ -22,16 +22,22 @@ const colunas = computed<ColunaAnalise[]>(() => [
 
 type GrupoPlano = { mes_ano: string; sigla: string; rendimentos: number; gastos: number }
 
+// Só os planos (e valores) da moeda escolhida: há um plano por mês e por moeda.
+const { sigla } = useMoedaAtiva()
+
 const grupos = computed<GrupoPlano[]>(() => {
   const rendPorMes = new Map<string, number>()
   for (const r of rendimentos.value ?? []) {
+    if (r.sigla_da_moeda !== sigla.value) continue
     rendPorMes.set(r.mes_ano, (rendPorMes.get(r.mes_ano) ?? 0) + r.valor)
   }
   const gastosPorMes = new Map<string, number>()
   for (const g of gastos.value ?? []) {
+    if (g.sigla_da_moeda !== sigla.value) continue
     gastosPorMes.set(g.mes_ano, (gastosPorMes.get(g.mes_ano) ?? 0) + g.valor)
   }
   return (planos.value ?? [])
+    .filter((p) => p.sigla_da_moeda === sigla.value)
     .map((p) => ({
       mes_ano: p.mes_ano,
       sigla: p.sigla_da_moeda,
@@ -41,7 +47,6 @@ const grupos = computed<GrupoPlano[]>(() => {
     .sort((a, b) => indiceMesAno(a.mes_ano) - indiceMesAno(b.mes_ano))
 })
 
-const sigla = computed(() => planos.value?.[0]?.sigla_da_moeda ?? 'EUR')
 
 function linhaDe(g: GrupoPlano): LinhaAnalise {
   return {
@@ -95,6 +100,8 @@ async function descarregarAnalise() {
         </button>
       </div>
     </div>
+
+    <SeletorMoeda />
 
     <p v-if="!grupos.length" class="fraco">{{ t('planos.semPlanosAnalise') }}</p>
 

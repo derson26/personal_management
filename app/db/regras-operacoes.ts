@@ -11,6 +11,7 @@
  * ações continuam livres.
  */
 import { ErroRecurso, type ContextoBD, type Linha } from './repositorio'
+import { ERRO_MOEDA_CONTA, siglaDaConta } from './regras-gastos'
 
 export const ERRO_RENDIMENTO_SEM_PLANO = 'Só podes registar rendimentos no plano ativo.'
 export const ERRO_OPERACAO_SEM_PLANO =
@@ -21,15 +22,22 @@ export function mesAnoDaData(data: string): string {
   return `${data.slice(5, 7)}-${data.slice(0, 4)}`
 }
 
-function ehPlanoAtivo(ctx: ContextoBD, mesAno: string): boolean {
-  const plano = ctx.consultar('SELECT estado FROM Plano WHERE mes_ano = ?', [mesAno])[0]
+/** Há um plano Ativo neste mês, na moeda indicada? (um plano por mês e por moeda) */
+function ehPlanoAtivo(ctx: ContextoBD, mesAno: string, sigla: string): boolean {
+  const plano = ctx.consultar('SELECT estado FROM Plano WHERE mes_ano = ? AND sigla_da_moeda = ?', [mesAno, sigla])[0]
   return plano?.estado === 'Ativo'
 }
 
-/** Rendimentos: só no plano Ativo. `atual` é o rendimento antes de atualizar. */
+/**
+ * Rendimentos: só no plano Ativo do mês, na moeda da conta. `atual` é o
+ * rendimento antes de atualizar.
+ */
 export function exigirPlanoAtivoRendimento(ctx: ContextoBD, corpo: Record<string, unknown>, atual: Linha | null) {
   const mesAno = String(corpo.mes_ano ?? atual?.mes_ano ?? '')
-  if (!ehPlanoAtivo(ctx, mesAno)) throw new ErroRecurso(ERRO_RENDIMENTO_SEM_PLANO)
+  const sigla = siglaDaConta(ctx, corpo.id_conta ?? atual?.id_conta)
+  const siglaRendimento = corpo.sigla_da_moeda ?? atual?.sigla_da_moeda
+  if (sigla && siglaRendimento !== undefined && siglaRendimento !== sigla) throw new ErroRecurso(ERRO_MOEDA_CONTA)
+  if (!ehPlanoAtivo(ctx, mesAno, sigla)) throw new ErroRecurso(ERRO_RENDIMENTO_SEM_PLANO)
 }
 
 /** Depósitos (e acertos do formulário de depósito) não precisam de plano. */
@@ -46,8 +54,14 @@ export function transferenciaPrecisaDePlano(ctx: ContextoBD, corpo: Record<strin
   return !(contas.length === 2 && contas.every((c) => c.tipo_de_conta === 'Ordem'))
 }
 
-/** Movimentos e transferências: a data tem de cair no mês do plano Ativo. */
-export function exigirPlanoAtivoData(ctx: ContextoBD, data: unknown) {
+/**
+ * Movimentos e transferências: a data tem de cair no mês do plano Ativo da
+ * moeda da conta (`idConta`: a conta do movimento ou a de origem).
+ */
+export function exigirPlanoAtivoData(ctx: ContextoBD, data: unknown, idConta: unknown) {
   const texto = typeof data === 'string' ? data : ''
-  if (texto.length < 10 || !ehPlanoAtivo(ctx, mesAnoDaData(texto))) throw new ErroRecurso(ERRO_OPERACAO_SEM_PLANO)
+  const sigla = siglaDaConta(ctx, idConta)
+  if (texto.length < 10 || !ehPlanoAtivo(ctx, mesAnoDaData(texto), sigla)) {
+    throw new ErroRecurso(ERRO_OPERACAO_SEM_PLANO)
+  }
 }

@@ -25,26 +25,69 @@ beforeEach(async () => {
 const plano = (mesAno: string) =>
   criarRecurso(ctx, configRecurso('planos'), { mes_ano: mesAno, moeda: 'Euro', sigla_da_moeda: 'EUR' })
 
+const conta = (sigla = 'EUR') =>
+  Number(
+    criarRecurso(ctx, configRecurso('contas'), {
+      moeda: sigla === 'EUR' ? 'Euro' : 'Dólar dos Estados Unidos',
+      sigla_da_moeda: sigla,
+      tipo_de_conta: 'Ordem',
+      iban_id: `PT-${sigla}`,
+      valor: 0,
+      nome: sigla,
+    }).id_conta,
+  )
+
 describe('o plano Ativo controla rendimentos, movimentos e transferências', () => {
   it('converte a data no mês do plano', () => {
     expect(mesAnoDaData('2026-11-09')).toBe('11-2026')
   })
 
   it('sem plano, recusa tudo', () => {
-    expect(() => exigirPlanoAtivoRendimento(ctx, { mes_ano: '11-2026' }, null)).toThrow(ERRO_RENDIMENTO_SEM_PLANO)
-    expect(() => exigirPlanoAtivoData(ctx, '2026-11-09')).toThrow(ERRO_OPERACAO_SEM_PLANO)
-    expect(() => exigirPlanoAtivoData(ctx, undefined)).toThrow(ERRO_OPERACAO_SEM_PLANO)
+    const eur = conta()
+    expect(() => exigirPlanoAtivoRendimento(ctx, { mes_ano: '11-2026', id_conta: eur }, null)).toThrow(
+      ERRO_RENDIMENTO_SEM_PLANO,
+    )
+    expect(() => exigirPlanoAtivoData(ctx, '2026-11-09', eur)).toThrow(ERRO_OPERACAO_SEM_PLANO)
+    expect(() => exigirPlanoAtivoData(ctx, undefined, eur)).toThrow(ERRO_OPERACAO_SEM_PLANO)
   })
 
   it('aceita só no plano Ativo (o anterior passa a Anterior)', () => {
+    const eur = conta()
     plano('10-2026')
-    expect(() => exigirPlanoAtivoData(ctx, '2026-10-01')).not.toThrow()
+    expect(() => exigirPlanoAtivoData(ctx, '2026-10-01', eur)).not.toThrow()
     plano('11-2026')
-    expect(() => exigirPlanoAtivoData(ctx, '2026-10-31')).toThrow(ERRO_OPERACAO_SEM_PLANO)
-    expect(() => exigirPlanoAtivoData(ctx, '2026-11-30')).not.toThrow()
-    expect(() => exigirPlanoAtivoRendimento(ctx, { mes_ano: '10-2026' }, null)).toThrow(ERRO_RENDIMENTO_SEM_PLANO)
-    // Ao atualizar sem mudar o mês, usa o mês do rendimento atual.
-    expect(() => exigirPlanoAtivoRendimento(ctx, { descricao: 'x' }, { mes_ano: '11-2026' })).not.toThrow()
+    expect(() => exigirPlanoAtivoData(ctx, '2026-10-31', eur)).toThrow(ERRO_OPERACAO_SEM_PLANO)
+    expect(() => exigirPlanoAtivoData(ctx, '2026-11-30', eur)).not.toThrow()
+    expect(() => exigirPlanoAtivoRendimento(ctx, { mes_ano: '10-2026', id_conta: eur }, null)).toThrow(
+      ERRO_RENDIMENTO_SEM_PLANO,
+    )
+    // Ao atualizar sem mudar o mês nem a conta, usa os do rendimento atual.
+    expect(() =>
+      exigirPlanoAtivoRendimento(ctx, { descricao: 'x' }, { mes_ano: '11-2026', id_conta: eur }),
+    ).not.toThrow()
+  })
+
+  it('um plano por mês e por moeda: cada moeda tem o seu plano Ativo', () => {
+    const eur = conta()
+    const usd = conta('USD')
+    plano('11-2026')
+    // Conta em USD sem plano em USD: recusado, mesmo havendo plano em EUR.
+    expect(() => exigirPlanoAtivoData(ctx, '2026-11-05', usd)).toThrow(ERRO_OPERACAO_SEM_PLANO)
+    criarRecurso(ctx, configRecurso('planos'), { mes_ano: '11-2026', moeda: 'Dólar', sigla_da_moeda: 'USD' })
+    expect(() => exigirPlanoAtivoData(ctx, '2026-11-05', usd)).not.toThrow()
+    expect(() => exigirPlanoAtivoData(ctx, '2026-11-05', eur)).not.toThrow()
+    // Um plano novo em EUR não mexe no plano Ativo em USD.
+    plano('12-2026')
+    const estados = ctx.consultar('SELECT id_plano, estado FROM Plano ORDER BY id_plano')
+    expect(estados).toEqual([
+      { id_plano: '11-2026|EUR', estado: 'Anterior' },
+      { id_plano: '11-2026|USD', estado: 'Ativo' },
+      { id_plano: '12-2026|EUR', estado: 'Ativo' },
+    ])
+    // A moeda do rendimento tem de ser a da conta.
+    expect(() =>
+      exigirPlanoAtivoRendimento(ctx, { mes_ano: '11-2026', id_conta: usd, sigla_da_moeda: 'EUR' }, null),
+    ).toThrow('A moeda tem de ser a da conta escolhida.')
   })
 })
 

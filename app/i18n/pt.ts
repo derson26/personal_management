@@ -736,6 +736,9 @@ export const pt = {
   'planos.antes': 'Antes',
   'planos.depois': 'Depois',
   'planos.variacao': 'Variação',
+  'planos.erroJaExiste': 'Já existe um plano de {mes} em {moeda}.',
+  'erros.planoDuplicado': 'Já existe um plano neste mês nesta moeda.',
+  'erros.moedaConta': 'A moeda tem de ser a da conta escolhida.',
 } satisfies Record<string, string>
 
 export type ChaveMensagem = keyof typeof pt

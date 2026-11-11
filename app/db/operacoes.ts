@@ -113,23 +113,24 @@ export function resgatar(
 }
 
 /** Saldo disponível em "Necessidade" num dado plano (em cêntimos). */
-function saldoDisponivelNecessidade(ctx: ContextoBD, mesAno: string): number {
+function saldoDisponivelNecessidade(ctx: ContextoBD, mesAno: string, sigla: string): number {
   const perc = ctx.consultar(
-    'SELECT percentagem_necessidade, reforco_necessidade FROM Percentagem_Plano WHERE mes_ano = ? ORDER BY id_percentagem_plano DESC LIMIT 1',
-    [mesAno],
+    'SELECT percentagem_necessidade, reforco_necessidade FROM Percentagem_Plano WHERE mes_ano = ? AND sigla_da_moeda = ? ORDER BY id_percentagem_plano DESC LIMIT 1',
+    [mesAno, sigla],
   )[0] as { percentagem_necessidade: number; reforco_necessidade: number } | undefined
   if (!perc) return 0
 
   const rendimento = (
-    ctx.consultar('SELECT COALESCE(SUM(valor), 0) AS total FROM Rendimento WHERE mes_ano = ?', [
+    ctx.consultar('SELECT COALESCE(SUM(valor), 0) AS total FROM Rendimento WHERE mes_ano = ? AND sigla_da_moeda = ?', [
       mesAno,
+      sigla,
     ])[0] as { total: number }
   ).total
 
   const gastoNecessidade = (
     ctx.consultar(
-      "SELECT COALESCE(SUM(valor), 0) AS total FROM Gasto WHERE mes_ano = ? AND tipo_de_gasto = 'Necessidade'",
-      [mesAno],
+      "SELECT COALESCE(SUM(valor), 0) AS total FROM Gasto WHERE mes_ano = ? AND sigla_da_moeda = ? AND tipo_de_gasto = 'Necessidade'",
+      [mesAno, sigla],
     )[0] as { total: number }
   ).total
 
@@ -211,11 +212,15 @@ export function transferencia(
   let mesAnoTaxa = ''
   if (taxa > 0) {
     mesAnoTaxa = data.slice(5, 7) + '-' + data.slice(0, 4)
-    const plano = ctx.consultar('SELECT mes_ano FROM Plano WHERE mes_ano = ?', [mesAnoTaxa])[0]
+    // A taxa é um gasto no plano do mês na moeda da conta de origem.
+    const plano = ctx.consultar('SELECT mes_ano FROM Plano WHERE mes_ano = ? AND sigla_da_moeda = ?', [
+      mesAnoTaxa,
+      origem.sigla_da_moeda,
+    ])[0]
     if (!plano) {
       throw erro('Não existe um plano para o mês da transferência. Cria o plano antes de aplicar taxa.')
     }
-    if (taxa > saldoDisponivelNecessidade(ctx, mesAnoTaxa)) {
+    if (taxa > saldoDisponivelNecessidade(ctx, mesAnoTaxa, origem.sigla_da_moeda)) {
       throw erro('Orçamento de Necessidade insuficiente para a taxa de transferência.')
     }
   }

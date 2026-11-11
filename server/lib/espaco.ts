@@ -167,14 +167,14 @@ function aplicar(ctx: ContextoBD, op: Operacao): unknown {
       // O plano Ativo controla rendimentos e movimentos (app/db/regras-operacoes.ts).
       if (op.recurso === 'rendimentos') exigirPlanoAtivoRendimento(ctx, corpo, null)
       if (op.recurso === 'movimentos' && movimentoPrecisaDePlano(corpo.tipo_operacao)) {
-        exigirPlanoAtivoData(ctx, corpo.data)
+        exigirPlanoAtivoData(ctx, corpo.data, corpo.id_conta)
       }
       // Plano novo: fotografia da poupança total nesse momento («Antes»).
       if (op.recurso === 'planos') {
         return ctx.transacao(() => {
-          const mesAno = String(criar().linha.mes_ano)
-          fotografarPoupanca(ctx, mesAno)
-          return { linha: obterRecurso(ctx, config, mesAno) }
+          const idPlano = String(criar().linha.id_plano)
+          fotografarPoupanca(ctx, idPlano)
+          return { linha: obterRecurso(ctx, config, idPlano) }
         })
       }
       // Gastos: só num plano ativo e dentro do valor disponível (app/db/regras-gastos.ts).
@@ -189,7 +189,7 @@ function aplicar(ctx: ContextoBD, op: Operacao): unknown {
       if (op.recurso === 'movimentos') {
         const atual = obterRecurso(ctx, config, chave)
         if (movimentoPrecisaDePlano(corpo.tipo_operacao ?? atual.tipo_operacao)) {
-          exigirPlanoAtivoData(ctx, corpo.data ?? atual.data)
+          exigirPlanoAtivoData(ctx, corpo.data ?? atual.data, corpo.id_conta ?? atual.id_conta)
         }
       }
       // Reforços do plano: editar para baixo só sem deixar totais negativos (app/db/regras-plano.ts).
@@ -204,7 +204,9 @@ function aplicar(ctx: ContextoBD, op: Operacao): unknown {
     case 'resgatar':
       return resgatar(ctx, op.corpo ?? {})
     case 'transferencia':
-      if (transferenciaPrecisaDePlano(ctx, op.corpo ?? {})) exigirPlanoAtivoData(ctx, op.corpo?.data)
+      if (transferenciaPrecisaDePlano(ctx, op.corpo ?? {})) {
+        exigirPlanoAtivoData(ctx, op.corpo?.data, op.corpo?.id_conta_origem)
+      }
       return transferencia(ctx, op.corpo ?? {})
     case 'anular-transferencia':
       return anularTransferencia(ctx, Number(op.idMovimento))

@@ -12,6 +12,13 @@ const temPoupancas = computed(() => (contas.value ?? []).some(ehContaPoupancaOuI
 const { data: lista } = useDados<Desafio>('desafios')
 const { moedas } = useValorBase()
 
+// Um desafio por moeda: mostra o da moeda escolhida (o seletor aparece com mais de uma).
+const { sigla } = useMoedaAtiva()
+const moedasVisiveis = computed(() => {
+  const escolhida = moedas.value.filter((grupo) => grupo.sigla_da_moeda === sigla.value)
+  return escolhida.length ? escolhida : moedas.value
+})
+
 function desafioDe(sigla: string): Desafio | null {
   return (lista.value ?? []).find((desafio) => desafio.sigla_da_moeda === sigla) ?? null
 }
@@ -25,10 +32,11 @@ function desafioDe(sigla: string): Desafio | null {
       {{ t('desafios.criarContaAntes') }}
       <NuxtLink to="/contas/inserir">{{ t('comum.criarConta') }}</NuxtLink>.
     </p>
+    <SeletorMoeda />
   </section>
 
   <SimuladorJuros
-    v-for="grupo in moedas"
+    v-for="grupo in moedasVisiveis"
     :key="grupo.sigla_da_moeda"
     :moeda="grupo.moeda"
     :sigla="grupo.sigla_da_moeda"
