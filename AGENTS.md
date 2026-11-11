@@ -172,6 +172,11 @@ into `main`.
   base como nova versão: a fotografia fica fixa e o browser descarrega-a.
 - **Valores nos cartões do plano** (`.pct__*-valor`): nunca partem a meio; se não
   couberem ao lado do rótulo passam inteiros para a linha de baixo, à direita.
+- **Cartões das contas** (`.item--conta` em `/contas` e no painel): nome e IBAN quebram
+  linha dentro da sua coluna (`overflow-wrap: anywhere`) e, no telemóvel (< 768 px), o
+  saldo fica na linha de baixo; o resumo por categoria (`.grelha--resumo`, 2 × 2 a
+  partir de 640 px) e o Total geral nunca partem o número: se não couber passa inteiro
+  para baixo, à direita.
 - **Tabelas de análise** (`gastos`, `rendimentos`, `planos` e `contas/analise.vue`):
   a `.tabela` fica dentro de `.tabela-scroll`, que faz scroll horizontal quando a
   largura não chega (telemóvel ou desktop); as células não quebram linha.

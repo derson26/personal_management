@@ -470,7 +470,7 @@ function setaVariacao(valor: number): string {
 
     <SeletorMoeda />
 
-    <div class="grelha grelha--categorias">
+    <div class="grelha grelha--categorias grelha--resumo">
       <div v-for="tipo in ORDEM_TIPOS" :key="tipo" class="indicador">
         <span class="indicador__rotulo">{{ tipo }}</span>
         <span class="indicador__valor">{{ formatarDinheiro(totalPorTipo[tipo] ?? 0, sigla) }}</span>
@@ -490,7 +490,7 @@ function setaVariacao(valor: number): string {
       <h2>{{ TITULOS_TIPO[tipo] }}</h2>
 
       <ul v-if="contasPorTipo[tipo]?.length" class="lista">
-        <li v-for="conta in contasPorTipo[tipo]" :key="conta.id_conta" class="item">
+        <li v-for="conta in contasPorTipo[tipo]" :key="conta.id_conta" class="item item--conta" data-testid="conta">
           <span class="item__principal">
             <span>
               {{ conta.nome }}

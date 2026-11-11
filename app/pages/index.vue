@@ -302,7 +302,7 @@ const rendimentoTransferido = computed(() => resumoSelecionado.value?.rendimento
 
     <template v-else>
       <ul v-if="contasDaMoeda.length" class="lista">
-        <li v-for="conta in contasDaMoeda" :key="conta.id_conta" class="item">
+        <li v-for="conta in contasDaMoeda" :key="conta.id_conta" class="item item--conta">
           <span class="item__principal">
             <span>{{ conta.nome }}</span>
             <small>
