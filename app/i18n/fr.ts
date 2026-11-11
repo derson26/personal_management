@@ -751,4 +751,5 @@ export const fr: Record<ChaveMensagem, string> = {
   'planos.erroJaExiste': 'Il existe déjà un plan pour {mes} en {moeda}.',
   'erros.planoDuplicado': 'Il existe déjà un plan pour ce mois dans cette devise.',
   'erros.moedaConta': 'La devise doit être celle du compte choisi.',
+  'comum.semContaNaMoeda': 'Tu n’as aucun compte en {moeda}. Crée un compte dans cette devise :',
 }
