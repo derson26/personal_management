@@ -321,7 +321,7 @@ export const pt = {
   'contas.contaOrdemAssociada': 'Conta à Ordem associada',
   'contas.escolherContaOrdem': 'Escolhe a conta à Ordem',
   'contas.poupancaLigada': 'A conta Poupança fica ligada a uma conta à Ordem.',
-  'contas.semContaOrdem': 'Ainda não existe nenhuma conta à Ordem.',
+  'contas.semContaOrdem': 'Ainda não existe nenhuma conta à Ordem em {moeda}.',
   'contas.criarContaOrdem': 'Cria primeiro a conta à Ordem',
   'contas.eDepoisPoupanca': 'e depois a Poupança.',
   'contas.iban': 'IBAN / identificador',
@@ -740,6 +740,7 @@ export const pt = {
   'erros.planoDuplicado': 'Já existe um plano neste mês nesta moeda.',
   'erros.moedaConta': 'A moeda tem de ser a da conta escolhida.',
   'comum.semContaNaMoeda': 'Não tens contas em {moeda}. Cria uma conta nessa moeda:',
+  'erros.poupancaMoeda': 'A conta Poupança tem de estar ligada a uma conta à Ordem da mesma moeda.',
 } satisfies Record<string, string>
 
 export type ChaveMensagem = keyof typeof pt

@@ -111,6 +111,9 @@ into `main`.
 - **Subtipo de conta**: `Conta` tem `subtipo_de_conta` (NULL exceto para `Poupança`),
   com os valores `Poupança Normal`, `Poupança Investimento` e `Poupança Seguro`.
   Obrigatório para Poupança (imposto por triggers `trg_conta_poupanca_validar_*`).
+  A conta à Ordem associada (`id_conta_mae`) tem de ser **da mesma moeda**: o formulário
+  só lista contas à Ordem dessa moeda e o servidor recusa outra (`exigirMaeNaMesmaMoeda`
+  em `app/db/regras-operacoes.ts`).
 - **Conta de investimento**: `tipo Investimento` (corretora) ou `Poupança` do subtipo
   `Poupança Investimento`. Centralizado em `ehContaInvestimento()` (`app/utils/dominio.ts`).
 - **Movimentos (extrato)**: o `Movimento` é o livro-razão por conta (`data` em
