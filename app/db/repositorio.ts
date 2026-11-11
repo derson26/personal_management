@@ -20,8 +20,13 @@ export type ConfigRecurso = {
   decimais: string[]
   filtros: string[]
   ordem: string
-  /** Tabelas dependentes a apagar antes do registo principal (chave estrangeira). */
+  /**
+   * Tabelas dependentes a apagar antes do registo principal (chave estrangeira).
+   * `coluna` pode ser uma expressão SQL comparada com a chave.
+   */
   cascata?: { tabela: string; coluna: string }[]
+  /** Chave calculada a partir do corpo (quando não é uma coluna escrita nem AUTOINCREMENT). */
+  chaveDe?: (corpo: Record<string, unknown>) => unknown
   /** Executado após criar/atualizar/apagar (ex.: recalcular estados dos planos). */
   aposMudanca?: (ctx: ContextoBD) => void
 }
@@ -39,36 +44,46 @@ export type Linha = Record<string, unknown>
 /** Ordenação cronológica de `mes_ano` no formato MM-AAAA. */
 const ORDEM_MES = 'substr(mes_ano, 4, 4) DESC, substr(mes_ano, 1, 2) DESC'
 
+/** Identificador de um plano: «MM-AAAA|SIGLA» (um plano por mês e por moeda). */
+export function idPlano(mesAno: unknown, sigla: unknown): string {
+  return `${String(mesAno ?? '')}|${String(sigla ?? '')}`
+}
+
 /**
- * Mantém os estados dos planos coerentes com a recência do `mes_ano`:
- * o mais recente fica Ativo, o anterior fica Anterior e todos os mais antigos
- * ficam Arquivado.
+ * Mantém os estados dos planos coerentes com a recência do `mes_ano`, em cada
+ * moeda: o mais recente fica Ativo, o anterior fica Anterior e todos os mais
+ * antigos ficam Arquivado.
  */
 function atualizarEstadosPlano(ctx: ContextoBD): void {
   const planos = ctx.consultar(
-    `SELECT mes_ano FROM Plano ORDER BY substr(mes_ano, 4, 4) DESC, substr(mes_ano, 1, 2) DESC`,
-  ) as { mes_ano: string }[]
+    `SELECT id_plano, sigla_da_moeda FROM Plano ORDER BY substr(mes_ano, 4, 4) DESC, substr(mes_ano, 1, 2) DESC`,
+  ) as { id_plano: string; sigla_da_moeda: string }[]
 
-  planos.forEach((plano, indice) => {
+  const porMoeda = new Map<string, number>()
+  for (const plano of planos) {
+    const indice = porMoeda.get(plano.sigla_da_moeda) ?? 0
+    porMoeda.set(plano.sigla_da_moeda, indice + 1)
     const estado = indice === 0 ? 'Ativo' : indice === 1 ? 'Anterior' : 'Arquivado'
-    ctx.executar('UPDATE Plano SET estado = ? WHERE mes_ano = ?', [estado, plano.mes_ano])
-  })
+    ctx.executar('UPDATE Plano SET estado = ? WHERE id_plano = ?', [estado, plano.id_plano])
+  }
 }
 
 export const RECURSOS: Record<string, ConfigRecurso> = {
   planos: {
     tabela: 'Plano',
-    chave: 'mes_ano',
+    // Um plano por mês e por moeda: a chave é «MM-AAAA|SIGLA» (coluna gerada).
+    chave: 'id_plano',
     colunas: ['mes_ano', 'moeda', 'sigla_da_moeda'],
     obrigatorios: ['mes_ano', 'moeda', 'sigla_da_moeda'],
     inteiros: [],
     decimais: [],
-    filtros: ['estado', 'mes_ano'],
-    ordem: ORDEM_MES,
+    filtros: ['estado', 'mes_ano', 'sigla_da_moeda'],
+    ordem: `${ORDEM_MES}, sigla_da_moeda`,
+    chaveDe: (corpo) => idPlano(corpo.mes_ano, corpo.sigla_da_moeda),
     cascata: [
-      { tabela: 'Gasto', coluna: 'mes_ano' },
-      { tabela: 'Rendimento', coluna: 'mes_ano' },
-      { tabela: 'Percentagem_Plano', coluna: 'mes_ano' },
+      { tabela: 'Gasto', coluna: "mes_ano || '|' || sigla_da_moeda" },
+      { tabela: 'Rendimento', coluna: "mes_ano || '|' || sigla_da_moeda" },
+      { tabela: 'Percentagem_Plano', coluna: "mes_ano || '|' || sigla_da_moeda" },
     ],
     aposMudanca: atualizarEstadosPlano,
   },
@@ -77,6 +92,7 @@ export const RECURSOS: Record<string, ConfigRecurso> = {
     chave: 'id_percentagem_plano',
     colunas: [
       'mes_ano',
+      'sigla_da_moeda',
       'percentagem_lazer',
       'percentagem_poupanca',
       'percentagem_necessidade',
@@ -86,13 +102,14 @@ export const RECURSOS: Record<string, ConfigRecurso> = {
     ],
     obrigatorios: [
       'mes_ano',
+      'sigla_da_moeda',
       'percentagem_lazer',
       'percentagem_poupanca',
       'percentagem_necessidade',
     ],
     inteiros: ['reforco_lazer', 'reforco_poupanca', 'reforco_necessidade'],
     decimais: ['percentagem_lazer', 'percentagem_poupanca', 'percentagem_necessidade'],
-    filtros: ['mes_ano'],
+    filtros: ['mes_ano', 'sigla_da_moeda'],
     ordem: 'id_percentagem_plano DESC',
   },
   contas: {
@@ -239,6 +256,9 @@ function mapearErroSqlite(mensagem: string): string {
   if (/foreign key constraint failed/i.test(mensagem)) {
     return 'Este registo tem dados associados. Apaga primeiro os registos que dependem dele.'
   }
+  if (/unique constraint failed: Plano\./i.test(mensagem)) {
+    return 'Já existe um plano neste mês nesta moeda.'
+  }
   if (/unique constraint failed: Desafio\.moeda/i.test(mensagem)) {
     return 'Já existe um desafio nesta moeda.'
   }
@@ -340,7 +360,7 @@ export function criarRecurso(ctx: ContextoBD, config: ConfigRecurso, corpo: Reco
     // explicitamente para o manter no intervalo deste dispositivo. Aplicar
     // eventos de outros dispositivos (com IDs mais altos) não pode empurrar a
     // sequência local para fora do intervalo.
-    if (!config.colunas.includes(config.chave)) {
+    if (!config.chaveDe && !config.colunas.includes(config.chave)) {
       const id = ctx.proximoId(config.tabela, config.chave)
       if (id > 0) {
         colunas.push(config.chave)
@@ -354,7 +374,7 @@ export function criarRecurso(ctx: ContextoBD, config: ConfigRecurso, corpo: Reco
     )
 
     const indiceChave = colunas.indexOf(config.chave)
-    const chave = indiceChave >= 0 ? valores[indiceChave] : info.ultimoId
+    const chave = config.chaveDe ? config.chaveDe(corpo) : indiceChave >= 0 ? valores[indiceChave] : info.ultimoId
     config.aposMudanca?.(ctx)
     return obterRecurso(ctx, config, chave)
   })

@@ -1375,3 +1375,18 @@ optgroup {
   margin: 0 0 0.9rem;
   color: var(--texto-fraco);
 }
+
+/* Seletor de moeda (um plano por mês e por moeda). */
+.seletor-moeda {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+}
+
+.seletor-moeda__rotulo {
+  color: var(--texto-fraco);
+  font-size: 0.8rem;
+  font-weight: 600;
+}

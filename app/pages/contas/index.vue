@@ -37,35 +37,28 @@ function valorTotalDaConta(conta: Conta): number {
   return ehContaInvestimento(conta) ? conta.valor + (conta.valor_atual ?? 0) : conta.valor
 }
 
+// Só as contas da moeda escolhida: os totais nunca misturam moedas.
+const { sigla } = useMoedaAtiva()
+const contasDaMoeda = computed(() => (lista.value ?? []).filter((c) => c.sigla_da_moeda === sigla.value))
+
 /** Total por tipo de conta (0 quando não existem contas dessa categoria). */
 const totalPorTipo = computed(() => {
   const totais: Record<string, number> = {}
   for (const tipo of ORDEM_TIPOS) totais[tipo] = 0
-  for (const conta of lista.value ?? []) {
+  for (const conta of contasDaMoeda.value) {
     totais[conta.tipo_de_conta] = (totais[conta.tipo_de_conta] ?? 0) + valorTotalDaConta(conta)
   }
   return totais
 })
 
 const totalGeral = computed(() =>
-  (lista.value ?? []).reduce((soma, conta) => soma + valorTotalDaConta(conta), 0),
+  contasDaMoeda.value.reduce((soma, conta) => soma + valorTotalDaConta(conta), 0),
 )
 
-/** Moeda de apresentação: a mais comum entre as contas (ou EUR por omissão). */
-const sigla = computed(() => {
-  const contas = lista.value ?? []
-  if (!contas.length) return MOEDA_PADRAO
-  const contagem: Record<string, number> = {}
-  for (const conta of contas) {
-    contagem[conta.sigla_da_moeda] = (contagem[conta.sigla_da_moeda] ?? 0) + 1
-  }
-  return Object.entries(contagem).sort((a, b) => b[1] - a[1])[0]?.[0] ?? MOEDA_PADRAO
-})
-
-/** Contas agrupadas por tipo. */
+/** Contas (da moeda escolhida) agrupadas por tipo. */
 const contasPorTipo = computed(() => {
   const mapa: Record<string, Conta[]> = {}
-  for (const conta of lista.value ?? []) {
+  for (const conta of contasDaMoeda.value) {
     mapa[conta.tipo_de_conta] = [...(mapa[conta.tipo_de_conta] ?? []), conta]
   }
   return mapa
@@ -474,6 +467,8 @@ function setaVariacao(valor: number): string {
         </button>
       </div>
     </div>
+
+    <SeletorMoeda />
 
     <div class="grelha grelha--categorias">
       <div v-for="tipo in ORDEM_TIPOS" :key="tipo" class="indicador">

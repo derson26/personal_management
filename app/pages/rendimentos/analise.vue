@@ -16,9 +16,13 @@ const colunas = computed<ColunaAnalise[]>(() => [
   { rotulo: t('rendimentos.totalRendimento'), chave: 'total', alinharDireita: true },
 ])
 
+// Só os rendimentos da moeda escolhida (há um plano por mês e por moeda).
+const { sigla } = useMoedaAtiva()
+const daMoeda = computed(() => (lista.value ?? []).filter((r) => r.sigla_da_moeda === sigla.value))
+
 const grupos = computed(() => {
   const mapa = new Map<string, { total: number; sigla: string }>()
-  for (const r of lista.value ?? []) {
+  for (const r of daMoeda.value) {
     const g = mapa.get(r.mes_ano) ?? { total: 0, sigla: r.sigla_da_moeda }
     g.total += r.valor
     mapa.set(r.mes_ano, g)
@@ -28,8 +32,7 @@ const grupos = computed(() => {
     .sort((a, b) => indiceMesAno(a.mes_ano) - indiceMesAno(b.mes_ano))
 })
 
-const sigla = computed(() => lista.value?.[0]?.sigla_da_moeda ?? 'EUR')
-const totalGeral = computed(() => (lista.value ?? []).reduce((s, r) => s + r.valor, 0))
+const totalGeral = computed(() => daMoeda.value.reduce((s, r) => s + r.valor, 0))
 
 const linhas = computed<LinhaAnalise[]>(() =>
   grupos.value.map((g) => ({
@@ -73,6 +76,8 @@ async function descarregarAnalise() {
         </button>
       </div>
     </div>
+
+    <SeletorMoeda />
 
     <p v-if="!grupos.length" class="fraco">{{ t('rendimentos.semRendimentosAnalise') }}</p>
 

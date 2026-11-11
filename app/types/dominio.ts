@@ -1,4 +1,6 @@
 export type Plano = {
+  /** «MM-AAAA|SIGLA»: um plano por mês e por moeda. */
+  id_plano: string
   mes_ano: string
   moeda: string
   sigla_da_moeda: string
@@ -11,6 +13,7 @@ export type Plano = {
 export type PercentagensPlano = {
   id_percentagem_plano: number
   mes_ano: string
+  sigla_da_moeda: string
   percentagem_lazer: number
   percentagem_poupanca: number
   percentagem_necessidade: number

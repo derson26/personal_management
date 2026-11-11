@@ -11,6 +11,7 @@ test('análise dos gastos: tabela larga faz scroll na horizontal sem sair da pá
     await db.criar('planos', { mes_ano: '11-2026', ...base })
     await db.criar('percentagens-plano', {
       mes_ano: '11-2026',
+      sigla_da_moeda: 'EUR',
       percentagem_necessidade: 50,
       percentagem_lazer: 30,
       percentagem_poupanca: 20,

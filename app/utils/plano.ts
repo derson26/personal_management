@@ -44,7 +44,10 @@ export type ResumoCategoria = {
 }
 
 export type ResumoPlano = {
+  /** «MM-AAAA|SIGLA» */
+  id_plano: string
   mes_ano: string
+  sigla_da_moeda: string
   percentagens: PercentagensPlano | null
   rendimentoRegistado: number
   /** Sobra de Necessidade + Lazer do plano anterior. */
@@ -56,18 +59,32 @@ export type ResumoPlano = {
   sobraTransferivel: number
 }
 
-/** Últimas percentagens registadas por mês (a primeira linha de cada mês na lista). */
-export function percentagensPorMes(percentagens: PercentagensPlano[]): Record<string, PercentagensPlano> {
+/** Chave de um plano: «MM-AAAA|SIGLA» (um plano por mês e por moeda). */
+export function chavePlano(mesAno: string, sigla: string): string {
+  return `${mesAno}|${sigla}`
+}
+
+/**
+ * Últimas percentagens registadas por plano («MM-AAAA|SIGLA»): a primeira linha
+ * de cada plano na lista.
+ */
+export function percentagensPorPlano(percentagens: PercentagensPlano[]): Record<string, PercentagensPlano> {
   const mapa: Record<string, PercentagensPlano> = {}
   for (const linha of percentagens) {
-    if (!mapa[linha.mes_ano]) mapa[linha.mes_ano] = linha
+    const chave = chavePlano(linha.mes_ano, linha.sigla_da_moeda)
+    if (!mapa[chave]) mapa[chave] = linha
   }
   return mapa
 }
 
-function somarPorMes<T extends { mes_ano: string; valor: number }>(linhas: T[]): Record<string, number> {
+function somarPorPlano<T extends { mes_ano: string; sigla_da_moeda: string; valor: number }>(
+  linhas: T[],
+): Record<string, number> {
   const mapa: Record<string, number> = {}
-  for (const l of linhas) mapa[l.mes_ano] = (mapa[l.mes_ano] ?? 0) + l.valor
+  for (const l of linhas) {
+    const chave = chavePlano(l.mes_ano, l.sigla_da_moeda)
+    mapa[chave] = (mapa[chave] ?? 0) + l.valor
+  }
   return mapa
 }
 
@@ -75,21 +92,23 @@ function somarPorMes<T extends { mes_ano: string; valor: number }>(linhas: T[]):
 export type TransferenciasPoupanca = { transferido: number; reforco: number }
 
 /**
- * Soma, por `mes_ano` (mês da data), o que foi transferido da Ordem para
- * Poupança (`transferido`) e da Poupança para a Ordem (`reforco`). Usa a perna
- * de crédito de cada transferência (valor > 0) e o tipo da conta contraparte.
+ * Soma, por plano («MM-AAAA|SIGLA»: mês da data e moeda da conta), o que foi
+ * transferido da Ordem para Poupança (`transferido`) e da Poupança para a Ordem
+ * (`reforco`). Usa a perna de crédito de cada transferência (valor > 0) e o tipo
+ * da conta contraparte.
  */
 export function transferenciasPoupancaPorMes(
   movimentos: Pick<Movimento, 'id_conta' | 'id_conta_contraparte' | 'data' | 'valor' | 'id_transferencia'>[],
-  contas: Pick<Conta, 'id_conta' | 'tipo_de_conta'>[],
+  contas: Pick<Conta, 'id_conta' | 'tipo_de_conta' | 'sigla_da_moeda'>[],
 ): Record<string, TransferenciasPoupanca> {
   const tipo = new Map(contas.map((c) => [c.id_conta, c.tipo_de_conta]))
+  const sigla = new Map(contas.map((c) => [c.id_conta, c.sigla_da_moeda]))
   const mapa: Record<string, TransferenciasPoupanca> = {}
   for (const m of movimentos) {
     if (!m.id_transferencia || !m.id_conta_contraparte || m.valor <= 0 || !m.data) continue
     const destino = tipo.get(m.id_conta)
     const origem = tipo.get(m.id_conta_contraparte)
-    const mesAno = `${m.data.slice(5, 7)}-${m.data.slice(0, 4)}`
+    const mesAno = chavePlano(`${m.data.slice(5, 7)}-${m.data.slice(0, 4)}`, sigla.get(m.id_conta) ?? '')
     if (origem === 'Ordem' && destino === 'Poupança') {
       ;(mapa[mesAno] ??= { transferido: 0, reforco: 0 }).transferido += m.valor
     } else if (origem === 'Poupança' && destino === 'Ordem') {
@@ -128,9 +147,10 @@ function categoria(
 }
 
 /**
- * Resumo de todos os planos, por `mes_ano`. Os planos são percorridos por
- * ordem cronológica: cada um recebe a sobra (Necessidade + Lazer) do anterior.
- * Um plano sem percentagens não distribui nada e não passa nada ao seguinte.
+ * Resumo de todos os planos, por `id_plano` («MM-AAAA|SIGLA»). Em cada moeda,
+ * os planos são percorridos por ordem cronológica: cada um recebe a sobra
+ * (Necessidade + Lazer) do plano anterior da mesma moeda. Um plano sem
+ * percentagens não distribui nada e não passa nada ao seguinte.
  */
 export function calcularPlanos(
   planos: Plano[],
@@ -139,24 +159,26 @@ export function calcularPlanos(
   gastos: Gasto[],
   transferencias: Record<string, TransferenciasPoupanca> = {},
 ): Record<string, ResumoPlano> {
-  const porMes = percentagensPorMes(percentagens)
-  const rendimentoPorMes = somarPorMes(rendimentos)
-  const gastoPorMesTipo: Record<string, Record<string, number>> = {}
+  const porPlano = percentagensPorPlano(percentagens)
+  const rendimentoPorPlano = somarPorPlano(rendimentos)
+  const gastoPorPlanoTipo: Record<string, Record<string, number>> = {}
   for (const g of gastos) {
-    const porTipo = (gastoPorMesTipo[g.mes_ano] ??= {})
+    const porTipo = (gastoPorPlanoTipo[chavePlano(g.mes_ano, g.sigla_da_moeda)] ??= {})
     porTipo[g.tipo_de_gasto] = (porTipo[g.tipo_de_gasto] ?? 0) + g.valor
   }
 
   const cronologicos = [...planos].sort((a, b) => indiceMesAno(a.mes_ano) - indiceMesAno(b.mes_ano))
   const resumos: Record<string, ResumoPlano> = {}
-  let transferir = 0
+  // A sobra passa para o plano seguinte da mesma moeda.
+  const transferirPorMoeda: Record<string, number> = {}
 
   for (const plano of cronologicos) {
-    const perc = porMes[plano.mes_ano] ?? null
-    const rendimentoRegistado = rendimentoPorMes[plano.mes_ano] ?? 0
-    const rendimentoTransferido = transferir
+    const chave = chavePlano(plano.mes_ano, plano.sigla_da_moeda)
+    const perc = porPlano[chave] ?? null
+    const rendimentoRegistado = rendimentoPorPlano[chave] ?? 0
+    const rendimentoTransferido = transferirPorMoeda[plano.sigla_da_moeda] ?? 0
     const rendimentoTotal = rendimentoRegistado + rendimentoTransferido
-    const gastosDoMes = gastoPorMesTipo[plano.mes_ano] ?? {}
+    const gastosDoMes = gastoPorPlanoTipo[chave] ?? {}
 
     const categorias = perc
       ? [
@@ -166,9 +188,9 @@ export function calcularPlanos(
             'Poupanca',
             perc.percentagem_poupanca,
             rendimentoTotal,
-            (perc.reforco_poupanca ?? 0) + (transferencias[plano.mes_ano]?.reforco ?? 0),
+            (perc.reforco_poupanca ?? 0) + (transferencias[chave]?.reforco ?? 0),
             gastosDoMes.Poupanca ?? 0,
-            transferencias[plano.mes_ano]?.transferido ?? 0,
+            transferencias[chave]?.transferido ?? 0,
           ),
         ]
       : []
@@ -177,8 +199,10 @@ export function calcularPlanos(
       .filter((c) => c.tipo !== 'Poupanca' && c.restante > 0)
       .reduce((soma, c) => soma + c.restante, 0)
 
-    resumos[plano.mes_ano] = {
+    resumos[chave] = {
+      id_plano: chave,
       mes_ano: plano.mes_ano,
+      sigla_da_moeda: plano.sigla_da_moeda,
       percentagens: perc,
       rendimentoRegistado,
       rendimentoTransferido,
@@ -186,12 +210,13 @@ export function calcularPlanos(
       categorias,
       sobraTransferivel,
     }
-    transferir = sobraTransferivel
+    transferirPorMoeda[plano.sigla_da_moeda] = sobraTransferivel
   }
   return resumos
 }
 
-/** O plano mais recente (por mês), ou null. */
-export function planoMaisRecente(planos: Plano[]): Plano | null {
-  return [...planos].sort((a, b) => indiceMesAno(b.mes_ano) - indiceMesAno(a.mes_ano))[0] ?? null
+/** O plano mais recente (por mês), ou null. Com `sigla`, só os dessa moeda. */
+export function planoMaisRecente(planos: Plano[], sigla?: string): Plano | null {
+  const lista = sigla ? planos.filter((p) => p.sigla_da_moeda === sigla) : planos
+  return [...lista].sort((a, b) => indiceMesAno(b.mes_ano) - indiceMesAno(a.mes_ano))[0] ?? null
 }

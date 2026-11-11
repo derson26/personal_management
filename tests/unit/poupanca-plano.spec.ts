@@ -76,7 +76,7 @@ describe('fotografia ao criar o plano e migração', () => {
       novaConta({ tipo_de_conta: 'Poupança', subtipo_de_conta: 'Poupança Normal', id_conta_mae: ordem.id_conta, valor: 50_000 }),
     )
     criarRecurso(ctx, configRecurso('planos'), { mes_ano: '11-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' })
-    fotografarPoupanca(ctx, '11-2026')
+    fotografarPoupanca(ctx, '11-2026|EUR')
     const plano = ctx.consultar('SELECT * FROM Plano')[0]!
     expect(plano.poupanca_inicial).toBe(50_000)
     expect(String(plano.poupanca_inicial_em)).toMatch(/^\d{4}-\d{2}-\d{2} /)

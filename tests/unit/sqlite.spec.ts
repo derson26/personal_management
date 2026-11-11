@@ -49,8 +49,8 @@ describe('SQLite WASM (sql.js) + schema', () => {
     db.run(`INSERT INTO Plano (mes_ano, moeda, sigla_da_moeda) VALUES ('10-2026', 'Euro', 'EUR')`)
 
     db.run(
-      `INSERT INTO Percentagem_Plano (mes_ano, percentagem_necessidade, percentagem_lazer, percentagem_poupanca)
-       VALUES ('10-2026', 50, 30, 20)`,
+      `INSERT INTO Percentagem_Plano (mes_ano, sigla_da_moeda, percentagem_necessidade, percentagem_lazer, percentagem_poupanca)
+       VALUES ('10-2026', 'EUR', 50, 30, 20)`,
     )
     expect(db.exec('SELECT percentagem_necessidade FROM Percentagem_Plano')[0].values[0][0]).toBe(0.5)
     expect(db.exec('SELECT percentagem_poupanca FROM Percentagem_Plano')[0].values[0][0]).toBe(0.2)

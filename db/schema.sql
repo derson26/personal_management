@@ -10,8 +10,10 @@
 --   porque o SQLite não permite alterar NEW num trigger BEFORE;
 -- - triggers de Gasto/Rendimento debitam/creditam a Conta e revertem em UPDATE/DELETE.
 
+-- Um plano por mês E por moeda (ex.: Novembro 2026 em EUR e em USD).
+-- `id_plano` («MM-AAAA|SIGLA») identifica o plano na app.
 CREATE TABLE IF NOT EXISTS Plano (
-  mes_ano TEXT PRIMARY KEY CHECK (
+  mes_ano TEXT NOT NULL CHECK (
     length(mes_ano) = 7
     AND substr(mes_ano, 3, 1) = '-'
     AND substr(mes_ano, 1, 2) GLOB '[0-9][0-9]'
@@ -23,18 +25,22 @@ CREATE TABLE IF NOT EXISTS Plano (
   -- Fotografia da poupança total (contas Poupança e de investimento, na moeda do
   -- plano) no momento em que o plano foi criado. Fixa; NULL nos planos antigos.
   poupanca_inicial INTEGER,
-  poupanca_inicial_em TEXT
+  poupanca_inicial_em TEXT,
+  id_plano TEXT GENERATED ALWAYS AS (mes_ano || '|' || sigla_da_moeda) STORED,
+  PRIMARY KEY (mes_ano, sigla_da_moeda)
 );
 
 CREATE TABLE IF NOT EXISTS Percentagem_Plano (
   id_percentagem_plano INTEGER PRIMARY KEY AUTOINCREMENT,
-  mes_ano TEXT NOT NULL REFERENCES Plano(mes_ano),
+  mes_ano TEXT NOT NULL,
+  sigla_da_moeda TEXT NOT NULL,
   percentagem_lazer REAL NOT NULL CHECK (percentagem_lazer >= 0),
   percentagem_poupanca REAL NOT NULL CHECK (percentagem_poupanca >= 0),
   percentagem_necessidade REAL NOT NULL CHECK (percentagem_necessidade >= 0),
   reforco_lazer INTEGER NOT NULL DEFAULT 0 CHECK (reforco_lazer >= 0),
   reforco_poupanca INTEGER NOT NULL DEFAULT 0 CHECK (reforco_poupanca >= 0),
-  reforco_necessidade INTEGER NOT NULL DEFAULT 0 CHECK (reforco_necessidade >= 0)
+  reforco_necessidade INTEGER NOT NULL DEFAULT 0 CHECK (reforco_necessidade >= 0),
+  FOREIGN KEY (mes_ano, sigla_da_moeda) REFERENCES Plano(mes_ano, sigla_da_moeda)
 );
 
 CREATE TABLE IF NOT EXISTS Conta (
@@ -57,9 +63,11 @@ CREATE TABLE IF NOT EXISTS Conta (
   atualizado_em TEXT
 );
 
+-- Gasto e Rendimento pertencem ao plano do seu mês na moeda da conta
+-- (mes_ano + sigla_da_moeda); a regra é aplicada pela app.
 CREATE TABLE IF NOT EXISTS Gasto (
   id_gasto INTEGER PRIMARY KEY AUTOINCREMENT,
-  mes_ano TEXT NOT NULL REFERENCES Plano(mes_ano),
+  mes_ano TEXT NOT NULL,
   id_conta INTEGER NOT NULL REFERENCES Conta(id_conta),
   moeda TEXT NOT NULL,
   sigla_da_moeda TEXT NOT NULL,
@@ -75,7 +83,7 @@ CREATE TABLE IF NOT EXISTS Gasto (
 
 CREATE TABLE IF NOT EXISTS Rendimento (
   id_rendimento INTEGER PRIMARY KEY AUTOINCREMENT,
-  mes_ano TEXT NOT NULL REFERENCES Plano(mes_ano),
+  mes_ano TEXT NOT NULL,
   id_conta INTEGER NOT NULL REFERENCES Conta(id_conta),
   moeda TEXT NOT NULL,
   sigla_da_moeda TEXT NOT NULL,

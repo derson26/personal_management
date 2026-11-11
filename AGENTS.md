@@ -84,6 +84,21 @@ into `main`.
   trigger. Num `PATCH` envia sempre as três (a soma tem de dar 100%).
 - **`mes_ano`**: formato `MM-AAAA`; usar `inputParaMesAno`/`mesAnoParaInput` com
   `<input type="month">`.
+- **Um plano por mês e por moeda**: o `Plano` tem a chave (`mes_ano`,
+  `sigla_da_moeda`) e a coluna gerada `id_plano` («MM-AAAA|SIGLA»), que é a chave do
+  recurso `planos` (`chaveDe` no repositório; URLs `?plano=`). `Percentagem_Plano` tem
+  `sigla_da_moeda`; `Gasto`/`Rendimento` pertencem ao plano do seu mês **na moeda da
+  conta** (sem FK ao plano; a regra do servidor recusa moeda diferente da conta).
+  Cada moeda tem o seu plano **Ativo** (`atualizarEstadosPlano`) e a sobra passa para
+  o plano seguinte da mesma moeda (`calcularPlanos` indexa por `id_plano`;
+  `chavePlano`, `percentagensPorPlano`). Migração `migrarPlanoMoeda` (reconstrói Plano,
+  Percentagem_Plano, Gasto e Rendimento; o schema antigo está em
+  `tests/unit/fixtures/schema-v0.23.sql`).
+- **Seletor de moeda** (`SeletorMoeda.vue` + `useMoedaAtiva`, memorizado em
+  `localStorage` `pm.moeda`): aparece quando há planos/contas em mais de uma moeda; o
+  painel, planos, gastos, rendimentos, contas, análises e desafio mostram só os dados
+  (e totais) dessa moeda. Nos formulários de gastos/rendimentos os meses são os dos
+  planos na moeda da conta escolhida.
 - **Efeitos nos saldos**: o saldo das contas é mantido apenas pelo `Movimento` (fonte
   única). Gastos/rendimentos criam/sincronizam/apagam o `Movimento` correspondente via
   trigger, e o trigger do `Movimento` debita/credita a conta e recusa

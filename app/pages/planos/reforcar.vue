@@ -19,21 +19,31 @@ const erro = ref('')
 const sucesso = ref('')
 const aProcessar = ref(false)
 
-const mesAlvo = ref('')
+/** Plano a reforçar («MM-AAAA|SIGLA»: há um plano por mês e por moeda). */
+const route = useRoute()
+const planoAlvo = ref(typeof route.query.plano === 'string' ? route.query.plano : '')
+const { sigla: siglaAtiva } = useMoedaAtiva()
 
-/** Seleciona por omissão o plano ativo (não se reforça o anterior nem o arquivado). */
+/** Seleciona por omissão o plano ativo da moeda escolhida (não se reforça o anterior nem o arquivado). */
 watch(
-  listaPlanos,
-  (atual) => {
+  [listaPlanos, siglaAtiva],
+  ([atual]) => {
     const lista = atual ?? []
-    const ativo = lista.find((plano) => plano.estado === 'Ativo')
-    if (!mesAlvo.value && ativo) mesAlvo.value = ativo.mes_ano
+    const ativo =
+      lista.find((plano) => plano.estado === 'Ativo' && plano.sigla_da_moeda === siglaAtiva.value) ??
+      lista.find((plano) => plano.estado === 'Ativo')
+    if (!planoAlvo.value && ativo) planoAlvo.value = ativo.id_plano
   },
   { immediate: true },
 )
 
-const percentagemAtual = computed(() =>
-  (listaPercentagens.value ?? []).find((linha) => linha.mes_ano === mesAlvo.value) ?? null,
+const planoEscolhido = computed(() => (listaPlanos.value ?? []).find((p) => p.id_plano === planoAlvo.value) ?? null)
+
+const percentagemAtual = computed(
+  () =>
+    (listaPercentagens.value ?? []).find(
+      (linha) => `${linha.mes_ano}|${linha.sigla_da_moeda}` === planoAlvo.value,
+    ) ?? null,
 )
 
 // Por omissão os reforços acumulam: o campo pede o valor a ACRESCENTAR.
@@ -57,7 +67,7 @@ const reforcoAtual = computed(() => ({
 }))
 
 /** Ao mudar de plano, começa sem valores a acrescentar. */
-watch(mesAlvo, () => {
+watch(planoAlvo, () => {
   form.necessidade = 0
   form.lazer = 0
   modo.necessidade = 'acrescentar'
@@ -93,7 +103,7 @@ const totalCategoria = computed<Record<Categoria, number>>(() => {
     listaRendimentos.value ?? [],
     listaGastos.value ?? [],
     transferenciasPoupancaPorMes(listaMovimentos.value ?? [], listaContas.value ?? []),
-  )[mesAlvo.value]
+  )[planoAlvo.value]
   const restante = (tipo: string) => resumo?.categorias.find((c) => c.tipo === tipo)?.restante ?? 0
   return { necessidade: restante('Necessidade'), lazer: restante('Lazer') }
 })
@@ -116,10 +126,7 @@ const abaixoDoMinimo = computed<Record<Categoria, boolean>>(() => ({
     novoReforco.value.lazer < minimo.value.lazer,
 }))
 
-const planoAtivo = computed(
-  () => (listaPlanos.value ?? []).find((plano) => plano.estado === 'Ativo') ?? null,
-)
-const sigla = computed(() => planoAtivo.value?.sigla_da_moeda ?? MOEDA_PADRAO)
+const sigla = computed(() => planoEscolhido.value?.sigla_da_moeda ?? MOEDA_PADRAO)
 
 /** Soma dos saldos das contas à Ordem, na moeda do plano ativo (em cêntimos). */
 const somaOrdem = computed(() =>
@@ -138,7 +145,7 @@ async function guardar() {
   erro.value = ''
   sucesso.value = ''
 
-  if (!mesAlvo.value) {
+  if (!planoAlvo.value) {
     erro.value = t('planos.erroEscolherPlano')
     return
   }
@@ -212,11 +219,11 @@ async function guardar() {
     <form v-else @submit.prevent="guardar">
       <div class="campo">
         <label for="reforcar-plano">{{ t('comum.plano') }}</label>
-        <select id="reforcar-plano" v-model="mesAlvo">
+        <select id="reforcar-plano" v-model="planoAlvo">
           <option
             v-for="plano in listaPlanos"
-            :key="plano.mes_ano"
-            :value="plano.mes_ano"
+            :key="plano.id_plano"
+            :value="plano.id_plano"
             :disabled="plano.estado !== 'Ativo'"
           >
             {{ nomeDoMes(plano.mes_ano) }} ({{ plano.sigla_da_moeda }})
@@ -283,7 +290,7 @@ async function guardar() {
       </template>
       <p v-else class="aviso aviso--erro">
         {{ t('planos.semPercentagensDefinidas') }}
-        <NuxtLink :to="`/planos/inserir?mes=${mesAlvo}`">{{ t('planos.definePercentagens') }}</NuxtLink> {{ t('comum.primeiro') }}.
+        <NuxtLink :to="`/planos/inserir?plano=${encodeURIComponent(planoAlvo)}`">{{ t('planos.definePercentagens') }}</NuxtLink> {{ t('comum.primeiro') }}.
       </p>
 
       <p v-if="disponivel < 0" class="aviso aviso--erro">

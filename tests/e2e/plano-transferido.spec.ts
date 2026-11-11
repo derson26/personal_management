@@ -16,6 +16,7 @@ test('a sobra de Necessidade + Lazer passa para o plano seguinte como rendimento
     await db.criar('planos', { mes_ano: '10-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' })
     await db.criar('percentagens-plano', {
       mes_ano: '10-2026',
+      sigla_da_moeda: 'EUR',
       percentagem_necessidade: 50,
       percentagem_lazer: 30,
       percentagem_poupanca: 20,
@@ -54,6 +55,7 @@ test('a sobra de Necessidade + Lazer passa para o plano seguinte como rendimento
     await db.criar('planos', { mes_ano: '11-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' })
     await db.criar('percentagens-plano', {
       mes_ano: '11-2026',
+      sigla_da_moeda: 'EUR',
       percentagem_necessidade: 50,
       percentagem_lazer: 10,
       percentagem_poupanca: 40,

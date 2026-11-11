@@ -25,8 +25,11 @@ function valorTotalDaConta(conta: Conta): number {
   return ehContaInvestimento(conta) ? conta.valor + (conta.valor_atual ?? 0) : conta.valor
 }
 
+// Só as contas da moeda escolhida.
+const { sigla } = useMoedaAtiva()
+
 const contas = computed(() =>
-  [...(lista.value ?? [])].sort((a, b) => {
+  (lista.value ?? []).filter((c) => c.sigla_da_moeda === sigla.value).sort((a, b) => {
     const ta = ORDEM_TIPOS.indexOf(a.tipo_de_conta)
     const tb = ORDEM_TIPOS.indexOf(b.tipo_de_conta)
     if (ta !== tb) return ta - tb
@@ -85,6 +88,8 @@ async function descarregarAnalise() {
         </button>
       </div>
     </div>
+
+    <SeletorMoeda />
 
     <p v-if="!contas.length" class="fraco">{{ t('contas.semContasAnalise') }}</p>
 

@@ -93,6 +93,7 @@ describe('repositório (CRUD genérico sobre sql.js)', () => {
     criarRecurso(ctx, configRecurso('contas'), contaBase())
     criarRecurso(ctx, configRecurso('percentagens-plano'), {
       mes_ano: '10-2026',
+      sigla_da_moeda: 'EUR',
       percentagem_necessidade: 50,
       percentagem_lazer: 30,
       percentagem_poupanca: 20,
@@ -109,7 +110,7 @@ describe('repositório (CRUD genérico sobre sql.js)', () => {
       data: '2026-10-01',
     })
 
-    removerRecurso(ctx, configRecurso('planos'), '10-2026')
+    removerRecurso(ctx, configRecurso('planos'), '10-2026|EUR')
 
     expect(listarRecurso(ctx, configRecurso('gastos'), {})).toHaveLength(0)
     expect(listarRecurso(ctx, configRecurso('percentagens-plano'), {})).toHaveLength(0)

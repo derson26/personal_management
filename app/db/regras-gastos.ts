@@ -2,7 +2,8 @@
  * Regras dos gastos face ao plano (aplicadas no servidor a cada criar/atualizar
  * de um gasto):
  *
- * - o gasto tem de pertencer a um plano **Ativo**, com percentagens definidas;
+ * - o gasto tem de pertencer a um plano **Ativo**, com percentagens definidas: o
+ *   plano do seu mês na moeda da conta (há um plano por mês e por moeda);
  * - o gasto só passa se couber no valor disponível da sua categoria
  *   (Necessidade, Lazer ou Poupança) nesse plano: base (rendimentos +
  *   rendimento transferido) + reforço − gastos. Sem valor disponível, o
@@ -20,6 +21,7 @@ import { ErroRecurso, type ContextoBD, type Linha } from './repositorio'
 export const ERRO_SEM_PLANO_ATIVO = 'Só podes registar gastos num plano ativo.'
 export const ERRO_SEM_PERCENTAGENS = 'Define primeiro as percentagens do plano.'
 export const ERRO_SEM_DISPONIVEL = 'O gasto excede o valor disponível no plano. Faz um reforço do plano.'
+export const ERRO_MOEDA_CONTA = 'A moeda tem de ser a da conta escolhida.'
 
 /** Orçamento de todos os planos do espaço (o mesmo cálculo do painel). */
 export function resumosDoEspaco(ctx: ContextoBD): Record<string, ResumoPlano> {
@@ -27,18 +29,24 @@ export function resumosDoEspaco(ctx: ContextoBD): Record<string, ResumoPlano> {
   const percentagens = ctx.consultar(
     'SELECT * FROM Percentagem_Plano ORDER BY id_percentagem_plano DESC',
   ) as unknown as PercentagensPlano[]
-  const rendimentos = ctx.consultar('SELECT mes_ano, valor FROM Rendimento') as unknown as Rendimento[]
-  const gastos = ctx.consultar('SELECT mes_ano, tipo_de_gasto, valor FROM Gasto') as unknown as Gasto[]
+  const rendimentos = ctx.consultar('SELECT mes_ano, sigla_da_moeda, valor FROM Rendimento') as unknown as Rendimento[]
+  const gastos = ctx.consultar('SELECT mes_ano, sigla_da_moeda, tipo_de_gasto, valor FROM Gasto') as unknown as Gasto[]
   const movimentos = ctx.consultar(
     'SELECT id_conta, id_conta_contraparte, data, valor, id_transferencia FROM Movimento WHERE id_transferencia IS NOT NULL',
   ) as unknown as Movimento[]
-  const contas = ctx.consultar('SELECT id_conta, tipo_de_conta FROM Conta') as unknown as Conta[]
+  const contas = ctx.consultar('SELECT id_conta, tipo_de_conta, sigla_da_moeda FROM Conta') as unknown as Conta[]
   return calcularPlanos(planos, percentagens, rendimentos, gastos, transferenciasPoupancaPorMes(movimentos, contas))
 }
 
+/** Moeda (sigla) de uma conta ('' se não existir). */
+export function siglaDaConta(ctx: ContextoBD, idConta: unknown): string {
+  const conta = ctx.consultar('SELECT sigla_da_moeda FROM Conta WHERE id_conta = ?', [Number(idConta)])[0]
+  return conta ? String(conta.sigla_da_moeda) : ''
+}
+
 /** Valor ainda disponível de uma categoria num plano (null se o plano não tem percentagens). */
-function disponivel(ctx: ContextoBD, mesAno: string, tipo: string): number | null {
-  const resumo = resumosDoEspaco(ctx)[mesAno]
+function disponivel(ctx: ContextoBD, mesAno: string, sigla: string, tipo: string): number | null {
+  const resumo = resumosDoEspaco(ctx)[`${mesAno}|${sigla}`]
   const categoria = resumo?.categorias.find((c) => c.tipo === tipo)
   return categoria ? categoria.restante : null
 }
@@ -55,16 +63,20 @@ export function comRegrasDeGasto<T>(
 ): T {
   const mesAno = String(corpo.mes_ano ?? atual?.mes_ano ?? '')
   const tipo = String(corpo.tipo_de_gasto ?? atual?.tipo_de_gasto ?? '')
+  // O plano é o do mês na moeda da conta (um plano por mês e por moeda).
+  const sigla = siglaDaConta(ctx, corpo.id_conta ?? atual?.id_conta)
+  const siglaGasto = corpo.sigla_da_moeda ?? atual?.sigla_da_moeda
+  if (sigla && siglaGasto !== undefined && siglaGasto !== sigla) throw new ErroRecurso(ERRO_MOEDA_CONTA)
 
-  const plano = ctx.consultar('SELECT estado FROM Plano WHERE mes_ano = ?', [mesAno])[0]
+  const plano = ctx.consultar('SELECT estado FROM Plano WHERE mes_ano = ? AND sigla_da_moeda = ?', [mesAno, sigla])[0]
   if (!plano || plano.estado !== 'Ativo') throw new ErroRecurso(ERRO_SEM_PLANO_ATIVO)
 
-  const antes = disponivel(ctx, mesAno, tipo)
+  const antes = disponivel(ctx, mesAno, sigla, tipo)
   if (antes === null) throw new ErroRecurso(ERRO_SEM_PERCENTAGENS)
 
   return ctx.transacao(() => {
     const resultado = escrever()
-    const depois = disponivel(ctx, mesAno, tipo) ?? 0
+    const depois = disponivel(ctx, mesAno, sigla, tipo) ?? 0
     // Só recusa o que piora o orçamento (editar a descrição de um gasto antigo
     // numa categoria já negativa continua a ser possível).
     if (depois < 0 && depois < antes) throw new ErroRecurso(ERRO_SEM_DISPONIVEL)

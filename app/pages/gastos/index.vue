@@ -31,8 +31,17 @@ const ibanDaConta = computed(() => {
   return (id: number) => mapa.get(id) ?? '—'
 })
 
-const total = computed(() => (lista.value ?? []).reduce((soma, gasto) => soma + gasto.valor, 0))
-const sigla = computed(() => contas.value?.[0]?.sigla_da_moeda ?? MOEDA_PADRAO)
+const total = computed(() => daMoeda.value.reduce((soma, gasto) => soma + gasto.valor, 0))
+// Só a moeda escolhida (há um plano por mês e por moeda).
+const { sigla } = useMoedaAtiva()
+const daMoeda = computed(() => (lista.value ?? []).filter((x) => x.sigla_da_moeda === sigla.value))
+const planosDaMoeda = computed(() => (planos.value ?? []).filter((p) => p.sigla_da_moeda === sigla.value))
+const contasDaMoeda = computed(() => (contas.value ?? []).filter((c) => c.sigla_da_moeda === sigla.value))
+// Ao mudar de moeda, os filtros de mês e conta da outra moeda deixam de servir.
+watch(sigla, () => {
+  filtroMes.value = ''
+  filtroConta.value = ''
+})
 
 async function apagar(gasto: Gasto) {
   if (!(await confirmar(t('gastos.confirmarApagar', { descricao: gasto.descricao })))) return
@@ -67,12 +76,14 @@ async function apagar(gasto: Gasto) {
       </span>
     </div>
 
+    <SeletorMoeda />
+
     <div class="linha">
       <div class="campo">
         <label for="filtro-mes">{{ t('gastos.filtrarMes') }}</label>
         <select id="filtro-mes" v-model="filtroMes">
           <option value="">{{ t('comum.todos') }}</option>
-          <option v-for="plano in planos" :key="plano.mes_ano" :value="plano.mes_ano">
+          <option v-for="plano in planosDaMoeda" :key="plano.mes_ano" :value="plano.mes_ano">
             {{ nomeDoMes(plano.mes_ano) }}
           </option>
         </select>
@@ -82,7 +93,7 @@ async function apagar(gasto: Gasto) {
         <select id="filtro-conta" v-model="filtroConta">
           <option value="">{{ t('comum.todas') }}</option>
           <optgroup
-            v-for="grupo in agruparContasPorTipo(contas)"
+            v-for="grupo in agruparContasPorTipo(contasDaMoeda)"
             :key="grupo.tipo"
             :label="NOMES_TIPO_CONTA[grupo.tipo] ?? grupo.tipo"
           >
@@ -104,8 +115,8 @@ async function apagar(gasto: Gasto) {
 
     <Carregando v-if="pending && !lista" />
 
-    <ul v-else-if="lista?.length" class="lista">
-      <li v-for="gasto in lista" :key="gasto.id_gasto" class="item">
+    <ul v-else-if="daMoeda.length" class="lista">
+      <li v-for="gasto in daMoeda" :key="gasto.id_gasto" class="item">
         <span class="item__principal">
           <span>{{ gasto.descricao }}</span>
           <small>

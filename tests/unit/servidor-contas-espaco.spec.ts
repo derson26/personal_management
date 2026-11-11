@@ -109,7 +109,7 @@ describe('motor do espaço (SQLite por espaço no servidor)', opcoes, () => {
     await aplicarOperacao(id, u.id, {
       tipo: 'criar',
       recurso: 'percentagens-plano',
-      corpo: { mes_ano: '10-2026', percentagem_necessidade: 50, percentagem_lazer: 30, percentagem_poupanca: 20, reforco_lazer: 5000 },
+      corpo: { mes_ano: '10-2026', sigla_da_moeda: 'EUR', percentagem_necessidade: 50, percentagem_lazer: 30, percentagem_poupanca: 20, reforco_lazer: 5000 },
     })
     await aplicarOperacao(id, u.id, {
       tipo: 'criar',

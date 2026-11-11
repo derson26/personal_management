@@ -54,6 +54,7 @@ test.describe('Backup', () => {
       // O gasto tem de caber no plano: 10 € de reforço em Lazer.
       await db.criar('percentagens-plano', {
         mes_ano: '10-2026',
+        sigla_da_moeda: 'EUR',
         percentagem_necessidade: 50,
         percentagem_lazer: 30,
         percentagem_poupanca: 20,

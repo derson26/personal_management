@@ -159,6 +159,7 @@ describe('operações financeiras (investir / resgatar / transferência)', () =>
     })
     criarRecurso(ctx, configRecurso('percentagens-plano'), {
       mes_ano: '10-2026',
+      sigla_da_moeda: 'EUR',
       percentagem_necessidade: 100,
       percentagem_lazer: 0,
       percentagem_poupanca: 0,

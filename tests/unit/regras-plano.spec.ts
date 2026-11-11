@@ -27,6 +27,7 @@ beforeEach(async () => {
   criarRecurso(ctx, configRecurso('planos'), { mes_ano: '11-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' })
   const perc = criarRecurso(ctx, configRecurso('percentagens-plano'), {
     mes_ano: '11-2026',
+    sigla_da_moeda: 'EUR',
     percentagem_necessidade: 50,
     percentagem_lazer: 30,
     percentagem_poupanca: 20,
