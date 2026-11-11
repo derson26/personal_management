@@ -101,28 +101,31 @@ async function descarregarAnalise() {
 
     <p v-if="!grupos.length" class="fraco">{{ t('gastos.semGastosAnalise') }}</p>
 
-    <table v-else class="tabela">
-      <thead>
-        <tr>
-          <th v-for="c in colunas" :key="c.chave" :class="{ 'tabela__num': c.alinharDireita }">
-            {{ c.rotulo }}
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="(linha, i) in linhas" :key="i">
-          <td v-for="c in colunas" :key="c.chave" :class="{ 'tabela__num': c.alinharDireita }">
-            {{ linha[c.chave] }}
-          </td>
-        </tr>
-      </tbody>
-      <tfoot>
-        <tr>
-          <td v-for="c in colunas" :key="c.chave" :class="{ 'tabela__num': c.alinharDireita }">
-            {{ totais[c.chave] }}
-          </td>
-        </tr>
-      </tfoot>
-    </table>
+    <!-- Tabela larga: scroll horizontal quando não cabe (telemóvel ou desktop). -->
+    <div v-else class="tabela-scroll" tabindex="0" role="region" :aria-label="t('comum.analise')">
+      <table class="tabela">
+        <thead>
+          <tr>
+            <th v-for="c in colunas" :key="c.chave" :class="{ 'tabela__num': c.alinharDireita }">
+              {{ c.rotulo }}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(linha, i) in linhas" :key="i">
+            <td v-for="c in colunas" :key="c.chave" :class="{ 'tabela__num': c.alinharDireita }">
+              {{ linha[c.chave] }}
+            </td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <td v-for="c in colunas" :key="c.chave" :class="{ 'tabela__num': c.alinharDireita }">
+              {{ totais[c.chave] }}
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
   </section>
 </template>
