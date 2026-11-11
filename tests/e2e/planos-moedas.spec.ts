@@ -75,12 +75,81 @@ test('dois planos no mesmo mês em moedas diferentes, com seletor de moeda', asy
   await expect(page.getByText('Salário USD')).toBeVisible()
   await expect(page.getByText('Salário EUR')).toHaveCount(0)
 
-  // Gastos: com a conta em USD, os meses disponíveis são os do plano em USD.
-  await page.goto('/gastos/inserir')
-  await page.locator('#gasto-conta').selectOption({ label: 'Conta USD — US01 (USD)' })
-  await expect(page.locator('#gasto-mes option:not([disabled])')).toHaveText(['Novembro 2026 (USD)'])
-  await page.locator('#gasto-conta').selectOption({ label: 'Conta EUR — PT50 (EUR)' })
-  await expect(page.locator('#gasto-mes option:not([disabled])')).toHaveText(['Novembro 2026 (EUR)'])
+  // Gastos e rendimentos: o mês mostra os planos Ativos de todas as moedas; as
+  // contas são as da moeda do plano escolhido.
+  for (const [pagina, mes, conta] of [
+    ['/gastos/inserir', '#gasto-mes', '#gasto-conta'],
+    ['/rendimentos/inserir', '#rend-mes', '#rend-conta'],
+  ]) {
+    await page.goto(pagina!)
+    const opcoes = page.locator(`${mes} option:not([disabled])`)
+    await expect(opcoes).toHaveText(['Novembro 2026 (EUR)', 'Novembro 2026 (USD)'])
+    await page.locator(mes!).selectOption('11-2026|USD')
+    await expect(page.locator(`${conta} option:not([disabled])`)).toHaveCount(1)
+    await expect(page.locator(`${conta} option:not([disabled])`)).toContainText('Conta USD')
+    await page.locator(mes!).selectOption('11-2026|EUR')
+    await expect(page.locator(`${conta} option:not([disabled])`)).toContainText('Conta EUR')
+  }
+})
+
+test('plano numa moeda sem contas: o formulário avisa; o desafio dessa moeda começa a 0', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  await page.evaluate(async () => {
+    const db = window.__db!
+    const ordem = await db.criar('contas', {
+      moeda: 'Euro',
+      sigla_da_moeda: 'EUR',
+      tipo_de_conta: 'Ordem',
+      iban_id: 'PT50',
+      valor: 0,
+      nome: 'Ordem EUR',
+    })
+    await db.criar('contas', {
+      moeda: 'Euro',
+      sigla_da_moeda: 'EUR',
+      tipo_de_conta: 'Poupança',
+      subtipo_de_conta: 'Poupança Normal',
+      id_conta_mae: ordem.id_conta,
+      iban_id: 'PT51',
+      valor: 500000,
+      nome: 'Poupança EUR',
+    })
+    await db.criar('planos', { mes_ano: '11-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' })
+    await db.criar('planos', { mes_ano: '11-2026', moeda: 'Dólar dos Estados Unidos', sigla_da_moeda: 'USD' })
+    for (const [moeda, sigla, base] of [
+      ['Euro', 'EUR', 500000],
+      ['Dólar dos Estados Unidos', 'USD', 0],
+    ] as const) {
+      await db.criar('desafios', {
+        moeda,
+        sigla_da_moeda: sigla,
+        percentagem: 10,
+        data_inicio: '2026-11-01',
+        data_fim: '2027-11-01',
+        valor_base: base,
+        duracao: 12,
+        valor_retorno: base / 10,
+        total_vencimento: base * 1.1,
+      })
+    }
+  })
+
+  // O plano em USD aparece no rendimento, mas não há contas em USD.
+  await page.goto('/rendimentos/inserir')
+  await page.locator('#rend-mes').selectOption('11-2026|USD')
+  await expect(page.getByTestId('sem-conta-moeda')).toContainText('USD')
+  await expect(page.getByRole('button', { name: /Guardar|Registar/ }).last()).toBeDisabled()
+
+  // Desafio: em USD a poupança é 0 (a de EUR não passa para USD).
+  await page.goto('/desafios')
+  const seletor = page.getByTestId('seletor-moeda')
+  await seletor.getByRole('button', { name: 'USD' }).click()
+  await expect(page.getByRole('heading', { name: /USD/ })).toBeVisible()
+  await expect(page.getByTestId('desafio-liquido')).toHaveText(/0,00/)
+  await expect(page.getByText('5000,00')).toHaveCount(0)
+  await seletor.getByRole('button', { name: 'EUR' }).click()
+  await expect(page.getByTestId('desafio-liquido')).toContainText('5000,00')
 })
 
 test('criar pelo formulário um plano noutra moeda para um mês que já tem plano', async ({ page }) => {

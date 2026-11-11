@@ -739,6 +739,7 @@ export const pt = {
   'planos.erroJaExiste': 'Já existe um plano de {mes} em {moeda}.',
   'erros.planoDuplicado': 'Já existe um plano neste mês nesta moeda.',
   'erros.moedaConta': 'A moeda tem de ser a da conta escolhida.',
+  'comum.semContaNaMoeda': 'Não tens contas em {moeda}. Cria uma conta nessa moeda:',
 } satisfies Record<string, string>
 
 export type ChaveMensagem = keyof typeof pt
