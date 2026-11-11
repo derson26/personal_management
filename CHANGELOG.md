@@ -1,3 +1,10 @@
+## [0.24.2](https://github.com/derson26/personal_management/compare/v0.24.1...v0.24.2) (2026-11-11)
+
+
+### Bug Fixes
+
+* **contas:** conta Poupança só ligada a uma conta à Ordem da mesma moeda ([#37](https://github.com/derson26/personal_management/issues/37)) ([3c8118f](https://github.com/derson26/personal_management/commit/3c8118fbb4a4295c3dd5ff99b6fe3beb929d631d))
+
 ## [0.24.1](https://github.com/derson26/personal_management/compare/v0.24.0...v0.24.1) (2026-11-11)
 
 
