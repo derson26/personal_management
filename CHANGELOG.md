@@ -1,3 +1,10 @@
+## [0.23.2](https://github.com/derson26/personal_management/compare/v0.23.1...v0.23.2) (2026-11-11)
+
+
+### Bug Fixes
+
+* **analise:** tabelas com scroll horizontal quando não cabem ([#34](https://github.com/derson26/personal_management/issues/34)) ([94a7dce](https://github.com/derson26/personal_management/commit/94a7dce54b6788f72a01e96d823603ef057dc30f))
+
 ## [0.23.1](https://github.com/derson26/personal_management/compare/v0.23.0...v0.23.1) (2026-11-10)
 
 
