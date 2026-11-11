@@ -152,6 +152,9 @@ into `main`.
   base como nova versão: a fotografia fica fixa e o browser descarrega-a.
 - **Valores nos cartões do plano** (`.pct__*-valor`): nunca partem a meio; se não
   couberem ao lado do rótulo passam inteiros para a linha de baixo, à direita.
+- **Tabelas de análise** (`gastos`, `rendimentos`, `planos` e `contas/analise.vue`):
+  a `.tabela` fica dentro de `.tabela-scroll`, que faz scroll horizontal quando a
+  largura não chega (telemóvel ou desktop); as células não quebram linha.
 - **Rendimentos** (`/rendimentos`): o rodapé de cada rendimento mostra a conta onde
   foi creditado («Creditado em: nome · IBAN/ID»).
 - **Desafios** (`app/components/SimuladorJuros.vue`): o utilizador define a percentagem,
