@@ -1,3 +1,10 @@
+## [0.24.1](https://github.com/derson26/personal_management/compare/v0.24.0...v0.24.1) (2026-11-11)
+
+
+### Bug Fixes
+
+* **moedas:** planos de todas as moedas nos formulários e desafio isolado por moeda ([#36](https://github.com/derson26/personal_management/issues/36)) ([c3142ca](https://github.com/derson26/personal_management/commit/c3142ca45346d016bf62f370976061bce577ce64))
+
 # [0.24.0](https://github.com/derson26/personal_management/compare/v0.23.2...v0.24.0) (2026-11-11)
 
 
