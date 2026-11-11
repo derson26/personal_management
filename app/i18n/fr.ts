@@ -320,7 +320,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'contas.escolherContaOrdem': 'Choisis le compte courant',
   'contas.poupancaLigada':
     'Le compte épargne est lié à un compte courant.',
-  'contas.semContaOrdem': 'Il n\u2019existe encore aucun compte courant.',
+  'contas.semContaOrdem': 'Il n’existe encore aucun compte courant en {moeda}.',
   'contas.criarContaOrdem': 'Crée d\u2019abord le compte courant',
   'contas.eDepoisPoupanca': 'puis le compte épargne.',
   'contas.iban': 'IBAN / identifiant',
@@ -752,4 +752,5 @@ export const fr: Record<ChaveMensagem, string> = {
   'erros.planoDuplicado': 'Il existe déjà un plan pour ce mois dans cette devise.',
   'erros.moedaConta': 'La devise doit être celle du compte choisi.',
   'comum.semContaNaMoeda': 'Tu n’as aucun compte en {moeda}. Crée un compte dans cette devise :',
+  'erros.poupancaMoeda': 'Un compte épargne doit être lié à un compte courant dans la même devise.',
 }

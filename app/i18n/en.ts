@@ -310,7 +310,7 @@ export const en: Record<ChaveMensagem, string> = {
   'contas.contaOrdemAssociada': 'Linked current account',
   'contas.escolherContaOrdem': 'Choose the current account',
   'contas.poupancaLigada': 'The savings account is linked to a current account.',
-  'contas.semContaOrdem': 'There is no current account yet.',
+  'contas.semContaOrdem': 'There is no current account in {moeda} yet.',
   'contas.criarContaOrdem': 'Create the current account first',
   'contas.eDepoisPoupanca': 'and then the savings account.',
   'contas.iban': 'IBAN / identifier',
@@ -725,4 +725,5 @@ export const en: Record<ChaveMensagem, string> = {
   'erros.planoDuplicado': 'There is already a plan for this month in this currency.',
   'erros.moedaConta': 'The currency must be the chosen account\'s currency.',
   'comum.semContaNaMoeda': 'You have no accounts in {moeda}. Create an account in that currency:',
+  'erros.poupancaMoeda': 'A savings account must be linked to a current account in the same currency.',
 }

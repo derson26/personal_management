@@ -47,10 +47,22 @@ const modoAcao = ref(route.query.tipo === 'Investimento')
 
 const ehInvestimento = computed(() => form.tipo_de_conta === 'Investimento')
 
+/** Contas à Ordem a que a Poupança se pode ligar: só as da mesma moeda. */
 const contasOrdem = computed(() =>
   (lista.value ?? []).filter(
-    (conta) => conta.tipo_de_conta === 'Ordem' && conta.id_conta !== id.value,
+    (conta) =>
+      conta.tipo_de_conta === 'Ordem' && conta.id_conta !== id.value && conta.sigla_da_moeda === form.sigla,
   ),
+)
+
+// Ao mudar de moeda, a conta à Ordem escolhida de outra moeda deixa de servir.
+watch(
+  () => form.sigla,
+  () => {
+    if (form.id_conta_mae && !contasOrdem.value.some((c) => c.id_conta === Number(form.id_conta_mae))) {
+      form.id_conta_mae = ''
+    }
+  },
 )
 const contasInvestimento = computed(() =>
   (lista.value ?? []).filter((conta) => ehContaInvestimento(conta)),
@@ -386,7 +398,7 @@ async function guardarAcao() {
         </div>
 
         <p v-if="form.tipo_de_conta === 'Poupança' && semContaOrdem" class="aviso aviso--erro">
-          {{ t('contas.semContaOrdem') }}
+          {{ t('contas.semContaOrdem', { moeda: form.sigla }) }}
           <NuxtLink to="/contas/inserir">{{ t('contas.criarContaOrdem') }}</NuxtLink> {{ t('contas.eDepoisPoupanca') }}
         </p>
 

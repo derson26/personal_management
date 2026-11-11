@@ -5,6 +5,8 @@ import { criarContextoSqlJs } from '../../app/db/contexto-sqljs'
 import { configRecurso, criarRecurso, type ContextoBD } from '../../app/db/repositorio'
 import {
   ERRO_OPERACAO_SEM_PLANO,
+  ERRO_POUPANCA_MOEDA,
+  exigirMaeNaMesmaMoeda,
   ERRO_RENDIMENTO_SEM_PLANO,
   exigirPlanoAtivoData,
   exigirPlanoAtivoRendimento,
@@ -115,5 +117,25 @@ describe('o que não precisa de plano', () => {
     expect(transferenciaPrecisaDePlano(ctx, { id_conta_origem: a.id_conta, id_conta_destino: b.id_conta })).toBe(false)
     expect(transferenciaPrecisaDePlano(ctx, { id_conta_origem: a.id_conta, id_conta_destino: p.id_conta })).toBe(true)
     expect(transferenciaPrecisaDePlano(ctx, { id_conta_origem: p.id_conta, id_conta_destino: a.id_conta })).toBe(true)
+  })
+})
+
+describe('conta Poupança ligada a uma conta à Ordem da mesma moeda', () => {
+  it('recusa uma conta à Ordem noutra moeda; aceita na mesma moeda', () => {
+    const eur = conta()
+    const stn = conta('STN')
+    const poupanca = (mae: number, sigla: string) => ({
+      tipo_de_conta: 'Poupança',
+      sigla_da_moeda: sigla,
+      id_conta_mae: mae,
+    })
+    expect(() => exigirMaeNaMesmaMoeda(ctx, poupanca(eur, 'STN'), null)).toThrow(ERRO_POUPANCA_MOEDA)
+    expect(() => exigirMaeNaMesmaMoeda(ctx, poupanca(stn, 'STN'), null)).not.toThrow()
+    // Contas à Ordem não têm conta mãe: não se aplica.
+    expect(() => exigirMaeNaMesmaMoeda(ctx, { tipo_de_conta: 'Ordem', sigla_da_moeda: 'STN' }, null)).not.toThrow()
+    // Ao editar, usa os valores atuais quando não vêm no corpo.
+    expect(() =>
+      exigirMaeNaMesmaMoeda(ctx, { nome: 'x' }, { tipo_de_conta: 'Poupança', sigla_da_moeda: 'STN', id_conta_mae: eur }),
+    ).toThrow(ERRO_POUPANCA_MOEDA)
   })
 })

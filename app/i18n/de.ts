@@ -320,7 +320,7 @@ export const de: Record<ChaveMensagem, string> = {
   'contas.escolherContaOrdem': 'Girokonto wählen',
   'contas.poupancaLigada':
     'Das Sparkonto ist mit einem Girokonto verknüpft.',
-  'contas.semContaOrdem': 'Es gibt noch kein Girokonto.',
+  'contas.semContaOrdem': 'Es gibt noch kein Girokonto in {moeda}.',
   'contas.criarContaOrdem': 'Erstelle zuerst das Girokonto',
   'contas.eDepoisPoupanca': 'und dann das Sparkonto.',
   'contas.iban': 'IBAN / Kennung',
@@ -748,4 +748,5 @@ export const de: Record<ChaveMensagem, string> = {
   'erros.planoDuplicado': 'Für diesen Monat gibt es bereits einen Plan in dieser Währung.',
   'erros.moedaConta': 'Die Währung muss die des gewählten Kontos sein.',
   'comum.semContaNaMoeda': 'Du hast keine Konten in {moeda}. Lege ein Konto in dieser Währung an:',
+  'erros.poupancaMoeda': 'Ein Sparkonto muss mit einem Girokonto in derselben Währung verknüpft sein.',
 }

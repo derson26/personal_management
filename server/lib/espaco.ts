@@ -29,6 +29,7 @@ import { fotografarPoupanca } from '../../app/db/poupanca-plano'
 import {
   exigirPlanoAtivoData,
   exigirPlanoAtivoRendimento,
+  exigirMaeNaMesmaMoeda,
   movimentoPrecisaDePlano,
   transferenciaPrecisaDePlano,
 } from '../../app/db/regras-operacoes'
@@ -166,6 +167,7 @@ function aplicar(ctx: ContextoBD, op: Operacao): unknown {
       const criar = () => ({ linha: criarRecurso(ctx, config, corpo) })
       // O plano Ativo controla rendimentos e movimentos (app/db/regras-operacoes.ts).
       if (op.recurso === 'rendimentos') exigirPlanoAtivoRendimento(ctx, corpo, null)
+      if (op.recurso === 'contas') exigirMaeNaMesmaMoeda(ctx, corpo, null)
       if (op.recurso === 'movimentos' && movimentoPrecisaDePlano(corpo.tipo_operacao)) {
         exigirPlanoAtivoData(ctx, corpo.data, corpo.id_conta)
       }
@@ -186,6 +188,7 @@ function aplicar(ctx: ContextoBD, op: Operacao): unknown {
       const chave = String(op.chave)
       const atualizar = () => ({ linha: atualizarRecurso(ctx, config, chave, corpo) })
       if (op.recurso === 'rendimentos') exigirPlanoAtivoRendimento(ctx, corpo, obterRecurso(ctx, config, chave))
+      if (op.recurso === 'contas') exigirMaeNaMesmaMoeda(ctx, corpo, obterRecurso(ctx, config, chave))
       if (op.recurso === 'movimentos') {
         const atual = obterRecurso(ctx, config, chave)
         if (movimentoPrecisaDePlano(corpo.tipo_operacao ?? atual.tipo_operacao)) {

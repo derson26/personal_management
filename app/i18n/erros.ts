@@ -106,4 +106,5 @@ export const MAPA_ERROS: Record<string, ChaveMensagem> = {
   'Só podes registar movimentos e transferências no mês do plano ativo. Cria o plano primeiro.': 'erros.operacaoSemPlanoAtivo',
   'Já existe um plano neste mês nesta moeda.': 'erros.planoDuplicado',
   'A moeda tem de ser a da conta escolhida.': 'erros.moedaConta',
+  'A conta Poupança tem de estar ligada a uma conta à Ordem da mesma moeda.': 'erros.poupancaMoeda',
 }

@@ -40,6 +40,17 @@ export function exigirPlanoAtivoRendimento(ctx: ContextoBD, corpo: Record<string
   if (!ehPlanoAtivo(ctx, mesAno, sigla)) throw new ErroRecurso(ERRO_RENDIMENTO_SEM_PLANO)
 }
 
+export const ERRO_POUPANCA_MOEDA = 'A conta Poupança tem de estar ligada a uma conta à Ordem da mesma moeda.'
+
+/** Conta Poupança: a conta à Ordem associada tem de ser da mesma moeda. */
+export function exigirMaeNaMesmaMoeda(ctx: ContextoBD, corpo: Record<string, unknown>, atual: Linha | null) {
+  const tipo = corpo.tipo_de_conta ?? atual?.tipo_de_conta
+  const idMae = corpo.id_conta_mae !== undefined ? corpo.id_conta_mae : atual?.id_conta_mae
+  if (tipo !== 'Poupança' || idMae === null || idMae === undefined || idMae === '') return
+  const sigla = String(corpo.sigla_da_moeda ?? atual?.sigla_da_moeda ?? '')
+  if (siglaDaConta(ctx, idMae) !== sigla) throw new ErroRecurso(ERRO_POUPANCA_MOEDA)
+}
+
 /** Depósitos (e acertos do formulário de depósito) não precisam de plano. */
 export function movimentoPrecisaDePlano(tipoOperacao: unknown): boolean {
   return tipoOperacao !== 'Depósito' && tipoOperacao !== 'Acerto'
