@@ -368,10 +368,12 @@ code {
 }
 
 .resumo-total {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  /* O valor fica inteiro: se não couber ao lado do rótulo, passa para baixo. */
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
   align-items: baseline;
-  gap: 0.75rem;
+  gap: 0 0.75rem;
   margin-top: 0.75rem;
   padding-top: 0.75rem;
   border-top: 1px solid var(--borda);
@@ -382,10 +384,11 @@ code {
 }
 
 .resumo-total__valor {
-  justify-self: center;
+  margin-left: auto;
   font-size: 1.35rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 /* Cartões de categoria: empilham centrados no mobile e em colunas no ecrã grande. */
@@ -406,26 +409,40 @@ code {
     flex: 1 1 0;
     max-width: none;
   }
+
+  /* Resumo das contas: grelha 2 × 2, para cada categoria ter espaço para um
+     valor grande inteiro (nunca parte o número a meio). */
+  .grelha--resumo {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .grelha--resumo .indicador__valor {
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
 }
 
 /* Dispositivos menores: título à esquerda e valor centrado. */
 @media (max-width: 639px) {
+  /* Rótulo à esquerda e valor à direita; um valor que não caiba passa inteiro
+     para a linha de baixo (nunca parte a meio do número). */
   .grelha--categorias .indicador {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
     align-items: baseline;
-    gap: 0.5rem;
-  }
-
-  .grelha--categorias .indicador__rotulo {
-    grid-column: 1;
-    justify-self: start;
+    gap: 0 0.5rem;
   }
 
   .grelha--categorias .indicador__valor {
-    grid-column: 2;
-    justify-self: center;
     margin-top: 0;
+    margin-left: auto;
+  }
+
+  .grelha--resumo .indicador__valor {
+    white-space: nowrap;
+    overflow-wrap: normal;
   }
 }
 
@@ -581,6 +598,12 @@ optgroup {
    deixando o valor (que pode ser grande) com mais espaço na linha de cima. */
 @media (max-width: 767px) {
   .item > .acoes {
+    flex-basis: 100%;
+  }
+
+  /* Cartões das contas: no telemóvel o saldo fica na linha de baixo do nome e do
+     IBAN, com a largura toda (um saldo grande não aperta nem tapa o IBAN). */
+  .item--conta > .item__principal {
     flex-basis: 100%;
   }
 }
@@ -755,6 +778,14 @@ optgroup {
   align-items: center;
   gap: 0.35rem;
   flex-wrap: wrap;
+}
+
+/* Nome e IBAN longos (mesmo sem espaços) quebram dentro da sua coluna: nunca
+   passam por cima do valor. */
+.item__principal > span,
+.item__principal small {
+  overflow-wrap: anywhere;
+  min-width: 0;
 }
 
 .item__valor {
