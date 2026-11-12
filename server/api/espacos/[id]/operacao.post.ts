@@ -11,5 +11,5 @@ export default defineEventHandler(async (evento) => {
   const corpo = await readBody(evento)
   const op = await comErroHttp(async () => lerOperacao(corpo))
   const { idEspaco, utilizador } = await exigirEspaco(evento, op.tipo === 'apagar' || op.tipo === 'apagar-mantendo-contas')
-  return comErroHttp(() => aplicarOperacao(idEspaco, utilizador.id, op))
+  return comErroHttp(() => aplicarOperacao(idEspaco, utilizador.id, op, utilizador.nome.trim() || utilizador.email))
 })

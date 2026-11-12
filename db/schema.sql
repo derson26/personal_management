@@ -78,7 +78,9 @@ CREATE TABLE IF NOT EXISTS Gasto (
   )),
   valor INTEGER NOT NULL CHECK (valor > 0),
   descricao TEXT NOT NULL,
-  data TEXT
+  data TEXT,
+  -- Quem inseriu (nome ou email da conta), gravado pelo servidor ao criar.
+  inserido_por TEXT
 );
 
 CREATE TABLE IF NOT EXISTS Rendimento (
@@ -92,7 +94,9 @@ CREATE TABLE IF NOT EXISTS Rendimento (
   )),
   valor INTEGER NOT NULL CHECK (valor > 0),
   descricao TEXT NOT NULL,
-  data TEXT
+  data TEXT,
+  -- Quem inseriu (nome ou email da conta), gravado pelo servidor ao criar.
+  inserido_por TEXT
 );
 
 -- Simulação de retorno: o utilizador define uma percentagem alvo e uma data de

@@ -159,12 +159,21 @@ async function gravar(idEspaco: number, atual: EmCache, idUtilizador: number): P
   return novaVersao
 }
 
-function aplicar(ctx: ContextoBD, op: Operacao): unknown {
+/** Recursos que guardam quem os inseriu (`inserido_por`, mostrado nos cards). */
+const COM_AUTOR = new Set(['gastos', 'rendimentos'])
+
+function aplicar(ctx: ContextoBD, op: Operacao, autor: string): unknown {
   switch (op.tipo) {
     case 'criar': {
       const config = configRecurso(op.recurso)
       const corpo = op.corpo ?? {}
-      const criar = () => ({ linha: criarRecurso(ctx, config, corpo) })
+      const criar = () => {
+        const linha = criarRecurso(ctx, config, corpo)
+        // O autor vem da sessão (nunca do corpo: `inserido_por` não é escrevível).
+        if (!COM_AUTOR.has(op.recurso)) return { linha }
+        ctx.executar(`UPDATE ${config.tabela} SET inserido_por = ? WHERE ${config.chave} = ?`, [autor, linha[config.chave]])
+        return { linha: { ...linha, inserido_por: autor } }
+      }
       // O plano Ativo controla rendimentos e movimentos (app/db/regras-operacoes.ts).
       if (op.recurso === 'rendimentos') exigirPlanoAtivoRendimento(ctx, corpo, null)
       if (op.recurso === 'contas') exigirMaeNaMesmaMoeda(ctx, corpo, null)
@@ -240,6 +249,7 @@ export function aplicarOperacao(
   idEspaco: number,
   idUtilizador: number,
   op: Operacao,
+  autor = '',
 ): Promise<{ resultado: unknown; versao: number }> {
   return emFila(idEspaco, async () => {
     const sql = await obterSql()
@@ -252,7 +262,7 @@ export function aplicarOperacao(
     const ctx = criarContextoSqlJs(atual.db)
     let resultado: unknown
     try {
-      resultado = aplicar(ctx, op)
+      resultado = aplicar(ctx, op, autor)
     } catch (erro) {
       // A operação falhou a meio: descarta a cópia em memória (o Postgres tem a boa).
       cache.delete(idEspaco)

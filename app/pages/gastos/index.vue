@@ -137,6 +137,10 @@ async function apagar(gasto: Gasto) {
             {{ t('comum.apagar') }}
           </button>
         </div>
+        <div v-if="gasto.inserido_por" class="item__autor" data-testid="inserido-por">
+          <span class="fraco">{{ t('comum.inseridoPor') }}</span>
+          <strong>{{ gasto.inserido_por }}</strong>
+        </div>
       </li>
     </ul>
 

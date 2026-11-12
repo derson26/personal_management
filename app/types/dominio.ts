@@ -49,6 +49,8 @@ export type Gasto = {
   valor: number
   descricao: string
   data: string | null
+  /** Quem inseriu (nome ou email da conta); NULL nos registos antigos. */
+  inserido_por?: string | null
   conta_nome?: string | null
 }
 
@@ -62,6 +64,8 @@ export type Rendimento = {
   valor: number
   descricao: string
   data: string | null
+  /** Quem inseriu (nome ou email da conta); NULL nos registos antigos. */
+  inserido_por?: string | null
   conta_nome?: string | null
 }
 

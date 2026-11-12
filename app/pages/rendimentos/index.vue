@@ -273,6 +273,10 @@ async function apagar(rendimento: Rendimento) {
           <strong>{{ contaDoRendimento(rendimento.id_conta)!.nome }}</strong>
           <span class="fraco">· {{ contaDoRendimento(rendimento.id_conta)!.iban_id }}</span>
         </div>
+        <div v-if="rendimento.inserido_por" class="item__autor" data-testid="inserido-por">
+          <span class="fraco">{{ t('comum.inseridoPor') }}</span>
+          <strong>{{ rendimento.inserido_por }}</strong>
+        </div>
       </li>
     </ul>
 
