@@ -1,3 +1,10 @@
+# [0.25.0](https://github.com/derson26/personal_management/compare/v0.24.3...v0.25.0) (2026-11-12)
+
+
+### Features
+
+* **gastos,rendimentos:** mostrar nos cards quem inseriu o registo ([#39](https://github.com/derson26/personal_management/issues/39)) ([9726ab5](https://github.com/derson26/personal_management/commit/9726ab546dea863e93504c4875580e7215125275))
+
 ## [0.24.3](https://github.com/derson26/personal_management/compare/v0.24.2...v0.24.3) (2026-11-12)
 
 
