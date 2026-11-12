@@ -1,3 +1,10 @@
+## [0.24.3](https://github.com/derson26/personal_management/compare/v0.24.2...v0.24.3) (2026-11-12)
+
+
+### Bug Fixes
+
+* **contas:** saldo grande não tapa o IBAN e os valores do resumo não partem a meio ([#38](https://github.com/derson26/personal_management/issues/38)) ([6661e6f](https://github.com/derson26/personal_management/commit/6661e6f80475ae40e02d849832780fc8c7458ad1))
+
 ## [0.24.2](https://github.com/derson26/personal_management/compare/v0.24.1...v0.24.2) (2026-11-11)
 
 
