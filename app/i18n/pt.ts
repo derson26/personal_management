@@ -27,6 +27,7 @@ export const pt = {
   'comum.salvar': 'Salvar',
   'comum.cancelar': 'Cancelar',
   'comum.editar': 'Editar',
+  'comum.inseridoPor': 'Inserido por:',
   'comum.remover': 'Remover',
   'comum.confirmar': 'Confirmar',
   'comum.voltar': 'Voltar',

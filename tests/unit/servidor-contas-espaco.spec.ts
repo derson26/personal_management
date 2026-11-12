@@ -111,11 +111,18 @@ describe('motor do espaço (SQLite por espaço no servidor)', opcoes, () => {
       recurso: 'percentagens-plano',
       corpo: { mes_ano: '10-2026', sigla_da_moeda: 'EUR', percentagem_necessidade: 50, percentagem_lazer: 30, percentagem_poupanca: 20, reforco_lazer: 5000 },
     })
-    await aplicarOperacao(id, u.id, {
-      tipo: 'criar',
-      recurso: 'gastos',
-      corpo: { mes_ano: '10-2026', id_conta: idConta, moeda: 'Euro', sigla_da_moeda: 'EUR', tipo_de_gasto: 'Lazer', subtipo: 'Outros', valor: 2500, descricao: 'Jantar' },
-    })
+    const gasto = await aplicarOperacao(
+      id,
+      u.id,
+      {
+        tipo: 'criar',
+        recurso: 'gastos',
+        corpo: { mes_ano: '10-2026', id_conta: idConta, moeda: 'Euro', sigla_da_moeda: 'EUR', tipo_de_gasto: 'Lazer', subtipo: 'Outros', valor: 2500, descricao: 'Jantar' },
+      },
+      'Ana',
+    )
+    // Quem inseriu fica gravado (vem da sessão, não do corpo).
+    expect((gasto.resultado as { linha: { inserido_por: string } }).linha.inserido_por).toBe('Ana')
     // As regras de negócio (triggers) continuam a funcionar no servidor.
     await expect(
       aplicarOperacao(id, u.id, {
@@ -133,6 +140,7 @@ describe('motor do espaço (SQLite por espaço no servidor)', opcoes, () => {
     const db = new SQL.Database(foto.bytes)
     expect(db.exec('SELECT valor FROM Conta')[0]!.values[0]![0]).toBe(97500)
     expect(db.exec('SELECT COUNT(*) FROM Gasto')[0]!.values[0]![0]).toBe(1)
+    expect(db.exec('SELECT inserido_por FROM Gasto')[0]!.values[0]![0]).toBe('Ana')
     expect(await temDados(id)).toBe(true)
   })
 

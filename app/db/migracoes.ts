@@ -186,6 +186,18 @@ export function migrarPoupancaPlano(db: Database): boolean {
   return true
 }
 
+/**
+ * Migração «quem inseriu»: `Gasto.inserido_por` e `Rendimento.inserido_por`
+ * (nome ou email da conta que criou o registo, gravado pelo servidor). Os
+ * registos antigos ficam sem autor (NULL).
+ */
+export function migrarInseridoPor(db: Database): void {
+  for (const tabela of ['Gasto', 'Rendimento']) {
+    const nomes = colunas(db, tabela)
+    if (nomes.length && !nomes.includes('inserido_por')) db.run(`ALTER TABLE ${tabela} ADD COLUMN inserido_por TEXT`)
+  }
+}
+
 /** Extrai o `CREATE TABLE IF NOT EXISTS <tabela> (...);` do schema. */
 function criarTabelaDoSchema(schemaSql: string, tabela: string): string {
   const inicio = schemaSql.indexOf(`CREATE TABLE IF NOT EXISTS ${tabela} (`)
@@ -276,6 +288,7 @@ export function garantirSchemaSync(db: Database, schemaSql: string): boolean {
   migrarTriggerAcerto(db, schemaSql)
   migrarDesafioDataInicio(db)
   const planoMoeda = migrarPlanoMoeda(db, schemaSql)
+  migrarInseridoPor(db)
   const dadosAlterados = migrarPoupancaPlano(db) || planoMoeda
 
   db.run(`

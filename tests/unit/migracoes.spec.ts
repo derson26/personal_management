@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import initSqlJs from 'sql.js'
 import type { SqlJsStatic } from 'sql.js'
 import { SCHEMA_SQL } from '../../app/db/schema'
-import { garantirSchemaSync, migrarDesafioDataInicio, migrarMovimento, migrarTriggerAcerto } from '../../app/db/migracoes'
+import { garantirSchemaSync, migrarDesafioDataInicio, migrarInseridoPor, migrarMovimento, migrarTriggerAcerto } from '../../app/db/migracoes'
 
 /**
  * Esquema ANTIGO do Movimento (antes de `id_conta_contraparte`, `id_transferencia`
@@ -230,5 +230,19 @@ describe('migração do Desafio (data de início)', () => {
     migrarDesafioDataInicio(db)
     migrarDesafioDataInicio(db) // idempotente
     expect(db.exec('SELECT data_inicio FROM Desafio')[0]!.values[0]![0]).toBe('2026-03-15')
+  })
+
+  it('migrarInseridoPor acrescenta inserido_por a Gasto e Rendimento (idempotente)', () => {
+    const db = new SQL.Database()
+    db.run(`
+      CREATE TABLE Gasto (id_gasto INTEGER PRIMARY KEY, descricao TEXT NOT NULL);
+      CREATE TABLE Rendimento (id_rendimento INTEGER PRIMARY KEY, descricao TEXT NOT NULL);
+      INSERT INTO Gasto (descricao) VALUES ('Antigo');
+    `)
+    migrarInseridoPor(db)
+    migrarInseridoPor(db) // idempotente
+    expect(db.exec('SELECT inserido_por FROM Gasto')[0]!.values[0]![0]).toBeNull()
+    const cols = db.exec("PRAGMA table_info('Rendimento')")[0]!.values.map((l) => l[1])
+    expect(cols).toContain('inserido_por')
   })
 })

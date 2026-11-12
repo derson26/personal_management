@@ -25,6 +25,7 @@ export const en: Record<ChaveMensagem, string> = {
   'comum.salvar': 'Save',
   'comum.cancelar': 'Cancel',
   'comum.editar': 'Edit',
+  'comum.inseridoPor': 'Added by:',
   'comum.remover': 'Remove',
   'comum.confirmar': 'Confirm',
   'comum.voltar': 'Back',
