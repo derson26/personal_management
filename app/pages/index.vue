@@ -196,6 +196,10 @@ const rendimentoTransferido = computed(() => resumoSelecionado.value?.rendimento
           <span class="item__valor item__valor--credito">
             {{ formatarDinheiro(rendimento.valor, rendimento.sigla_da_moeda) }}
           </span>
+          <div v-if="rendimento.inserido_por" class="item__autor" data-testid="inserido-por">
+            <span class="fraco">{{ t('comum.inseridoPor') }}</span>
+            <strong>{{ rendimento.inserido_por }}</strong>
+          </div>
         </li>
       </ul>
       <p v-else class="vazio">{{ t('painel.semRendimentos') }}</p>
@@ -219,6 +223,10 @@ const rendimentoTransferido = computed(() => resumoSelecionado.value?.rendimento
           <span class="item__valor item__valor--debito">
             {{ formatarDinheiro(gasto.valor, gasto.sigla_da_moeda) }}
           </span>
+          <div v-if="gasto.inserido_por" class="item__autor" data-testid="inserido-por">
+            <span class="fraco">{{ t('comum.inseridoPor') }}</span>
+            <strong>{{ gasto.inserido_por }}</strong>
+          </div>
         </li>
       </ul>
       <p v-else class="vazio">{{ t('painel.semGastos') }}</p>
