@@ -128,7 +128,11 @@ into `main`.
   Necessidade + Lazer de um plano entra no plano seguinte (por ordem de mês) e é
   distribuída pelas percentagens deste. A Poupança não passa (fica guardada). Em
   `/rendimentos` aparece uma só linha por plano que recebeu sobra (> 0), com as
-  percentagens desse plano. As análises usam só os rendimentos registados.
+  percentagens desse plano. Os **reforços** de Necessidade/Lazer do plano
+  (`Percentagem_Plano.reforco_*`) também aparecem em `/rendimentos` como uma linha
+  calculada por plano («Reforço do plano», `data-testid="rendimento-reforco"`), com o
+  valor de cada categoria; tal como o transferido, escondem-se ao filtrar por conta ou
+  tipo e não entram no Total. As análises usam só os rendimentos registados.
 - **Gastos e plano** (`app/db/regras-gastos.ts`, aplicado no servidor em cada
   criar/atualizar de `gastos`): o gasto tem de pertencer ao plano **Ativo**, com
   percentagens, e caber no **disponível da sua categoria** (base + transferido +

@@ -649,6 +649,8 @@ export const de: Record<ChaveMensagem, string> = {
   'planos.rendimentoTransferido': 'Aus dem vorherigen Plan übertragenes Einkommen',
   'planos.rendimentoTransferidoNota': 'Rest aus Bedarf + Freizeit, nach den Prozentsätzen dieses Plans verteilt (Ersparnisse bleiben gespart)',
   'rendimentos.transferidoAutomatico': 'Automatisch (Rest aus Bedarf + Freizeit)',
+  'rendimentos.reforcoPlano': 'Planaufstockung',
+  'rendimentos.reforcoAutomatico': 'Manuelle Aufstockung (Bedarf + Freizeit)',
   'planos.reforcoPoupancaDesativado': 'Ersparnisse brauchen keine Aufstockung.',
   'gastos.disponivelNoPlano': 'Im Plan für diese Kategorie verfügbar: {valor}',
   'gastos.excedePlano': 'Der Betrag übersteigt das im Plan für diese Kategorie Verfügbare. Um die Ausgabe zu erfassen,',
