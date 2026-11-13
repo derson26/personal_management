@@ -101,6 +101,8 @@ export const de: Record<ChaveMensagem, string> = {
   'painel.titulo': 'Übersicht',
   'painel.plano': 'Plan',
   'painel.escolhePlano': 'Plan wählen',
+  'painel.planosAtivos': 'Aktive Pläne',
+  'painel.outrosPlanos': 'Andere Pläne',
   'painel.analisar': 'Analysieren',
   'painel.escolheAnalisar': 'Auswählen, was analysiert werden soll',
   'painel.rendimento': 'Einnahmen',

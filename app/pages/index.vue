@@ -29,11 +29,25 @@ const { data: listaMovimentos } = useDados<Movimento>('movimentos')
 // --- Seleção (relatório) ----------------------------------------------------
 /** Plano escolhido: «MM-AAAA|SIGLA» (há um plano por mês e por moeda). */
 const filtroMesAno = ref('')
-const { sigla: siglaAtiva } = useMoedaAtiva()
-const planosDaMoeda = computed(() => (planos.value ?? []).filter((p) => p.sigla_da_moeda === siglaAtiva.value))
-// Ao mudar de moeda, o plano escolhido da outra moeda deixa de servir.
-watch(siglaAtiva, () => {
-  if (planoSelecionado.value && planoSelecionado.value.sigla_da_moeda !== siglaAtiva.value) filtroMesAno.value = ''
+const { sigla: siglaAtiva, escolher: escolherMoeda } = useMoedaAtiva()
+/**
+ * O seletor de plano lista os planos de **todas** as moedas: primeiro os ativos
+ * (um por moeda), depois os outros, do mais recente para o mais antigo.
+ */
+const porMesDesc = (a: Plano, b: Plano) =>
+  indiceMesAno(b.mes_ano) - indiceMesAno(a.mes_ano) || a.sigla_da_moeda.localeCompare(b.sigla_da_moeda)
+const planosAtivos = computed(() => (planos.value ?? []).filter((p) => p.estado === 'Ativo').sort(porMesDesc))
+const outrosPlanos = computed(() => (planos.value ?? []).filter((p) => p.estado !== 'Ativo').sort(porMesDesc))
+// Escolher um plano de outra moeda muda também a moeda ativa (seletor de moeda).
+watch(filtroMesAno, () => {
+  const plano = planoSelecionado.value
+  if (plano && plano.sigla_da_moeda !== siglaAtiva.value) escolherMoeda(plano.sigla_da_moeda)
+})
+// Ao mudar de moeda no seletor, passa para o plano ativo dessa moeda (se houver).
+watch(siglaAtiva, (nova) => {
+  const plano = planoSelecionado.value
+  if (!plano || plano.sigla_da_moeda === nova) return
+  filtroMesAno.value = planosAtivos.value.find((p) => p.sigla_da_moeda === nova)?.id_plano ?? ''
 })
 const modo = ref<'' | 'Rendimento' | 'Gastos' | 'Contas' | 'Plano'>('')
 
@@ -129,9 +143,16 @@ const rendimentoTransferido = computed(() => resumoSelecionado.value?.rendimento
         <label for="p-plano">{{ t('painel.plano') }}</label>
         <select id="p-plano" v-model="filtroMesAno">
           <option value="" disabled>{{ t('painel.escolhePlano') }}</option>
-          <option v-for="plano in planosDaMoeda" :key="plano.id_plano" :value="plano.id_plano">
-            {{ nomeDoMes(plano.mes_ano) }} · {{ plano.sigla_da_moeda }}
-          </option>
+          <optgroup v-if="planosAtivos.length" :label="t('painel.planosAtivos')">
+            <option v-for="plano in planosAtivos" :key="plano.id_plano" :value="plano.id_plano">
+              {{ nomeDoMes(plano.mes_ano) }} · {{ plano.sigla_da_moeda }}
+            </option>
+          </optgroup>
+          <optgroup v-if="outrosPlanos.length" :label="t('painel.outrosPlanos')">
+            <option v-for="plano in outrosPlanos" :key="plano.id_plano" :value="plano.id_plano">
+              {{ nomeDoMes(plano.mes_ano) }} · {{ plano.sigla_da_moeda }}
+            </option>
+          </optgroup>
         </select>
       </div>
       <div class="campo">

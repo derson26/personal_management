@@ -99,7 +99,10 @@ into `main`.
   painel, planos, gastos, rendimentos, contas, análises e desafio mostram só os dados
   (e totais) dessa moeda. Nos formulários de gastos/rendimentos o campo do mês mostra
   os planos de **todas** as moedas (valor `id_plano`) e as contas são as da moeda do
-  plano escolhido (aviso se não houver contas nessa moeda). No desafio, a moeda
+  plano escolhido (aviso se não houver contas nessa moeda). No painel, o seletor de
+  plano lista os planos de **todas** as moedas (grupo «Planos ativos», um por moeda,
+  e depois «Outros planos»); escolher um plano de outra moeda muda a moeda ativa e
+  mudar a moeda no seletor passa para o plano ativo dessa moeda. No desafio, a moeda
   escolhida sem poupanças aparece com poupança 0 (nunca com a de outra moeda).
 - **Efeitos nos saldos**: o saldo das contas é mantido apenas pelo `Movimento` (fonte
   única). Gastos/rendimentos criam/sincronizam/apagam o `Movimento` correspondente via
