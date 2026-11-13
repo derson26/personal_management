@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { Rendimento } from '~/types/dominio'
+import type { PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
+import { percentagensPorPlano } from '~/utils/plano'
 import { formatarMontante, indiceMesAno, nomeDoMes } from '~/utils/formato'
 import { gerarPdfAnalise, nomeAnalise, type ColunaAnalise, type LinhaAnalise } from '~/utils/analise'
 import { descarregar } from '~/utils/download'
@@ -9,10 +10,14 @@ const { t } = useI18n()
 useHead({ title: computed(() => `${t('rendimentos.analiseTitulo')} — Personal Management`) })
 
 const { data: lista } = useDados<Rendimento>('rendimentos')
+const { data: planos } = useDados<Plano>('planos')
+const { data: listaPercentagens } = useDados<PercentagensPlano>('percentagens-plano')
 const aDescarregar = ref(false)
 
 const colunas = computed<ColunaAnalise[]>(() => [
   { rotulo: t('comum.plano'), chave: 'plano' },
+  { rotulo: t('rendimentos.registados'), chave: 'registados', alinharDireita: true },
+  { rotulo: t('comum.reforco'), chave: 'reforco', alinharDireita: true },
   { rotulo: t('rendimentos.totalRendimento'), chave: 'total', alinharDireita: true },
 ])
 
@@ -20,30 +25,52 @@ const colunas = computed<ColunaAnalise[]>(() => [
 const { sigla } = useMoedaAtiva()
 const daMoeda = computed(() => (lista.value ?? []).filter((r) => r.sigla_da_moeda === sigla.value))
 
+/**
+ * Por plano: rendimentos registados + reforços do plano (Necessidade e Lazer,
+ * `Percentagem_Plano.reforco_*`), como em Ver > Rendimentos. Os reforços são
+ * calculados (não são linhas da BD); um plano só com reforço também aparece.
+ */
 const grupos = computed(() => {
-  const mapa = new Map<string, { total: number; sigla: string }>()
-  for (const r of daMoeda.value) {
-    const g = mapa.get(r.mes_ano) ?? { total: 0, sigla: r.sigla_da_moeda }
-    g.total += r.valor
-    mapa.set(r.mes_ano, g)
+  const mapa = new Map<string, { registados: number; reforco: number }>()
+  const grupo = (mes_ano: string) => {
+    let g = mapa.get(mes_ano)
+    if (!g) {
+      g = { registados: 0, reforco: 0 }
+      mapa.set(mes_ano, g)
+    }
+    return g
+  }
+  for (const r of daMoeda.value) grupo(r.mes_ano).registados += r.valor
+  const percentagens = percentagensPorPlano(listaPercentagens.value ?? [])
+  for (const plano of planos.value ?? []) {
+    if (plano.sigla_da_moeda !== sigla.value) continue
+    const perc = percentagens[plano.id_plano]
+    if (!perc) continue
+    const reforco = Math.max(perc.reforco_necessidade ?? 0, 0) + Math.max(perc.reforco_lazer ?? 0, 0)
+    if (reforco > 0) grupo(plano.mes_ano).reforco += reforco
   }
   return [...mapa.entries()]
-    .map(([mes_ano, g]) => ({ mes_ano, total: g.total, sigla: g.sigla }))
+    .map(([mes_ano, g]) => ({ mes_ano, ...g, total: g.registados + g.reforco }))
     .sort((a, b) => indiceMesAno(a.mes_ano) - indiceMesAno(b.mes_ano))
 })
 
-const totalGeral = computed(() => daMoeda.value.reduce((s, r) => s + r.valor, 0))
+const soma = (campo: 'registados' | 'reforco' | 'total') =>
+  grupos.value.reduce((s, g) => s + g[campo], 0)
 
 const linhas = computed<LinhaAnalise[]>(() =>
   grupos.value.map((g) => ({
     plano: nomeDoMes(g.mes_ano),
-    total: formatarMontante(g.total, g.sigla),
+    registados: formatarMontante(g.registados, sigla.value),
+    reforco: formatarMontante(g.reforco, sigla.value),
+    total: formatarMontante(g.total, sigla.value),
   })),
 )
 
 const totais = computed<LinhaAnalise>(() => ({
   plano: t('comum.total'),
-  total: formatarMontante(totalGeral.value, sigla.value),
+  registados: formatarMontante(soma('registados'), sigla.value),
+  reforco: formatarMontante(soma('reforco'), sigla.value),
+  total: formatarMontante(soma('total'), sigla.value),
 }))
 
 async function descarregarAnalise() {
