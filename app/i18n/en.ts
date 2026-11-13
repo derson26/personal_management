@@ -101,6 +101,8 @@ export const en: Record<ChaveMensagem, string> = {
   'painel.titulo': 'Dashboard',
   'painel.plano': 'Plan',
   'painel.escolhePlano': 'Choose the plan',
+  'painel.planosAtivos': 'Active plans',
+  'painel.outrosPlanos': 'Other plans',
   'painel.analisar': 'Analyse',
   'painel.escolheAnalisar': 'Choose what to analyse',
   'painel.rendimento': 'Income',

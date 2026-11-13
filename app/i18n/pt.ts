@@ -109,6 +109,8 @@ export const pt = {
   'painel.titulo': 'Painel',
   'painel.plano': 'Plano',
   'painel.escolhePlano': 'Escolhe o plano',
+  'painel.planosAtivos': 'Planos ativos',
+  'painel.outrosPlanos': 'Outros planos',
   'painel.analisar': 'Analisar',
   'painel.escolheAnalisar': 'Escolhe o que analisar',
   'painel.rendimento': 'Rendimento',
