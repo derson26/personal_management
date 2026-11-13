@@ -641,6 +641,8 @@ export const pt = {
   'planos.rendimentoTransferido': 'Rendimento transferido do plano anterior',
   'planos.rendimentoTransferidoNota': 'sobra de Necessidade + Lazer, distribuída pelas percentagens deste plano (a Poupança fica guardada)',
   'rendimentos.transferidoAutomatico': 'Automático (sobra de Necessidade + Lazer)',
+  'rendimentos.reforcoPlano': 'Reforço do plano',
+  'rendimentos.reforcoAutomatico': 'Reforço manual (Necessidade + Lazer)',
   'planos.reforcoPoupancaDesativado': 'A Poupança não precisa de reforço.',
   'gastos.disponivelNoPlano': 'Disponível no plano para esta categoria: {valor}',
   'gastos.excedePlano': 'O valor excede o disponível no plano para esta categoria. Para registar o gasto,',

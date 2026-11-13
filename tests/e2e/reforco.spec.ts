@@ -87,3 +87,44 @@ test('os reforços somam-se e podem ser editados sem deixar a categoria negativa
   expect(mensagem).toBe('O reforço não pode ficar abaixo do que já foi gasto: o total da categoria ficaria negativo.')
   expect(await reforcoNecessidade()).toBe(4000)
 })
+
+test('os reforços de Necessidade e Lazer aparecem em /rendimentos', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  await page.evaluate(async () => {
+    const db = window.__db!
+    await db.criar('contas', {
+      moeda: 'Euro',
+      sigla_da_moeda: 'EUR',
+      tipo_de_conta: 'Ordem',
+      iban_id: 'PT50',
+      valor: 100000,
+      nome: 'Ordem',
+    })
+    await db.criar('planos', { mes_ano: '11-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' })
+    await db.criar('percentagens-plano', {
+      mes_ano: '11-2026',
+      sigla_da_moeda: 'EUR',
+      percentagem_necessidade: 50,
+      percentagem_lazer: 30,
+      percentagem_poupanca: 20,
+    })
+  })
+
+  // Sem reforço: não há linha.
+  await page.goto('/rendimentos')
+  await expect(page.getByTestId('rendimento-reforco')).toHaveCount(0)
+
+  await page.goto('/planos/reforcar')
+  await page.fill('#reforco-necessidade', '50')
+  await page.fill('#reforco-lazer', '25')
+  await page.click('button[type="submit"]')
+  await expect(page).toHaveURL(/\/planos$/)
+
+  await page.goto('/rendimentos')
+  const linha = page.getByTestId('rendimento-reforco')
+  await expect(linha).toHaveCount(1)
+  await expect(linha).toContainText('75,00')
+  await expect(linha).toContainText('50,00')
+  await expect(linha).toContainText('25,00')
+})

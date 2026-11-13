@@ -100,6 +100,39 @@ const transferidos = computed(() => {
   return filtroMes.value ? linhas.filter((l) => l.mes_ano === filtroMes.value) : linhas
 })
 
+/**
+ * Reforços do plano (Necessidade e Lazer, `Percentagem_Plano.reforco_*`): também
+ * entram no plano como rendimento, por isso aparecem aqui. São calculados (não são
+ * linhas da BD) e, como os transferidos, ficam escondidos ao filtrar por conta ou tipo.
+ */
+const reforcos = computed(() => {
+  if (filtroConta.value || filtroTipo.value) return []
+  const linhas: { chave: string; mes_ano: string; valor: number; sigla: string; subdivisao: Subdivisao[] }[] = []
+  const porData = [...planosDaMoeda.value].sort((x, y) => indiceMesAno(y.mes_ano) - indiceMesAno(x.mes_ano))
+  for (const plano of porData) {
+    const perc = percentagensDoPlano.value[plano.id_plano]
+    if (!perc) continue
+    const necessidade = perc.reforco_necessidade ?? 0
+    const lazer = perc.reforco_lazer ?? 0
+    if (necessidade + lazer <= 0) continue
+    const subdivisao: Subdivisao[] = []
+    if (necessidade > 0) {
+      subdivisao.push({ rotulo: t('comum.necessidades'), classe: 'badge--necessidade', percentagem: perc.percentagem_necessidade, valor: necessidade })
+    }
+    if (lazer > 0) {
+      subdivisao.push({ rotulo: t('comum.lazer'), classe: 'badge--lazer', percentagem: perc.percentagem_lazer, valor: lazer })
+    }
+    linhas.push({
+      chave: `reforco-${plano.id_plano}`,
+      mes_ano: plano.mes_ano,
+      valor: necessidade + lazer,
+      sigla: plano.sigla_da_moeda,
+      subdivisao,
+    })
+  }
+  return filtroMes.value ? linhas.filter((l) => l.mes_ano === filtroMes.value) : linhas
+})
+
 /** Subdivisão do salário segundo a estratégia (percentagens) do mês. */
 const subdivisoes = computed(() => {
   const mapa: Record<number, Subdivisao[]> = {}
@@ -204,7 +237,7 @@ async function apagar(rendimento: Rendimento) {
 
     <Carregando v-if="pending && !lista" />
 
-    <ul v-else-if="daMoeda.length || transferidos.length" class="lista">
+    <ul v-else-if="daMoeda.length || transferidos.length || reforcos.length" class="lista">
       <li
         v-for="linha in transferidos"
         :key="linha.chave"
@@ -222,6 +255,21 @@ async function apagar(rendimento: Rendimento) {
           <span v-for="c in linha.subdivisao" :key="c.rotulo" class="subdivisao__item">
             <span class="badge" :class="c.classe">{{ c.rotulo }}</span>
             <span class="subdivisao__meta">{{ formatarPercentagem(c.percentagem) }}</span>
+            <span class="subdivisao__valor">{{ formatarDinheiro(c.valor, linha.sigla) }}</span>
+          </span>
+        </div>
+      </li>
+      <li v-for="linha in reforcos" :key="linha.chave" class="item" data-testid="rendimento-reforco">
+        <span class="item__principal">
+          <span>＋ {{ t('rendimentos.reforcoPlano') }}</span>
+          <small>{{ t('rendimentos.reforcoAutomatico') }} · {{ nomeDoMes(linha.mes_ano) }}</small>
+        </span>
+        <span class="item__valor item__valor--credito">
+          {{ formatarDinheiro(linha.valor, linha.sigla) }}
+        </span>
+        <div class="subdivisao">
+          <span v-for="c in linha.subdivisao" :key="c.rotulo" class="subdivisao__item">
+            <span class="badge" :class="c.classe">{{ c.rotulo }}</span>
             <span class="subdivisao__valor">{{ formatarDinheiro(c.valor, linha.sigla) }}</span>
           </span>
         </div>
