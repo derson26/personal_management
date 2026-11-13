@@ -127,4 +127,11 @@ test('os reforços de Necessidade e Lazer aparecem em /rendimentos', async ({ pa
   await expect(linha).toContainText('75,00')
   await expect(linha).toContainText('50,00')
   await expect(linha).toContainText('25,00')
+  // Também na análise (Analisar > Rendimentos): coluna Reforço e Total por plano.
+  await page.goto('/rendimentos/analise')
+  const tabela = page.locator('.tabela')
+  await expect(tabela.locator('thead')).toContainText('Reforço')
+  await expect(tabela.locator('tbody tr')).toHaveCount(1)
+  await expect(tabela.locator('tbody tr')).toContainText('75,00')
+  await expect(tabela.locator('tfoot')).toContainText('75,00')
 })
