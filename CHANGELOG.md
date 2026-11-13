@@ -1,3 +1,10 @@
+# [0.26.0](https://github.com/derson26/personal_management/compare/v0.25.0...v0.26.0) (2026-11-13)
+
+
+### Features
+
+* **gastos:** remover o tipo Poupança do formulário de inserir gastos ([0aa59a1](https://github.com/derson26/personal_management/commit/0aa59a1f876616dc3e1880ad8ee5f46591cb700a))
+
 # [0.25.0](https://github.com/derson26/personal_management/compare/v0.24.3...v0.25.0) (2026-11-12)
 
 
