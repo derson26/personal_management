@@ -1,3 +1,10 @@
+# [0.27.0](https://github.com/derson26/personal_management/compare/v0.26.0...v0.27.0) (2026-11-13)
+
+
+### Features
+
+* **rendimentos:** mostrar os reforços do plano (Necessidade e Lazer) na lista ([39404d7](https://github.com/derson26/personal_management/commit/39404d7a7cf25ac4a116dbcde2a7f92ed3e65c64))
+
 # [0.26.0](https://github.com/derson26/personal_management/compare/v0.25.0...v0.26.0) (2026-11-13)
 
 
