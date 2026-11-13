@@ -1,3 +1,10 @@
+# [0.28.0](https://github.com/derson26/personal_management/compare/v0.27.0...v0.28.0) (2026-11-13)
+
+
+### Features
+
+* **rendimentos:** mostrar reforços do plano na análise de rendimentos ([028b252](https://github.com/derson26/personal_management/commit/028b252b13b96f76fe8cb97b1e7c3cd71ad9e1b3))
+
 # [0.27.0](https://github.com/derson26/personal_management/compare/v0.26.0...v0.27.0) (2026-11-13)
 
 
