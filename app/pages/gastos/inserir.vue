@@ -72,6 +72,16 @@ watch(
   { immediate: true },
 )
 
+/**
+ * Tipos no seletor: sem Poupança (já não se inserem gastos de Poupança). Ao editar um
+ * gasto antigo de Poupança, o tipo dele continua na lista para não o alterar sem querer.
+ */
+const tiposDeGasto = computed<string[]>(() =>
+  form.tipo_de_gasto === 'Poupanca' && emEdicao.value
+    ? [...TIPOS_DE_GASTO_INSERIR, 'Poupanca']
+    : [...TIPOS_DE_GASTO_INSERIR],
+)
+
 const contaSelecionada = computed(
   () => (contas.value ?? []).find((conta) => conta.id_conta === Number(form.id_conta)) ?? null,
 )
@@ -248,7 +258,7 @@ async function guardar() {
         <div class="campo">
           <label for="gasto-tipo">{{ t('comum.tipo') }}</label>
           <select id="gasto-tipo" v-model="form.tipo_de_gasto">
-            <option v-for="tipo in TIPOS_DE_GASTO" :key="tipo" :value="tipo">{{ tipo }}</option>
+            <option v-for="tipo in tiposDeGasto" :key="tipo" :value="tipo">{{ tipo }}</option>
           </select>
         </div>
         <div class="campo">

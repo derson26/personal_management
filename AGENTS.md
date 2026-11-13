@@ -135,7 +135,10 @@ into `main`.
   reforço − gastos, via `calcularPlanos`). Corre numa transação depois de gravar e
   desfaz a escrita se a categoria ficar negativa (e pior do que estava). Sem valor
   disponível, o utilizador reforça o plano (`/planos/reforcar`). O formulário
-  (`gastos/inserir.vue`) mostra o disponível e bloqueia antes de enviar. A taxa
+  (`gastos/inserir.vue`) mostra o disponível e bloqueia antes de enviar.
+  O formulário já **não oferece o tipo Poupança** (`TIPOS_DE_GASTO_INSERIR`); a BD
+  continua a aceitá-lo, os gastos antigos de Poupança continuam visíveis e filtráveis
+  e, ao editar um desses, o tipo dele mantém-se na lista. A taxa
   automática de uma transferência não passa por esta regra.
 - **Reforços do plano** (`/planos/reforcar`, regra `comRegrasDeReforco` em
   `app/db/regras-plano.ts`, aplicada no servidor em cada atualizar de

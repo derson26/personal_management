@@ -34,6 +34,12 @@ export function ehContaPoupancaOuInvestimento(conta: { tipo_de_conta: string }):
 
 export const TIPOS_DE_GASTO = ['Necessidade', 'Lazer', 'Poupanca'] as const
 
+/**
+ * Tipos que o formulário de gastos deixa escolher: já não se inserem gastos de
+ * Poupança (a BD continua a aceitá-los e os antigos continuam visíveis/filtráveis).
+ */
+export const TIPOS_DE_GASTO_INSERIR = ['Necessidade', 'Lazer'] as const
+
 export const SUBTIPOS_DE_GASTO = [
   'Habitação',
   'Alimentação',
