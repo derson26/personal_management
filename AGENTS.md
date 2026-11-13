@@ -194,8 +194,9 @@ into `main`.
 - **Quem inseriu** (gastos e rendimentos): `Gasto.inserido_por`/`Rendimento.inserido_por`
   (migração `migrarInseridoPor`) guardam o nome (ou, sem nome, o email) da conta que
   criou o registo. É gravado pelo servidor ao criar (`aplicarOperacao` recebe o autor
-  da sessão), não é uma coluna escrevível e editar não o muda. Os cards mostram
-  «Inserido por: …» (`.item__autor`); os registos antigos não mostram nada.
+  da sessão), não é uma coluna escrevível e editar não o muda. Os cards (em `/gastos`,
+  `/rendimentos` e no painel, modos Gastos e Rendimento) mostram «Inserido por: …»
+  (`.item__autor`); os registos antigos não mostram nada.
 - **Desafios** (`app/components/SimuladorJuros.vue`): o utilizador define a percentagem,
   a **data de início** (`Desafio.data_inicio`, migração `migrarDesafioDataInicio`) e o
   **número de anos** (`duracao` = anos × 12); a data de fim é calculada
