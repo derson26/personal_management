@@ -1,3 +1,10 @@
+# [0.30.0](https://github.com/derson26/personal_management/compare/v0.29.0...v0.30.0) (2026-11-13)
+
+
+### Features
+
+* **painel:** listar os planos ativos de todas as moedas ([49695bd](https://github.com/derson26/personal_management/commit/49695bdd7cff72d6274162a1e13c226206f64460))
+
 # [0.29.0](https://github.com/derson26/personal_management/compare/v0.28.0...v0.29.0) (2026-11-13)
 
 
