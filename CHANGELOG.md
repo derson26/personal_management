@@ -1,3 +1,10 @@
+# [0.29.0](https://github.com/derson26/personal_management/compare/v0.28.0...v0.29.0) (2026-11-13)
+
+
+### Features
+
+* **painel:** mostrar quem inseriu nos cards de gastos e rendimentos ([9092634](https://github.com/derson26/personal_management/commit/9092634ef0c59d79054ef035d0479b78352ac400))
+
 # [0.28.0](https://github.com/derson26/personal_management/compare/v0.27.0...v0.28.0) (2026-11-13)
 
 
