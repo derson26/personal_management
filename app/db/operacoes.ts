@@ -138,6 +138,61 @@ function saldoDisponivelNecessidade(ctx: ContextoBD, mesAno: string, sigla: stri
   return base + perc.reforco_necessidade - gastoNecessidade
 }
 
+export const ERRO_LEVANTAMENTO_SO_ORDEM = 'Só as contas à Ordem permitem levantamentos.'
+export const ERRO_LEVANTAMENTO_TAXA_NEGATIVA = 'A taxa do levantamento não pode ser negativa.'
+export const ERRO_LEVANTAMENTO_DATA = 'Indica a data do levantamento.'
+export const ERRO_LEVANTAMENTO_SALDO = 'O valor mais a taxa ultrapassam o saldo disponível da conta.'
+
+/**
+ * Levantamento de uma conta à Ordem: debita o valor (movimento `Levantamento`)
+ * e, se houver, a taxa (movimento `Comissão`), numa só transação. O valor mais
+ * a taxa não podem passar o saldo da conta.
+ */
+export function levantamento(
+  ctx: ContextoBD,
+  corpo: Record<string, unknown>,
+): { ok: true; movimento: Linha; taxa: Linha | null } {
+  const idConta = Number(corpo.id_conta)
+  const valor = Math.round(Number(corpo.valor))
+  const taxa = Math.round(Number(corpo.taxa ?? 0))
+  const data = corpo.data
+  const descricao = typeof corpo.descricao === 'string' ? corpo.descricao.trim() : ''
+
+  if (!Number.isInteger(idConta)) throw erro('Conta inválida.')
+  if (!Number.isFinite(valor) || valor <= 0) throw erro('O valor tem de ser maior que zero.')
+  if (!Number.isFinite(taxa) || taxa < 0) throw erro(ERRO_LEVANTAMENTO_TAXA_NEGATIVA)
+  if (!dataValida(data)) throw erro(ERRO_LEVANTAMENTO_DATA)
+
+  const conta = ctx.consultar('SELECT nome, tipo_de_conta, valor FROM Conta WHERE id_conta = ?', [idConta])[0] as
+    | { nome: string; tipo_de_conta: string; valor: number }
+    | undefined
+  if (!conta) throw erro('Conta não encontrada')
+  if (conta.tipo_de_conta !== 'Ordem') throw erro(ERRO_LEVANTAMENTO_SO_ORDEM)
+  if (valor + taxa > Number(conta.valor)) throw erro(ERRO_LEVANTAMENTO_SALDO)
+
+  const config = configRecurso('movimentos')
+  return ctx.transacao(() => {
+    const movimento = criarRecurso(ctx, config, {
+      id_conta: idConta,
+      tipo_operacao: 'Levantamento',
+      data,
+      descricao: descricao || 'Levantamento',
+      valor: -valor,
+    })
+    const movimentoTaxa =
+      taxa > 0
+        ? criarRecurso(ctx, config, {
+            id_conta: idConta,
+            tipo_operacao: 'Comissão',
+            data,
+            descricao: 'Taxa de levantamento',
+            valor: -taxa,
+          })
+        : null
+    return { ok: true as const, movimento, taxa: movimentoTaxa }
+  })
+}
+
 type ContaTransferencia = {
   id_conta: number
   nome: string

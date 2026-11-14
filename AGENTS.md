@@ -226,6 +226,13 @@ into `main`.
   quando a conta não tem ações) e são paginadas (5 por página). O extrato de cada
   conta é paginado (10 por página). Paginação: `app/components/Paginacao.vue` +
   `paginar()` (`app/utils/paginacao.ts`).
+- **Levantamento** (só contas à **Ordem**; menu **Ações → Levantamento** em `/contas`,
+  separador em `contas/movimentar.vue`, operação `levantamento` em `app/db/operacoes.ts`):
+  o formulário mostra o **valor disponível** (saldo da conta), pede o valor e a taxa e
+  mostra o total a debitar e o saldo que fica. O servidor recusa se valor + taxa
+  passarem o saldo e grava, numa transação, um movimento `Levantamento` (valor) e, se
+  houver taxa, um `Comissão` («Taxa de levantamento»). Como o depósito, não precisa de
+  plano e a taxa não conta como gasto do plano.
 - **Investir/resgatar**: investir cria movimento com `origem_investimento = 1`
   (trigger `trg_movimento_investimento_reverter` reverte `valor_investido` ao apagar).
 
@@ -262,7 +269,7 @@ into `main`.
   membros; um membro pode sair. **Só o dono** pode apagar/zerar dados e importar ou
   restaurar backups.
 - **Escritas**: `POST /api/espacos/:id/operacao` (`criar`, `atualizar`, `remover`,
-  `investir`, `resgatar`, `transferencia`, `anular-transferencia`,
+  `investir`, `resgatar`, `transferencia`, `levantamento`, `anular-transferencia`,
   `apagar-mantendo-contas`, `apagar`). O servidor aplica-as com o código de
   `app/db/` (mesmos triggers), serializadas por espaço e gravadas com verificação de
   versão (`WHERE versao = $anterior`). Os erros das regras (ex.: «Saldo
