@@ -23,7 +23,8 @@ const retorno = computed(() => (typeof route.query.return === 'string' ? route.q
 // --- Formulário de conta ----------------------------------------------------
 const form = reactive({
   nome: '',
-  tipo_de_conta: route.query.tipo === 'Investimento' ? 'Investimento' : 'Ordem',
+  tipo_de_conta:
+    route.query.tipo === 'Investimento' || route.query.tipo === 'Carteira' ? route.query.tipo : 'Ordem',
   subtipo_de_conta: '',
   moeda: 'Euro',
   sigla: 'EUR',
@@ -157,7 +158,9 @@ async function guardarConta() {
     erro.value = t('contas.erroSubtipo')
     return
   }
-  if (!form.iban_id.trim()) {
+  // Na carteira física / bolso o identificador é opcional.
+  const ehCarteira = form.tipo_de_conta === 'Carteira'
+  if (!form.iban_id.trim() && !ehCarteira) {
     erro.value = t('contas.erroIban')
     return
   }
@@ -168,7 +171,7 @@ async function guardarConta() {
     subtipo_de_conta: form.tipo_de_conta === 'Poupança' ? form.subtipo_de_conta : null,
     moeda: form.moeda,
     sigla_da_moeda: form.sigla,
-    iban_id: form.iban_id.trim(),
+    iban_id: form.iban_id.trim() || (ehCarteira ? IBAN_CARTEIRA : ''),
     valor: paraCentimos(form.valor),
     id_conta_mae: form.tipo_de_conta === 'Poupança' ? Number(form.id_conta_mae) : null,
   }
@@ -413,6 +416,9 @@ async function guardarAcao() {
           />
           <small v-if="form.tipo_de_conta === 'Poupança'" class="fraco">
             {{ t('contas.ibanAutomatico') }}
+          </small>
+          <small v-else-if="form.tipo_de_conta === 'Carteira'" class="fraco">
+            {{ t('contas.ibanOpcionalCarteira') }}
           </small>
         </div>
 

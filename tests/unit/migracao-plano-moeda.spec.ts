@@ -72,3 +72,24 @@ describe('migração: um plano por mês e por moeda', () => {
     expect(valor(nova, "SELECT name FROM sqlite_master WHERE name = 'idx_plano_id'")).toEqual([['idx_plano_id']])
   })
 })
+
+describe('migração: tipo de conta Carteira (carteira física / bolso)', () => {
+  it('passa a aceitar contas Carteira numa base antiga, sem perder dados', async () => {
+    const db = await baseAntiga()
+    expect(() =>
+      db.run("INSERT INTO Conta (moeda, sigla_da_moeda, tipo_de_conta, iban_id, nome) VALUES ('Euro', 'EUR', 'Carteira', 'x', 'Bolso')"),
+    ).toThrow(/CHECK constraint/)
+
+    garantirSchemaSync(db, SCHEMA_SQL)
+    db.run('PRAGMA foreign_keys = ON')
+    db.run("INSERT INTO Conta (moeda, sigla_da_moeda, tipo_de_conta, iban_id, nome) VALUES ('Euro', 'EUR', 'Carteira', 'x', 'Bolso')")
+
+    expect(valor(db, 'SELECT tipo_de_conta FROM Conta ORDER BY id_conta')).toEqual([['Ordem'], ['Carteira']])
+    expect(valor(db, 'PRAGMA integrity_check')).toEqual([['ok']])
+    // Outros tipos continuam a ser recusados; a migração é idempotente.
+    expect(() =>
+      db.run("INSERT INTO Conta (moeda, sigla_da_moeda, tipo_de_conta, iban_id, nome) VALUES ('Euro', 'EUR', 'Xpto', 'x', 'X')"),
+    ).toThrow(/CHECK constraint/)
+    expect(() => garantirSchemaSync(db, SCHEMA_SQL)).not.toThrow()
+  })
+})

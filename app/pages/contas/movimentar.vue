@@ -40,6 +40,7 @@ const transferencia = reactive({
 
 const levantamento = reactive({
   id_conta: '' as string | number,
+  id_conta_destino: '' as string | number,
   data: dataHoje(),
   valor: 0,
   taxa: 0,
@@ -53,6 +54,28 @@ const contasLevantamento = computed(() =>
 
 const contaLevantamento = computed(() =>
   contasLevantamento.value.find((c) => c.id_conta === Number(levantamento.id_conta)),
+)
+
+/** Carteiras físicas / bolso que podem receber o levantamento: as da moeda da conta à Ordem. */
+const carteirasLevantamento = computed(() =>
+  (contas.value ?? []).filter(
+    (c) => c.tipo_de_conta === 'Carteira' && c.sigla_da_moeda === contaLevantamento.value?.sigla_da_moeda,
+  ),
+)
+
+const carteiraLevantamento = computed(() =>
+  carteirasLevantamento.value.find((c) => c.id_conta === Number(levantamento.id_conta_destino)),
+)
+
+// Ao mudar de conta à Ordem, mantém a carteira se continuar válida; senão escolhe a primeira.
+watch(
+  carteirasLevantamento,
+  (lista) => {
+    if (!lista.some((c) => c.id_conta === Number(levantamento.id_conta_destino))) {
+      levantamento.id_conta_destino = lista[0]?.id_conta ?? ''
+    }
+  },
+  { immediate: true },
 )
 
 /** Valor + taxa (em cêntimos) que sai da conta; e o saldo que fica. */
@@ -75,13 +98,14 @@ function destinosDe(conta: Conta): Conta[] {
     const mae = (contas.value ?? []).find((c) => c.id_conta === conta.id_conta_mae)
     return mae ? [mae] : []
   }
-  // Ordem: outras contas à Ordem + corretoras (Investimento independente) +
-  // as Poupanças (incluindo investimento) ligadas a ela (conta mãe).
-  if (conta.tipo_de_conta === 'Ordem') {
+  // Ordem e Carteira física: contas à Ordem, carteiras e corretoras (Investimento
+  // independente); a Ordem também para as Poupanças (incluindo investimento)
+  // ligadas a ela (conta mãe). A carteira não tem Poupanças ligadas.
+  if (ehContaCorrente(conta)) {
     return (contas.value ?? []).filter(
       (c) =>
         c.id_conta !== conta.id_conta &&
-        (c.tipo_de_conta === 'Ordem' ||
+        (ehContaCorrente(c) ||
           c.tipo_de_conta === 'Investimento' ||
           c.id_conta_mae === conta.id_conta),
     )
@@ -224,6 +248,11 @@ async function guardarLevantamento() {
     erro.value = t('contas.erroEscolherConta')
     return
   }
+  const carteira = carteiraLevantamento.value
+  if (!carteira) {
+    erro.value = t('erros.levantamentoCarteira')
+    return
+  }
   if (!levantamento.data) {
     erro.value = t('comum.erroData')
     return
@@ -247,6 +276,7 @@ async function guardarLevantamento() {
   try {
     await levantar({
       id_conta: conta.id_conta,
+      id_conta_destino: carteira.id_conta,
       data: levantamento.data,
       valor,
       taxa,
@@ -408,6 +438,26 @@ async function guardarTransferencia() {
             </select>
           </div>
 
+          <div class="campo">
+            <label for="lev-carteira">{{ t('contas.carteiraDestino') }}</label>
+            <select id="lev-carteira" v-model="levantamento.id_conta_destino" :disabled="!carteirasLevantamento.length">
+              <option value="" disabled>{{ t('comum.escolherConta') }}</option>
+              <option v-for="conta in carteirasLevantamento" :key="conta.id_conta" :value="conta.id_conta">
+                {{ conta.nome }}
+              </option>
+            </select>
+            <SaldoConta :conta="carteiraLevantamento" />
+          </div>
+
+          <p
+            v-if="contaLevantamento && !carteirasLevantamento.length"
+            class="aviso aviso--erro"
+            data-testid="levantamento-sem-carteira"
+          >
+            {{ t('contas.semCarteiraLevantamento', { moeda: contaLevantamento.sigla_da_moeda }) }}
+            <NuxtLink to="/contas/inserir?tipo=Carteira">{{ t('contas.criarCarteira') }}</NuxtLink>.
+          </p>
+
           <p v-if="contaLevantamento" class="aviso aviso--info" style="margin-bottom: 1rem" data-testid="levantamento-disponivel">
             {{ t('contas.valorDisponivelLevantar') }}:
             <strong>{{ formatarDinheiro(contaLevantamento.valor, contaLevantamento.sigla_da_moeda) }}</strong>
@@ -449,7 +499,7 @@ async function guardarTransferencia() {
           <button
             class="btn btn--primario"
             type="submit"
-            :disabled="aProcessar || !contaLevantamento || saldoAposLevantamento < 0"
+            :disabled="aProcessar || !contaLevantamento || !carteiraLevantamento || saldoAposLevantamento < 0"
           >
             {{ aProcessar ? t('contas.aRegistar') : t('contas.registarLevantamento') }}
           </button>

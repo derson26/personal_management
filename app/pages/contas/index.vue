@@ -22,11 +22,12 @@ const sucesso = ref('')
 const aProcessar = ref(false)
 
 /** Ordem de apresentação das categorias de conta. */
-const ORDEM_TIPOS = ['Ordem', 'Poupança', 'Investimento', 'Refeição']
+const ORDEM_TIPOS = ['Ordem', 'Carteira', 'Poupança', 'Investimento', 'Refeição']
 
 /** Título de cada categoria de conta. */
 const TITULOS_TIPO = computed<Record<string, string>>(() => ({
   Ordem: t('contas.tipoOrdem'),
+  Carteira: t('contas.tipoCarteira'),
   Poupança: t('contas.tipoPoupanca'),
   Investimento: t('contas.tipoInvestimento'),
   Refeição: t('contas.tipoRefeicao'),
@@ -387,7 +388,9 @@ async function apagarMovimento(mov: Movimento) {
   fecharMenu()
   if (ehProtegido(mov)) return
   const rotulo = mov.descricao || mov.tipo_operacao
-  const ehTransferencia = mov.tipo_operacao === 'Transferência'
+  // Transferências e levantamentos para a carteira têm duas pernas: anulam-se juntas.
+  const ehTransferencia =
+    mov.tipo_operacao === 'Transferência' || (mov.tipo_operacao === 'Levantamento' && mov.id_transferencia != null)
   const chave =
     mov.origem === 'Gasto'
       ? 'contas.confirmarApagarGasto'

@@ -243,6 +243,7 @@ export const de: Record<ChaveMensagem, string> = {
   'contas.resumoCategoria': 'Zusammenfassung nach Kategorie',
   'contas.totalGeral': 'Gesamtsumme',
   'contas.tipoOrdem': 'Girokonto',
+  'contas.tipoCarteira': 'Geldbörse / Bargeld',
   'contas.tipoPoupanca': 'Sparkonto',
   'contas.tipoInvestimento': 'Investmentkonto',
   'contas.tipoRefeicao': 'Verpflegungskonto',
@@ -376,6 +377,10 @@ export const de: Record<ChaveMensagem, string> = {
   'contas.erroTaxaLevantamentoNegativa': 'Die Abhebungsgebühr darf nicht negativ sein.',
   'contas.erroLevantamentoSaldo': 'Betrag plus Gebühr übersteigen den verfügbaren Saldo des Kontos.',
   'contas.semContaOrdemLevantamento': 'Abhebungen sind nur für Girokonten verfügbar. Erstelle zuerst ein Girokonto.',
+  'contas.carteiraDestino': 'Empfangende Geldbörse / Bargeld',
+  'contas.semCarteiraLevantamento': 'Zum Abheben brauchst du mindestens eine Geldbörse / Bargeld in {moeda}.',
+  'contas.criarCarteira': 'Geldbörse / Bargeld erstellen',
+  'contas.ibanOpcionalCarteira': 'Optional bei einer Geldbörse / Bargeld.',
   'contas.analiseTitulo': 'Konto-Analyse',
   'contas.saldoPorConta': 'Saldo pro Konto',
   'contas.semContasAnalise': 'Es gibt noch keine Konten zu analysieren.',
@@ -540,6 +545,9 @@ export const de: Record<ChaveMensagem, string> = {
   'erros.levantamentoTaxaNegativa': 'Die Abhebungsgebühr darf nicht negativ sein.',
   'erros.levantamentoData': 'Gib das Datum der Abhebung an.',
   'erros.levantamentoSaldo': 'Betrag plus Gebühr übersteigen den verfügbaren Saldo des Kontos.',
+  'erros.levantamentoCarteira': 'Wähle die Geldbörse / das Bargeld, die bzw. das die Abhebung erhält.',
+  'erros.levantamentoCarteiraMoeda': 'Die Geldbörse / das Bargeld muss dieselbe Währung wie das Girokonto haben.',
+  'erros.transferenciaCarteira': 'Eine Geldbörse / Bargeld kann nur auf Girokonten, andere Geldbörsen oder einen Broker überweisen.',
   'erros.dataTransferencia': 'Gib das Überweisungsdatum an.',
   'erros.contaIndicadaNaoExiste': 'Eines der angegebenen Konten existiert nicht.',
   'erros.refeicaoSemTransferencia':
@@ -547,7 +555,7 @@ export const de: Record<ChaveMensagem, string> = {
   'erros.poupancaTransferenciaOrdem':
     'Ein Sparkonto kann nur auf sein verknüpftes Girokonto überweisen.',
   'erros.ordemTransferencia':
-    'Ein Girokonto kann nur auf andere Girokonten, einen Broker oder die damit verknüpften Spar-/Investmentkonten überweisen.',
+    'Ein Girokonto kann nur auf andere Girokonten, Geldbörsen, einen Broker oder die damit verknüpften Spar-/Investmentkonten überweisen.',
   'erros.semPlanoTaxa':
     'Kein Plan für den Überweisungsmonat. Erstelle den Plan, bevor du eine Gebühr anwendest.',
   'erros.orcamentoNecessidadeTaxa': 'Unzureichendes Bedürfnisse-Budget für die Überweisungsgebühr.',

@@ -56,13 +56,15 @@ export function movimentoPrecisaDePlano(tipoOperacao: unknown): boolean {
   return tipoOperacao !== 'Depósito' && tipoOperacao !== 'Acerto'
 }
 
-/** Transferências entre contas à Ordem não precisam de plano. */
+/** Transferências entre contas à Ordem e/ou carteiras físicas não precisam de plano. */
 export function transferenciaPrecisaDePlano(ctx: ContextoBD, corpo: Record<string, unknown>): boolean {
   const contas = ctx.consultar('SELECT tipo_de_conta FROM Conta WHERE id_conta IN (?, ?)', [
     Number(corpo.id_conta_origem),
     Number(corpo.id_conta_destino),
   ])
-  return !(contas.length === 2 && contas.every((c) => c.tipo_de_conta === 'Ordem'))
+  return !(
+    contas.length === 2 && contas.every((c) => c.tipo_de_conta === 'Ordem' || c.tipo_de_conta === 'Carteira')
+  )
 }
 
 /**

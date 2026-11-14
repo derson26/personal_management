@@ -128,17 +128,17 @@ const abaixoDoMinimo = computed<Record<Categoria, boolean>>(() => ({
 
 const sigla = computed(() => planoEscolhido.value?.sigla_da_moeda ?? MOEDA_PADRAO)
 
-/** Soma dos saldos das contas à Ordem, na moeda do plano ativo (em cêntimos). */
+/** Soma dos saldos das contas à Ordem e carteiras físicas, na moeda do plano ativo (em cêntimos). */
 const somaOrdem = computed(() =>
   (listaContas.value ?? [])
-    .filter((conta) => conta.tipo_de_conta === 'Ordem' && conta.sigla_da_moeda === sigla.value)
+    .filter((conta) => ehContaCorrente(conta) && conta.sigla_da_moeda === sigla.value)
     .reduce((soma, conta) => soma + conta.valor, 0),
 )
 
 /** Total dos reforços depois de guardar, em cêntimos. */
 const reforcoTotal = computed(() => novoReforco.value.necessidade + novoReforco.value.lazer)
 
-/** Disponível para reforço = saldo das contas à Ordem - reforços (depois de guardar). */
+/** Disponível para reforço = saldo das contas à Ordem e carteiras - reforços (depois de guardar). */
 const disponivel = computed(() => somaOrdem.value - reforcoTotal.value)
 
 async function guardar() {

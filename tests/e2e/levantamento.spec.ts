@@ -1,6 +1,6 @@
 import { expect, test } from './ajudantes'
 
-test('levantamento numa conta à Ordem debita o valor e a taxa', async ({ page }) => {
+test('levantamento da conta à Ordem para a carteira física / bolso', async ({ page }) => {
   await page.goto('/')
   await page.waitForLoadState('networkidle')
   await page.evaluate(async () => {
@@ -22,8 +22,21 @@ test('levantamento numa conta à Ordem debita o valor e a taxa', async ({ page }
   await banco.getByRole('button', { name: /Ações/ }).click()
   await banco.getByTestId('levantar').click()
 
+  // Sem carteira física / bolso não é possível levantar.
   const form = page.getByTestId('form-levantamento')
+  await expect(page.getByTestId('levantamento-sem-carteira')).toBeVisible()
+  await expect(form.getByRole('button', { name: 'Registar levantamento' })).toBeDisabled()
+
+  // Cria a carteira pelo atalho do aviso (o IBAN/ID é opcional na carteira).
+  await page.getByTestId('levantamento-sem-carteira').getByRole('link').click()
+  await expect(page.locator('#conta-tipo')).toHaveValue('Carteira')
+  await page.locator('#conta-nome').fill('Bolso')
+  await page.getByRole('button', { name: 'Criar conta' }).click()
+  await expect(page.getByTestId('conta').filter({ hasText: 'Bolso' })).toBeVisible()
+
+  await page.goto('/contas/movimentar?operacao=levantamento')
   await expect(form).toBeVisible()
+  await expect(form.locator('#lev-carteira')).toContainText('Bolso')
   await expect(page.getByTestId('levantamento-disponivel')).toContainText('100,00')
 
   // Acima do disponível: o botão fica bloqueado.
@@ -38,9 +51,17 @@ test('levantamento numa conta à Ordem debita o valor e a taxa', async ({ page }
   await expect(page.getByText('Levantamento registado.')).toBeVisible()
   await expect(page.getByTestId('levantamento-disponivel')).toContainText('48,50')
 
-  const movimentos = await page.evaluate(() => window.__db!.listar('movimentos'))
-  expect(movimentos.map((m) => [m.tipo_operacao, m.valor]).sort()).toEqual([
-    ['Comissão', -150],
-    ['Levantamento', -5000],
-  ])
+  const contas = await page.evaluate(() => window.__db!.listar('contas'))
+  const saldo = (nome: string) => contas.find((c) => c.nome === nome)?.valor
+  expect(saldo('Banco')).toBe(4850)
+  expect(saldo('Bolso')).toBe(5000)
+
+  // A carteira tem as ações da conta à Ordem, exceto o levantamento.
+  await page.goto('/contas')
+  const bolso = page.getByTestId('conta').filter({ hasText: 'Bolso' })
+  await expect(page.getByRole('heading', { name: 'Carteira Física / Bolso' })).toBeVisible()
+  await bolso.getByRole('button', { name: /Ações/ }).click()
+  await expect(bolso.getByRole('link', { name: 'Depositar' })).toBeVisible()
+  await expect(bolso.getByRole('link', { name: /Transferir/ })).toBeVisible()
+  await expect(bolso.getByTestId('levantar')).toHaveCount(0)
 })
