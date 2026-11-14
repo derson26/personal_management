@@ -368,7 +368,6 @@ export const en: Record<ChaveMensagem, string> = {
   'contas.carteiraDestino': 'Physical wallet / pocket that receives it',
   'contas.semCarteiraLevantamento': 'To withdraw you need at least one physical wallet / pocket in {moeda}.',
   'contas.criarCarteira': 'Create a physical wallet / pocket',
-  'contas.ibanOpcionalCarteira': 'Optional for a physical wallet / pocket.',
   'contas.analiseTitulo': 'Account Analysis',
   'contas.saldoPorConta': 'Balance by account',
   'contas.semContasAnalise': 'There are no accounts to analyse yet.',

@@ -27,7 +27,7 @@ const nomeDaConta = computed(() => {
 })
 
 const ibanDaConta = computed(() => {
-  const mapa = new Map((contas.value ?? []).map((conta) => [conta.id_conta, conta.iban_id]))
+  const mapa = new Map((contas.value ?? []).map((conta) => [conta.id_conta, ibanVisivel(conta)]))
   return (id: number) => mapa.get(id) ?? '—'
 })
 
@@ -123,7 +123,7 @@ async function apagar(gasto: Gasto) {
             <span class="badge" :class="CLASSE_TIPO_GASTO[gasto.tipo_de_gasto]">
               {{ gasto.tipo_de_gasto }}
             </span>
-            {{ gasto.subtipo }} · {{ nomeDoMes(gasto.mes_ano) }} · {{ nomeDaConta(gasto.id_conta) }} · {{ ibanDaConta(gasto.id_conta) }}
+            {{ gasto.subtipo }} · {{ nomeDoMes(gasto.mes_ano) }} · {{ nomeDaConta(gasto.id_conta) }}<template v-if="ibanDaConta(gasto.id_conta)"> · {{ ibanDaConta(gasto.id_conta) }}</template>
           </small>
         </span>
         <span class="item__valor item__valor--debito">

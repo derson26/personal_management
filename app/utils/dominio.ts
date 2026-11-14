@@ -4,8 +4,16 @@ import type { Movimento } from '~/types/dominio'
 
 export const TIPOS_DE_CONTA = ['Ordem', 'Carteira', 'Poupança', 'Refeição', 'Investimento'] as const
 
-/** Identificador guardado numa carteira física / bolso criada sem IBAN/ID. */
+/**
+ * A carteira física / bolso não tem IBAN/ID. A coluna `iban_id` é obrigatória na
+ * BD, por isso guarda este valor fixo, que nunca é mostrado (ver `ibanVisivel`).
+ */
 export const IBAN_CARTEIRA = 'Carteira física'
+
+/** IBAN/ID a mostrar de uma conta ('' na carteira física / bolso, que não o tem). */
+export function ibanVisivel(conta: { tipo_de_conta: string; iban_id: string }): string {
+  return conta.tipo_de_conta === 'Carteira' ? '' : conta.iban_id
+}
 
 /**
  * Conta de dinheiro «corrente»: à Ordem ou Carteira física / bolso. A carteira

@@ -500,7 +500,7 @@ function setaVariacao(valor: number): string {
               <span v-if="conta.subtipo_de_conta" class="badge">{{ conta.subtipo_de_conta }}</span>
             </span>
             <small>
-              {{ conta.iban_id }} · {{ conta.moeda }}
+              <template v-if="ibanVisivel(conta)">{{ ibanVisivel(conta) }} · </template>{{ conta.moeda }}
               <template v-if="conta.tipo_de_conta === 'Poupança' && conta.id_conta_mae">
                 · {{ t('contas.ligadaA', { nome: nomeDaConta(conta.id_conta_mae) ?? '' }) }}
               </template>

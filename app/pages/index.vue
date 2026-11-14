@@ -337,7 +337,7 @@ const rendimentoTransferido = computed(() => resumoSelecionado.value?.rendimento
             <small>
               {{ conta.tipo_de_conta }}
               <template v-if="conta.subtipo_de_conta"> · {{ conta.subtipo_de_conta }}</template>
-              · {{ conta.iban_id }}
+              <template v-if="ibanVisivel(conta)"> · {{ ibanVisivel(conta) }}</template>
             </small>
           </span>
           <span class="item__valor">{{ formatarDinheiro(valorTotalDaConta(conta), conta.sigla_da_moeda) }}</span>
