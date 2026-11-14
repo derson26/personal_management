@@ -1,3 +1,10 @@
+# [0.32.0](https://github.com/derson26/personal_management/compare/v0.31.0...v0.32.0) (2026-11-14)
+
+
+### Features
+
+* **contas:** carteira física / bolso como destino dos levantamentos ([#41](https://github.com/derson26/personal_management/issues/41)) ([98d75f6](https://github.com/derson26/personal_management/commit/98d75f63240ce36a9ae320d7869b49e0d2b2ab2e))
+
 # [0.31.0](https://github.com/derson26/personal_management/compare/v0.30.0...v0.31.0) (2026-11-14)
 
 
