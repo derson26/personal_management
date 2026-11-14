@@ -1,3 +1,10 @@
+## [0.32.1](https://github.com/derson26/personal_management/compare/v0.32.0...v0.32.1) (2026-11-14)
+
+
+### Bug Fixes
+
+* **contas:** a carteira física / bolso não tem IBAN/ID ([#42](https://github.com/derson26/personal_management/issues/42)) ([a9eb765](https://github.com/derson26/personal_management/commit/a9eb765bdd2f7e84cd7a9247193479dbb1d8b627))
+
 # [0.32.0](https://github.com/derson26/personal_management/compare/v0.31.0...v0.32.0) (2026-11-14)
 
 
