@@ -1,3 +1,10 @@
+# [0.31.0](https://github.com/derson26/personal_management/compare/v0.30.0...v0.31.0) (2026-11-14)
+
+
+### Features
+
+* **contas:** levantamento nas contas à Ordem ([#40](https://github.com/derson26/personal_management/issues/40)) ([ce38458](https://github.com/derson26/personal_management/commit/ce38458f2119e149713f86d0df1f9dbc1a435b2b))
+
 # [0.30.0](https://github.com/derson26/personal_management/compare/v0.29.0...v0.30.0) (2026-11-13)
 
 
