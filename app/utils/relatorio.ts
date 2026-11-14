@@ -6,9 +6,10 @@ const ALTURA = 841.89
 const MARGEM = 48
 const ALTURA_LINHA = 18
 
-const ORDEM_TIPOS = ['Ordem', 'Poupança', 'Investimento', 'Refeição']
+const ORDEM_TIPOS = ['Ordem', 'Carteira', 'Poupança', 'Investimento', 'Refeição']
 const NOMES_TIPO: Record<string, string> = {
   Ordem: 'Contas à Ordem',
+  Carteira: 'Carteiras Físicas / Bolso',
   Poupança: 'Contas Poupança',
   Investimento: 'Contas de Investimento',
   Refeição: 'Contas Refeição',

@@ -18,7 +18,7 @@ const colunas = computed<ColunaAnalise[]>(() => [
   { rotulo: t('comum.saldo'), chave: 'saldo', alinharDireita: true },
 ])
 
-const ORDEM_TIPOS = ['Ordem', 'Poupança', 'Investimento', 'Refeição']
+const ORDEM_TIPOS = ['Ordem', 'Carteira', 'Poupança', 'Investimento', 'Refeição']
 
 /** Valor total de uma conta: saldo líquido + valor atual (contas de investimento). */
 function valorTotalDaConta(conta: Conta): number {

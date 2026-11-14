@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import initSqlJs from 'sql.js'
 import { SCHEMA_SQL } from '../../app/db/schema'
 import { criarContextoSqlJs } from '../../app/db/contexto-sqljs'
-import { configRecurso, criarRecurso, type ContextoBD } from '../../app/db/repositorio'
+import { configRecurso, criarRecurso, type ContextoBD, type Linha } from '../../app/db/repositorio'
 import {
   ERRO_OPERACAO_SEM_PLANO,
   ERRO_POUPANCA_MOEDA,
@@ -117,6 +117,27 @@ describe('o que não precisa de plano', () => {
     expect(transferenciaPrecisaDePlano(ctx, { id_conta_origem: a.id_conta, id_conta_destino: b.id_conta })).toBe(false)
     expect(transferenciaPrecisaDePlano(ctx, { id_conta_origem: a.id_conta, id_conta_destino: p.id_conta })).toBe(true)
     expect(transferenciaPrecisaDePlano(ctx, { id_conta_origem: p.id_conta, id_conta_destino: a.id_conta })).toBe(true)
+  })
+
+  it('transferências entre contas à Ordem e carteiras físicas não precisam de plano', () => {
+    const conta = (tipo: string) =>
+      criarRecurso(ctx, configRecurso('contas'), {
+        moeda: 'Euro',
+        sigla_da_moeda: 'EUR',
+        tipo_de_conta: tipo,
+        iban_id: 'x',
+        nome: tipo,
+      })
+    const ordem = conta('Ordem')
+    const bolso = conta('Carteira')
+    const outro = conta('Carteira')
+    const corretora = conta('Investimento')
+    const precisa = (o: Linha, d: Linha) =>
+      transferenciaPrecisaDePlano(ctx, { id_conta_origem: o.id_conta, id_conta_destino: d.id_conta })
+    expect(precisa(ordem, bolso)).toBe(false)
+    expect(precisa(bolso, ordem)).toBe(false)
+    expect(precisa(bolso, outro)).toBe(false)
+    expect(precisa(bolso, corretora)).toBe(true)
   })
 })
 

@@ -132,6 +132,31 @@ export function migrarDesafioDataInicio(db: Database): void {
   db.run('UPDATE Desafio SET data_inicio = substr(criado_em, 1, 10) WHERE data_inicio IS NULL')
 }
 
+/**
+ * Migração do tipo de conta «Carteira» (carteira física / bolso): alarga a CHECK
+ * do `Conta.tipo_de_conta`. Reconstruir a tabela `Conta` obrigaria a reconstruir
+ * todas as que a referem; como só se acrescenta um valor permitido (os dados
+ * existentes continuam válidos), usa-se o procedimento do SQLite para mudanças
+ * que não alteram o formato em disco: editar o SQL da tabela com
+ * `writable_schema` e subir o `schema_version`.
+ */
+export function migrarTipoCarteira(db: Database): void {
+  const res = db.exec("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'Conta'")
+  const sql = String(res[0]?.values?.[0]?.[0] ?? '')
+  const antigo = "'Refeição', 'Investimento')"
+  if (!sql || sql.includes("'Carteira'") || !sql.includes(antigo)) return
+  const versao = Number(db.exec('PRAGMA schema_version')[0]?.values?.[0]?.[0] ?? 0)
+  db.run('PRAGMA writable_schema = ON')
+  try {
+    db.run("UPDATE sqlite_master SET sql = ? WHERE type = 'table' AND name = 'Conta'", [
+      sql.replace(antigo, "'Refeição', 'Investimento', 'Carteira')"),
+    ])
+    db.run(`PRAGMA schema_version = ${versao + 1}`)
+  } finally {
+    db.run('PRAGMA writable_schema = OFF')
+  }
+}
+
 function colunas(db: Database, tabela: string): string[] {
   const info = db.exec(`PRAGMA table_info('${tabela}')`)
   return (info[0]?.values ?? []).map((linha) => String(linha[1]))
@@ -289,6 +314,7 @@ export function garantirSchemaSync(db: Database, schemaSql: string): boolean {
   migrarDesafioDataInicio(db)
   const planoMoeda = migrarPlanoMoeda(db, schemaSql)
   migrarInseridoPor(db)
+  migrarTipoCarteira(db)
   const dadosAlterados = migrarPoupancaPlano(db) || planoMoeda
 
   db.run(`

@@ -142,17 +142,29 @@ export const ERRO_LEVANTAMENTO_SO_ORDEM = 'Só as contas à Ordem permitem levan
 export const ERRO_LEVANTAMENTO_TAXA_NEGATIVA = 'A taxa do levantamento não pode ser negativa.'
 export const ERRO_LEVANTAMENTO_DATA = 'Indica a data do levantamento.'
 export const ERRO_LEVANTAMENTO_SALDO = 'O valor mais a taxa ultrapassam o saldo disponível da conta.'
+export const ERRO_LEVANTAMENTO_CARTEIRA = 'Escolhe a carteira física / bolso que recebe o levantamento.'
+export const ERRO_LEVANTAMENTO_CARTEIRA_MOEDA = 'A carteira física / bolso tem de ser da mesma moeda da conta à Ordem.'
+export const ERRO_TRANSFERENCIA_CARTEIRA =
+  'Uma carteira física / bolso só pode transferir para contas à Ordem, outras carteiras ou uma corretora.'
+
+/** Conta à Ordem ou Carteira física / bolso (dinheiro corrente). */
+function ehCorrente(tipo: string): boolean {
+  return tipo === 'Ordem' || tipo === 'Carteira'
+}
 
 /**
- * Levantamento de uma conta à Ordem: debita o valor (movimento `Levantamento`)
- * e, se houver, a taxa (movimento `Comissão`), numa só transação. O valor mais
- * a taxa não podem passar o saldo da conta.
+ * Levantamento de uma conta à Ordem para uma Carteira física / bolso da mesma
+ * moeda: a conta à Ordem é debitada do valor e a carteira creditada (dois
+ * movimentos `Levantamento` ligados, como as duas pernas de uma transferência);
+ * a taxa, se houver, sai da conta à Ordem (movimento `Comissão`). Tudo numa só
+ * transação. O valor mais a taxa não podem passar o saldo da conta à Ordem.
  */
 export function levantamento(
   ctx: ContextoBD,
   corpo: Record<string, unknown>,
-): { ok: true; movimento: Linha; taxa: Linha | null } {
+): { ok: true; movimento: Linha; carteira: Linha; taxa: Linha | null; id_transferencia: number } {
   const idConta = Number(corpo.id_conta)
+  const idCarteira = Number(corpo.id_conta_destino)
   const valor = Math.round(Number(corpo.valor))
   const taxa = Math.round(Number(corpo.taxa ?? 0))
   const data = corpo.data
@@ -163,21 +175,39 @@ export function levantamento(
   if (!Number.isFinite(taxa) || taxa < 0) throw erro(ERRO_LEVANTAMENTO_TAXA_NEGATIVA)
   if (!dataValida(data)) throw erro(ERRO_LEVANTAMENTO_DATA)
 
-  const conta = ctx.consultar('SELECT nome, tipo_de_conta, valor FROM Conta WHERE id_conta = ?', [idConta])[0] as
-    | { nome: string; tipo_de_conta: string; valor: number }
-    | undefined
+  type ContaLev = { nome: string; tipo_de_conta: string; valor: number; sigla_da_moeda: string }
+  const obterConta = (id: number) =>
+    ctx.consultar('SELECT nome, tipo_de_conta, valor, sigla_da_moeda FROM Conta WHERE id_conta = ?', [id])[0] as
+      | ContaLev
+      | undefined
+  const conta = obterConta(idConta)
   if (!conta) throw erro('Conta não encontrada')
   if (conta.tipo_de_conta !== 'Ordem') throw erro(ERRO_LEVANTAMENTO_SO_ORDEM)
+  const carteira = Number.isInteger(idCarteira) ? obterConta(idCarteira) : undefined
+  if (!carteira || carteira.tipo_de_conta !== 'Carteira') throw erro(ERRO_LEVANTAMENTO_CARTEIRA)
+  if (carteira.sigla_da_moeda !== conta.sigla_da_moeda) throw erro(ERRO_LEVANTAMENTO_CARTEIRA_MOEDA)
   if (valor + taxa > Number(conta.valor)) throw erro(ERRO_LEVANTAMENTO_SALDO)
 
+  const idTransferencia = obterIdTransferencia(ctx, corpo)
   const config = configRecurso('movimentos')
   return ctx.transacao(() => {
     const movimento = criarRecurso(ctx, config, {
       id_conta: idConta,
       tipo_operacao: 'Levantamento',
       data,
-      descricao: descricao || 'Levantamento',
+      descricao: descricao || `Levantamento para ${carteira.nome}`,
       valor: -valor,
+      id_conta_contraparte: idCarteira,
+      id_transferencia: idTransferencia,
+    })
+    const movimentoCarteira = criarRecurso(ctx, config, {
+      id_conta: idCarteira,
+      tipo_operacao: 'Levantamento',
+      data,
+      descricao: descricao || `Levantamento de ${conta.nome}`,
+      valor,
+      id_conta_contraparte: idConta,
+      id_transferencia: idTransferencia,
     })
     const movimentoTaxa =
       taxa > 0
@@ -189,7 +219,13 @@ export function levantamento(
             valor: -taxa,
           })
         : null
-    return { ok: true as const, movimento, taxa: movimentoTaxa }
+    return {
+      ok: true as const,
+      movimento,
+      carteira: movimentoCarteira,
+      taxa: movimentoTaxa,
+      id_transferencia: idTransferencia,
+    }
   })
 }
 
@@ -249,17 +285,26 @@ export function transferencia(
     throw erro('Uma conta Poupança só pode transferir para a sua conta à Ordem associada.')
   }
 
-  // Uma conta à Ordem só pode transferir para outras contas à Ordem, para uma
+  // Uma conta à Ordem só pode transferir para outras contas à Ordem, carteiras, para uma
   // corretora (Investimento independente) ou para as Poupanças (incluindo
   // investimento) ligadas a ela (conta mãe).
+  // A Carteira física / bolso transfere como uma conta à Ordem, mas não tem
+  // Poupanças ligadas: só para contas à Ordem, carteiras e corretoras.
+  if (
+    origem.tipo_de_conta === 'Carteira' &&
+    !ehCorrente(destino.tipo_de_conta) &&
+    destino.tipo_de_conta !== 'Investimento'
+  ) {
+    throw erro(ERRO_TRANSFERENCIA_CARTEIRA)
+  }
   if (
     origem.tipo_de_conta === 'Ordem' &&
-    destino.tipo_de_conta !== 'Ordem' &&
+    !ehCorrente(destino.tipo_de_conta) &&
     destino.tipo_de_conta !== 'Investimento' &&
     destino.id_conta_mae !== origem.id_conta
   ) {
     throw erro(
-      'Uma conta à Ordem só pode transferir para outras contas à Ordem, para uma corretora ou para as contas Poupança/investimento ligadas a ela.',
+      'Uma conta à Ordem só pode transferir para outras contas à Ordem, carteiras físicas, uma corretora ou as contas Poupança/investimento ligadas a ela.',
     )
   }
 
@@ -383,7 +428,9 @@ export function anularTransferencia(
     ])[0] as { id_movimento: number; tipo_operacao: string; id_transferencia: number | null } | undefined
 
     if (!mov) throw erro('Movimento não encontrado.')
-    if (mov.tipo_operacao !== 'Transferência') throw erro('Só as transferências podem ser anuladas.')
+    if (mov.tipo_operacao !== 'Transferência' && mov.tipo_operacao !== 'Levantamento') {
+      throw erro('Só as transferências podem ser anuladas.')
+    }
     if (mov.id_transferencia == null) {
       throw erro('Esta transferência foi criada antes da atualização e não pode ser anulada automaticamente.')
     }

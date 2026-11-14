@@ -333,48 +333,120 @@ describe('operações financeiras (investir / resgatar / transferência)', () =>
   })
 })
 
-describe('levantamento (contas à Ordem)', () => {
-  it('debita o valor (Levantamento) e a taxa (Comissão) da conta', () => {
-    const conta = criarConta({ valor: 10000 })
+describe('levantamento (conta à Ordem → carteira física / bolso)', () => {
+  const criarCarteira = (campos: Record<string, unknown> = {}) =>
+    criarConta({ tipo_de_conta: 'Carteira', iban_id: 'Carteira física', nome: 'Bolso', ...campos })
+  const saldo = (id: number) => obterRecurso(ctx, configRecurso('contas'), id).valor
 
-    levantamento(ctx, { id_conta: conta.id_conta, data: '2026-10-01', valor: 5000, taxa: 150 })
+  it('debita a conta à Ordem (valor + taxa) e credita a carteira', () => {
+    const ordem = criarConta({ valor: 10000, nome: 'Banco' })
+    const bolso = criarCarteira()
 
-    expect(obterRecurso(ctx, configRecurso('contas'), conta.id_conta).valor).toBe(4850)
-    const movimentos = ctx.consultar('SELECT tipo_operacao, valor, descricao FROM Movimento ORDER BY id_movimento')
+    levantamento(ctx, { id_conta: ordem.id_conta, id_conta_destino: bolso.id_conta, data: '2026-10-01', valor: 5000, taxa: 150 })
+
+    expect(saldo(ordem.id_conta)).toBe(4850)
+    expect(saldo(bolso.id_conta)).toBe(5000)
+    const movimentos = ctx.consultar(
+      'SELECT id_conta, tipo_operacao, valor, descricao, id_conta_contraparte, id_transferencia FROM Movimento ORDER BY id_movimento',
+    )
     expect(movimentos).toEqual([
-      { tipo_operacao: 'Levantamento', valor: -5000, descricao: 'Levantamento' },
-      { tipo_operacao: 'Comissão', valor: -150, descricao: 'Taxa de levantamento' },
+      { id_conta: ordem.id_conta, tipo_operacao: 'Levantamento', valor: -5000, descricao: 'Levantamento para Bolso', id_conta_contraparte: bolso.id_conta, id_transferencia: 1 },
+      { id_conta: bolso.id_conta, tipo_operacao: 'Levantamento', valor: 5000, descricao: 'Levantamento de Banco', id_conta_contraparte: ordem.id_conta, id_transferencia: 1 },
+      { id_conta: ordem.id_conta, tipo_operacao: 'Comissão', valor: -150, descricao: 'Taxa de levantamento', id_conta_contraparte: null, id_transferencia: null },
     ])
   })
 
-  it('sem taxa cria só o movimento do levantamento', () => {
-    const conta = criarConta({ valor: 10000 })
-    levantamento(ctx, { id_conta: conta.id_conta, data: '2026-10-01', valor: 10000, descricao: 'Multibanco' })
-    expect(obterRecurso(ctx, configRecurso('contas'), conta.id_conta).valor).toBe(0)
-    expect(ctx.consultar('SELECT descricao FROM Movimento')).toEqual([{ descricao: 'Multibanco' }])
+  it('anular o levantamento devolve o valor à conta à Ordem (a taxa fica)', () => {
+    const ordem = criarConta({ valor: 10000 })
+    const bolso = criarCarteira()
+    const r = levantamento(ctx, { id_conta: ordem.id_conta, id_conta_destino: bolso.id_conta, data: '2026-10-01', valor: 4000, taxa: 100 })
+
+    anularTransferencia(ctx, Number(r.movimento.id_movimento))
+
+    expect(saldo(ordem.id_conta)).toBe(9900)
+    expect(saldo(bolso.id_conta)).toBe(0)
+  })
+
+  it('exige uma carteira da mesma moeda', () => {
+    const ordem = criarConta({ valor: 10000 })
+    const outraOrdem = criarConta({ valor: 0, iban_id: 'PT99' })
+    const bolsoUsd = criarCarteira({ moeda: 'Dólar', sigla_da_moeda: 'USD' })
+    const base = { id_conta: ordem.id_conta, data: '2026-10-01', valor: 100 }
+    expect(() => levantamento(ctx, base)).toThrow('Escolhe a carteira física / bolso que recebe o levantamento.')
+    expect(() => levantamento(ctx, { ...base, id_conta_destino: outraOrdem.id_conta })).toThrow(
+      'Escolhe a carteira física / bolso que recebe o levantamento.',
+    )
+    expect(() => levantamento(ctx, { ...base, id_conta_destino: bolsoUsd.id_conta })).toThrow(
+      'A carteira física / bolso tem de ser da mesma moeda da conta à Ordem.',
+    )
   })
 
   it('recusa quando o valor mais a taxa passam o saldo (e não grava nada)', () => {
-    const conta = criarConta({ valor: 10000 })
-    expect(() => levantamento(ctx, { id_conta: conta.id_conta, data: '2026-10-01', valor: 9950, taxa: 100 })).toThrow(
-      'O valor mais a taxa ultrapassam o saldo disponível da conta.',
-    )
+    const ordem = criarConta({ valor: 10000 })
+    const bolso = criarCarteira()
+    expect(() =>
+      levantamento(ctx, { id_conta: ordem.id_conta, id_conta_destino: bolso.id_conta, data: '2026-10-01', valor: 9950, taxa: 100 }),
+    ).toThrow('O valor mais a taxa ultrapassam o saldo disponível da conta.')
     expect(ctx.consultar('SELECT * FROM Movimento')).toHaveLength(0)
-    expect(obterRecurso(ctx, configRecurso('contas'), conta.id_conta).valor).toBe(10000)
+    expect(saldo(ordem.id_conta)).toBe(10000)
   })
 
-  it('só aceita contas à Ordem', () => {
+  it('só aceita levantar de contas à Ordem (nem da carteira nem de outras)', () => {
+    const bolso = criarCarteira({ valor: 10000 })
+    const outro = criarCarteira({ nome: 'Outro' })
     const corretora = criarContaInvestimento(10000)
-    expect(() => levantamento(ctx, { id_conta: corretora.id_conta, data: '2026-10-01', valor: 100 })).toThrow(
-      'Só as contas à Ordem permitem levantamentos.',
-    )
+    for (const origem of [bolso, corretora]) {
+      expect(() =>
+        levantamento(ctx, { id_conta: origem.id_conta, id_conta_destino: outro.id_conta, data: '2026-10-01', valor: 100 }),
+      ).toThrow('Só as contas à Ordem permitem levantamentos.')
+    }
   })
 
   it('valida valor, taxa e data', () => {
-    const conta = criarConta({ valor: 10000 })
-    const base = { id_conta: conta.id_conta, data: '2026-10-01', valor: 100 }
+    const ordem = criarConta({ valor: 10000 })
+    const bolso = criarCarteira()
+    const base = { id_conta: ordem.id_conta, id_conta_destino: bolso.id_conta, data: '2026-10-01', valor: 100 }
     expect(() => levantamento(ctx, { ...base, valor: 0 })).toThrow('O valor tem de ser maior que zero.')
     expect(() => levantamento(ctx, { ...base, taxa: -1 })).toThrow('A taxa do levantamento não pode ser negativa.')
     expect(() => levantamento(ctx, { ...base, data: '' })).toThrow('Indica a data do levantamento.')
+  })
+})
+
+describe('carteira física / bolso', () => {
+  const criarCarteira = (campos: Record<string, unknown> = {}) =>
+    criarConta({ tipo_de_conta: 'Carteira', iban_id: 'Carteira física', nome: 'Bolso', ...campos })
+
+  it('transfere como uma conta à Ordem: para Ordem, carteiras e corretoras', () => {
+    const bolso = criarCarteira({ valor: 30000 })
+    const ordem = criarConta()
+    const outro = criarCarteira({ nome: 'Outro' })
+    const corretora = criarContaInvestimento(0)
+    for (const destino of [ordem, outro, corretora]) {
+      transferencia(ctx, { id_conta_origem: bolso.id_conta, id_conta_destino: destino.id_conta, data: '2026-10-01', valor: 1000 })
+    }
+    expect(obterRecurso(ctx, configRecurso('contas'), bolso.id_conta).valor).toBe(27000)
+    // E a conta à Ordem pode transferir para a carteira.
+    transferencia(ctx, { id_conta_origem: ordem.id_conta, id_conta_destino: bolso.id_conta, data: '2026-10-01', valor: 500 })
+    expect(obterRecurso(ctx, configRecurso('contas'), bolso.id_conta).valor).toBe(27500)
+  })
+
+  it('não transfere para Poupanças nem para Refeição', () => {
+    const ordem = criarConta()
+    const bolso = criarCarteira({ valor: 30000 })
+    const poupanca = criarConta({ tipo_de_conta: 'Poupança', subtipo_de_conta: 'Poupança Normal', id_conta_mae: ordem.id_conta })
+    const refeicao = criarConta({ tipo_de_conta: 'Refeição', nome: 'Refeição' })
+    expect(() =>
+      transferencia(ctx, { id_conta_origem: bolso.id_conta, id_conta_destino: poupanca.id_conta, data: '2026-10-01', valor: 100 }),
+    ).toThrow('Uma carteira física / bolso só pode transferir para contas à Ordem, outras carteiras ou uma corretora.')
+    expect(() =>
+      transferencia(ctx, { id_conta_origem: bolso.id_conta, id_conta_destino: refeicao.id_conta, data: '2026-10-01', valor: 100 }),
+    ).toThrow('As contas de Refeição só permitem gastos e depósitos, não transferências.')
+  })
+
+  it('uma Poupança não pode ficar ligada a uma carteira', () => {
+    const bolso = criarCarteira()
+    expect(() =>
+      criarConta({ tipo_de_conta: 'Poupança', subtipo_de_conta: 'Poupança Normal', id_conta_mae: bolso.id_conta }),
+    ).toThrow('A conta Poupança tem de estar associada a uma conta à Ordem')
   })
 })

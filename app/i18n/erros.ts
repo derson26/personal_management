@@ -36,13 +36,17 @@ export const MAPA_ERROS: Record<string, ChaveMensagem> = {
   'A taxa do levantamento não pode ser negativa.': 'erros.levantamentoTaxaNegativa',
   'Indica a data do levantamento.': 'erros.levantamentoData',
   'O valor mais a taxa ultrapassam o saldo disponível da conta.': 'erros.levantamentoSaldo',
+  'Escolhe a carteira física / bolso que recebe o levantamento.': 'erros.levantamentoCarteira',
+  'A carteira física / bolso tem de ser da mesma moeda da conta à Ordem.': 'erros.levantamentoCarteiraMoeda',
+  'Uma carteira física / bolso só pode transferir para contas à Ordem, outras carteiras ou uma corretora.':
+    'erros.transferenciaCarteira',
   'Indica a data da transferência.': 'erros.dataTransferencia',
   'Uma das contas indicadas não existe.': 'erros.contaIndicadaNaoExiste',
   'As contas de Refeição só permitem gastos e depósitos, não transferências.':
     'erros.refeicaoSemTransferencia',
   'Uma conta Poupança só pode transferir para a sua conta à Ordem associada.':
     'erros.poupancaTransferenciaOrdem',
-  'Uma conta à Ordem só pode transferir para outras contas à Ordem, para uma corretora ou para as contas Poupança/investimento ligadas a ela.':
+  'Uma conta à Ordem só pode transferir para outras contas à Ordem, carteiras físicas, uma corretora ou as contas Poupança/investimento ligadas a ela.':
     'erros.ordemTransferencia',
   'Não existe um plano para o mês da transferência. Cria o plano antes de aplicar taxa.':
     'erros.semPlanoTaxa',

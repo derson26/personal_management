@@ -29,7 +29,7 @@ into `main`.
     sessão, o menu mostra só o idioma e a Informação (que tem um botão **Login** no
     topo, para `/entrar`).
   - `app/components/SubNav.vue` - abas Ver/Inserir de cada secção.
-  - `app/pages/contas/movimentar.vue` - depósito e transferência entre contas.
+  - `app/pages/contas/movimentar.vue` - depósito, transferência entre contas e levantamento.
   - `app/utils/` - `formato.ts` (dinheiro/%/mês), `dominio.ts` (listas permitidas +
     `ehContaInvestimento`), `valor-base.ts`, `moedas.ts`, `relatorio.ts` (PDF),
     `download.ts`, `desbloqueio.ts` (estado de sessão).
@@ -123,7 +123,8 @@ into `main`.
   `AAAA-MM-DD`, `valor` com sinal e `saldo_apos` calculado por trigger). O extrato de
   `/contas` mostra esses movimentos e marca os automáticos com badge `Gasto`/`Rendimento`.
 - **Regras de transferência**: Refeição não transfere; Poupança só para a sua conta à
-  Ordem; Ordem para outras Ordem, corretoras e Poupanças ligadas (`id_conta_mae`);
+  Ordem; Ordem para outras Ordem, carteiras físicas, corretoras e Poupanças ligadas
+  (`id_conta_mae`); Carteira para contas à Ordem, outras carteiras e corretoras;
   Investimento para qualquer conta (exceto ela própria e Refeição).
 - **Rendimento transferido do plano anterior**: calculado (não é uma linha da BD,
   para não creditar contas duas vezes) em `app/utils/plano.ts` (`calcularPlanos`,
@@ -160,8 +161,8 @@ into `main`.
 - **O plano controla as operações** (`app/db/regras-operacoes.ts`, aplicado no
   servidor em `server/lib/espaco.ts`): rendimentos só no plano **Ativo**; movimentos
   do extrato (depósitos, acertos, ...) e transferências só com a data no mês do plano
-  **Ativo**. Não precisam de plano: depósitos (e o acerto do mesmo formulário) e
-  transferências entre contas à Ordem, nem criar contas e planos, investir,
+  **Ativo**. Não precisam de plano: depósitos (e o acerto do mesmo formulário),
+  levantamentos e transferências entre contas à Ordem e/ou carteiras físicas, nem criar contas e planos, investir,
   resgatar e registar ações. O formulário de rendimentos só deixa
   escolher o plano Ativo.
 - **Poupança e transferências** (`transferenciasPoupancaPorMes` em `app/utils/plano.ts`,
@@ -226,13 +227,28 @@ into `main`.
   quando a conta não tem ações) e são paginadas (5 por página). O extrato de cada
   conta é paginado (10 por página). Paginação: `app/components/Paginacao.vue` +
   `paginar()` (`app/utils/paginacao.ts`).
+- **Carteira Física / Bolso** (`tipo_de_conta = 'Carteira'`, migração
+  `migrarTipoCarteira`, que alarga a CHECK com `writable_schema` sem reconstruir a
+  `Conta`): dinheiro físico, uma por moeda ou mais. Funciona como uma conta à Ordem
+  (`ehContaCorrente()` em `app/utils/dominio.ts`: depositar, transferir, gastos,
+  rendimentos, extrato, conta para o disponível do reforço do plano), com duas
+  exceções: **não tem Poupanças ligadas** (só a Ordem pode ser `id_conta_mae`) e
+  **não tem Levantamento**. O IBAN/ID é opcional (sem ele guarda `IBAN_CARTEIRA`).
+  Transfere para contas à Ordem, outras carteiras e corretoras; a Ordem também pode
+  transferir para a carteira. Transferências só entre Ordem/Carteira não precisam de
+  plano.
 - **Levantamento** (só contas à **Ordem**; menu **Ações → Levantamento** em `/contas`,
   separador em `contas/movimentar.vue`, operação `levantamento` em `app/db/operacoes.ts`):
-  o formulário mostra o **valor disponível** (saldo da conta), pede o valor e a taxa e
-  mostra o total a debitar e o saldo que fica. O servidor recusa se valor + taxa
-  passarem o saldo e grava, numa transação, um movimento `Levantamento` (valor) e, se
-  houver taxa, um `Comissão` («Taxa de levantamento»). Como o depósito, não precisa de
-  plano e a taxa não conta como gasto do plano.
+  leva dinheiro da conta à Ordem para uma **Carteira Física / Bolso da mesma moeda**
+  (obrigatória: sem nenhuma, o formulário mostra um aviso com o atalho para a criar e
+  não deixa enviar). O formulário mostra o **valor disponível** (saldo da conta à
+  Ordem), pede a carteira, o valor e a taxa e mostra o total a debitar e o saldo que
+  fica. O servidor recusa se valor + taxa passarem o saldo e grava, numa transação,
+  dois movimentos `Levantamento` ligados (débito na Ordem, crédito na carteira, com
+  `id_conta_contraparte` e o mesmo `id_transferencia`) e, se houver taxa, um
+  `Comissão` («Taxa de levantamento») na Ordem. Apagar uma das pernas no extrato
+  anula as duas (`anularTransferencia`); a taxa fica. Não precisa de plano e não é
+  um gasto (o dinheiro continua do utilizador, na carteira).
 - **Investir/resgatar**: investir cria movimento com `origem_investimento = 1`
   (trigger `trg_movimento_investimento_reverter` reverte `valor_investido` ao apagar).
 

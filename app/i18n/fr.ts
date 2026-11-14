@@ -241,6 +241,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'contas.resumoCategoria': 'Résumé par catégorie',
   'contas.totalGeral': 'Total général',
   'contas.tipoOrdem': 'Compte courant',
+  'contas.tipoCarteira': 'Portefeuille physique / Poche',
   'contas.tipoPoupanca': 'Compte épargne',
   'contas.tipoInvestimento': 'Compte d\u2019investissement',
   'contas.tipoRefeicao': 'Compte repas',
@@ -377,6 +378,10 @@ export const fr: Record<ChaveMensagem, string> = {
   'contas.erroTaxaLevantamentoNegativa': 'Les frais de retrait ne peuvent pas être négatifs.',
   'contas.erroLevantamentoSaldo': 'Le montant plus les frais dépassent le solde disponible du compte.',
   'contas.semContaOrdemLevantamento': 'Les retraits ne sont disponibles que pour les comptes courants. Crée d’abord un compte courant.',
+  'contas.carteiraDestino': 'Portefeuille physique / poche qui reçoit',
+  'contas.semCarteiraLevantamento': 'Pour retirer, il faut au moins un portefeuille physique / poche en {moeda}.',
+  'contas.criarCarteira': 'Créer un portefeuille physique / poche',
+  'contas.ibanOpcionalCarteira': 'Facultatif pour un portefeuille physique / poche.',
   'contas.analiseTitulo': 'Analyse des comptes',
   'contas.saldoPorConta': 'Solde par compte',
   'contas.semContasAnalise':
@@ -543,6 +548,9 @@ export const fr: Record<ChaveMensagem, string> = {
   'erros.levantamentoTaxaNegativa': 'Les frais de retrait ne peuvent pas être négatifs.',
   'erros.levantamentoData': 'Indique la date du retrait.',
   'erros.levantamentoSaldo': 'Le montant plus les frais dépassent le solde disponible du compte.',
+  'erros.levantamentoCarteira': 'Choisis le portefeuille physique / poche qui reçoit le retrait.',
+  'erros.levantamentoCarteiraMoeda': 'Le portefeuille physique / poche doit être dans la même devise que le compte courant.',
+  'erros.transferenciaCarteira': 'Un portefeuille physique / poche ne peut transférer que vers des comptes courants, d’autres portefeuilles ou un courtier.',
   'erros.dataTransferencia': 'Indique la date du transfert.',
   'erros.contaIndicadaNaoExiste': 'L\u2019un des comptes indiqués n\u2019existe pas.',
   'erros.refeicaoSemTransferencia':
@@ -550,7 +558,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'erros.poupancaTransferenciaOrdem':
     'Un compte Épargne ne peut transférer que vers son compte courant associé.',
   'erros.ordemTransferencia':
-    'Un compte courant ne peut transférer que vers d\u2019autres comptes courants, un courtier ou les comptes Épargne/investissement qui lui sont liés.',
+    'Un compte courant ne peut transférer que vers d’autres comptes courants, des portefeuilles physiques, un courtier ou les comptes Épargne/investissement qui lui sont liés.',
   'erros.semPlanoTaxa':
     'Aucun plan pour le mois du transfert. Crée le plan avant d\u2019appliquer des frais.',
   'erros.orcamentoNecessidadeTaxa': 'Budget Besoins insuffisant pour les frais de transfert.',

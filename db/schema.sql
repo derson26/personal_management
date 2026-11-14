@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS Conta (
   id_conta INTEGER PRIMARY KEY AUTOINCREMENT,
   moeda TEXT NOT NULL,
   sigla_da_moeda TEXT NOT NULL,
-  tipo_de_conta TEXT NOT NULL CHECK (tipo_de_conta IN ('Ordem', 'Poupança', 'Refeição', 'Investimento')),
+  tipo_de_conta TEXT NOT NULL CHECK (tipo_de_conta IN ('Ordem', 'Poupança', 'Refeição', 'Investimento', 'Carteira')),
   -- Subtipo aplicável apenas a contas Poupança (obrigatório nesse caso, NULL nos restantes tipos).
   subtipo_de_conta TEXT CHECK (
     subtipo_de_conta IS NULL

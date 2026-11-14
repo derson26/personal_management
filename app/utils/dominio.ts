@@ -2,7 +2,19 @@
 
 import type { Movimento } from '~/types/dominio'
 
-export const TIPOS_DE_CONTA = ['Ordem', 'Poupança', 'Refeição', 'Investimento'] as const
+export const TIPOS_DE_CONTA = ['Ordem', 'Carteira', 'Poupança', 'Refeição', 'Investimento'] as const
+
+/** Identificador guardado numa carteira física / bolso criada sem IBAN/ID. */
+export const IBAN_CARTEIRA = 'Carteira física'
+
+/**
+ * Conta de dinheiro «corrente»: à Ordem ou Carteira física / bolso. A carteira
+ * funciona como uma conta à Ordem, exceto que não tem Poupanças ligadas nem
+ * levantamentos (o levantamento é da conta à Ordem para a carteira).
+ */
+export function ehContaCorrente(conta: { tipo_de_conta: string }): boolean {
+  return conta.tipo_de_conta === 'Ordem' || conta.tipo_de_conta === 'Carteira'
+}
 
 /** Subtipos de uma conta Poupança (obrigatório ao criar/editar uma Poupança). */
 export const SUBTIPOS_DE_CONTA_POUPANCA = [
@@ -88,11 +100,12 @@ export const CLASSE_ESTADO: Record<string, string> = {
 }
 
 /** Ordem de apresentação dos tipos de conta (dropdowns agrupados por categoria). */
-export const ORDEM_TIPOS_CONTA = ['Ordem', 'Poupança', 'Investimento', 'Refeição'] as const
+export const ORDEM_TIPOS_CONTA = ['Ordem', 'Carteira', 'Poupança', 'Investimento', 'Refeição'] as const
 
 /** Nome legível de cada tipo de conta. */
 export const NOMES_TIPO_CONTA: Record<string, string> = {
   Ordem: 'Conta à Ordem',
+  Carteira: 'Carteira Física / Bolso',
   Poupança: 'Conta Poupança',
   Investimento: 'Conta Poupança Investimento',
   Refeição: 'Conta Refeição',
@@ -101,6 +114,7 @@ export const NOMES_TIPO_CONTA: Record<string, string> = {
 /** Nome curto de cada tipo de conta (dropdown "Tipo de conta"). */
 export const NOMES_CURTOS_TIPO_CONTA: Record<string, string> = {
   Ordem: 'Ordem',
+  Carteira: 'Carteira Física / Bolso',
   Poupança: 'Poupança',
   Investimento: 'Poupança Investimento',
   Refeição: 'Refeição',
