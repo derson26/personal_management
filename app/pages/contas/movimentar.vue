@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Conta, Movimento } from '~/types/dominio'
-import { transferencia as transferir } from '~/db/cliente'
+import { levantamento as levantar, transferencia as transferir } from '~/db/cliente'
 
 const { t } = useI18n()
 
@@ -15,8 +15,11 @@ const erro = ref('')
 const sucesso = ref('')
 const aProcessar = ref(false)
 
-const operacao = ref<'deposito' | 'transferencia'>(
-  route.query.operacao === 'transferencia' ? 'transferencia' : 'deposito',
+type TipoOperacao = 'deposito' | 'transferencia' | 'levantamento'
+const operacao = ref<TipoOperacao>(
+  route.query.operacao === 'transferencia' || route.query.operacao === 'levantamento'
+    ? route.query.operacao
+    : 'deposito',
 )
 
 const deposito = reactive({
@@ -34,6 +37,29 @@ const transferencia = reactive({
   taxa: 0,
   descricao: '',
 })
+
+const levantamento = reactive({
+  id_conta: '' as string | number,
+  data: dataHoje(),
+  valor: 0,
+  taxa: 0,
+  descricao: '',
+})
+
+/** Só as contas à Ordem permitem levantamentos. */
+const contasLevantamento = computed(() =>
+  (contas.value ?? []).filter((conta) => conta.tipo_de_conta === 'Ordem'),
+)
+
+const contaLevantamento = computed(() =>
+  contasLevantamento.value.find((c) => c.id_conta === Number(levantamento.id_conta)),
+)
+
+/** Valor + taxa (em cêntimos) que sai da conta; e o saldo que fica. */
+const totalLevantamento = computed(
+  () => Math.max(paraCentimos(levantamento.valor || 0), 0) + Math.max(paraCentimos(levantamento.taxa || 0), 0),
+)
+const saldoAposLevantamento = computed(() => (contaLevantamento.value?.valor ?? 0) - totalLevantamento.value)
 
 const semConta = computed(() => !(contas.value ?? []).length)
 
@@ -112,6 +138,10 @@ watch(
     if (!deposito.id_conta) {
       deposito.id_conta = idConta ?? lista[0]!.id_conta
     }
+    if (!levantamento.id_conta) {
+      const valida = idConta !== null && contasLevantamento.value.some((c) => c.id_conta === idConta)
+      levantamento.id_conta = (valida ? idConta : contasLevantamento.value[0]?.id_conta) ?? ''
+    }
     if (!transferencia.id_conta_origem) {
       const origemValida =
         origemQuery !== null && contasOrigem.value.some((c) => c.id_conta === origemQuery)
@@ -177,6 +207,55 @@ async function guardarDeposito() {
     sucesso.value = t('contas.depositoRegistado')
     deposito.valor = 0
     deposito.descricao = ''
+    await refreshContas()
+  } catch (e) {
+    erro.value = mensagemDeErro(e)
+  } finally {
+    aProcessar.value = false
+  }
+}
+
+async function guardarLevantamento() {
+  erro.value = ''
+  sucesso.value = ''
+
+  const conta = contaLevantamento.value
+  if (!conta) {
+    erro.value = t('contas.erroEscolherConta')
+    return
+  }
+  if (!levantamento.data) {
+    erro.value = t('comum.erroData')
+    return
+  }
+  const valor = paraCentimos(levantamento.valor || 0)
+  const taxa = paraCentimos(levantamento.taxa || 0)
+  if (valor <= 0) {
+    erro.value = t('comum.erroValorZero')
+    return
+  }
+  if (taxa < 0) {
+    erro.value = t('contas.erroTaxaLevantamentoNegativa')
+    return
+  }
+  if (valor + taxa > conta.valor) {
+    erro.value = t('contas.erroLevantamentoSaldo')
+    return
+  }
+
+  aProcessar.value = true
+  try {
+    await levantar({
+      id_conta: conta.id_conta,
+      data: levantamento.data,
+      valor,
+      taxa,
+      descricao: levantamento.descricao.trim(),
+    })
+    sucesso.value = t('contas.levantamentoRegistado')
+    levantamento.valor = 0
+    levantamento.taxa = 0
+    levantamento.descricao = ''
     await refreshContas()
   } catch (e) {
     erro.value = mensagemDeErro(e)
@@ -260,6 +339,14 @@ async function guardarTransferencia() {
         >
           {{ t('contas.transferencia') }}
         </button>
+        <button
+          class="btn"
+          data-testid="separador-levantamento"
+          :class="{ 'filtros__item--ativo': operacao === 'levantamento' }"
+          @click="operacao = 'levantamento'"
+        >
+          {{ t('contas.levantamento') }}
+        </button>
       </div>
 
       <form v-if="operacao === 'deposito'" @submit.prevent="guardarDeposito">
@@ -300,6 +387,71 @@ async function guardarTransferencia() {
         <div class="acoes">
           <button class="btn btn--primario" type="submit" :disabled="aProcessar">
             {{ aProcessar ? t('contas.aRegistar') : t('contas.registarDeposito') }}
+          </button>
+          <NuxtLink class="btn" to="/contas">{{ t('contas.verContas') }}</NuxtLink>
+        </div>
+      </form>
+
+      <form v-else-if="operacao === 'levantamento'" data-testid="form-levantamento" @submit.prevent="guardarLevantamento">
+        <p v-if="!contasLevantamento.length" class="aviso aviso--info">
+          {{ t('contas.semContaOrdemLevantamento') }}
+        </p>
+
+        <template v-else>
+          <div class="campo">
+            <label for="lev-conta">{{ t('contas.contaLevantar') }}</label>
+            <select id="lev-conta" v-model="levantamento.id_conta">
+              <option value="" disabled>{{ t('comum.escolherConta') }}</option>
+              <option v-for="conta in contasLevantamento" :key="conta.id_conta" :value="conta.id_conta">
+                {{ conta.nome }}
+              </option>
+            </select>
+          </div>
+
+          <p v-if="contaLevantamento" class="aviso aviso--info" style="margin-bottom: 1rem" data-testid="levantamento-disponivel">
+            {{ t('contas.valorDisponivelLevantar') }}:
+            <strong>{{ formatarDinheiro(contaLevantamento.valor, contaLevantamento.sigla_da_moeda) }}</strong>
+          </p>
+
+          <div class="linha">
+            <div class="campo">
+              <label for="lev-valor">{{ t('contas.valorLevantar') }}</label>
+              <input id="lev-valor" v-model.number="levantamento.valor" type="number" step="0.01" min="0.01" placeholder="10,00" />
+            </div>
+            <div class="campo">
+              <label for="lev-taxa">{{ t('contas.taxaLevantamento') }}</label>
+              <input id="lev-taxa" v-model.number="levantamento.taxa" type="number" step="0.01" min="0" placeholder="0,00" />
+            </div>
+          </div>
+
+          <p v-if="contaLevantamento && totalLevantamento > 0" class="fraco" data-testid="levantamento-resumo">
+            {{ t('contas.totalDebitar') }}:
+            <strong>{{ formatarDinheiro(totalLevantamento, contaLevantamento.sigla_da_moeda) }}</strong>
+            · {{ t('contas.saldoAposLevantamento') }}:
+            <strong :class="{ 'saldo-conta__valor--negativo': saldoAposLevantamento < 0 }">
+              {{ formatarDinheiro(saldoAposLevantamento, contaLevantamento.sigla_da_moeda) }}
+            </strong>
+          </p>
+
+          <div class="linha">
+            <div class="campo">
+              <label for="lev-data">{{ t('comum.data') }}</label>
+              <input id="lev-data" v-model="levantamento.data" type="date" :max="dataHoje()" />
+            </div>
+            <div class="campo">
+              <label for="lev-descricao">{{ t('comum.descricaoOpcional') }}</label>
+              <input id="lev-descricao" v-model="levantamento.descricao" type="text" :placeholder="t('contas.placeholderLevantamento')" />
+            </div>
+          </div>
+        </template>
+
+        <div class="acoes">
+          <button
+            class="btn btn--primario"
+            type="submit"
+            :disabled="aProcessar || !contaLevantamento || saldoAposLevantamento < 0"
+          >
+            {{ aProcessar ? t('contas.aRegistar') : t('contas.registarLevantamento') }}
           </button>
           <NuxtLink class="btn" to="/contas">{{ t('contas.verContas') }}</NuxtLink>
         </div>

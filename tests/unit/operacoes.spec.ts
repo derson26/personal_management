@@ -4,7 +4,14 @@ import type { SqlJsStatic } from 'sql.js'
 import { SCHEMA_SQL } from '../../app/db/schema'
 import { criarContextoSqlJs } from '../../app/db/contexto-sqljs'
 import { configRecurso, criarRecurso, obterRecurso, type ContextoBD } from '../../app/db/repositorio'
-import { investir, resgatar, transferencia, anularTransferencia, anularTransferenciaPorId } from '../../app/db/operacoes'
+import {
+  investir,
+  levantamento,
+  resgatar,
+  transferencia,
+  anularTransferencia,
+  anularTransferenciaPorId,
+} from '../../app/db/operacoes'
 
 let SQL: SqlJsStatic
 let ctx: ContextoBD
@@ -323,5 +330,51 @@ describe('operações financeiras (investir / resgatar / transferência)', () =>
         valor: -10000,
       }),
     ).toThrow('Saldo insuficiente')
+  })
+})
+
+describe('levantamento (contas à Ordem)', () => {
+  it('debita o valor (Levantamento) e a taxa (Comissão) da conta', () => {
+    const conta = criarConta({ valor: 10000 })
+
+    levantamento(ctx, { id_conta: conta.id_conta, data: '2026-10-01', valor: 5000, taxa: 150 })
+
+    expect(obterRecurso(ctx, configRecurso('contas'), conta.id_conta).valor).toBe(4850)
+    const movimentos = ctx.consultar('SELECT tipo_operacao, valor, descricao FROM Movimento ORDER BY id_movimento')
+    expect(movimentos).toEqual([
+      { tipo_operacao: 'Levantamento', valor: -5000, descricao: 'Levantamento' },
+      { tipo_operacao: 'Comissão', valor: -150, descricao: 'Taxa de levantamento' },
+    ])
+  })
+
+  it('sem taxa cria só o movimento do levantamento', () => {
+    const conta = criarConta({ valor: 10000 })
+    levantamento(ctx, { id_conta: conta.id_conta, data: '2026-10-01', valor: 10000, descricao: 'Multibanco' })
+    expect(obterRecurso(ctx, configRecurso('contas'), conta.id_conta).valor).toBe(0)
+    expect(ctx.consultar('SELECT descricao FROM Movimento')).toEqual([{ descricao: 'Multibanco' }])
+  })
+
+  it('recusa quando o valor mais a taxa passam o saldo (e não grava nada)', () => {
+    const conta = criarConta({ valor: 10000 })
+    expect(() => levantamento(ctx, { id_conta: conta.id_conta, data: '2026-10-01', valor: 9950, taxa: 100 })).toThrow(
+      'O valor mais a taxa ultrapassam o saldo disponível da conta.',
+    )
+    expect(ctx.consultar('SELECT * FROM Movimento')).toHaveLength(0)
+    expect(obterRecurso(ctx, configRecurso('contas'), conta.id_conta).valor).toBe(10000)
+  })
+
+  it('só aceita contas à Ordem', () => {
+    const corretora = criarContaInvestimento(10000)
+    expect(() => levantamento(ctx, { id_conta: corretora.id_conta, data: '2026-10-01', valor: 100 })).toThrow(
+      'Só as contas à Ordem permitem levantamentos.',
+    )
+  })
+
+  it('valida valor, taxa e data', () => {
+    const conta = criarConta({ valor: 10000 })
+    const base = { id_conta: conta.id_conta, data: '2026-10-01', valor: 100 }
+    expect(() => levantamento(ctx, { ...base, valor: 0 })).toThrow('O valor tem de ser maior que zero.')
+    expect(() => levantamento(ctx, { ...base, taxa: -1 })).toThrow('A taxa do levantamento não pode ser negativa.')
+    expect(() => levantamento(ctx, { ...base, data: '' })).toThrow('Indica a data do levantamento.')
   })
 })

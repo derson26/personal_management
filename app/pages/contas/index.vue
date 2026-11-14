@@ -547,6 +547,18 @@ function setaVariacao(valor: number): string {
                 >
                   {{ t('contas.depositar') }}
                 </NuxtLink>
+                <template v-if="conta.tipo_de_conta === 'Ordem'">
+                  <NuxtLink
+                    v-if="(conta.valor ?? 0) > 0"
+                    data-testid="levantar"
+                    :to="`/contas/movimentar?operacao=levantamento&id_conta=${conta.id_conta}`"
+                  >
+                    {{ simboloDeMoeda(conta.sigla_da_moeda) }} {{ t('contas.levantamento') }}
+                  </NuxtLink>
+                  <span v-else class="menu__desabilitado" :title="t('contas.semSaldoLevantar')">
+                    {{ simboloDeMoeda(conta.sigla_da_moeda) }} {{ t('contas.levantamento') }}
+                  </span>
+                </template>
                 <button
                   v-if="ehContaInvestimento(conta)"
                   :disabled="(conta.valor ?? 0) <= 0"

@@ -230,6 +230,12 @@ export async function transferencia(corpo: Corpo): Promise<ResultadoTransferenci
   return { ok: true, origem: r.origem, destino: r.destino, gasto: r.gasto ?? null, id_transferencia: r.id_transferencia }
 }
 
+/** Levantamento de uma conta à Ordem (valor + taxa opcional, debitados da conta). */
+export async function levantamento(corpo: Corpo): Promise<{ ok: boolean }> {
+  await escrever({ tipo: 'levantamento', corpo })
+  return { ok: true }
+}
+
 /** Anula uma transferência por inteiro (desfaz as duas pernas). */
 export async function anularTransferencia(idMovimento: number): Promise<void> {
   await escrever({ tipo: 'anular-transferencia', idMovimento })
