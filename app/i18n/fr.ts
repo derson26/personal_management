@@ -381,7 +381,6 @@ export const fr: Record<ChaveMensagem, string> = {
   'contas.carteiraDestino': 'Portefeuille physique / poche qui reçoit',
   'contas.semCarteiraLevantamento': 'Pour retirer, il faut au moins un portefeuille physique / poche en {moeda}.',
   'contas.criarCarteira': 'Créer un portefeuille physique / poche',
-  'contas.ibanOpcionalCarteira': 'Facultatif pour un portefeuille physique / poche.',
   'contas.analiseTitulo': 'Analyse des comptes',
   'contas.saldoPorConta': 'Solde par compte',
   'contas.semContasAnalise':

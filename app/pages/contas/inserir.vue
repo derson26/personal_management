@@ -126,6 +126,7 @@ function aoMudarTipo() {
   if (form.tipo_de_conta === 'Investimento') {
     modoAcao.value = true
   }
+  if (form.iban_id === IBAN_CARTEIRA) form.iban_id = ''
   if (form.tipo_de_conta === 'Poupança') {
     form.valor = 0
     form.iban_id = ''
@@ -158,9 +159,9 @@ async function guardarConta() {
     erro.value = t('contas.erroSubtipo')
     return
   }
-  // Na carteira física / bolso o identificador é opcional.
+  // A carteira física / bolso não tem IBAN/ID.
   const ehCarteira = form.tipo_de_conta === 'Carteira'
-  if (!form.iban_id.trim() && !ehCarteira) {
+  if (!ehCarteira && !form.iban_id.trim()) {
     erro.value = t('contas.erroIban')
     return
   }
@@ -171,7 +172,7 @@ async function guardarConta() {
     subtipo_de_conta: form.tipo_de_conta === 'Poupança' ? form.subtipo_de_conta : null,
     moeda: form.moeda,
     sigla_da_moeda: form.sigla,
-    iban_id: form.iban_id.trim() || (ehCarteira ? IBAN_CARTEIRA : ''),
+    iban_id: ehCarteira ? IBAN_CARTEIRA : form.iban_id.trim(),
     valor: paraCentimos(form.valor),
     id_conta_mae: form.tipo_de_conta === 'Poupança' ? Number(form.id_conta_mae) : null,
   }
@@ -405,7 +406,7 @@ async function guardarAcao() {
           <NuxtLink to="/contas/inserir">{{ t('contas.criarContaOrdem') }}</NuxtLink> {{ t('contas.eDepoisPoupanca') }}
         </p>
 
-        <div class="campo">
+        <div v-if="form.tipo_de_conta !== 'Carteira'" class="campo">
           <label for="conta-iban">{{ t('contas.iban') }}</label>
           <input
             id="conta-iban"
@@ -416,9 +417,6 @@ async function guardarAcao() {
           />
           <small v-if="form.tipo_de_conta === 'Poupança'" class="fraco">
             {{ t('contas.ibanAutomatico') }}
-          </small>
-          <small v-else-if="form.tipo_de_conta === 'Carteira'" class="fraco">
-            {{ t('contas.ibanOpcionalCarteira') }}
           </small>
         </div>
 

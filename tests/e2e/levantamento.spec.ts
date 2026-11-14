@@ -27,9 +27,10 @@ test('levantamento da conta à Ordem para a carteira física / bolso', async ({ 
   await expect(page.getByTestId('levantamento-sem-carteira')).toBeVisible()
   await expect(form.getByRole('button', { name: 'Registar levantamento' })).toBeDisabled()
 
-  // Cria a carteira pelo atalho do aviso (o IBAN/ID é opcional na carteira).
+  // Cria a carteira pelo atalho do aviso (a carteira não tem IBAN/ID).
   await page.getByTestId('levantamento-sem-carteira').getByRole('link').click()
   await expect(page.locator('#conta-tipo')).toHaveValue('Carteira')
+  await expect(page.locator('#conta-iban')).toHaveCount(0)
   await page.locator('#conta-nome').fill('Bolso')
   await page.getByRole('button', { name: 'Criar conta' }).click()
   await expect(page.getByTestId('conta').filter({ hasText: 'Bolso' })).toBeVisible()
@@ -60,6 +61,7 @@ test('levantamento da conta à Ordem para a carteira física / bolso', async ({ 
   await page.goto('/contas')
   const bolso = page.getByTestId('conta').filter({ hasText: 'Bolso' })
   await expect(page.getByRole('heading', { name: 'Carteira Física / Bolso' })).toBeVisible()
+  await expect(bolso.locator('small').first()).toHaveText('Euro')
   await bolso.getByRole('button', { name: /Ações/ }).click()
   await expect(bolso.getByRole('link', { name: 'Depositar' })).toBeVisible()
   await expect(bolso.getByRole('link', { name: /Transferir/ })).toBeVisible()

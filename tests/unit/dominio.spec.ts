@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { agruparContasPorTipo, calcularMovimentosProtegidos, ehContaInvestimento } from '../../app/utils/dominio'
+import {
+  agruparContasPorTipo,
+  calcularMovimentosProtegidos,
+  ehContaInvestimento,
+  IBAN_CARTEIRA,
+  ibanVisivel,
+} from '../../app/utils/dominio'
 import type { Movimento } from '../../app/types/dominio'
 
 describe('ehContaInvestimento', () => {
@@ -99,5 +105,13 @@ describe('calcularMovimentosProtegidos', () => {
     ])
     expect(protegidos.has(1)).toBe(false)
     expect(protegidos.has(3)).toBe(false)
+  })
+})
+
+describe('ibanVisivel', () => {
+  it('a carteira física / bolso não mostra IBAN/ID; as outras contas sim', () => {
+    expect(ibanVisivel({ tipo_de_conta: 'Carteira', iban_id: IBAN_CARTEIRA })).toBe('')
+    expect(ibanVisivel({ tipo_de_conta: 'Carteira', iban_id: 'PT50 antigo' })).toBe('')
+    expect(ibanVisivel({ tipo_de_conta: 'Ordem', iban_id: 'PT50' })).toBe('PT50')
   })
 })

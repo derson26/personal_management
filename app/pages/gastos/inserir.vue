@@ -242,7 +242,7 @@ async function guardar() {
               :label="NOMES_TIPO_CONTA[grupo.tipo] ?? grupo.tipo"
             >
               <option v-for="conta in grupo.contas" :key="conta.id_conta" :value="conta.id_conta">
-                {{ conta.nome }} — {{ conta.iban_id }} ({{ conta.sigla_da_moeda }})
+                {{ conta.nome }}<template v-if="ibanVisivel(conta)"> — {{ ibanVisivel(conta) }}</template> ({{ conta.sigla_da_moeda }})
               </option>
             </optgroup>
           </select>

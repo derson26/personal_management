@@ -378,7 +378,6 @@ export const pt = {
   'contas.carteiraDestino': 'Carteira física / bolso que recebe',
   'contas.semCarteiraLevantamento': 'Para levantar é preciso ter pelo menos uma carteira física / bolso em {moeda}.',
   'contas.criarCarteira': 'Criar carteira física / bolso',
-  'contas.ibanOpcionalCarteira': 'Opcional na carteira física / bolso.',
   'contas.analiseTitulo': 'Análise de Contas',
   'contas.saldoPorConta': 'Saldo por conta',
   'contas.semContasAnalise': 'Ainda não há contas para analisar.',

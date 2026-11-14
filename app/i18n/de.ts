@@ -380,7 +380,6 @@ export const de: Record<ChaveMensagem, string> = {
   'contas.carteiraDestino': 'Empfangende Geldbörse / Bargeld',
   'contas.semCarteiraLevantamento': 'Zum Abheben brauchst du mindestens eine Geldbörse / Bargeld in {moeda}.',
   'contas.criarCarteira': 'Geldbörse / Bargeld erstellen',
-  'contas.ibanOpcionalCarteira': 'Optional bei einer Geldbörse / Bargeld.',
   'contas.analiseTitulo': 'Konto-Analyse',
   'contas.saldoPorConta': 'Saldo pro Konto',
   'contas.semContasAnalise': 'Es gibt noch keine Konten zu analysieren.',

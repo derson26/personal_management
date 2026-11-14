@@ -233,7 +233,9 @@ into `main`.
   (`ehContaCorrente()` em `app/utils/dominio.ts`: depositar, transferir, gastos,
   rendimentos, extrato, conta para o disponível do reforço do plano), com duas
   exceções: **não tem Poupanças ligadas** (só a Ordem pode ser `id_conta_mae`) e
-  **não tem Levantamento**. O IBAN/ID é opcional (sem ele guarda `IBAN_CARTEIRA`).
+  **não tem Levantamento**. **Não tem IBAN/ID**: o formulário não mostra o campo e
+  guarda sempre `IBAN_CARTEIRA` (a coluna é `NOT NULL`), que nunca é mostrado
+  (`ibanVisivel()` em listas, painel, gastos e rendimentos).
   Transfere para contas à Ordem, outras carteiras e corretoras; a Ordem também pode
   transferir para a carteira. Transferências só entre Ordem/Carteira não precisam de
   plano.
