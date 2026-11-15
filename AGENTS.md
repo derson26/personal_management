@@ -194,7 +194,14 @@ into `main`.
   saldo fica na linha de baixo; o resumo por categoria (`.grelha--resumo`, 2 × 2 a
   partir de 640 px) e o Total geral nunca partem o número: se não couber passa inteiro
   para baixo, à direita.
-- **Tabelas de análise** (`gastos`, `rendimentos`, `planos` e `contas/analise.vue`):
+- **Análise dos planos** (`planos/analise.vue` + `AnalisePlanoBloco.vue`): na
+  **vertical** (um bloco por plano, uma linha por valor), da moeda escolhida.
+  Primeiro a «Situação atual» (poupança atual = `valor_base` de `agruparValorBase`,
+  total das contas à Ordem e total das contas Poupança, com a carteira das Poupança
+  Investimento); depois cada plano (rendimentos registados, reforços, gastos, saldo =
+  rendimentos + reforços − gastos e a Poupança do plano) e o total dos planos. O PDF
+  segue a mesma ordem, em duas colunas.
+- **Tabelas de análise** (`gastos`, `rendimentos` e `contas/analise.vue`):
   a `.tabela` fica dentro de `.tabela-scroll`, que faz scroll horizontal quando a
   largura não chega (telemóvel ou desktop); as células não quebram linha.
 - **Rendimentos** (`/rendimentos`): o rodapé de cada rendimento mostra a conta onde

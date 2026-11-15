@@ -1,82 +1,127 @@
 <script setup lang="ts">
-import type { Gasto, Plano, Rendimento } from '~/types/dominio'
+/**
+ * Análise dos planos, na vertical (um bloco por plano, uma linha por valor):
+ * - «Situação atual» da moeda escolhida: poupança atual (a do desafio), total
+ *   das contas à Ordem e total das contas Poupança;
+ * - por plano: rendimentos registados, reforços (Necessidade + Lazer), gastos,
+ *   saldo (rendimentos + reforços − gastos) e a Poupança do plano;
+ * - o total de todos os planos.
+ */
+import type { Conta, Gasto, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
 import { formatarMontante, indiceMesAno, nomeDoMes } from '~/utils/formato'
 import { gerarPdfAnalise, nomeAnalise, type ColunaAnalise, type LinhaAnalise } from '~/utils/analise'
 import { descarregar } from '~/utils/download'
+import { calcularPlanos } from '~/utils/plano'
+import { agruparValorBase } from '~/utils/valor-base'
 
 const { t } = useI18n()
 
 useHead({ title: computed(() => `${t('planos.analiseTitulo')} — Personal Management`) })
 
 const { data: planos } = useDados<Plano>('planos')
+const { data: percentagens } = useDados<PercentagensPlano>('percentagens-plano')
 const { data: rendimentos } = useDados<Rendimento>('rendimentos')
 const { data: gastos } = useDados<Gasto>('gastos')
+const { data: contas } = useDados<Conta>('contas')
 const aDescarregar = ref(false)
-
-const colunas = computed<ColunaAnalise[]>(() => [
-  { rotulo: t('comum.plano'), chave: 'plano' },
-  { rotulo: t('comum.rendimentos'), chave: 'rendimentos', alinharDireita: true },
-  { rotulo: t('comum.gastos'), chave: 'gastos', alinharDireita: true },
-  { rotulo: t('comum.saldo'), chave: 'saldo', alinharDireita: true },
-])
-
-type GrupoPlano = { mes_ano: string; sigla: string; rendimentos: number; gastos: number }
 
 // Só os planos (e valores) da moeda escolhida: há um plano por mês e por moeda.
 const { sigla } = useMoedaAtiva()
 
+type Valor = { chave: string; rotulo: string; valor: number | null; destaque?: boolean }
+type Bloco = { id: string; titulo: string; valores: Valor[] }
+
+type GrupoPlano = {
+  id_plano: string
+  mes_ano: string
+  rendimentos: number
+  reforcos: number
+  gastos: number
+  poupanca: number | null
+}
+
 const grupos = computed<GrupoPlano[]>(() => {
-  const rendPorMes = new Map<string, number>()
-  for (const r of rendimentos.value ?? []) {
-    if (r.sigla_da_moeda !== sigla.value) continue
-    rendPorMes.set(r.mes_ano, (rendPorMes.get(r.mes_ano) ?? 0) + r.valor)
-  }
-  const gastosPorMes = new Map<string, number>()
-  for (const g of gastos.value ?? []) {
-    if (g.sigla_da_moeda !== sigla.value) continue
-    gastosPorMes.set(g.mes_ano, (gastosPorMes.get(g.mes_ano) ?? 0) + g.valor)
-  }
-  return (planos.value ?? [])
-    .filter((p) => p.sigla_da_moeda === sigla.value)
-    .map((p) => ({
-      mes_ano: p.mes_ano,
-      sigla: p.sigla_da_moeda,
-      rendimentos: rendPorMes.get(p.mes_ano) ?? 0,
-      gastos: gastosPorMes.get(p.mes_ano) ?? 0,
+  const resumos = calcularPlanos(planos.value ?? [], percentagens.value ?? [], rendimentos.value ?? [], gastos.value ?? [])
+  return Object.values(resumos)
+    .filter((r) => r.sigla_da_moeda === sigla.value)
+    .map((r) => ({
+      id_plano: r.id_plano,
+      mes_ano: r.mes_ano,
+      rendimentos: r.rendimentoRegistado,
+      reforcos: r.categorias.reduce((s, c) => s + (c.reforco ?? 0), 0),
+      gastos: (gastos.value ?? [])
+        .filter((g) => g.mes_ano === r.mes_ano && g.sigla_da_moeda === r.sigla_da_moeda)
+        .reduce((s, g) => s + g.valor, 0),
+      poupanca: r.categorias.find((c) => c.tipo === 'Poupanca')?.base ?? null,
     }))
     .sort((a, b) => indiceMesAno(a.mes_ano) - indiceMesAno(b.mes_ano))
 })
 
-
-function linhaDe(g: GrupoPlano): LinhaAnalise {
-  return {
-    plano: nomeDoMes(g.mes_ano),
-    rendimentos: formatarMontante(g.rendimentos, g.sigla),
-    gastos: formatarMontante(g.gastos, g.sigla),
-    saldo: formatarMontante(g.rendimentos - g.gastos, g.sigla),
-  }
+function valoresDoPlano(g: Omit<GrupoPlano, 'id_plano' | 'mes_ano'>): Valor[] {
+  return [
+    { chave: 'rendimentos', rotulo: t('comum.rendimentos'), valor: g.rendimentos },
+    { chave: 'reforcos', rotulo: t('planos.reforcos'), valor: g.reforcos },
+    { chave: 'gastos', rotulo: t('comum.gastos'), valor: g.gastos },
+    { chave: 'saldo', rotulo: t('comum.saldo'), valor: g.rendimentos + g.reforcos - g.gastos, destaque: true },
+    { chave: 'poupanca', rotulo: t('planos.poupancaDoPlano'), valor: g.poupanca },
+  ]
 }
 
-const linhas = computed<LinhaAnalise[]>(() => grupos.value.map(linhaDe))
-
-const totais = computed<LinhaAnalise>(() => {
-  const r = grupos.value.reduce((s, g) => s + g.rendimentos, 0)
-  const d = grupos.value.reduce((s, g) => s + g.gastos, 0)
+const situacaoAtual = computed<Bloco>(() => {
+  const daMoeda = (contas.value ?? []).filter((c) => c.sigla_da_moeda === sigla.value)
+  const ordem = daMoeda.filter((c) => c.tipo_de_conta === 'Ordem').reduce((s, c) => s + c.valor, 0)
+  // Contas Poupança: saldo + carteira (nas Poupança Investimento), como no desafio.
+  const poupanca = daMoeda
+    .filter((c) => c.tipo_de_conta === 'Poupança')
+    .reduce((s, c) => s + c.valor + (c.subtipo_de_conta === 'Poupança Investimento' ? c.valor_atual : 0), 0)
+  const poupancaAtual = agruparValorBase(daMoeda).find((m) => m.sigla_da_moeda === sigla.value)?.valor_base ?? 0
   return {
-    plano: t('comum.total'),
-    rendimentos: formatarMontante(r, sigla.value),
-    gastos: formatarMontante(d, sigla.value),
-    saldo: formatarMontante(r - d, sigla.value),
+    id: 'atual',
+    titulo: t('planos.situacaoAtual'),
+    valores: [
+      { chave: 'poupanca-atual', rotulo: t('planos.poupancaAtual'), valor: poupancaAtual, destaque: true },
+      { chave: 'contas-ordem', rotulo: t('planos.totalContasOrdem'), valor: ordem },
+      { chave: 'contas-poupanca', rotulo: t('planos.totalContasPoupanca'), valor: poupanca },
+    ],
   }
 })
+
+const blocosPlanos = computed<Bloco[]>(() =>
+  grupos.value.map((g) => ({ id: g.id_plano, titulo: nomeDoMes(g.mes_ano), valores: valoresDoPlano(g) })),
+)
+
+const blocoTotal = computed<Bloco>(() => {
+  const soma = (f: (g: GrupoPlano) => number) => grupos.value.reduce((s, g) => s + f(g), 0)
+  return {
+    id: 'total',
+    titulo: t('planos.totalPlanos'),
+    valores: valoresDoPlano({
+      rendimentos: soma((g) => g.rendimentos),
+      reforcos: soma((g) => g.reforcos),
+      gastos: soma((g) => g.gastos),
+      poupanca: soma((g) => g.poupanca ?? 0),
+    }),
+  }
+})
+
+function texto(valor: number | null): string {
+  return valor === null ? '—' : formatarMontante(valor, sigla.value)
+}
 
 async function descarregarAnalise() {
   aDescarregar.value = true
   try {
-    const bytes = await gerarPdfAnalise(t('planos.analiseTitulo'), colunas.value, [
-      ...linhas.value,
-      totais.value,
-    ])
+    const colunas: ColunaAnalise[] = [
+      { rotulo: '', chave: 'rotulo' },
+      { rotulo: '', chave: 'valor', alinharDireita: true },
+    ]
+    const linhas: LinhaAnalise[] = []
+    for (const bloco of [situacaoAtual.value, ...blocosPlanos.value, blocoTotal.value]) {
+      if (linhas.length) linhas.push({ rotulo: '', valor: '' })
+      linhas.push({ rotulo: bloco.titulo.toUpperCase(), valor: '' })
+      for (const v of bloco.valores) linhas.push({ rotulo: `   ${v.rotulo}`, valor: texto(v.valor) })
+    }
+    const bytes = await gerarPdfAnalise(t('planos.analiseTitulo'), colunas, linhas)
     descarregar(bytes, nomeAnalise('planos'), 'application/pdf')
   } finally {
     aDescarregar.value = false
@@ -103,33 +148,34 @@ async function descarregarAnalise() {
 
     <SeletorMoeda />
 
-    <p v-if="!grupos.length" class="fraco">{{ t('planos.semPlanosAnalise') }}</p>
+    <div class="analise-v">
+      <AnalisePlanoBloco :bloco="situacaoAtual" :formatar="texto" data-testid="analise-atual" />
 
-    <!-- Tabela larga: scroll horizontal quando não cabe (telemóvel ou desktop). -->
-    <div v-else class="tabela-scroll" tabindex="0" role="region" :aria-label="t('comum.analise')">
-      <table class="tabela">
-        <thead>
-          <tr>
-            <th v-for="c in colunas" :key="c.chave" :class="{ 'tabela__num': c.alinharDireita }">
-              {{ c.rotulo }}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="(linha, i) in linhas" :key="i">
-            <td v-for="c in colunas" :key="c.chave" :class="{ 'tabela__num': c.alinharDireita }">
-              {{ linha[c.chave] }}
-            </td>
-          </tr>
-        </tbody>
-        <tfoot>
-          <tr>
-            <td v-for="c in colunas" :key="c.chave" :class="{ 'tabela__num': c.alinharDireita }">
-              {{ totais[c.chave] }}
-            </td>
-          </tr>
-        </tfoot>
-      </table>
+      <p v-if="!grupos.length" class="fraco">{{ t('planos.semPlanosAnalise') }}</p>
+      <template v-else>
+        <AnalisePlanoBloco
+          v-for="bloco in blocosPlanos"
+          :key="bloco.id"
+          :bloco="bloco"
+          :formatar="texto"
+          data-testid="analise-plano"
+        />
+        <AnalisePlanoBloco :bloco="blocoTotal" :formatar="texto" total data-testid="analise-total" />
+        <p class="fraco analise-v__nota">{{ t('planos.saldoComReforcos') }}</p>
+      </template>
     </div>
   </section>
 </template>
+
+<style scoped>
+.analise-v {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.analise-v__nota {
+  font-size: 0.8rem;
+  margin: 0;
+}
+</style>
