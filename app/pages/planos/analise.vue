@@ -4,8 +4,7 @@
  * - «Situação atual» da moeda escolhida: poupança atual (a do desafio), total
  *   das contas à Ordem e total das contas Poupança;
  * - por plano: rendimentos registados, reforços (Necessidade + Lazer), gastos,
- *   saldo (rendimentos + reforços − gastos) e a Poupança do plano;
- * - o total de todos os planos.
+ *   saldo (rendimentos + reforços − gastos) e a Poupança do plano.
  */
 import type { Conta, Gasto, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
 import { formatarMontante, indiceMesAno, nomeDoMes } from '~/utils/formato'
@@ -57,7 +56,7 @@ const grupos = computed<GrupoPlano[]>(() => {
     .sort((a, b) => indiceMesAno(a.mes_ano) - indiceMesAno(b.mes_ano))
 })
 
-function valoresDoPlano(g: Omit<GrupoPlano, 'id_plano' | 'mes_ano'>): Valor[] {
+function valoresDoPlano(g: GrupoPlano): Valor[] {
   return [
     { chave: 'rendimentos', rotulo: t('comum.rendimentos'), valor: g.rendimentos },
     { chave: 'reforcos', rotulo: t('planos.reforcos'), valor: g.reforcos },
@@ -90,20 +89,6 @@ const blocosPlanos = computed<Bloco[]>(() =>
   grupos.value.map((g) => ({ id: g.id_plano, titulo: nomeDoMes(g.mes_ano), valores: valoresDoPlano(g) })),
 )
 
-const blocoTotal = computed<Bloco>(() => {
-  const soma = (f: (g: GrupoPlano) => number) => grupos.value.reduce((s, g) => s + f(g), 0)
-  return {
-    id: 'total',
-    titulo: t('planos.totalPlanos'),
-    valores: valoresDoPlano({
-      rendimentos: soma((g) => g.rendimentos),
-      reforcos: soma((g) => g.reforcos),
-      gastos: soma((g) => g.gastos),
-      poupanca: soma((g) => g.poupanca ?? 0),
-    }),
-  }
-})
-
 function texto(valor: number | null): string {
   return valor === null ? '—' : formatarMontante(valor, sigla.value)
 }
@@ -116,7 +101,7 @@ async function descarregarAnalise() {
       { rotulo: '', chave: 'valor', alinharDireita: true },
     ]
     const linhas: LinhaAnalise[] = []
-    for (const bloco of [situacaoAtual.value, ...blocosPlanos.value, blocoTotal.value]) {
+    for (const bloco of [situacaoAtual.value, ...blocosPlanos.value]) {
       if (linhas.length) linhas.push({ rotulo: '', valor: '' })
       linhas.push({ rotulo: bloco.titulo.toUpperCase(), valor: '' })
       for (const v of bloco.valores) linhas.push({ rotulo: `   ${v.rotulo}`, valor: texto(v.valor) })
@@ -160,7 +145,6 @@ async function descarregarAnalise() {
           :formatar="texto"
           data-testid="analise-plano"
         />
-        <AnalisePlanoBloco :bloco="blocoTotal" :formatar="texto" total data-testid="analise-total" />
         <p class="fraco analise-v__nota">{{ t('planos.saldoComReforcos') }}</p>
       </template>
     </div>

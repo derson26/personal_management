@@ -199,7 +199,7 @@ into `main`.
   Primeiro a «Situação atual» (poupança atual = `valor_base` de `agruparValorBase`,
   total das contas à Ordem e total das contas Poupança, com a carteira das Poupança
   Investimento); depois cada plano (rendimentos registados, reforços, gastos, saldo =
-  rendimentos + reforços − gastos e a Poupança do plano) e o total dos planos. O PDF
+  rendimentos + reforços − gastos e a Poupança do plano); sem total dos planos. O PDF
   segue a mesma ordem, em duas colunas.
 - **Tabelas de análise** (`gastos`, `rendimentos` e `contas/analise.vue`):
   a `.tabela` fica dentro de `.tabela-scroll`, que faz scroll horizontal quando a

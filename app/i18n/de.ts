@@ -225,7 +225,6 @@ export const de: Record<ChaveMensagem, string> = {
   'planos.totalContasPoupanca': 'Summe der Sparkonten',
   'planos.reforcos': 'Aufstockungen',
   'planos.poupancaDoPlano': 'Ersparnis des Plans',
-  'planos.totalPlanos': 'Summe der Pläne',
   'planos.saldoComReforcos': 'Saldo = Einnahmen + Aufstockungen − Ausgaben.',
   'planos.reforcarTitulo': 'Plan aufstocken',
   'planos.reforcarDescricao': 'Füge dem Bedarf oder der Freizeit des Plans einen Zusatzbetrag (Aufstockung) hinzu; Aufstockungen addieren sich. Mit «Aufstockung bearbeiten» kannst du eine Aufstockung ändern, solange die Kategoriesumme nicht negativ wird.',

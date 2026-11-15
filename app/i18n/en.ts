@@ -222,7 +222,6 @@ export const en: Record<ChaveMensagem, string> = {
   'planos.totalContasPoupanca': 'Total in savings accounts',
   'planos.reforcos': 'Top-ups',
   'planos.poupancaDoPlano': 'Plan savings',
-  'planos.totalPlanos': 'Total of plans',
   'planos.saldoComReforcos': 'Balance = income + top-ups − expenses.',
   'planos.reforcarTitulo': 'Top up plan',
   'planos.reforcarDescricao': 'Add an extra amount (top-up) to the plan\'s Needs or Leisure; top-ups add up to the previous ones. With «Edit top-up» you can change a top-up, as long as the category total does not become negative.',

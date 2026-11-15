@@ -224,7 +224,6 @@ export const fr: Record<ChaveMensagem, string> = {
   'planos.totalContasPoupanca': 'Total des comptes épargne',
   'planos.reforcos': 'Renforts',
   'planos.poupancaDoPlano': 'Épargne du plan',
-  'planos.totalPlanos': 'Total des plans',
   'planos.saldoComReforcos': 'Solde = revenus + renforts − dépenses.',
   'planos.reforcarTitulo': 'Renforcer le plan',
   'planos.reforcarDescricao': 'Ajoute un montant supplémentaire (renfort) aux Besoins ou aux Loisirs du plan ; les renforts s\'additionnent. Avec «Modifier le renfort», tu peux changer un renfort, tant que le total de la catégorie ne devient pas négatif.',

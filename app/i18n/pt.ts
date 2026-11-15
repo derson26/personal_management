@@ -231,7 +231,6 @@ export const pt = {
   'planos.totalContasPoupanca': 'Total das contas Poupança',
   'planos.reforcos': 'Reforços',
   'planos.poupancaDoPlano': 'Poupança do plano',
-  'planos.totalPlanos': 'Total dos planos',
   'planos.saldoComReforcos': 'Saldo = rendimentos + reforços − gastos.',
   'planos.reforcarTitulo': 'Reforçar plano',
   'planos.reforcarDescricao': 'Acrescenta um valor extra (reforço) às Necessidades ou ao Lazer do plano; os reforços somam-se aos anteriores. Com «Editar reforço» podes mudar o valor de um reforço, desde que a categoria não fique com o total negativo.',
