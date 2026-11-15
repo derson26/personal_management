@@ -2,7 +2,8 @@
 /**
  * Análise dos planos, na vertical (um bloco por plano, uma linha por valor):
  * - «Situação atual» da moeda escolhida: poupança atual (a do desafio), total
- *   das contas à Ordem e total das contas Poupança;
+ *   das contas à Ordem, total das contas Poupança e o total (poupança atual +
+ *   contas à Ordem);
  * - por plano: rendimentos registados, reforços (Necessidade + Lazer), gastos,
  *   saldo (rendimentos + reforços − gastos) e a Poupança do plano.
  */
@@ -81,6 +82,7 @@ const situacaoAtual = computed<Bloco>(() => {
       { chave: 'poupanca-atual', rotulo: t('planos.poupancaAtual'), valor: poupancaAtual, destaque: true },
       { chave: 'contas-ordem', rotulo: t('planos.totalContasOrdem'), valor: ordem },
       { chave: 'contas-poupanca', rotulo: t('planos.totalContasPoupanca'), valor: poupanca },
+      { chave: 'total-atual', rotulo: t('planos.totalAtual'), valor: poupancaAtual + ordem, destaque: true },
     ],
   }
 })

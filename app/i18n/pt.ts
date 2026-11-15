@@ -229,6 +229,7 @@ export const pt = {
   'planos.poupancaAtual': 'Poupança atual',
   'planos.totalContasOrdem': 'Total das contas à Ordem',
   'planos.totalContasPoupanca': 'Total das contas Poupança',
+  'planos.totalAtual': 'Total (poupança atual + contas à Ordem)',
   'planos.reforcos': 'Reforços',
   'planos.poupancaDoPlano': 'Poupança do plano',
   'planos.saldoComReforcos': 'Saldo = rendimentos + reforços − gastos.',

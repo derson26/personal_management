@@ -197,8 +197,8 @@ into `main`.
 - **Análise dos planos** (`planos/analise.vue` + `AnalisePlanoBloco.vue`): na
   **vertical** (um bloco por plano, uma linha por valor), da moeda escolhida.
   Primeiro a «Situação atual» (poupança atual = `valor_base` de `agruparValorBase`,
-  total das contas à Ordem e total das contas Poupança, com a carteira das Poupança
-  Investimento); depois cada plano (rendimentos registados, reforços, gastos, saldo =
+  total das contas à Ordem, total das contas Poupança, com a carteira das Poupança
+  Investimento, e o **total** = poupança atual + contas à Ordem); depois cada plano (rendimentos registados, reforços, gastos, saldo =
   rendimentos + reforços − gastos e a Poupança do plano); sem total dos planos. O PDF
   segue a mesma ordem, em duas colunas.
 - **Tabelas de análise** (`gastos`, `rendimentos` e `contas/analise.vue`):

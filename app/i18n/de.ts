@@ -223,6 +223,7 @@ export const de: Record<ChaveMensagem, string> = {
   'planos.poupancaAtual': 'Aktuelle Ersparnisse',
   'planos.totalContasOrdem': 'Summe der Girokonten',
   'planos.totalContasPoupanca': 'Summe der Sparkonten',
+  'planos.totalAtual': 'Gesamt (aktuelle Ersparnisse + Girokonten)',
   'planos.reforcos': 'Aufstockungen',
   'planos.poupancaDoPlano': 'Ersparnis des Plans',
   'planos.saldoComReforcos': 'Saldo = Einnahmen + Aufstockungen − Ausgaben.',

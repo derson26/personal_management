@@ -220,6 +220,7 @@ export const en: Record<ChaveMensagem, string> = {
   'planos.poupancaAtual': 'Current savings',
   'planos.totalContasOrdem': 'Total in current accounts',
   'planos.totalContasPoupanca': 'Total in savings accounts',
+  'planos.totalAtual': 'Total (current savings + current accounts)',
   'planos.reforcos': 'Top-ups',
   'planos.poupancaDoPlano': 'Plan savings',
   'planos.saldoComReforcos': 'Balance = income + top-ups − expenses.',

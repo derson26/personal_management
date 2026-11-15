@@ -222,6 +222,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'planos.poupancaAtual': 'Épargne actuelle',
   'planos.totalContasOrdem': 'Total des comptes courants',
   'planos.totalContasPoupanca': 'Total des comptes épargne',
+  'planos.totalAtual': 'Total (épargne actuelle + comptes courants)',
   'planos.reforcos': 'Renforts',
   'planos.poupancaDoPlano': 'Épargne du plan',
   'planos.saldoComReforcos': 'Solde = revenus + renforts − dépenses.',
