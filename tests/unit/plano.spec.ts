@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calcularPlanos, planoMaisRecente, transferenciasPoupancaPorMes } from '../../app/utils/plano'
+import { calcularPlanos, distribuirPorPercentagens, planoMaisRecente, transferenciasPoupancaPorMes } from '../../app/utils/plano'
 import type { Gasto, PercentagensPlano, Plano, Rendimento } from '../../app/types/dominio'
 
 const plano = (mes_ano: string, sigla = 'EUR'): Plano => ({
@@ -190,5 +190,22 @@ describe('vários planos no mesmo mês, em moedas diferentes', () => {
     // Sobra EUR: 500 + 300 = 800 €; sobra USD: 250 + 150 − 10 = 390 $.
     expect(r['11-2026|EUR']!.rendimentoTransferido).toBe(80_000)
     expect(r['11-2026|USD']!.rendimentoTransferido).toBe(39_000)
+  })
+})
+
+describe('distribuição do rendimento pelas percentagens', () => {
+  it('a soma das categorias é sempre igual ao rendimento (sem cêntimo a mais)', () => {
+    // 2087,49 + 1428,30 + 815,36 = 4331,15 € a 65 / 5 / 30 %.
+    const partes = distribuirPorPercentagens(433115, [0.65, 0.05, 0.3])
+    expect(partes).toEqual([281525, 21656, 129934])
+    expect(partes.reduce((s, v) => s + v, 0)).toBe(433115)
+  })
+
+  it('nunca perde nem cria cêntimos', () => {
+    for (let total = 0; total < 5000; total += 7) {
+      for (const p of [[0.5, 0.3, 0.2], [0.65, 0.05, 0.3], [1 / 3, 1 / 3, 1 / 3], [0.555, 0.111, 0.334]]) {
+        expect(distribuirPorPercentagens(total, p).reduce((s, v) => s + v, 0)).toBe(total)
+      }
+    }
   })
 })

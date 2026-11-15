@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Conta, Gasto, Movimento, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
 import { calcularMovimentosProtegidos } from '~/utils/dominio'
-import { calcularPlanos, chavePlano, percentagensPorPlano } from '~/utils/plano'
+import { calcularPlanos, chavePlano, distribuirPorPercentagens, percentagensPorPlano } from '~/utils/plano'
 
 const { t } = useI18n()
 
@@ -56,11 +56,16 @@ const percentagensDoPlano = computed(() => percentagensPorPlano(listaPercentagen
 type Subdivisao = { rotulo: string; classe: string; percentagem: number; valor: number }
 
 function subdividir(valor: number, perc: PercentagensPlano): Subdivisao[] {
+  const partes = distribuirPorPercentagens(valor, [
+    perc.percentagem_necessidade,
+    perc.percentagem_lazer,
+    perc.percentagem_poupanca,
+  ])
   return [
     { rotulo: t('comum.necessidades'), classe: 'badge--necessidade', percentagem: perc.percentagem_necessidade },
     { rotulo: t('comum.lazer'), classe: 'badge--lazer', percentagem: perc.percentagem_lazer },
     { rotulo: t('comum.poupanca'), classe: 'badge--poupanca', percentagem: perc.percentagem_poupanca },
-  ].map((c) => ({ ...c, valor: Math.round(valor * c.percentagem) }))
+  ].map((c, i) => ({ ...c, valor: partes[i]! }))
 }
 
 /**
