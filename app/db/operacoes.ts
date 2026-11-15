@@ -6,6 +6,7 @@
  * Valores monetários em cêntimos; datas em `AAAA-MM-DD`.
  */
 
+import { distribuirPorPercentagens } from '../utils/plano'
 import { configRecurso, criarRecurso, ErroRecurso, type ContextoBD, type Linha } from './repositorio'
 
 function erro(mensagem: string): ErroRecurso {
@@ -115,9 +116,11 @@ export function resgatar(
 /** Saldo disponível em "Necessidade" num dado plano (em cêntimos). */
 function saldoDisponivelNecessidade(ctx: ContextoBD, mesAno: string, sigla: string): number {
   const perc = ctx.consultar(
-    'SELECT percentagem_necessidade, reforco_necessidade FROM Percentagem_Plano WHERE mes_ano = ? AND sigla_da_moeda = ? ORDER BY id_percentagem_plano DESC LIMIT 1',
+    'SELECT percentagem_necessidade, percentagem_lazer, percentagem_poupanca, reforco_necessidade FROM Percentagem_Plano WHERE mes_ano = ? AND sigla_da_moeda = ? ORDER BY id_percentagem_plano DESC LIMIT 1',
     [mesAno, sigla],
-  )[0] as { percentagem_necessidade: number; reforco_necessidade: number } | undefined
+  )[0] as
+    | { percentagem_necessidade: number; percentagem_lazer: number; percentagem_poupanca: number; reforco_necessidade: number }
+    | undefined
   if (!perc) return 0
 
   const rendimento = (
@@ -134,8 +137,12 @@ function saldoDisponivelNecessidade(ctx: ContextoBD, mesAno: string, sigla: stri
     )[0] as { total: number }
   ).total
 
-  const base = Math.round(perc.percentagem_necessidade * rendimento)
-  return base + perc.reforco_necessidade - gastoNecessidade
+  const [base] = distribuirPorPercentagens(rendimento, [
+    perc.percentagem_necessidade,
+    perc.percentagem_lazer,
+    perc.percentagem_poupanca,
+  ])
+  return base! + perc.reforco_necessidade - gastoNecessidade
 }
 
 export const ERRO_LEVANTAMENTO_SO_ORDEM = 'Só as contas à Ordem permitem levantamentos.'

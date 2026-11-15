@@ -82,6 +82,10 @@ into `main`.
   `paraCentimos()` / `euroDeCentimos()` (`app/utils/formato.ts`).
 - **Percentagens**: o frontend envia `%` (ex.: `10`) e a BD converte para `0.10` via
   trigger. Num `PATCH` envia sempre as três (a soma tem de dar 100%).
+- **Distribuição pelas percentagens**: o rendimento do plano é repartido por
+  Necessidade/Lazer/Poupança com `distribuirPorPercentagens` (`app/utils/plano.ts`,
+  método do maior resto), para a soma das três dar sempre o total ao cêntimo. Nunca
+  arredondar cada categoria sozinha (`Math.round(p * total)`).
 - **`mes_ano`**: formato `MM-AAAA`; usar `inputParaMesAno`/`mesAnoParaInput` com
   `<input type="month">`.
 - **Um plano por mês e por moeda**: o `Plano` tem a chave (`mes_ano`,

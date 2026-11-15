@@ -118,15 +118,37 @@ export function transferenciasPoupancaPorMes(
   return mapa
 }
 
+/**
+ * Reparte `total` (cêntimos) pelas `percentagens` (0–1) sem perder nem criar
+ * cêntimos: cada parte fica com o valor arredondado para baixo e os cêntimos que
+ * faltam vão para as partes com maior resto (método do maior resto; em empate,
+ * a primeira). Com percentagens que somam 100 %, a soma das partes é sempre
+ * igual ao total. Ex.: 4331,15 € a 65/5/30 % dá 2815,25 + 216,56 + 1299,34.
+ */
+export function distribuirPorPercentagens(total: number, percentagens: number[]): number[] {
+  // Arredonda o produto a 1e-6 cêntimo para tirar o ruído da vírgula flutuante
+  // (433115 × 0,65 = 281524,74999… em vez de 281524,75).
+  const exatos = percentagens.map((p) => Math.round(total * p * 1e6) / 1e6)
+  const partes = exatos.map((e) => Math.floor(e))
+  const alvo = Math.round(exatos.reduce((s, e) => s + e, 0))
+  let faltam = alvo - partes.reduce((s, v) => s + v, 0)
+  const ordem = exatos
+    .map((e, i) => ({ i, resto: e - Math.floor(e) }))
+    .sort((a, b) => b.resto - a.resto || a.i - b.i)
+  for (let k = 0; faltam > 0 && ordem.length > 0; k = (k + 1) % ordem.length, faltam--) {
+    partes[ordem[k]!.i]! += 1
+  }
+  return partes
+}
+
 function categoria(
   tipo: TipoCategoria,
   percentagem: number,
-  rendimentoTotal: number,
+  base: number,
   reforco: number,
   gasto: number,
   transferido = 0,
 ): ResumoCategoria {
-  const base = Math.round(percentagem * rendimentoTotal)
   const orcado = base + reforco
   const antes = orcado - gasto
   // Conta no máximo o que o plano tem para poupar: o resto é capital extra que o
@@ -180,14 +202,21 @@ export function calcularPlanos(
     const rendimentoTotal = rendimentoRegistado + rendimentoTransferido
     const gastosDoMes = gastoPorPlanoTipo[chave] ?? {}
 
+    const bases = perc
+      ? distribuirPorPercentagens(rendimentoTotal, [
+          perc.percentagem_necessidade,
+          perc.percentagem_lazer,
+          perc.percentagem_poupanca,
+        ])
+      : []
     const categorias = perc
       ? [
-          categoria('Necessidade', perc.percentagem_necessidade, rendimentoTotal, perc.reforco_necessidade ?? 0, gastosDoMes.Necessidade ?? 0),
-          categoria('Lazer', perc.percentagem_lazer, rendimentoTotal, perc.reforco_lazer ?? 0, gastosDoMes.Lazer ?? 0),
+          categoria('Necessidade', perc.percentagem_necessidade, bases[0]!, perc.reforco_necessidade ?? 0, gastosDoMes.Necessidade ?? 0),
+          categoria('Lazer', perc.percentagem_lazer, bases[1]!, perc.reforco_lazer ?? 0, gastosDoMes.Lazer ?? 0),
           categoria(
             'Poupanca',
             perc.percentagem_poupanca,
-            rendimentoTotal,
+            bases[2]!,
             (perc.reforco_poupanca ?? 0) + (transferencias[chave]?.reforco ?? 0),
             gastosDoMes.Poupanca ?? 0,
             transferencias[chave]?.transferido ?? 0,
