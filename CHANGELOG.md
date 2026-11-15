@@ -1,3 +1,10 @@
+# [0.33.0](https://github.com/derson26/personal_management/compare/v0.32.2...v0.33.0) (2026-11-15)
+
+
+### Features
+
+* **planos:** análise na vertical com reforços, poupança atual e totais das contas ([#44](https://github.com/derson26/personal_management/issues/44)) ([dd887da](https://github.com/derson26/personal_management/commit/dd887da6a0f810e3f0dfe4eabbbd2869e6974b71))
+
 ## [0.32.2](https://github.com/derson26/personal_management/compare/v0.32.1...v0.32.2) (2026-11-15)
 
 
