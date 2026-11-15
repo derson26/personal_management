@@ -1,3 +1,10 @@
+## [0.32.2](https://github.com/derson26/personal_management/compare/v0.32.1...v0.32.2) (2026-11-15)
+
+
+### Bug Fixes
+
+* **planos:** distribuir o rendimento sem cêntimo a mais ([#43](https://github.com/derson26/personal_management/issues/43)) ([57ee4fd](https://github.com/derson26/personal_management/commit/57ee4fd4c149ebdaac41d9d3f0c45c7f88276687))
+
 ## [0.32.1](https://github.com/derson26/personal_management/compare/v0.32.0...v0.32.1) (2026-11-14)
 
 
