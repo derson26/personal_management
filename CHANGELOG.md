@@ -1,3 +1,10 @@
+# [0.36.0](https://github.com/derson26/personal_management/compare/v0.35.0...v0.36.0) (2026-11-16)
+
+
+### Features
+
+* **rendimentos:** data de inserção e opção Ver, como nos gastos ([#47](https://github.com/derson26/personal_management/issues/47)) ([eacb585](https://github.com/derson26/personal_management/commit/eacb5850acaa30a86a3a74681ec67db624f2f694))
+
 # [0.35.0](https://github.com/derson26/personal_management/compare/v0.34.0...v0.35.0) (2026-11-16)
 
 
