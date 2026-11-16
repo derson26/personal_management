@@ -1,3 +1,10 @@
+# [0.34.0](https://github.com/derson26/personal_management/compare/v0.33.0...v0.34.0) (2026-11-16)
+
+
+### Features
+
+* **planos:** análise sem total dos planos e com total da situação atual ([#45](https://github.com/derson26/personal_management/issues/45)) ([2098a46](https://github.com/derson26/personal_management/commit/2098a461feb1657e0af19b84210290bd33a52dfd))
+
 # [0.33.0](https://github.com/derson26/personal_management/compare/v0.32.2...v0.33.0) (2026-11-15)
 
 
