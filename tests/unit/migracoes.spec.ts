@@ -232,7 +232,7 @@ describe('migração do Desafio (data de início)', () => {
     expect(db.exec('SELECT data_inicio FROM Desafio')[0]!.values[0]![0]).toBe('2026-03-15')
   })
 
-  it('migrarInseridoPor acrescenta inserido_por a Gasto e Rendimento (idempotente)', () => {
+  it('migrarInseridoPor acrescenta inserido_por e inserido_em a Gasto e Rendimento (idempotente)', () => {
     const db = new SQL.Database()
     db.run(`
       CREATE TABLE Gasto (id_gasto INTEGER PRIMARY KEY, descricao TEXT NOT NULL);
@@ -244,5 +244,7 @@ describe('migração do Desafio (data de início)', () => {
     expect(db.exec('SELECT inserido_por FROM Gasto')[0]!.values[0]![0]).toBeNull()
     const cols = db.exec("PRAGMA table_info('Rendimento')")[0]!.values.map((l) => l[1])
     expect(cols).toContain('inserido_por')
+    expect(cols).toContain('inserido_em')
+    expect(db.exec('SELECT inserido_em FROM Gasto')[0]!.values[0]![0]).toBeNull()
   })
 })

@@ -425,6 +425,7 @@ export const pt = {
   'gastos.antesRegistar': 'antes de registar gastos.',
   'gastos.registarGasto': 'Registar gasto',
   'gastos.verGastos': 'Ver gastos',
+  'gastos.detalheGasto': 'Detalhe do gasto',
   'gastos.erroMes': 'Escolhe o mês do gasto.',
   'gastos.erroContaDebitar': 'Escolhe a conta a debitar.',
   'gastos.analiseTitulo': 'Análise de Gastos',
@@ -515,6 +516,9 @@ export const pt = {
   'pwa.atualizacaoDisponivel': 'Nova versão disponível',
   'pwa.atualizar': 'Atualizar',
   'pwa.aAtualizar': 'A atualizar…',
+  'pwa.adiar': 'Adiar',
+  'pwa.atualizacaoTexto':
+    'Há uma versão nova da app. Atualiza agora ou adia: o aviso volta daqui a 5 minutos.',
 
   // Erros (BD, triggers, operações, servidor)
   'erros.somaPercentagens': 'A soma das percentagens deve ser 100%',

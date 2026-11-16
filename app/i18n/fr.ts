@@ -429,6 +429,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'gastos.antesRegistar': 'avant d\u2019enregistrer des dépenses.',
   'gastos.registarGasto': 'Enregistrer la dépense',
   'gastos.verGastos': 'Voir les dépenses',
+  'gastos.detalheGasto': 'Détail de la dépense',
   'gastos.erroMes': 'Choisis le mois de la dépense.',
   'gastos.erroContaDebitar': 'Choisis le compte à débiter.',
   'gastos.analiseTitulo': 'Analyse des dépenses',
@@ -524,6 +525,9 @@ export const fr: Record<ChaveMensagem, string> = {
   'pwa.atualizacaoDisponivel': 'Nouvelle version disponible',
   'pwa.atualizar': 'Mettre à jour',
   'pwa.aAtualizar': 'Mise à jour…',
+  'pwa.adiar': 'Reporter',
+  'pwa.atualizacaoTexto':
+    'Une nouvelle version de l’app est disponible. Mettez à jour maintenant ou reportez : cet avis reviendra dans 5 minutes.',
 
   'erros.somaPercentagens': 'La somme des pourcentages doit être de 100 %',
   'erros.contaDeInvestimento': 'Le compte doit être un compte d\u2019investissement',

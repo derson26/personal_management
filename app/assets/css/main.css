@@ -1416,6 +1416,40 @@ optgroup {
   color: var(--texto-fraco);
 }
 
+/* Modal «Ver» (detalhe de um registo): rótulo à esquerda, valor à direita. */
+.modal--detalhe {
+  max-width: 26rem;
+}
+
+.detalhe {
+  margin: 0 0 0.9rem;
+}
+
+.detalhe__linha {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0 0.75rem;
+  padding: 0.35rem 0;
+  border-top: 1px solid var(--borda);
+}
+
+.detalhe__linha:first-child {
+  border-top: 0;
+}
+
+.detalhe__linha dt {
+  color: var(--texto-fraco);
+  font-size: 0.85rem;
+}
+
+.detalhe__linha dd {
+  margin: 0 0 0 auto;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
 /* Seletor de moeda (um plano por mês e por moeda). */
 .seletor-moeda {
   display: flex;

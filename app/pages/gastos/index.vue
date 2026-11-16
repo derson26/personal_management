@@ -43,6 +43,9 @@ watch(sigla, () => {
   filtroConta.value = ''
 })
 
+// Gasto aberto no modal «Ver» (detalhe só de leitura).
+const aVer = ref<Gasto | null>(null)
+
 async function apagar(gasto: Gasto) {
   if (!(await confirmar(t('gastos.confirmarApagar', { descricao: gasto.descricao })))) return
   erro.value = ''
@@ -130,6 +133,9 @@ async function apagar(gasto: Gasto) {
           {{ formatarDinheiro(gasto.valor, gasto.sigla_da_moeda) }}
         </span>
         <div class="acoes">
+          <button class="btn btn--pequeno" type="button" data-testid="ver-gasto" @click="aVer = gasto">
+            {{ t('comum.ver') }}
+          </button>
           <NuxtLink class="btn btn--pequeno" :to="`/gastos/inserir?id=${gasto.id_gasto}`">
             {{ t('comum.editar') }}
           </NuxtLink>
@@ -140,6 +146,9 @@ async function apagar(gasto: Gasto) {
         <div v-if="gasto.inserido_por" class="item__autor" data-testid="inserido-por">
           <span class="fraco">{{ t('comum.inseridoPor') }}</span>
           <strong>{{ gasto.inserido_por }}</strong>
+          <span v-if="gasto.inserido_em" class="fraco" data-testid="inserido-em">
+            · {{ formatarDataHoraUtc(gasto.inserido_em) }}
+          </span>
         </div>
       </li>
     </ul>
@@ -147,5 +156,65 @@ async function apagar(gasto: Gasto) {
     <p v-else class="vazio">
       {{ t('gastos.semGastos') }} <NuxtLink to="/gastos/inserir">{{ t('gastos.inserirGasto') }}</NuxtLink>.
     </p>
+
+    <Teleport to="body">
+      <div v-if="aVer" class="modal-fundo" @click.self="aVer = null">
+        <div
+          class="modal modal--detalhe"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="gasto-detalhe-titulo"
+          data-testid="gasto-detalhe"
+        >
+          <h2 id="gasto-detalhe-titulo">{{ t('gastos.detalheGasto') }}</h2>
+          <dl class="detalhe">
+            <div class="detalhe__linha">
+              <dt>{{ t('comum.descricao') }}</dt>
+              <dd>{{ aVer.descricao }}</dd>
+            </div>
+            <div class="detalhe__linha">
+              <dt>{{ t('comum.valor') }}</dt>
+              <dd class="item__valor--debito">{{ formatarDinheiro(aVer.valor, aVer.sigla_da_moeda) }}</dd>
+            </div>
+            <div class="detalhe__linha">
+              <dt>{{ t('comum.tipo') }}</dt>
+              <dd>
+                <span class="badge" :class="CLASSE_TIPO_GASTO[aVer.tipo_de_gasto]">{{ aVer.tipo_de_gasto }}</span>
+              </dd>
+            </div>
+            <div class="detalhe__linha">
+              <dt>{{ t('comum.subtipo') }}</dt>
+              <dd>{{ aVer.subtipo }}</dd>
+            </div>
+            <div class="detalhe__linha">
+              <dt>{{ t('comum.plano') }}</dt>
+              <dd>{{ nomeDoMes(aVer.mes_ano) }} · {{ aVer.sigla_da_moeda }}</dd>
+            </div>
+            <div class="detalhe__linha">
+              <dt>{{ t('comum.conta') }}</dt>
+              <dd>
+                {{ nomeDaConta(aVer.id_conta) }}<template v-if="ibanDaConta(aVer.id_conta)"> · {{ ibanDaConta(aVer.id_conta) }}</template>
+              </dd>
+            </div>
+            <div class="detalhe__linha">
+              <dt>{{ t('comum.data') }}</dt>
+              <dd>{{ formatarData(aVer.data) }}</dd>
+            </div>
+            <div v-if="aVer.inserido_por" class="detalhe__linha">
+              <dt>{{ t('comum.inseridoPor') }}</dt>
+              <dd>
+                {{ aVer.inserido_por }}<template v-if="aVer.inserido_em"> · {{ formatarDataHoraUtc(aVer.inserido_em) }}</template>
+              </dd>
+            </div>
+          </dl>
+          <div class="acoes">
+            <button class="btn" type="button" @click="aVer = null">{{ t('comum.fechar') }}</button>
+            <NuxtLink class="btn btn--primario" :to="`/gastos/inserir?id=${aVer.id_gasto}`">
+              {{ t('comum.editar') }}
+            </NuxtLink>
+          </div>
+        </div>
+      </div>
+    </Teleport>
   </section>
 </template>
