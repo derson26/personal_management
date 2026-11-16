@@ -415,6 +415,7 @@ export const en: Record<ChaveMensagem, string> = {
   'gastos.antesRegistar': 'before recording expenses.',
   'gastos.registarGasto': 'Record expense',
   'gastos.verGastos': 'View expenses',
+  'gastos.detalheGasto': 'Expense details',
   'gastos.erroMes': 'Choose the expense month.',
   'gastos.erroContaDebitar': 'Choose the account to debit.',
   'gastos.analiseTitulo': 'Expense Analysis',
@@ -502,6 +503,9 @@ export const en: Record<ChaveMensagem, string> = {
   'pwa.atualizacaoDisponivel': 'New version available',
   'pwa.atualizar': 'Update',
   'pwa.aAtualizar': 'Updating…',
+  'pwa.adiar': 'Postpone',
+  'pwa.atualizacaoTexto':
+    'A new version of the app is available. Update now or postpone: this notice comes back in 5 minutes.',
 
   'erros.somaPercentagens': 'The sum of the percentages must be 100%',
   'erros.contaDeInvestimento': 'The account must be an investment account',

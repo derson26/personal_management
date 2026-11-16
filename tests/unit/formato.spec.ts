@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   euroDeCentimos,
   formatarData,
+  formatarDataHoraUtc,
   formatarDiaMesAno,
   formatarDinheiro,
   formatarDuracao,
@@ -146,4 +147,16 @@ describe('somarAnos / formatarDiaMesAno', () => {
     expect(formatarDiaMesAno('2027-10-30', 'pt')).toBe('30 Out 2027')
     expect(formatarDiaMesAno('2027-10-05', 'de')).toBe('5 Okt 2027')
   })
+})
+
+describe('formatarDataHoraUtc', () => {
+  it('converte o datetime UTC do SQLite para a hora local', () => {
+    const esperado = new Date(Date.UTC(2026, 10, 16, 14, 32, 5))
+    const d = (n: number) => String(n).padStart(2, '0')
+    expect(formatarDataHoraUtc('2026-11-16 14:32:05')).toBe(
+      `${d(esperado.getDate())}/${d(esperado.getMonth() + 1)}/${esperado.getFullYear()} ${d(esperado.getHours())}:${d(esperado.getMinutes())}`,
+    )
+  })
+  it('sem valor -> "—"', () => expect(formatarDataHoraUtc(null)).toBe('—'))
+  it('valor inválido fica como está', () => expect(formatarDataHoraUtc('ontem')).toBe('ontem'))
 })

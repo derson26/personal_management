@@ -81,6 +81,18 @@ export function formatarData(data?: string | null): string {
   return `${dia}/${mes}/${ano}`
 }
 
+/**
+ * "AAAA-MM-DD HH:MM:SS" em UTC (o `datetime('now')` do SQLite) -> "16/11/2026 14:32"
+ * na hora local do dispositivo.
+ */
+export function formatarDataHoraUtc(valor?: string | null): string {
+  if (!valor) return '—'
+  const data = new Date(`${valor.replace(' ', 'T')}Z`)
+  if (Number.isNaN(data.getTime())) return valor
+  const d = (n: number) => String(n).padStart(2, '0')
+  return `${d(data.getDate())}/${d(data.getMonth() + 1)}/${data.getFullYear()} ${d(data.getHours())}:${d(data.getMinutes())}`
+}
+
 /** Data de hoje no formato "AAAA-MM-DD" (para `<input type="date">`). */
 export function dataHoje(): string {
   const agora = new Date()

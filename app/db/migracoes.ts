@@ -212,14 +212,17 @@ export function migrarPoupancaPlano(db: Database): boolean {
 }
 
 /**
- * Migração «quem inseriu»: `Gasto.inserido_por` e `Rendimento.inserido_por`
- * (nome ou email da conta que criou o registo, gravado pelo servidor). Os
- * registos antigos ficam sem autor (NULL).
+ * Migração «quem inseriu»: `Gasto`/`Rendimento` ganham `inserido_por` (nome ou
+ * email da conta que criou o registo) e `inserido_em` (data/hora UTC da
+ * inserção), gravados pelo servidor. Os registos antigos ficam a NULL.
  */
 export function migrarInseridoPor(db: Database): void {
   for (const tabela of ['Gasto', 'Rendimento']) {
     const nomes = colunas(db, tabela)
-    if (nomes.length && !nomes.includes('inserido_por')) db.run(`ALTER TABLE ${tabela} ADD COLUMN inserido_por TEXT`)
+    if (!nomes.length) continue
+    for (const coluna of ['inserido_por', 'inserido_em']) {
+      if (!nomes.includes(coluna)) db.run(`ALTER TABLE ${tabela} ADD COLUMN ${coluna} TEXT`)
+    }
   }
 }
 

@@ -1,8 +1,18 @@
 <script setup lang="ts">
+/**
+ * Aviso de nova versão, em modal ao centro e por cima da app. Não tem «Fechar»:
+ * o utilizador escolhe **Atualizar** ou **Adiar**. Adiar esconde o aviso durante
+ * 5 minutos (também depois de recarregar a página) e depois volta a aparecer,
+ * enquanto a versão continuar desatualizada.
+ */
 const { t } = useI18n()
 const { $pwa } = useNuxtApp()
 const config = useRuntimeConfig()
 const aAtualizar = ref(false)
+
+
+const ADIAR_MS = 5 * 60_000
+const CHAVE_ADIADO = 'pm.atualizacao.adiadaAte'
 
 // Versão embutida no build deste cliente vs versão servida pelo servidor.
 // Quando diferem, o cliente está desatualizado — cobre também dispositivos em
@@ -22,32 +32,57 @@ async function verificarVersao() {
   }
 }
 
-let intervalo: ReturnType<typeof setInterval> | null = null
+// Até quando o aviso está adiado (epoch ms); 0 = não adiado.
+const adiadoAte = ref(0)
+const agora = ref(Date.now())
+
+function lerAdiado(): number {
+  try {
+    return Number(localStorage.getItem(CHAVE_ADIADO)) || 0
+  } catch {
+    return 0
+  }
+}
+
+function gravarAdiado(valor: number) {
+  try {
+    if (valor) localStorage.setItem(CHAVE_ADIADO, String(valor))
+    else localStorage.removeItem(CHAVE_ADIADO)
+  } catch {
+    // sem storage (modo privado): o adiamento fica só nesta página.
+  }
+}
+
+let intervaloVersao: ReturnType<typeof setInterval> | null = null
+let intervaloRelogio: ReturnType<typeof setInterval> | null = null
 
 onMounted(() => {
+  adiadoAte.value = lerAdiado()
   verificarVersao()
-  intervalo = setInterval(verificarVersao, 60_000)
+  intervaloVersao = setInterval(verificarVersao, 60_000)
+  // Relógio para o aviso voltar quando acabam os 5 minutos de adiamento.
+  intervaloRelogio = setInterval(() => (agora.value = Date.now()), 15_000)
 })
 
 onUnmounted(() => {
-  if (intervalo) clearInterval(intervalo)
+  if (intervaloVersao) clearInterval(intervaloVersao)
+  if (intervaloRelogio) clearInterval(intervaloRelogio)
 })
 
-// "Fechar" dispensa o aviso nesta sessão (volta a aparecer após um reload).
-const dispensado = ref(false)
+const haNovaVersao = computed(() => Boolean($pwa?.needRefresh) || desatualizado.value)
+const mostrar = computed(() => haNovaVersao.value && agora.value >= adiadoAte.value)
 
-const mostrar = computed(
-  () => !dispensado.value && (Boolean($pwa?.needRefresh) || desatualizado.value),
-)
-
-function fechar() {
-  $pwa?.cancelPrompt()
-  dispensado.value = true
+/** Esconde o aviso durante 5 minutos; depois volta a aparecer. */
+function adiar() {
+  agora.value = Date.now()
+  adiadoAte.value = agora.value + ADIAR_MS
+  gravarAdiado(adiadoAte.value)
 }
 
 /** Força a atualização: remove o service worker e as caches antigas e recarrega. */
 async function atualizar() {
   aAtualizar.value = true
+  gravarAdiado(0)
   try {
     if ('serviceWorker' in navigator) {
       const registros = await navigator.serviceWorker.getRegistrations()
@@ -65,53 +100,39 @@ async function atualizar() {
 </script>
 
 <template>
-  <div v-if="mostrar" class="atualizacao" role="status">
-    <div class="atualizacao__texto">
-      <strong>{{ t('pwa.atualizacaoDisponivel') }}</strong>
-      <span class="fraco">{{ t('pwa.funcionaOffline') }}</span>
+  <Teleport to="body">
+    <div v-if="mostrar" class="modal-fundo atualizacao" data-testid="atualizacao-modal">
+      <div
+        class="modal"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="atualizacao-titulo"
+        aria-describedby="atualizacao-texto"
+      >
+        <h2 id="atualizacao-titulo">{{ t('pwa.atualizacaoDisponivel') }}</h2>
+        <p id="atualizacao-texto" class="modal__texto">{{ t('pwa.atualizacaoTexto') }}</p>
+        <div class="acoes">
+          <button class="btn" type="button" data-testid="atualizacao-adiar" :disabled="aAtualizar" @click="adiar">
+            {{ t('pwa.adiar') }}
+          </button>
+          <button
+            class="btn btn--primario"
+            type="button"
+            data-testid="atualizacao-atualizar"
+            :disabled="aAtualizar"
+            @click="atualizar"
+          >
+            {{ aAtualizar ? t('pwa.aAtualizar') : t('pwa.atualizar') }}
+          </button>
+        </div>
+      </div>
     </div>
-    <div class="atualizacao__acoes">
-      <button class="btn btn--primario" type="button" :disabled="aAtualizar" @click="atualizar">
-        {{ aAtualizar ? t('pwa.aAtualizar') : t('pwa.atualizar') }}
-      </button>
-      <button class="btn btn--link" type="button" @click="fechar">
-        {{ t('comum.fechar') }}
-      </button>
-    </div>
-  </div>
+  </Teleport>
 </template>
 
 <style scoped>
+/* Por cima de tudo na app (barra superior: 30; outros modais: 50). */
 .atualizacao {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  max-width: 48rem;
-  margin: 0.75rem auto 0;
-  padding: 0.6rem 1rem;
-  background: var(--fundo-3);
-  border: 1px solid var(--ok);
-  border-radius: 10px;
-}
-
-.atualizacao__texto {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-}
-
-.atualizacao__acoes {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex: none;
-}
-
-@media (max-width: 480px) {
-  .atualizacao {
-    flex-direction: column;
-    align-items: stretch;
-  }
+  z-index: 60;
 }
 </style>

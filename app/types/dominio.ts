@@ -51,6 +51,8 @@ export type Gasto = {
   data: string | null
   /** Quem inseriu (nome ou email da conta); NULL nos registos antigos. */
   inserido_por?: string | null
+  /** Quando foi inserido (UTC, «AAAA-MM-DD HH:MM:SS»); NULL nos registos antigos. */
+  inserido_em?: string | null
   conta_nome?: string | null
 }
 
@@ -66,6 +68,8 @@ export type Rendimento = {
   data: string | null
   /** Quem inseriu (nome ou email da conta); NULL nos registos antigos. */
   inserido_por?: string | null
+  /** Quando foi inserido (UTC, «AAAA-MM-DD HH:MM:SS»); NULL nos registos antigos. */
+  inserido_em?: string | null
   conta_nome?: string | null
 }
 

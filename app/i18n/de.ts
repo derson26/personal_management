@@ -427,6 +427,7 @@ export const de: Record<ChaveMensagem, string> = {
   'gastos.antesRegistar': 'bevor du Ausgaben erfasst.',
   'gastos.registarGasto': 'Ausgabe erfassen',
   'gastos.verGastos': 'Ausgaben anzeigen',
+  'gastos.detalheGasto': 'Ausgabendetails',
   'gastos.erroMes': 'Wähle den Monat der Ausgabe.',
   'gastos.erroContaDebitar': 'Wähle das zu belastende Konto.',
   'gastos.analiseTitulo': 'Ausgaben-Analyse',
@@ -521,6 +522,9 @@ export const de: Record<ChaveMensagem, string> = {
   'pwa.atualizacaoDisponivel': 'Neue Version verfügbar',
   'pwa.atualizar': 'Aktualisieren',
   'pwa.aAtualizar': 'Aktualisiere…',
+  'pwa.adiar': 'Später',
+  'pwa.atualizacaoTexto':
+    'Eine neue Version der App ist verfügbar. Jetzt aktualisieren oder verschieben: dieser Hinweis erscheint in 5 Minuten erneut.',
 
   'erros.somaPercentagens': 'Die Summe der Prozentsätze muss 100 % ergeben',
   'erros.contaDeInvestimento': 'Das Konto muss ein Investmentkonto sein',

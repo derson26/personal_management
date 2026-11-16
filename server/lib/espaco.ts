@@ -160,7 +160,7 @@ async function gravar(idEspaco: number, atual: EmCache, idUtilizador: number): P
   return novaVersao
 }
 
-/** Recursos que guardam quem os inseriu (`inserido_por`, mostrado nos cards). */
+/** Recursos que guardam quem os inseriu e quando (`inserido_por`/`inserido_em`, mostrados nos cards). */
 const COM_AUTOR = new Set(['gastos', 'rendimentos'])
 
 function aplicar(ctx: ContextoBD, op: Operacao, autor: string): unknown {
@@ -172,8 +172,15 @@ function aplicar(ctx: ContextoBD, op: Operacao, autor: string): unknown {
         const linha = criarRecurso(ctx, config, corpo)
         // O autor vem da sessão (nunca do corpo: `inserido_por` não é escrevível).
         if (!COM_AUTOR.has(op.recurso)) return { linha }
-        ctx.executar(`UPDATE ${config.tabela} SET inserido_por = ? WHERE ${config.chave} = ?`, [autor, linha[config.chave]])
-        return { linha: { ...linha, inserido_por: autor } }
+        ctx.executar(
+          `UPDATE ${config.tabela} SET inserido_por = ?, inserido_em = datetime('now') WHERE ${config.chave} = ?`,
+          [autor, linha[config.chave]],
+        )
+        const [quando] = ctx.consultar(
+          `SELECT inserido_em FROM ${config.tabela} WHERE ${config.chave} = ?`,
+          [linha[config.chave]],
+        )
+        return { linha: { ...linha, inserido_por: autor, inserido_em: quando?.inserido_em ?? null } }
       }
       // O plano Ativo controla rendimentos e movimentos (app/db/regras-operacoes.ts).
       if (op.recurso === 'rendimentos') exigirPlanoAtivoRendimento(ctx, corpo, null)

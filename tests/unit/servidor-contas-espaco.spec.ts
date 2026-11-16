@@ -122,7 +122,10 @@ describe('motor do espaço (SQLite por espaço no servidor)', opcoes, () => {
       'Ana',
     )
     // Quem inseriu fica gravado (vem da sessão, não do corpo).
-    expect((gasto.resultado as { linha: { inserido_por: string } }).linha.inserido_por).toBe('Ana')
+    const linhaGasto = (gasto.resultado as { linha: { inserido_por: string; inserido_em: string } }).linha
+    expect(linhaGasto.inserido_por).toBe('Ana')
+    // E quando (UTC, «AAAA-MM-DD HH:MM:SS»).
+    expect(linhaGasto.inserido_em).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/)
     // As regras de negócio (triggers) continuam a funcionar no servidor.
     await expect(
       aplicarOperacao(id, u.id, {
@@ -141,6 +144,7 @@ describe('motor do espaço (SQLite por espaço no servidor)', opcoes, () => {
     expect(db.exec('SELECT valor FROM Conta')[0]!.values[0]![0]).toBe(97500)
     expect(db.exec('SELECT COUNT(*) FROM Gasto')[0]!.values[0]![0]).toBe(1)
     expect(db.exec('SELECT inserido_por FROM Gasto')[0]!.values[0]![0]).toBe('Ana')
+    expect(db.exec('SELECT inserido_em FROM Gasto')[0]!.values[0]![0]).toBe(linhaGasto.inserido_em)
     expect(await temDados(id)).toBe(true)
   })
 
