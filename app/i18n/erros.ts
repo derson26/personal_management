@@ -32,6 +32,9 @@ export const MAPA_ERROS: Record<string, ChaveMensagem> = {
   'Escolhe as contas de origem e destino.': 'erros.escolherOrigemDestino',
   'A conta de origem e a de destino têm de ser diferentes.': 'erros.origemIgualDestino',
   'A taxa de transferência não pode ser negativa.': 'erros.taxaNegativa',
+  'Só é possível transferir entre moedas diferentes de uma conta à Ordem para outra conta à Ordem.':
+    'erros.transferenciaMoeda',
+  'Indica a taxa de câmbio (quanto vale 1 unidade da moeda de origem).': 'erros.transferenciaCambio',
   'Só as contas à Ordem permitem levantamentos.': 'erros.levantamentoSoOrdem',
   'A taxa do levantamento não pode ser negativa.': 'erros.levantamentoTaxaNegativa',
   'Indica a data do levantamento.': 'erros.levantamentoData',
