@@ -1,3 +1,10 @@
+# [0.38.0](https://github.com/derson26/personal_management/compare/v0.37.0...v0.38.0) (2026-11-16)
+
+
+### Features
+
+* **contas:** transferência entre contas à Ordem de moedas diferentes com taxa de câmbio ([#49](https://github.com/derson26/personal_management/issues/49)) ([c56c635](https://github.com/derson26/personal_management/commit/c56c635658f9a5770c216f181b6bc45d7e38d607))
+
 # [0.37.0](https://github.com/derson26/personal_management/compare/v0.36.0...v0.37.0) (2026-11-16)
 
 
