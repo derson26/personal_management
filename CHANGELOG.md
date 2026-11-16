@@ -1,3 +1,10 @@
+# [0.35.0](https://github.com/derson26/personal_management/compare/v0.34.0...v0.35.0) (2026-11-16)
+
+
+### Features
+
+* **gastos:** data de inserção, opção Ver e aviso de atualização em modal ([#46](https://github.com/derson26/personal_management/issues/46)) ([f038fdb](https://github.com/derson26/personal_management/commit/f038fdb9fe04ba3f1907486edfbc8da1979d07c6))
+
 # [0.34.0](https://github.com/derson26/personal_management/compare/v0.33.0...v0.34.0) (2026-11-16)
 
 
