@@ -1,3 +1,10 @@
+# [0.37.0](https://github.com/derson26/personal_management/compare/v0.36.0...v0.37.0) (2026-11-16)
+
+
+### Features
+
+* **gastos:** filtrar por subtipo em Ver Gastos ([#48](https://github.com/derson26/personal_management/issues/48)) ([c2907e8](https://github.com/derson26/personal_management/commit/c2907e86be60dd1e130d0fd52bb9867afe654a5c))
+
 # [0.36.0](https://github.com/derson26/personal_management/compare/v0.35.0...v0.36.0) (2026-11-16)
 
 
