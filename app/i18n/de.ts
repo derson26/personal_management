@@ -455,6 +455,7 @@ export const de: Record<ChaveMensagem, string> = {
   'rendimentos.placeholderSalario': 'Monatsgehalt',
   'rendimentos.registarRendimento': 'Einnahme erfassen',
   'rendimentos.verRendimentos': 'Einnahmen anzeigen',
+  'rendimentos.detalheRendimento': 'Einnahmedetails',
   'rendimentos.erroMes': 'Wähle den Monat der Einnahme.',
   'rendimentos.erroContaCreditar': 'Wähle das zu kreditierende Konto.',
   'rendimentos.analiseTitulo': 'Einnahmen-Analyse',

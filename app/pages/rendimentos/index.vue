@@ -38,6 +38,9 @@ const contaDoRendimento = computed(() => {
   return (id: number) => mapa.get(id) ?? null
 })
 
+// Rendimento aberto no modal «Ver» (detalhe só de leitura).
+const aVer = ref<Rendimento | null>(null)
+
 const total = computed(() => daMoeda.value.reduce((soma, item) => soma + item.valor, 0))
 // Só a moeda escolhida (há um plano por mês e por moeda).
 const { sigla } = useMoedaAtiva()
@@ -291,6 +294,9 @@ async function apagar(rendimento: Rendimento) {
           {{ formatarDinheiro(rendimento.valor, rendimento.sigla_da_moeda) }}
         </span>
         <div class="acoes">
+          <button class="btn btn--pequeno" type="button" data-testid="ver-rendimento" @click="aVer = rendimento">
+            {{ t('comum.ver') }}
+          </button>
           <NuxtLink
             class="btn btn--pequeno"
             :to="`/rendimentos/inserir?id=${rendimento.id_rendimento}${ehProtegido(rendimento) ? `&min=${rendimento.valor}` : ''}`"
@@ -331,6 +337,9 @@ async function apagar(rendimento: Rendimento) {
         <div v-if="rendimento.inserido_por" class="item__autor" data-testid="inserido-por">
           <span class="fraco">{{ t('comum.inseridoPor') }}</span>
           <strong>{{ rendimento.inserido_por }}</strong>
+          <span v-if="rendimento.inserido_em" class="fraco" data-testid="inserido-em">
+            · {{ formatarDataHoraUtc(rendimento.inserido_em) }}
+          </span>
         </div>
       </li>
     </ul>
@@ -339,5 +348,71 @@ async function apagar(rendimento: Rendimento) {
       {{ t('rendimentos.semRendimentos') }}
       <NuxtLink to="/rendimentos/inserir">{{ t('rendimentos.inserirRendimento') }}</NuxtLink>.
     </p>
+
+    <Teleport to="body">
+      <div v-if="aVer" class="modal-fundo" @click.self="aVer = null">
+        <div
+          class="modal modal--detalhe"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="rendimento-detalhe-titulo"
+          data-testid="rendimento-detalhe"
+        >
+          <h2 id="rendimento-detalhe-titulo">{{ t('rendimentos.detalheRendimento') }}</h2>
+          <dl class="detalhe">
+            <div class="detalhe__linha">
+              <dt>{{ t('comum.descricao') }}</dt>
+              <dd>{{ aVer.descricao }}</dd>
+            </div>
+            <div class="detalhe__linha">
+              <dt>{{ t('comum.valor') }}</dt>
+              <dd class="item__valor--credito">{{ formatarDinheiro(aVer.valor, aVer.sigla_da_moeda) }}</dd>
+            </div>
+            <div class="detalhe__linha">
+              <dt>{{ t('comum.tipo') }}</dt>
+              <dd>{{ aVer.tipo_de_rendimento }}</dd>
+            </div>
+            <div class="detalhe__linha">
+              <dt>{{ t('comum.plano') }}</dt>
+              <dd>{{ nomeDoMes(aVer.mes_ano) }} · {{ aVer.sigla_da_moeda }}</dd>
+            </div>
+            <div v-for="c in subdivisoes[aVer.id_rendimento] ?? []" :key="c.rotulo" class="detalhe__linha">
+              <dt>
+                <span class="badge" :class="c.classe">{{ c.rotulo }}</span>
+                {{ formatarPercentagem(c.percentagem) }}
+              </dt>
+              <dd>{{ formatarDinheiro(c.valor, aVer.sigla_da_moeda) }}</dd>
+            </div>
+            <div class="detalhe__linha">
+              <dt>{{ t('comum.conta') }}</dt>
+              <dd>
+                {{ nomeDaConta(aVer.id_conta) }}<template
+                  v-if="contaDoRendimento(aVer.id_conta) && ibanVisivel(contaDoRendimento(aVer.id_conta)!)"
+                > · {{ ibanVisivel(contaDoRendimento(aVer.id_conta)!) }}</template>
+              </dd>
+            </div>
+            <div class="detalhe__linha">
+              <dt>{{ t('comum.data') }}</dt>
+              <dd>{{ formatarData(aVer.data) }}</dd>
+            </div>
+            <div v-if="aVer.inserido_por" class="detalhe__linha">
+              <dt>{{ t('comum.inseridoPor') }}</dt>
+              <dd>
+                {{ aVer.inserido_por }}<template v-if="aVer.inserido_em"> · {{ formatarDataHoraUtc(aVer.inserido_em) }}</template>
+              </dd>
+            </div>
+          </dl>
+          <div class="acoes">
+            <button class="btn" type="button" @click="aVer = null">{{ t('comum.fechar') }}</button>
+            <NuxtLink
+              class="btn btn--primario"
+              :to="`/rendimentos/inserir?id=${aVer.id_rendimento}${ehProtegido(aVer) ? `&min=${aVer.valor}` : ''}`"
+            >
+              {{ t('comum.editar') }}
+            </NuxtLink>
+          </div>
+        </div>
+      </div>
+    </Teleport>
   </section>
 </template>
