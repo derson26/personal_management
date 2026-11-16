@@ -419,6 +419,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'gastos.filtrarMes': 'Filtrer par mois',
   'gastos.filtrarConta': 'Filtrer par compte',
   'gastos.filtrarTipo': 'Filtrer par type',
+  'gastos.filtrarSubtipo': 'Filtrer par sous-type',
   'gastos.semGastos': 'Aucune dépense pour ces filtres.',
   'gastos.inserirGasto': 'Ajouter une dépense',
   'gastos.confirmarApagar':

@@ -11,11 +11,13 @@ const { data: contas } = useDados<Conta>('contas')
 const filtroMes = ref('')
 const filtroConta = ref('')
 const filtroTipo = ref('')
+const filtroSubtipo = ref('')
 
 const { data: lista, refresh, pending } = useDados<Gasto>('gastos', {
   mes_ano: filtroMes,
   id_conta: filtroConta,
   tipo_de_gasto: filtroTipo,
+  subtipo: filtroSubtipo,
 })
 
 const erro = ref('')
@@ -108,12 +110,21 @@ async function apagar(gasto: Gasto) {
       </div>
     </div>
 
-    <div class="campo">
-      <label for="filtro-tipo">{{ t('gastos.filtrarTipo') }}</label>
-      <select id="filtro-tipo" v-model="filtroTipo">
-        <option value="">{{ t('comum.todos') }}</option>
-        <option v-for="tipo in TIPOS_DE_GASTO" :key="tipo" :value="tipo">{{ tipo }}</option>
-      </select>
+    <div class="linha">
+      <div class="campo">
+        <label for="filtro-tipo">{{ t('gastos.filtrarTipo') }}</label>
+        <select id="filtro-tipo" v-model="filtroTipo">
+          <option value="">{{ t('comum.todos') }}</option>
+          <option v-for="tipo in TIPOS_DE_GASTO" :key="tipo" :value="tipo">{{ tipo }}</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label for="filtro-subtipo">{{ t('gastos.filtrarSubtipo') }}</label>
+        <select id="filtro-subtipo" v-model="filtroSubtipo">
+          <option value="">{{ t('comum.todos') }}</option>
+          <option v-for="subtipo in SUBTIPOS_DE_GASTO" :key="subtipo" :value="subtipo">{{ subtipo }}</option>
+        </select>
+      </div>
     </div>
 
     <Carregando v-if="pending && !lista" />

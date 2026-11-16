@@ -215,6 +215,8 @@ into `main`.
   (`.item__autor`); em `/gastos` e `/rendimentos` segue-se a data
   (`formatarDataHoraUtc`, hora local: «Inserido por: Ana · 16/11/2026 14:32»). Os
   registos antigos não mostram autor nem data.
+- **Filtros de `/gastos`**: mês, conta, tipo e **subtipo** (`SUBTIPOS_DE_GASTO`:
+  Habitação, Alimentação, ...; filtro `subtipo` do recurso `gastos`).
 - **Ver gasto / rendimento** (`/gastos`, `/rendimentos`): cada card tem **Ver**, Editar
   e Apagar. Ver abre um modal (`.modal--detalhe`, `data-testid="gasto-detalhe"` /
   `"rendimento-detalhe"`) com descrição, valor, tipo (e subtipo nos gastos), plano,

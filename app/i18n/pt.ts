@@ -416,6 +416,7 @@ export const pt = {
   'gastos.filtrarMes': 'Filtrar por mês',
   'gastos.filtrarConta': 'Filtrar por conta',
   'gastos.filtrarTipo': 'Filtrar por tipo',
+  'gastos.filtrarSubtipo': 'Filtrar por subtipo',
   'gastos.semGastos': 'Sem gastos para estes filtros.',
   'gastos.inserirGasto': 'Inserir gasto',
   'gastos.confirmarApagar': 'Apagar o gasto “{descricao}”? O valor volta para a conta.',

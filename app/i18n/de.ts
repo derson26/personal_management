@@ -417,6 +417,7 @@ export const de: Record<ChaveMensagem, string> = {
   'gastos.filtrarMes': 'Nach Monat filtern',
   'gastos.filtrarConta': 'Nach Konto filtern',
   'gastos.filtrarTipo': 'Nach Typ filtern',
+  'gastos.filtrarSubtipo': 'Nach Untertyp filtern',
   'gastos.semGastos': 'Keine Ausgaben für diese Filter.',
   'gastos.inserirGasto': 'Ausgabe hinzufügen',
   'gastos.confirmarApagar':
