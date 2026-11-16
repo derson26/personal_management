@@ -151,6 +151,16 @@ export const ERRO_LEVANTAMENTO_DATA = 'Indica a data do levantamento.'
 export const ERRO_LEVANTAMENTO_SALDO = 'O valor mais a taxa ultrapassam o saldo disponível da conta.'
 export const ERRO_LEVANTAMENTO_CARTEIRA = 'Escolhe a carteira física / bolso que recebe o levantamento.'
 export const ERRO_LEVANTAMENTO_CARTEIRA_MOEDA = 'A carteira física / bolso tem de ser da mesma moeda da conta à Ordem.'
+export const ERRO_TRANSFERENCIA_MOEDA =
+  'Só é possível transferir entre moedas diferentes de uma conta à Ordem para outra conta à Ordem.'
+export const ERRO_TRANSFERENCIA_CAMBIO = 'Indica a taxa de câmbio (quanto vale 1 unidade da moeda de origem).'
+
+/** Taxa de câmbio em texto («1 EUR = 24,5 STN»). */
+export function textoCambio(siglaOrigem: string, cambio: number, siglaDestino: string): string {
+  const numero = String(Number(cambio.toFixed(6))).replace('.', ',')
+  return `1 ${siglaOrigem} = ${numero} ${siglaDestino}`
+}
+
 export const ERRO_TRANSFERENCIA_CARTEIRA =
   'Uma carteira física / bolso só pode transferir para contas à Ordem, outras carteiras ou uma corretora.'
 
@@ -315,6 +325,20 @@ export function transferencia(
     )
   }
 
+  // Moedas diferentes: só entre contas à Ordem, com a taxa de câmbio (quanto vale
+  // 1 unidade da moeda de origem na moeda de destino). A origem é debitada do
+  // valor na sua moeda e o destino creditado do valor convertido.
+  let valorDestino = valor
+  let notaCambio = ''
+  if (origem.sigla_da_moeda !== destino.sigla_da_moeda) {
+    if (origem.tipo_de_conta !== 'Ordem' || destino.tipo_de_conta !== 'Ordem') throw erro(ERRO_TRANSFERENCIA_MOEDA)
+    const cambio = Number(corpo.cambio)
+    if (!Number.isFinite(cambio) || cambio <= 0) throw erro(ERRO_TRANSFERENCIA_CAMBIO)
+    valorDestino = Math.round(valor * cambio)
+    if (valorDestino <= 0) throw erro('O valor tem de ser maior que zero.')
+    notaCambio = ` (${textoCambio(origem.sigla_da_moeda, cambio, destino.sigla_da_moeda)})`
+  }
+
   // Taxa de transferência: valida o orçamento do plano (Necessidade) antes de registar.
   let mesAnoTaxa = ''
   if (taxa > 0) {
@@ -336,7 +360,7 @@ export function transferencia(
     id_conta: idOrigem,
     tipo_operacao: 'Transferência',
     data,
-    descricao: descricao || `Transferência para ${destino.nome}`,
+    descricao: (descricao || `Transferência para ${destino.nome}`) + notaCambio,
     valor: -valor,
     id_conta_contraparte: idDestino,
     id_transferencia: idTransferencia,
@@ -345,8 +369,8 @@ export function transferencia(
     id_conta: idDestino,
     tipo_operacao: 'Transferência',
     data,
-    descricao: descricao || `Transferência de ${origem.nome}`,
-    valor,
+    descricao: (descricao || `Transferência de ${origem.nome}`) + notaCambio,
+    valor: valorDestino,
     id_conta_contraparte: idOrigem,
     id_transferencia: idTransferencia,
   }

@@ -35,6 +35,8 @@ const transferencia = reactive({
   data: dataHoje(),
   valor: 0,
   taxa: 0,
+  /** Quanto vale 1 unidade da moeda de origem na moeda de destino (só entre moedas diferentes). */
+  cambio: 0,
   descricao: '',
 })
 
@@ -91,8 +93,23 @@ const contasOrigem = computed(() =>
   (contas.value ?? []).filter((conta) => conta.tipo_de_conta !== 'Refeição'),
 )
 
+/**
+ * Moedas diferentes só entre contas à Ordem (com taxa de câmbio); nos outros
+ * casos o destino tem de ser da mesma moeda da origem.
+ */
+function moedaPermitida(origem: Conta, destino: Conta): boolean {
+  return (
+    origem.sigla_da_moeda === destino.sigla_da_moeda ||
+    (origem.tipo_de_conta === 'Ordem' && destino.tipo_de_conta === 'Ordem')
+  )
+}
+
 /** Destinos válidos para uma dada conta de origem. */
 function destinosDe(conta: Conta): Conta[] {
+  return destinosPorTipo(conta).filter((destino) => moedaPermitida(conta, destino))
+}
+
+function destinosPorTipo(conta: Conta): Conta[] {
   // Poupança só transfere para a conta à Ordem associada (conta mãe).
   if (conta.tipo_de_conta === 'Poupança') {
     const mae = (contas.value ?? []).find((c) => c.id_conta === conta.id_conta_mae)
@@ -123,6 +140,23 @@ const contaOrigemSelecionada = computed(() =>
 const contaDestinoSelecionada = computed(() =>
   (contas.value ?? []).find((c) => c.id_conta === Number(transferencia.id_conta_destino)),
 )
+
+/** Origem e destino em moedas diferentes: pede a taxa de câmbio. */
+const comCambio = computed(
+  () =>
+    !!contaOrigemSelecionada.value &&
+    !!contaDestinoSelecionada.value &&
+    contaOrigemSelecionada.value.sigla_da_moeda !== contaDestinoSelecionada.value.sigla_da_moeda,
+)
+
+const siglaOrigem = computed(() => contaOrigemSelecionada.value?.sigla_da_moeda ?? MOEDA_PADRAO)
+
+/** Valor que entra na conta de destino (em cêntimos), já convertido. */
+const valorConvertido = computed(() => {
+  const cambio = Number(transferencia.cambio)
+  if (!comCambio.value || !Number.isFinite(cambio) || cambio <= 0) return 0
+  return Math.round(paraCentimos(transferencia.valor) * cambio)
+})
 
 const contaDeposito = computed(() =>
   (contas.value ?? []).find((c) => c.id_conta === Number(deposito.id_conta)),
@@ -318,6 +352,10 @@ async function guardarTransferencia() {
     erro.value = t('contas.erroTaxaNegativa')
     return
   }
+  if (comCambio.value && !(Number(transferencia.cambio) > 0)) {
+    erro.value = t('contas.erroCambio')
+    return
+  }
 
   aProcessar.value = true
   try {
@@ -328,6 +366,7 @@ async function guardarTransferencia() {
       descricao: transferencia.descricao.trim(),
       valor: paraCentimos(transferencia.valor),
       taxa: paraCentimos(transferencia.taxa),
+      ...(comCambio.value ? { cambio: Number(transferencia.cambio) } : {}),
     })
     sucesso.value = t('contas.transferenciaRegistada')
     transferencia.valor = 0
@@ -559,13 +598,51 @@ async function guardarTransferencia() {
             <input id="trans-data" v-model="transferencia.data" type="date" :max="dataHoje()" />
           </div>
           <div class="campo">
-            <label for="trans-valor">{{ t('comum.valorEuro') }}</label>
+            <label for="trans-valor">{{ t('comum.valorSigla', { sigla: siglaOrigem }) }}</label>
             <input id="trans-valor" v-model.number="transferencia.valor" type="number" step="0.01" min="0.01" placeholder="10,00" />
           </div>
         </div>
 
+        <div v-if="comCambio && contaOrigemSelecionada && contaDestinoSelecionada" class="campo" data-testid="trans-cambio">
+          <label for="trans-cambio-valor">
+            {{
+              t('contas.cambioRotulo', {
+                origem: contaOrigemSelecionada.sigla_da_moeda,
+                destino: contaDestinoSelecionada.sigla_da_moeda,
+              })
+            }}
+          </label>
+          <input
+            id="trans-cambio-valor"
+            v-model.number="transferencia.cambio"
+            type="number"
+            step="any"
+            min="0"
+            inputmode="decimal"
+            :placeholder="t('contas.cambioPlaceholder')"
+          />
+          <small class="fraco">
+            {{
+              t('contas.cambioAjuda', {
+                origem: contaOrigemSelecionada.sigla_da_moeda,
+                destino: contaDestinoSelecionada.sigla_da_moeda,
+              })
+            }}
+          </small>
+          <p class="aviso aviso--info" data-testid="trans-cambio-resumo">
+            {{
+              t('contas.cambioResumo', {
+                debito: formatarDinheiro(paraCentimos(transferencia.valor), contaOrigemSelecionada.sigla_da_moeda),
+                origem: contaOrigemSelecionada.nome,
+                credito: formatarDinheiro(valorConvertido, contaDestinoSelecionada.sigla_da_moeda),
+                destino: contaDestinoSelecionada.nome,
+              })
+            }}
+          </p>
+        </div>
+
         <div class="campo">
-          <label for="trans-taxa">{{ t('contas.taxaTransferencia') }}</label>
+          <label for="trans-taxa">{{ t('contas.taxaTransferenciaSigla', { sigla: siglaOrigem }) }}</label>
           <input
             id="trans-taxa"
             v-model.number="transferencia.taxa"

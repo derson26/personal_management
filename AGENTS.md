@@ -130,6 +130,15 @@ into `main`.
   Ordem; Ordem para outras Ordem, carteiras físicas, corretoras e Poupanças ligadas
   (`id_conta_mae`); Carteira para contas à Ordem, outras carteiras e corretoras;
   Investimento para qualquer conta (exceto ela própria e Refeição).
+- **Transferência entre moedas** (`transferencia` em `app/db/operacoes.ts`, formulário
+  em `contas/movimentar.vue`): só de uma conta à **Ordem** para outra conta à **Ordem**
+  de moeda diferente; nos outros casos o destino tem de ser da mesma moeda (o
+  formulário desativa os outros destinos e o servidor recusa com
+  `ERRO_TRANSFERENCIA_MOEDA`). O formulário pede a **taxa de câmbio** («1 EUR = ? STN»,
+  campo `cambio`: quanto vale 1 unidade da moeda de origem) e mostra o que sai e o que
+  entra. A origem é debitada do valor na sua moeda e o destino creditado de
+  `round(valor × cambio)`; a descrição das duas pernas leva «(1 EUR = 24,5 STN)». A taxa
+  de transferência é na moeda de origem. Anular desfaz as duas pernas.
 - **Rendimento transferido do plano anterior**: calculado (não é uma linha da BD,
   para não creditar contas duas vezes) em `app/utils/plano.ts` (`calcularPlanos`,
   fonte única para o painel, `/planos` e `/rendimentos`). A sobra positiva de

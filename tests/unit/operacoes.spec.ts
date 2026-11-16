@@ -450,3 +450,72 @@ describe('carteira física / bolso', () => {
     ).toThrow('A conta Poupança tem de estar associada a uma conta à Ordem')
   })
 })
+
+describe('transferência entre moedas diferentes (contas à Ordem, com câmbio)', () => {
+  function contas() {
+    const eur = criarConta({ nome: 'Ordem EUR', valor: 100000 })
+    const stn = criarConta({ nome: 'Ordem STN', moeda: 'Dobra', sigla_da_moeda: 'STN', iban_id: 'ST01', valor: 0 })
+    return { eur, stn }
+  }
+
+  it('debita o valor na moeda de origem e credita o valor convertido no destino', () => {
+    const { eur, stn } = contas()
+    transferencia(ctx, {
+      id_conta_origem: eur.id_conta,
+      id_conta_destino: stn.id_conta,
+      valor: 10000,
+      cambio: 24.5,
+      data: '2026-11-16',
+    })
+    expect(obterRecurso(ctx, configRecurso('contas'), eur.id_conta).valor).toBe(90000)
+    expect(obterRecurso(ctx, configRecurso('contas'), stn.id_conta).valor).toBe(245000)
+    const movs = ctx.consultar('SELECT valor, descricao FROM Movimento ORDER BY id_movimento') as {
+      valor: number
+      descricao: string
+    }[]
+    expect(movs.map((m) => m.valor)).toEqual([-10000, 245000])
+    expect(movs[0]!.descricao).toContain('1 EUR = 24,5 STN')
+  })
+
+  it('arredonda o valor convertido ao cêntimo', () => {
+    const { eur, stn } = contas()
+    transferencia(ctx, { id_conta_origem: eur.id_conta, id_conta_destino: stn.id_conta, valor: 333, cambio: 0.0408, data: '2026-11-16' })
+    expect(obterRecurso(ctx, configRecurso('contas'), stn.id_conta).valor).toBe(14) // 3,33 × 0,0408 = 0,135864
+  })
+
+  it('exige a taxa de câmbio', () => {
+    const { eur, stn } = contas()
+    for (const cambio of [undefined, 0, -1, 'abc']) {
+      expect(() =>
+        transferencia(ctx, { id_conta_origem: eur.id_conta, id_conta_destino: stn.id_conta, valor: 1000, cambio, data: '2026-11-16' }),
+      ).toThrow('Indica a taxa de câmbio')
+    }
+    expect(ctx.consultar('SELECT * FROM Movimento')).toHaveLength(0)
+  })
+
+  it('só entre contas à Ordem: recusa outras transferências entre moedas', () => {
+    const { eur } = contas()
+    const carteira = criarConta({ nome: 'Bolso STN', tipo_de_conta: 'Carteira', moeda: 'Dobra', sigla_da_moeda: 'STN', iban_id: 'X' })
+    const corretora = criarConta({ nome: 'Corretora USD', tipo_de_conta: 'Investimento', moeda: 'Dólar', sigla_da_moeda: 'USD', iban_id: 'Y' })
+    for (const destino of [carteira, corretora]) {
+      expect(() =>
+        transferencia(ctx, { id_conta_origem: eur.id_conta, id_conta_destino: destino.id_conta, valor: 1000, cambio: 2, data: '2026-11-16' }),
+      ).toThrow('Só é possível transferir entre moedas diferentes')
+    }
+  })
+
+  it('anular desfaz as duas pernas (com valores diferentes)', () => {
+    const { eur, stn } = contas()
+    const r = transferencia(ctx, { id_conta_origem: eur.id_conta, id_conta_destino: stn.id_conta, valor: 10000, cambio: 24.5, data: '2026-11-16' })
+    anularTransferencia(ctx, Number(r.origem.id_movimento))
+    expect(obterRecurso(ctx, configRecurso('contas'), eur.id_conta).valor).toBe(100000)
+    expect(obterRecurso(ctx, configRecurso('contas'), stn.id_conta).valor).toBe(0)
+  })
+
+  it('na mesma moeda o câmbio é ignorado', () => {
+    const a = criarConta({ nome: 'A', valor: 10000 })
+    const b = criarConta({ nome: 'B', iban_id: 'PT51' })
+    transferencia(ctx, { id_conta_origem: a.id_conta, id_conta_destino: b.id_conta, valor: 1000, cambio: 3, data: '2026-11-16' })
+    expect(obterRecurso(ctx, configRecurso('contas'), b.id_conta).valor).toBe(1000)
+  })
+})
