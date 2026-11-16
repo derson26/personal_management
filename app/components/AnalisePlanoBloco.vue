@@ -10,12 +10,11 @@ defineProps<{
     valores: { chave: string; rotulo: string; valor: number | null; destaque?: boolean }[]
   }
   formatar: (valor: number | null) => string
-  total?: boolean
 }>()
 </script>
 
 <template>
-  <article class="bloco" :class="{ 'bloco--total': total }">
+  <article class="bloco">
     <h3 class="bloco__titulo">{{ bloco.titulo }}</h3>
     <dl class="bloco__lista">
       <div
@@ -44,10 +43,6 @@ defineProps<{
   background: var(--fundo-3);
   padding: 0.6rem 0.75rem;
   min-width: 0;
-}
-
-.bloco--total {
-  border-color: var(--primaria);
 }
 
 .bloco__titulo {

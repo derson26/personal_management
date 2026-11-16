@@ -63,8 +63,11 @@ test('análise dos planos: vertical, com reforços, poupança atual e totais das
   // Ordem: 1000 € + 1000 € de salário − 100 € de gasto.
   await expect(atual.getByTestId('analise-contas-ordem')).toContainText('1900,00')
   await expect(atual.getByTestId('analise-contas-poupanca')).toContainText('500,00')
+  // Total: poupança atual (500 €) + contas à Ordem (1900 €).
+  await expect(atual.getByTestId('analise-total-atual')).toContainText('2400,00')
 
-  await expect(page.getByTestId('analise-total').getByTestId('analise-saldo')).toContainText('950,00')
+  // Sem bloco «Total dos planos».
+  await expect(page.getByTestId('analise-total')).toHaveCount(0)
 
   // Na vertical: as linhas ficam umas por baixo das outras e a página não ganha scroll horizontal.
   const caixas = await plano.locator('.bloco__linha').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top))
