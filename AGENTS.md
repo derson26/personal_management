@@ -208,10 +208,18 @@ into `main`.
   foi creditado («Creditado em: nome · IBAN/ID»).
 - **Quem inseriu** (gastos e rendimentos): `Gasto.inserido_por`/`Rendimento.inserido_por`
   (migração `migrarInseridoPor`) guardam o nome (ou, sem nome, o email) da conta que
-  criou o registo. É gravado pelo servidor ao criar (`aplicarOperacao` recebe o autor
-  da sessão), não é uma coluna escrevível e editar não o muda. Os cards (em `/gastos`,
+  criou o registo, e `inserido_em` a data/hora da inserção (UTC, `datetime('now')`).
+  São gravados pelo servidor ao criar (`aplicarOperacao` recebe o autor da sessão),
+  não são colunas escrevíveis e editar não os muda. Os cards (em `/gastos`,
   `/rendimentos` e no painel, modos Gastos e Rendimento) mostram «Inserido por: …»
-  (`.item__autor`); os registos antigos não mostram nada.
+  (`.item__autor`); em `/gastos` e `/rendimentos` segue-se a data
+  (`formatarDataHoraUtc`, hora local: «Inserido por: Ana · 16/11/2026 14:32»). Os
+  registos antigos não mostram autor nem data.
+- **Ver gasto / rendimento** (`/gastos`, `/rendimentos`): cada card tem **Ver**, Editar
+  e Apagar. Ver abre um modal (`.modal--detalhe`, `data-testid="gasto-detalhe"` /
+  `"rendimento-detalhe"`) com descrição, valor, tipo (e subtipo nos gastos), plano,
+  conta, data e quem inseriu — nos rendimentos também a repartição pelas
+  percentagens do plano —, com Fechar e Editar.
 - **Desafios** (`app/components/SimuladorJuros.vue`): o utilizador define a percentagem,
   a **data de início** (`Desafio.data_inicio`, migração `migrarDesafioDataInicio`) e o
   **número de anos** (`duracao` = anos × 12); a data de fim é calculada
@@ -382,9 +390,12 @@ assíncrono `getFile`/`createWritable` para Safari mais antigo.
   navegações offline. O `sql-wasm.wasm` também é precacheado (`globPatterns` inclui
   `wasm`).
 - Service worker registado automaticamente (`registerType: 'prompt'` + `client.
-  periodicSyncForUpdates: 60`); quando há uma versão nova, a app mostra um aviso
-  (`AtualizacaoDisponivel.vue` via `$pwa.needRefresh`/`$pwa.updateServiceWorker`) em
-  vez de recarregar sozinha — evita o telemóvel ficar preso em cache. `sw.js` +
+  periodicSyncForUpdates: 60`); quando há uma versão nova (`$pwa.needRefresh` ou
+  `/api/versao` diferente da do build), a app mostra um **modal** ao centro, por cima
+  de tudo (`AtualizacaoDisponivel.vue`, z-index acima da barra superior e dos outros
+  modais), com **Atualizar** ou **Adiar** (sem Fechar). Adiar esconde-o 5 minutos
+  (`localStorage` `pm.atualizacao.adiadaAte`, também após recarregar) e depois volta.
+  Não recarrega sozinha — evita o telemóvel ficar preso em cache. `sw.js` +
   `manifest.webmanifest` são emitidos no build.
 
 ## Dependências

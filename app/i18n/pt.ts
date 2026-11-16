@@ -453,6 +453,7 @@ export const pt = {
   'rendimentos.placeholderSalario': 'Salário mensal',
   'rendimentos.registarRendimento': 'Registar rendimento',
   'rendimentos.verRendimentos': 'Ver rendimentos',
+  'rendimentos.detalheRendimento': 'Detalhe do rendimento',
   'rendimentos.erroMes': 'Escolhe o mês do rendimento.',
   'rendimentos.erroContaCreditar': 'Escolhe a conta a creditar.',
   'rendimentos.analiseTitulo': 'Análise de Rendimentos',

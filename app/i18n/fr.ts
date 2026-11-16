@@ -458,6 +458,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'rendimentos.placeholderSalario': 'Salaire mensuel',
   'rendimentos.registarRendimento': 'Enregistrer le revenu',
   'rendimentos.verRendimentos': 'Voir les revenus',
+  'rendimentos.detalheRendimento': 'Détail du revenu',
   'rendimentos.erroMes': 'Choisis le mois du revenu.',
   'rendimentos.erroContaCreditar': 'Choisis le compte à créditer.',
   'rendimentos.analiseTitulo': 'Analyse des revenus',
