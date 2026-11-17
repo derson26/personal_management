@@ -1,3 +1,10 @@
+# [0.40.0](https://github.com/derson26/personal_management/compare/v0.39.0...v0.40.0) (2026-11-17)
+
+
+### Features
+
+* **desafios:** bloquear a percentagem dos anos cuja data já chegou ([#31](https://github.com/derson26/personal_management/issues/31)) ([42eda94](https://github.com/derson26/personal_management/commit/42eda94f2eba734450e7f94bb614dbbede115c57))
+
 # [0.39.0](https://github.com/derson26/personal_management/compare/v0.38.0...v0.39.0) (2026-11-17)
 
 
