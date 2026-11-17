@@ -203,6 +203,9 @@ into `main`.
   saldo fica na linha de baixo; o resumo por categoria (`.grelha--resumo`, 2 × 2 a
   partir de 640 px) e o Total geral nunca partem o número: se não couber passa inteiro
   para baixo, à direita.
+- **Painel › Analisar › Contas** (`app/pages/index.vue`): o cabeçalho mostra o
+  **somatório das contas** da moeda do plano (`totalContas`, `data-testid="painel-total-contas"`):
+  saldo + carteira nas contas de investimento, como o Total geral de `/contas`.
 - **Análise dos planos** (`planos/analise.vue` + `AnalisePlanoBloco.vue`): na
   **vertical** (um bloco por plano, uma linha por valor), da moeda escolhida.
   Primeiro a «Situação atual» (poupança atual = `valor_base` de `agruparValorBase`,

@@ -71,6 +71,9 @@ const rendimentosDoMes = computed(() =>
 /** Contas na moeda do plano escolhido. */
 const contasDaMoeda = computed(() => (contas.value ?? []).filter((c) => c.sigla_da_moeda === moedaAtiva.value))
 
+/** Somatório das contas na moeda do plano (saldo + carteira nas de investimento), como o Total geral de /contas. */
+const totalContas = computed(() => contasDaMoeda.value.reduce((soma, conta) => soma + valorTotalDaConta(conta), 0))
+
 const totalGastos = computed(() => gastosDoMes.value.reduce((s, g) => s + g.valor, 0))
 const totalRendimentos = computed(() => rendimentosDoMes.value.reduce((s, r) => s + r.valor, 0))
 
@@ -193,6 +196,14 @@ const rendimentoTransferido = computed(() => resumoSelecionado.value?.rendimento
         :class="modo === 'Rendimento' ? 'item__valor--credito' : 'item__valor--debito'"
       >
         {{ formatarDinheiro(modo === 'Rendimento' ? totalRendimentos + rendimentoTransferido : totalGastos, moedaAtiva) }}
+      </span>
+      <span
+        v-else-if="modo === 'Contas' && contasDaMoeda.length"
+        class="item__valor"
+        :class="{ 'item__valor--debito': totalContas < 0 }"
+        data-testid="painel-total-contas"
+      >
+        {{ formatarDinheiro(totalContas, moedaAtiva) }}
       </span>
     </div>
 
