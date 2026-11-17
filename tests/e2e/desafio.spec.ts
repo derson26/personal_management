@@ -85,3 +85,45 @@ test('desafio: data de início + anos dão a data de fim e a data de cada ano; m
   const guardado = await page.evaluate(async () => (await window.__db!.listar('desafios'))[0])
   expect(guardado).toMatchObject({ data_inicio: '2026-10-30', data_fim: '2028-10-30', duracao: 24 })
 })
+
+test('desafio: a percentagem de um ano cuja data já chegou deixa de poder ser editada', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  await page.evaluate(async () => {
+    const db = window.__db!
+    const ordem = await db.criar('contas', {
+      moeda: 'Euro',
+      sigla_da_moeda: 'EUR',
+      tipo_de_conta: 'Ordem',
+      iban_id: 'PT50',
+      nome: 'Ordem',
+    })
+    await db.criar('contas', {
+      moeda: 'Euro',
+      sigla_da_moeda: 'EUR',
+      tipo_de_conta: 'Poupança',
+      subtipo_de_conta: 'Poupança Normal',
+      id_conta_mae: ordem.id_conta,
+      iban_id: 'PT51',
+      valor: 100000,
+      nome: 'Poupança',
+    })
+    await db.criar('planos', { mes_ano: '11-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' })
+  })
+
+  // Início a 1 de janeiro de há dois anos: os anos 1 e 2 já chegaram; 3 e 4 ainda não.
+  const inicio = `${new Date().getFullYear() - 2}-01-01`
+  await page.goto('/desafios')
+  await page.fill('#desafio-pct-EUR', '10')
+  await page.fill('#desafio-data-EUR', inicio)
+  await page.fill('#simular-anos-EUR', '4')
+  await page.getByRole('button', { name: 'Criar simulação' }).click()
+
+  const taxas = page.getByTestId('desafio-taxa')
+  await expect(taxas).toHaveCount(4)
+  await expect(taxas.nth(0)).toBeDisabled()
+  await expect(taxas.nth(1)).toBeDisabled()
+  await expect(taxas.nth(1)).toHaveAttribute('title', /Data atingida/)
+  await expect(taxas.nth(2)).toBeEnabled()
+  await expect(taxas.nth(3)).toBeEnabled()
+})

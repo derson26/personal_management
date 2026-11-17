@@ -513,6 +513,7 @@ export const de: Record<ChaveMensagem, string> = {
   'desafios.rebasarSucesso': 'Anfangswert aktualisiert.',
   'desafios.ano': 'Jahr {ano}',
   'desafios.taxaAno': 'Satz für Jahr {ano} (%)',
+  'desafios.anoAtingido': 'Datum erreicht: Der Prozentsatz dieses Jahres kann nicht mehr geändert werden.',
   'desafios.percentagemDefinida':
     'In der Herausforderung festgelegter Prozentsatz',
   'desafios.juros': 'Zinsen {valor}',

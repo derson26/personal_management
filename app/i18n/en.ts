@@ -497,6 +497,7 @@ export const en: Record<ChaveMensagem, string> = {
   'desafios.rebasarSucesso': 'Initial value updated.',
   'desafios.ano': 'Year {ano}',
   'desafios.taxaAno': 'Rate for year {ano} (%)',
+  'desafios.anoAtingido': 'Date reached: this year\'s percentage can no longer be changed.',
   'desafios.percentagemDefinida': 'Percentage defined in the challenge',
   'desafios.juros': 'Interest {valor}',
   'desafios.acumulado': 'Accumulated {valor}',

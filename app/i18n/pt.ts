@@ -509,6 +509,7 @@ export const pt = {
   'desafios.rebasarSucesso': 'Valor inicial atualizado.',
   'desafios.ano': 'Ano {ano}',
   'desafios.taxaAno': 'Taxa do ano {ano} (%)',
+  'desafios.anoAtingido': 'Data atingida: a percentagem deste ano já não pode ser alterada.',
   'desafios.percentagemDefinida': 'Percentagem definida no desafio',
   'desafios.juros': 'Juros {valor}',
   'desafios.acumulado': 'Acumulado {valor}',
