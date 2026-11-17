@@ -1,3 +1,10 @@
+# [0.39.0](https://github.com/derson26/personal_management/compare/v0.38.0...v0.39.0) (2026-11-17)
+
+
+### Features
+
+* **painel:** total das contas no cabeçalho de Analisar › Contas ([#50](https://github.com/derson26/personal_management/issues/50)) ([79921c7](https://github.com/derson26/personal_management/commit/79921c7eefbe25d7f0c028211652d4835643e203))
+
 # [0.38.0](https://github.com/derson26/personal_management/compare/v0.37.0...v0.38.0) (2026-11-16)
 
 
