@@ -54,6 +54,16 @@ function rotuloAno(ano: number): string {
 
 const taxas = ref<number[]>([])
 
+/**
+ * Um ano está "atingido" quando a sua data (início + n anos) já chegou: a
+ * percentagem desse ano deixa de poder ser editada.
+ */
+function anoAtingido(ano: number): boolean {
+  if (!form.data_inicio) return false
+  const data = somarAnos(form.data_inicio, ano)
+  return !!data && data <= dataHoje()
+}
+
 const percentagem = computed(() => props.desafio?.percentagem ?? 0)
 
 /** Recomeça com a percentagem do desafio quando ele muda. */
@@ -299,12 +309,19 @@ async function rebasar() {
               />
               <input
                 v-model.number="taxas[i]"
-                :disabled="i === 0"
+                :disabled="i === 0 || anoAtingido(linha.ano)"
                 type="number"
                 step="0.01"
                 class="juros__taxa"
+                data-testid="desafio-taxa"
                 :aria-label="t('desafios.taxaAno', { ano: linha.ano })"
-                :title="i === 0 ? t('desafios.percentagemDefinida') : ''"
+                :title="
+                  anoAtingido(linha.ano)
+                    ? t('desafios.anoAtingido')
+                    : i === 0
+                      ? t('desafios.percentagemDefinida')
+                      : ''
+                "
               />
               <span>%</span>
             </span>

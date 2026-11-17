@@ -516,6 +516,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'desafios.rebasarSucesso': 'Valeur initiale mise à jour.',
   'desafios.ano': 'Année {ano}',
   'desafios.taxaAno': 'Taux de l\u2019année {ano} (%)',
+  'desafios.anoAtingido': 'Date atteinte : le pourcentage de cette année ne peut plus être modifié.',
   'desafios.percentagemDefinida':
     'Pourcentage défini dans le défi',
   'desafios.juros': 'Intérêts {valor}',
