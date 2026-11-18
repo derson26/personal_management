@@ -1,3 +1,10 @@
+# [0.41.0](https://github.com/derson26/personal_management/compare/v0.40.0...v0.41.0) (2026-11-18)
+
+
+### Features
+
+* **planos:** dividir o cartão da Poupança em poupança atual e poupança do plano ([#51](https://github.com/derson26/personal_management/issues/51)) ([efa3d32](https://github.com/derson26/personal_management/commit/efa3d3292ed0d4fac0cdaae3dd961edcb9258cc8))
+
 # [0.40.0](https://github.com/derson26/personal_management/compare/v0.39.0...v0.40.0) (2026-11-17)
 
 
