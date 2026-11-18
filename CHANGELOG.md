@@ -1,3 +1,10 @@
+# [0.44.0](https://github.com/derson26/personal_management/compare/v0.43.0...v0.44.0) (2026-11-18)
+
+
+### Features
+
+* **planos:** cabeçalho dos cartões e histórico de reforços pelo plano escolhido ([#54](https://github.com/derson26/personal_management/issues/54)) ([82fb407](https://github.com/derson26/personal_management/commit/82fb4078d21ec0ede874c973b40b89ec2c597789))
+
 # [0.43.0](https://github.com/derson26/personal_management/compare/v0.42.0...v0.43.0) (2026-11-18)
 
 
