@@ -804,6 +804,7 @@ export const pt = {
   'planos.reforcoFicou': 'reforço passou a {valor}',
   'planos.reforcoSemHistorico': 'Reforço anterior ao histórico',
   'planos.reforcoSemHistoricoNota': 'feito antes de os reforços ficarem registados um a um',
+  'planos.reforcoSoAtivo': 'Este plano está {estado}: só o plano Ativo pode ser reforçado. Em baixo vês os reforços dele.',
   'planos.semReforcos': 'Este plano ainda não tem reforços.',
   'erros.tipoRendimento': 'Depósitos e transferências bancárias não são rendimentos do plano: regista-os no extrato da conta.',
 } satisfies Record<string, string>

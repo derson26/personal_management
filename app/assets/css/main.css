@@ -1366,16 +1366,6 @@ optgroup {
   text-align: right;
 }
 
-/* Rótulo, percentagem e valor na mesma linha: o valor encosta à direita e, se
-   não couber, passa inteiro para a linha de baixo (à direita). */
-.pct__topo .pct__percentagem {
-  margin-right: auto;
-}
-
-.pct__topo .pct__valor {
-  margin-left: auto;
-}
-
 /* Base do cálculo da Poupança do plano (por baixo da linha principal). */
 .pct__base {
   display: flex;

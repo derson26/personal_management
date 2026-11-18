@@ -175,9 +175,11 @@ into `main`.
   `migrarReforcoPlano`, recurso só de leitura `reforcos-plano`): o servidor grava
   uma linha por categoria alterada (diferença com sinal, `reforco_apos`, autor e
   data) em `atualizarComHistoricoDeReforco` (`app/db/regras-plano.ts`), na mesma
-  transação. Por baixo do formulário, «Reforços do plano»
-  (`data-testid="reforcos-historico"`) deixa escolher **qualquer** plano e mostra o
-  total, o reforço por categoria e as alterações; a parte do reforço feita antes do
+  transação. O select **Plano** do formulário deixa escolher **qualquer** plano; só o
+  **Ativo** se reforça (nos outros os campos e o botão ficam desativados, com o aviso
+  `reforco-so-ativo`). Por baixo, «Reforços do plano»
+  (`data-testid="reforcos-historico"`, sem select próprio) segue o plano escolhido e
+  mostra o total, o reforço por categoria e as alterações; a parte do reforço feita antes do
   histórico aparece como «Reforço anterior ao histórico». Apagar o plano apaga o
   histórico (`cascata`). Recursos com `somenteLeitura` são recusados pelo servidor em
   criar/atualizar/remover.
@@ -196,8 +198,8 @@ into `main`.
 - **Cartão da Poupança do plano** (painel e `/planos`, `PoupancaAtual.vue`, classe
   `.pct--poupanca`): no **desktop** (≥ 768 px) fica **na mesma linha** de Necessidade
   e Lazer (`.grelha--pct` sem quebra; os três dividem a largura, a Poupança com
-  um pouco mais); no telemóvel os três empilham. Mostra «Poupança atual», a percentagem e o valor do plano numa linha
-  (`data-testid="poupanca-atual"`); por baixo, a **base do cálculo**
+  um pouco mais); no telemóvel os três empilham. Cabeçalho como os outros: «Poupança atual» e a percentagem, e o valor do plano
+  por baixo (`data-testid="poupanca-atual"`); por baixo, a **base do cálculo**
   (`poupanca-base`: «30% de X», rendimentos registados e, se houver, o transferido
   do plano anterior — o valor é a parte da Poupança de registados + transferido,
   `calcularPlanos`); depois **Contas Poupança** e **Poupança Investimento** (saldo +
@@ -206,8 +208,9 @@ into `main`.
   Total nem Antes/Depois/Variação. O servidor continua a gravar a fotografia da
   poupança ao criar o plano (`Plano.poupanca_inicial`/`poupanca_inicial_em`,
   `app/db/poupanca-plano.ts`, migração `migrarPoupancaPlano`), mas já não é mostrada.
-- **Cartões de Necessidade e Lazer**: rótulo, percentagem e valor na mesma linha
-  (`.pct__topo`); se o valor não couber passa inteiro para baixo, à direita.
+- **Cabeçalho dos cartões do plano** (Necessidade, Lazer e Poupança atual): rótulo à
+  esquerda e percentagem à direita (`.pct__topo`); por baixo, o valor (`.pct__valor`)
+  alinhado à direita, com a percentagem. O resto do cartão fica igual.
 - **Valores nos cartões do plano** (`.pct__*-valor`): nunca partem a meio; se não
   couberem ao lado do rótulo passam inteiros para a linha de baixo, à direita.
 - **Cartões das contas** (`.item--conta` em `/contas` e no painel): nome e IBAN quebram

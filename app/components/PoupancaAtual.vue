@@ -26,9 +26,13 @@ const dinheiro = (valor: number) => formatarDinheiro(valor, sigla.value)
 </script>
 
 <template>
-  <div class="pct__topo" data-testid="poupanca-atual">
-    <span class="badge badge--poupanca">{{ t('planos.poupancaAtual') }}</span>
-    <span class="pct__percentagem">{{ formatarPercentagem(percentagem) }}</span>
+  <!-- Cabeçalho como Necessidade e Lazer: rótulo à esquerda, percentagem à
+       direita e, por baixo, o valor alinhado com a percentagem. -->
+  <div data-testid="poupanca-atual">
+    <div class="pct__topo">
+      <span class="badge badge--poupanca">{{ t('planos.poupancaAtual') }}</span>
+      <span class="pct__percentagem">{{ formatarPercentagem(percentagem) }}</span>
+    </div>
     <span class="pct__valor" data-testid="poupanca-plano-valor">{{ dinheiro(valor) }}</span>
   </div>
 

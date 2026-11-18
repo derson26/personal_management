@@ -143,21 +143,17 @@ const reforcoTotal = computed(() => novoReforco.value.necessidade + novoReforco.
 const disponivel = computed(() => somaOrdem.value - reforcoTotal.value)
 
 // --- Reforços do plano (histórico) -----------------------------------------
-/** Plano cujos reforços se veem (qualquer plano; por omissão o que se reforça). */
-const planoVer = ref('')
-watch(planoAlvo, (novo) => (planoVer.value = novo), { immediate: true })
-
-const planoVerEscolhido = computed(() => (listaPlanos.value ?? []).find((p) => p.id_plano === planoVer.value) ?? null)
-const siglaVer = computed(() => planoVerEscolhido.value?.sigla_da_moeda ?? sigla.value)
+/** Só o plano Ativo se reforça; os outros podem escolher-se para ver os reforços. */
+const podeReforcar = computed(() => planoEscolhido.value?.estado === 'Ativo')
 
 /** Alterações de reforço do plano visto, da mais recente para a mais antiga. */
 const historico = computed(() =>
-  (listaReforcos.value ?? []).filter((r) => `${r.mes_ano}|${r.sigla_da_moeda}` === planoVer.value),
+  (listaReforcos.value ?? []).filter((r) => `${r.mes_ano}|${r.sigla_da_moeda}` === planoAlvo.value),
 )
 
 /** Reforço atual de cada categoria do plano visto (o que conta no plano). */
 const reforcoDoPlanoVer = computed(() => {
-  const linha = (listaPercentagens.value ?? []).find((p) => `${p.mes_ano}|${p.sigla_da_moeda}` === planoVer.value)
+  const linha = (listaPercentagens.value ?? []).find((p) => `${p.mes_ano}|${p.sigla_da_moeda}` === planoAlvo.value)
   return { Necessidade: linha?.reforco_necessidade ?? 0, Lazer: linha?.reforco_lazer ?? 0 }
 })
 
@@ -187,6 +183,8 @@ async function guardar() {
     erro.value = t('planos.erroEscolherPlano')
     return
   }
+
+  if (!podeReforcar.value) return
 
   const atual = percentagemAtual.value
   if (!atual) {
@@ -235,7 +233,6 @@ async function guardar() {
     form.lazer = 0
     modo.necessidade = 'acrescentar'
     modo.lazer = 'acrescentar'
-    planoVer.value = planoAlvo.value
     sucesso.value = t('planos.reforcosGuardados')
   } catch (e) {
     erro.value = mensagemDeErro(e)
@@ -263,12 +260,7 @@ async function guardar() {
       <div class="campo">
         <label for="reforcar-plano">{{ t('comum.plano') }}</label>
         <select id="reforcar-plano" v-model="planoAlvo">
-          <option
-            v-for="plano in listaPlanos"
-            :key="plano.id_plano"
-            :value="plano.id_plano"
-            :disabled="plano.estado !== 'Ativo'"
-          >
+          <option v-for="plano in listaPlanos" :key="plano.id_plano" :value="plano.id_plano">
             {{ nomeDoMes(plano.mes_ano) }} ({{ plano.sigla_da_moeda }})
             {{ plano.estado !== 'Ativo' ? `— ${plano.estado}` : '' }}
           </option>
@@ -277,6 +269,10 @@ async function guardar() {
           {{ t('planos.disponivelReforco', { valor: formatarDinheiro(disponivel, sigla) }) }}
         </small>
       </div>
+
+      <p v-if="planoEscolhido && !podeReforcar" class="aviso aviso--info" data-testid="reforco-so-ativo">
+        {{ t('planos.reforcoSoAtivo', { estado: planoEscolhido.estado }) }}
+      </p>
 
       <template v-if="percentagemAtual">
         <div class="linha">
@@ -294,6 +290,7 @@ async function guardar() {
               type="number"
               step="0.01"
               min="0"
+              :disabled="!podeReforcar"
             />
             <small class="fraco" :data-testid="`reforco-total-${categoria}`">
               {{
@@ -316,7 +313,7 @@ async function guardar() {
                 class="btn btn--pequeno"
                 type="button"
                 :data-testid="`reforco-editar-${categoria}`"
-                :disabled="modo[categoria] === 'acrescentar' && reforcoAtual[categoria] === 0"
+                :disabled="!podeReforcar || (modo[categoria] === 'acrescentar' && reforcoAtual[categoria] === 0)"
                 @click="alternarEdicao(categoria)"
               >
                 {{ modo[categoria] === 'editar' ? t('planos.cancelarEdicaoReforco') : t('planos.editarReforco') }}
@@ -344,7 +341,7 @@ async function guardar() {
         <button
           class="btn btn--primario"
           type="submit"
-          :disabled="aProcessar || !percentagemAtual || disponivel < 0 || abaixoDoMinimo.necessidade || abaixoDoMinimo.lazer"
+          :disabled="aProcessar || !podeReforcar || !percentagemAtual || disponivel < 0 || abaixoDoMinimo.necessidade || abaixoDoMinimo.lazer"
         >
           {{ aProcessar ? t('comum.aGuardar') : t('planos.guardarReforcos') }}
         </button>
@@ -356,26 +353,22 @@ async function guardar() {
   <!-- Reforços do plano: o que já foi reforçado (e quando, e por quem). -->
   <section v-if="listaPlanos?.length" class="cartao" data-testid="reforcos-historico">
     <div class="cartao__topo">
-      <h2>{{ t('planos.reforcosDoPlano') }}</h2>
+      <h2>
+        {{ t('planos.reforcosDoPlano') }}
+        <small v-if="planoEscolhido" class="fraco">
+          · {{ nomeDoMes(planoEscolhido.mes_ano) }} ({{ planoEscolhido.sigla_da_moeda }})
+        </small>
+      </h2>
       <span class="item__valor item__valor--credito" data-testid="reforcos-total">
         {{ t('comum.total') }}:
-        {{ formatarDinheiro(reforcoDoPlanoVer.Necessidade + reforcoDoPlanoVer.Lazer, siglaVer) }}
+        {{ formatarDinheiro(reforcoDoPlanoVer.Necessidade + reforcoDoPlanoVer.Lazer, sigla) }}
       </span>
-    </div>
-
-    <div class="campo">
-      <label for="reforcos-ver-plano">{{ t('comum.plano') }}</label>
-      <select id="reforcos-ver-plano" v-model="planoVer">
-        <option v-for="plano in listaPlanos" :key="plano.id_plano" :value="plano.id_plano">
-          {{ nomeDoMes(plano.mes_ano) }} ({{ plano.sigla_da_moeda }}) — {{ plano.estado }}
-        </option>
-      </select>
     </div>
 
     <div class="subdivisao" data-testid="reforcos-resumo">
       <span v-for="categoria in (['Necessidade', 'Lazer'] as const)" :key="categoria" class="subdivisao__item">
         <span class="badge" :class="CLASSE_REFORCO[categoria]">{{ ROTULO_REFORCO[categoria] }}</span>
-        <span class="subdivisao__valor">{{ formatarDinheiro(reforcoDoPlanoVer[categoria], siglaVer) }}</span>
+        <span class="subdivisao__valor">{{ formatarDinheiro(reforcoDoPlanoVer[categoria], sigla) }}</span>
       </span>
     </div>
 
@@ -388,11 +381,11 @@ async function guardar() {
           </span>
           <small>
             {{ formatarDataHoraUtc(reforco.inserido_em) }}
-            · {{ t('planos.reforcoFicou', { valor: formatarDinheiro(reforco.reforco_apos, siglaVer) }) }}
+            · {{ t('planos.reforcoFicou', { valor: formatarDinheiro(reforco.reforco_apos, sigla) }) }}
           </small>
         </span>
         <span class="item__valor" :class="reforco.valor > 0 ? 'item__valor--credito' : 'item__valor--debito'">
-          {{ reforco.valor > 0 ? '+' : '' }}{{ formatarDinheiro(reforco.valor, siglaVer) }}
+          {{ reforco.valor > 0 ? '+' : '' }}{{ formatarDinheiro(reforco.valor, sigla) }}
         </span>
         <div v-if="reforco.inserido_por" class="item__autor">
           <span class="fraco">{{ t('comum.inseridoPor') }}</span>
@@ -407,7 +400,7 @@ async function guardar() {
           </span>
           <small class="fraco">{{ t('planos.reforcoSemHistoricoNota') }}</small>
         </span>
-        <span class="item__valor item__valor--credito">{{ formatarDinheiro(linha.valor, siglaVer) }}</span>
+        <span class="item__valor item__valor--credito">{{ formatarDinheiro(linha.valor, sigla) }}</span>
       </li>
     </ul>
     <p v-else class="vazio">{{ t('planos.semReforcos') }}</p>
