@@ -1366,19 +1366,36 @@ optgroup {
   text-align: right;
 }
 
-/* Cartão da Poupança dividido em duas secções: a poupança atual (em cima) e a
-   poupança do plano (Antes/Depois/Variação), com a primeira numa caixa própria. */
-.pct__secao--atual {
-  padding: 0.5rem 0.6rem;
-  margin: 0 -0.25rem 0.75rem;
-  border: 1px solid color-mix(in srgb, var(--ok) 35%, var(--borda));
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--ok) 7%, transparent);
+/* Rótulo, percentagem e valor na mesma linha: o valor encosta à direita e, se
+   não couber, passa inteiro para a linha de baixo (à direita). */
+.pct__topo .pct__percentagem {
+  margin-right: auto;
 }
 
-.pct__secao-titulo {
-  font-weight: 700;
-  color: var(--ok);
+.pct__topo .pct__valor {
+  margin-left: auto;
+}
+
+/* Base do cálculo da Poupança do plano (por baixo da linha principal). */
+.pct__base {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  margin-top: 0.35rem;
+  font-size: 0.78rem;
+}
+
+.pct__base-linha {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 0.5rem;
+}
+
+.pct__base-valor {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  margin-left: auto;
 }
 
 /* Cartões de percentagem: centrados; no mobile empilham a largura quase total. */
@@ -1398,6 +1415,18 @@ optgroup {
 @media (min-width: 768px) {
   .grelha--pct .pct {
     flex: 0 1 210px;
+    max-width: 100%;
+  }
+}
+
+/* A Poupança fica por baixo de Necessidade e Lazer, na linha toda. */
+.grelha--pct .pct.pct--poupanca {
+  flex: 1 1 100%;
+  max-width: 98%;
+}
+
+@media (min-width: 768px) {
+  .grelha--pct .pct.pct--poupanca {
     max-width: 100%;
   }
 }

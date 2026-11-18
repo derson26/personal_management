@@ -183,23 +183,20 @@ into `main`.
   (limitado ao que o plano tem para poupar) e Poupança → Ordem soma como reforço.
   Estes valores contam para a regra dos gastos de Poupança, mas já não aparecem
   no cartão.
-- **Cartão da Poupança do plano** (painel e `/planos`): dividido em **duas
-  secções**. Em cima, a **Poupança atual** (`PoupancaAtual.vue`,
-  `data-testid="poupanca-atual"`): o total atual (com a data da última alteração) e
-  a separação entre contas Poupança e investimento (`composicaoPoupanca`). Por
-  baixo, a poupança do plano (componente
-  `PoupancaPlano.vue` + `app/utils/poupanca-plano.ts`), que mostra a percentagem, o
-  valor do plano e **Antes** (fotografia fixa da poupança total quando o plano foi
-  criado: `Plano.poupanca_inicial`/`poupanca_inicial_em`, gravada no servidor em
-  `app/db/poupanca-plano.ts`), **Depois** (poupança total atual, com a data da
-  última alteração: `Conta.atualizado_em`, mantida por trigger) e **Variação**
-  (depois − antes, com seta ↑ verde / ↓ vermelha). A poupança total é a do
-  desafio (`agruparValorBase`: contas Poupança e de investimento, saldo + carteira,
-  na moeda do plano). Sem Gasto, Transferido, Reforço nem Total. Migração
-  `migrarPoupancaPlano`: só o plano Ativo recebe a fotografia na atualização; os
-  planos antigos mostram «—». Quando a migração fotografa, `garantirSchemaSync`
-  devolve `true` e o servidor (`carregar` em `server/lib/espaco.ts`) grava logo a
-  base como nova versão: a fotografia fica fixa e o browser descarrega-a.
+- **Cartão da Poupança do plano** (painel e `/planos`, `PoupancaAtual.vue`, classe
+  `.pct--poupanca`): fica **por baixo** de Necessidade e Lazer e ocupa a **linha
+  toda**. Mostra «Poupança atual», a percentagem e o valor do plano numa linha
+  (`data-testid="poupanca-atual"`); por baixo, a **base do cálculo**
+  (`poupanca-base`: «30% de X», rendimentos registados e, se houver, o transferido
+  do plano anterior — o valor é a parte da Poupança de registados + transferido,
+  `calcularPlanos`); depois **Contas Poupança** e **Poupança Investimento** (saldo +
+  carteira), de `composicaoPoupanca` (`app/utils/poupanca-plano.ts`, a mesma soma do
+  desafio, `agruparValorBase`, na moeda do plano). Sem Gasto, Transferido, Reforço,
+  Total nem Antes/Depois/Variação. O servidor continua a gravar a fotografia da
+  poupança ao criar o plano (`Plano.poupanca_inicial`/`poupanca_inicial_em`,
+  `app/db/poupanca-plano.ts`, migração `migrarPoupancaPlano`), mas já não é mostrada.
+- **Cartões de Necessidade e Lazer**: rótulo, percentagem e valor na mesma linha
+  (`.pct__topo`); se o valor não couber passa inteiro para baixo, à direita.
 - **Valores nos cartões do plano** (`.pct__*-valor`): nunca partem a meio; se não
   couberem ao lado do rótulo passam inteiros para a linha de baixo, à direita.
 - **Cartões das contas** (`.item--conta` em `/contas` e no painel): nome e IBAN quebram
