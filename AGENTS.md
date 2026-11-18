@@ -183,8 +183,12 @@ into `main`.
   (limitado ao que o plano tem para poupar) e Poupança → Ordem soma como reforço.
   Estes valores contam para a regra dos gastos de Poupança, mas já não aparecem
   no cartão.
-- **Cartão da Poupança do plano** (painel e `/planos`, componente
-  `PoupancaPlano.vue` + `app/utils/poupanca-plano.ts`): mostra a percentagem, o
+- **Cartão da Poupança do plano** (painel e `/planos`): dividido em **duas
+  secções**. Em cima, a **Poupança atual** (`PoupancaAtual.vue`,
+  `data-testid="poupanca-atual"`): o total atual (com a data da última alteração) e
+  a separação entre contas Poupança e investimento (`composicaoPoupanca`). Por
+  baixo, a poupança do plano (componente
+  `PoupancaPlano.vue` + `app/utils/poupanca-plano.ts`), que mostra a percentagem, o
   valor do plano e **Antes** (fotografia fixa da poupança total quando o plano foi
   criado: `Plano.poupanca_inicial`/`poupanca_inicial_em`, gravada no servidor em
   `app/db/poupanca-plano.ts`), **Depois** (poupança total atual, com a data da

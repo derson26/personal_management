@@ -774,6 +774,8 @@ export const en: Record<ChaveMensagem, string> = {
   'planos.antes': 'Before',
   'planos.depois': 'After',
   'planos.variacao': 'Change',
+  'planos.poupancaAtualContas': 'Savings accounts',
+  'planos.poupancaAtualInvestimento': 'Investments',
   'planos.erroJaExiste': 'There is already a plan for {mes} in {moeda}.',
   'erros.planoDuplicado': 'There is already a plan for this month in this currency.',
   'erros.moedaConta': 'The currency must be the chosen account\'s currency.',

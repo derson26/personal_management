@@ -33,6 +33,23 @@ export function poupancaTotal(contas: ContaValorBase[], sigla: string): number {
   return agruparValorBase(contas).find((g) => g.sigla_da_moeda === sigla)?.valor_base ?? 0
 }
 
+export type ComposicaoPoupanca = {
+  /** Contas Poupança (Normal/Seguro): saldo. */
+  poupanca: number
+  /** Contas de investimento: saldo + valor atual da carteira. */
+  investimento: number
+  /** poupanca + investimento (= `poupancaTotal`). */
+  total: number
+}
+
+/** Poupança atual numa moeda, separada em contas Poupança e de investimento. */
+export function composicaoPoupanca(contas: ContaValorBase[], sigla: string): ComposicaoPoupanca {
+  const grupo = agruparValorBase(contas).find((g) => g.sigla_da_moeda === sigla)
+  const poupanca = grupo?.poupanca ?? 0
+  const investimento = grupo?.investimento ?? 0
+  return { poupanca, investimento, total: poupanca + investimento }
+}
+
 /** Data (AAAA-MM-DD HH:MM:SS) da última alteração das contas de poupança numa moeda. */
 export function ultimaAlteracaoPoupanca(contas: ContaPoupanca[], sigla: string): string | null {
   let ultima: string | null = null

@@ -294,6 +294,8 @@ const rendimentoTransferido = computed(() => resumoSelecionado.value?.rendimento
             :key="categoria.rotulo"
             class="pct"
           >
+            <!-- Poupança: primeiro a poupança atual, depois a poupança do plano. -->
+            <PoupancaAtual v-if="categoria.tipo === 'Poupanca'" :plano="planoSelecionado" :contas="contas ?? []" />
             <div class="pct__topo">
               <span class="badge" :class="categoria.classe">{{ categoria.rotulo }}</span>
               <span class="pct__percentagem">{{ formatarPercentagem(categoria.percentagem) }}</span>
