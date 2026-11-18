@@ -1,3 +1,10 @@
+# [0.42.0](https://github.com/derson26/personal_management/compare/v0.41.0...v0.42.0) (2026-11-18)
+
+
+### Features
+
+* **planos:** Poupança do plano num cartão em linha com a base do cálculo ([#52](https://github.com/derson26/personal_management/issues/52)) ([595f488](https://github.com/derson26/personal_management/commit/595f488d4735c665d470b159e32a9e373d302a1a))
+
 # [0.41.0](https://github.com/derson26/personal_management/compare/v0.40.0...v0.41.0) (2026-11-18)
 
 
