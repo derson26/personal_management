@@ -130,6 +130,22 @@ test('os reforços aparecem em Reforçar plano (e já não em /rendimentos)', as
   await expect(page.getByTestId('reforcos-resumo')).toContainText('25,00')
   await expect(historico.getByTestId('reforco-linha').first()).toContainText('Inserido por')
 
+  // O select do plano deixa escolher outros planos: o histórico segue o plano
+  // escolhido e só o plano Ativo pode ser reforçado.
+  await page.evaluate(async () => {
+    await window.__db!.criar('planos', { mes_ano: '10-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' })
+  })
+  await page.goto('/planos/reforcar')
+  await expect(page.locator('#reforcar-plano option[value="10-2026|EUR"]')).toBeEnabled()
+  await page.selectOption('#reforcar-plano', '10-2026|EUR')
+  await expect(page.getByTestId('reforco-so-ativo')).toBeVisible()
+  await expect(page.locator('button[type="submit"]')).toBeDisabled()
+  await expect(historico).toContainText('Este plano ainda não tem reforços.')
+  await expect(historico.locator('select')).toHaveCount(0)
+  await page.selectOption('#reforcar-plano', '11-2026|EUR')
+  await expect(page.getByTestId('reforco-so-ativo')).toHaveCount(0)
+  await expect(historico.getByTestId('reforco-linha')).toHaveCount(2)
+
   await page.goto('/rendimentos')
   await expect(page.getByTestId('rendimento-reforco')).toHaveCount(0)
   await expect(page.locator('#filtro-rend-tipo option')).toHaveText(['Todos', 'Salario', 'Outros Rendimentos'])

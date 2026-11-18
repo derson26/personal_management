@@ -296,12 +296,13 @@ async function gerarPdfPlano(): Promise<Uint8Array> {
               :rendimento-transferido="rendimentoTransferido"
             />
             <template v-else>
-              <!-- Rótulo, percentagem e valor na mesma linha (o valor desce se não couber). -->
+              <!-- Cabeçalho: rótulo à esquerda, percentagem à direita e, por baixo, o valor
+                   alinhado com a percentagem. -->
               <div class="pct__topo">
                 <span class="badge" :class="categoria.classe">{{ categoria.rotulo }}</span>
                 <span class="pct__percentagem">{{ formatarPercentagem(categoria.percentagem) }}</span>
-                <span class="pct__valor">{{ formatarDinheiro(categoria.valor, planoSelecionado.sigla_da_moeda) }}</span>
               </div>
+              <span class="pct__valor">{{ formatarDinheiro(categoria.valor, planoSelecionado.sigla_da_moeda) }}</span>
               <div class="pct__barra" aria-hidden="true">
                 <span :style="{ width: `${categoria.progresso}%` }" />
               </div>

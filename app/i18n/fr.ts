@@ -816,6 +816,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'planos.reforcoFicou': 'renfort désormais {valor}',
   'planos.reforcoSemHistorico': "Renfort antérieur à l'historique",
   'planos.reforcoSemHistoricoNota': 'fait avant que les renforts soient enregistrés un par un',
+  'planos.reforcoSoAtivo': 'Ce plan est {estado} : seul le plan Actif peut être renforcé. Ses renforts sont affichés ci-dessous.',
   'planos.semReforcos': "Ce plan n'a pas encore de renforts.",
   'erros.tipoRendimento': 'Les dépôts et virements bancaires ne sont pas des revenus du plan : enregistre-les dans le relevé du compte.',
 }

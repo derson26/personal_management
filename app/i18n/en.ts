@@ -789,6 +789,7 @@ export const en: Record<ChaveMensagem, string> = {
   'planos.reforcoFicou': 'top-up now {valor}',
   'planos.reforcoSemHistorico': 'Top-up before the history',
   'planos.reforcoSemHistoricoNota': 'made before top-ups were recorded one by one',
+  'planos.reforcoSoAtivo': 'This plan is {estado}: only the Active plan can be topped up. Its top-ups are shown below.',
   'planos.semReforcos': 'This plan has no top-ups yet.',
   'erros.tipoRendimento': 'Bank deposits and transfers are not plan income: record them in the account statement.',
 }

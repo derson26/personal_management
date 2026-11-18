@@ -812,6 +812,7 @@ export const de: Record<ChaveMensagem, string> = {
   'planos.reforcoFicou': 'Aufstockung jetzt {valor}',
   'planos.reforcoSemHistorico': 'Aufstockung vor dem Verlauf',
   'planos.reforcoSemHistoricoNota': 'vor der Einzelerfassung der Aufstockungen erfolgt',
+  'planos.reforcoSoAtivo': 'Dieser Plan ist {estado}: Nur der aktive Plan kann aufgestockt werden. Seine Aufstockungen siehst du unten.',
   'planos.semReforcos': 'Dieser Plan hat noch keine Aufstockungen.',
   'erros.tipoRendimento': 'Bankeinzahlungen und -überweisungen sind keine Planeinnahmen: Erfasse sie im Kontoauszug.',
 }
