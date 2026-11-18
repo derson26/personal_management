@@ -1,3 +1,10 @@
+# [0.43.0](https://github.com/derson26/personal_management/compare/v0.42.0...v0.43.0) (2026-11-18)
+
+
+### Features
+
+* histórico de reforços, rendimentos sem depósitos, listas e PDF no painel ([#53](https://github.com/derson26/personal_management/issues/53)) ([5a1fd2a](https://github.com/derson26/personal_management/commit/5a1fd2a9b32ffd56611e645fa78f19788f3feaf2))
+
 # [0.42.0](https://github.com/derson26/personal_management/compare/v0.41.0...v0.42.0) (2026-11-18)
 
 
