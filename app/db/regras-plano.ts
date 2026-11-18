@@ -52,3 +52,45 @@ export function comRegrasDeReforco<T>(
     return resultado
   })
 }
+
+/** Reforços de Necessidade e Lazer de uma linha de percentagens (em cêntimos). */
+function reforcosDe(ctx: ContextoBD, chave: unknown) {
+  return ctx.consultar(
+    'SELECT mes_ano, sigla_da_moeda, reforco_necessidade, reforco_lazer FROM Percentagem_Plano WHERE id_percentagem_plano = ?',
+    [chave],
+  )[0]
+}
+
+/**
+ * Atualiza as percentagens/reforços (com `comRegrasDeReforco`) e grava no
+ * histórico (`Reforco_Plano`) cada categoria cujo reforço mudou: a diferença,
+ * o reforço depois da alteração e quem a fez. Tudo numa transação.
+ */
+export function atualizarComHistoricoDeReforco<T>(
+  ctx: ContextoBD,
+  chave: unknown,
+  corpo: Record<string, unknown>,
+  escrever: () => T,
+  autor: string,
+): T {
+  if (!CAMPOS.some((campo) => campo in corpo)) return comRegrasDeReforco(ctx, chave, corpo, escrever)
+  return ctx.transacao(() => {
+    const antes = reforcosDe(ctx, chave)
+    const resultado = comRegrasDeReforco(ctx, chave, corpo, escrever)
+    const depois = reforcosDe(ctx, chave)
+    if (!antes || !depois) return resultado
+    for (const [campo, categoria] of [
+      ['reforco_necessidade', 'Necessidade'],
+      ['reforco_lazer', 'Lazer'],
+    ] as const) {
+      const diferenca = Number(depois[campo] ?? 0) - Number(antes[campo] ?? 0)
+      if (!diferenca) continue
+      ctx.executar(
+        `INSERT INTO Reforco_Plano (mes_ano, sigla_da_moeda, categoria, valor, reforco_apos, inserido_por)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [depois.mes_ano, depois.sigla_da_moeda, categoria, diferenca, Number(depois[campo] ?? 0), autor || null],
+      )
+    }
+    return resultado
+  })
+}

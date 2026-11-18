@@ -1419,14 +1419,17 @@ optgroup {
   }
 }
 
-/* A Poupança fica por baixo de Necessidade e Lazer, na linha toda. */
+/* Cartão da Poupança do plano: no telemóvel ocupa a linha toda. */
 .grelha--pct .pct.pct--poupanca {
   flex: 1 1 100%;
   max-width: 98%;
 }
 
+/* No desktop fica na mesma linha de Necessidade e Lazer (um pouco mais larga,
+   pela base do cálculo); no telemóvel empilha como os outros. */
 @media (min-width: 768px) {
   .grelha--pct .pct.pct--poupanca {
+    flex: 0 1 260px;
     max-width: 100%;
   }
 }

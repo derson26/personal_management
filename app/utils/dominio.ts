@@ -72,12 +72,12 @@ export const SUBTIPOS_DE_GASTO = [
   'Outros',
 ] as const
 
-export const TIPOS_DE_RENDIMENTO = [
-  'Salario',
-  'Transferência Bancária',
-  'Deposito',
-  'Outros Rendimentos',
-] as const
+/**
+ * Tipos de rendimento do plano (repartidos por Necessidade, Lazer e Poupança).
+ * Depósitos e transferências bancárias não são rendimentos: são movimentos do
+ * extrato da conta (`/contas/movimentar`) e só aumentam o saldo.
+ */
+export const TIPOS_DE_RENDIMENTO = ['Salario', 'Outros Rendimentos'] as const
 
 export const ESTADOS_PLANO = ['Ativo', 'Anterior', 'Arquivado'] as const
 

@@ -796,6 +796,16 @@ export const pt = {
   'erros.moedaConta': 'A moeda tem de ser a da conta escolhida.',
   'comum.semContaNaMoeda': 'Não tens contas em {moeda}. Cria uma conta nessa moeda:',
   'erros.poupancaMoeda': 'A conta Poupança tem de estar ligada a uma conta à Ordem da mesma moeda.',
+  'comum.imprimir': 'Imprimir',
+  'painel.rendimentoTotal': 'Rendimento total do plano',
+  'planos.reforcosDoPlano': 'Reforços do plano',
+  'planos.reforcoAcrescentado': 'Reforço',
+  'planos.reforcoReduzido': 'Redução do reforço',
+  'planos.reforcoFicou': 'reforço passou a {valor}',
+  'planos.reforcoSemHistorico': 'Reforço anterior ao histórico',
+  'planos.reforcoSemHistoricoNota': 'feito antes de os reforços ficarem registados um a um',
+  'planos.semReforcos': 'Este plano ainda não tem reforços.',
+  'erros.tipoRendimento': 'Depósitos e transferências bancárias não são rendimentos do plano: regista-os no extrato da conta.',
 } satisfies Record<string, string>
 
 export type ChaveMensagem = keyof typeof pt

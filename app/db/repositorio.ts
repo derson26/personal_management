@@ -29,6 +29,8 @@ export type ConfigRecurso = {
   chaveDe?: (corpo: Record<string, unknown>) => unknown
   /** Executado após criar/atualizar/apagar (ex.: recalcular estados dos planos). */
   aposMudanca?: (ctx: ContextoBD) => void
+  /** Só leitura: o servidor grava-o sozinho e recusa criar/atualizar/remover pela API. */
+  somenteLeitura?: boolean
 }
 
 export interface ContextoBD {
@@ -84,6 +86,7 @@ export const RECURSOS: Record<string, ConfigRecurso> = {
       { tabela: 'Gasto', coluna: "mes_ano || '|' || sigla_da_moeda" },
       { tabela: 'Rendimento', coluna: "mes_ano || '|' || sigla_da_moeda" },
       { tabela: 'Percentagem_Plano', coluna: "mes_ano || '|' || sigla_da_moeda" },
+      { tabela: 'Reforco_Plano', coluna: "mes_ano || '|' || sigla_da_moeda" },
     ],
     aposMudanca: atualizarEstadosPlano,
   },
@@ -231,6 +234,19 @@ export const RECURSOS: Record<string, ConfigRecurso> = {
     decimais: [],
     filtros: ['id_conta', 'tipo_operacao', 'data'],
     ordem: 'data DESC, id_movimento DESC',
+  },
+  // Histórico dos reforços do plano: gravado pelo servidor ao atualizar os
+  // reforços (`app/db/regras-plano.ts`); só se lê.
+  'reforcos-plano': {
+    tabela: 'Reforco_Plano',
+    chave: 'id_reforco',
+    colunas: [],
+    obrigatorios: [],
+    inteiros: [],
+    decimais: [],
+    filtros: ['mes_ano', 'sigla_da_moeda', 'categoria'],
+    ordem: 'inserido_em DESC, id_reforco DESC',
+    somenteLeitura: true,
   },
 }
 

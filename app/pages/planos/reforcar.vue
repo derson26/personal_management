@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Conta, Gasto, Movimento, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
+import type { Conta, Gasto, Movimento, PercentagensPlano, Plano, ReforcoPlano, Rendimento } from '~/types/dominio'
 import { calcularPlanos, transferenciasPoupancaPorMes } from '~/utils/plano'
 
 const { t } = useI18n()
@@ -14,6 +14,7 @@ const { data: listaRendimentos } = useDados<Rendimento>('rendimentos')
 const { data: listaPercentagens, refresh: refreshPercentagens } = useDados<PercentagensPlano>(
   'percentagens-plano',
 )
+const { data: listaReforcos, refresh: refreshReforcos } = useDados<ReforcoPlano>('reforcos-plano')
 
 const erro = ref('')
 const sucesso = ref('')
@@ -141,6 +142,43 @@ const reforcoTotal = computed(() => novoReforco.value.necessidade + novoReforco.
 /** Disponível para reforço = saldo das contas à Ordem e carteiras - reforços (depois de guardar). */
 const disponivel = computed(() => somaOrdem.value - reforcoTotal.value)
 
+// --- Reforços do plano (histórico) -----------------------------------------
+/** Plano cujos reforços se veem (qualquer plano; por omissão o que se reforça). */
+const planoVer = ref('')
+watch(planoAlvo, (novo) => (planoVer.value = novo), { immediate: true })
+
+const planoVerEscolhido = computed(() => (listaPlanos.value ?? []).find((p) => p.id_plano === planoVer.value) ?? null)
+const siglaVer = computed(() => planoVerEscolhido.value?.sigla_da_moeda ?? sigla.value)
+
+/** Alterações de reforço do plano visto, da mais recente para a mais antiga. */
+const historico = computed(() =>
+  (listaReforcos.value ?? []).filter((r) => `${r.mes_ano}|${r.sigla_da_moeda}` === planoVer.value),
+)
+
+/** Reforço atual de cada categoria do plano visto (o que conta no plano). */
+const reforcoDoPlanoVer = computed(() => {
+  const linha = (listaPercentagens.value ?? []).find((p) => `${p.mes_ano}|${p.sigla_da_moeda}` === planoVer.value)
+  return { Necessidade: linha?.reforco_necessidade ?? 0, Lazer: linha?.reforco_lazer ?? 0 }
+})
+
+/**
+ * Reforços feitos antes de haver histórico: a parte do reforço atual que as
+ * linhas do histórico não explicam (uma linha por categoria).
+ */
+const semHistorico = computed(() =>
+  (['Necessidade', 'Lazer'] as const)
+    .map((categoria) => ({
+      categoria,
+      valor:
+        reforcoDoPlanoVer.value[categoria] -
+        historico.value.filter((r) => r.categoria === categoria).reduce((soma, r) => soma + r.valor, 0),
+    }))
+    .filter((linha) => linha.valor !== 0),
+)
+
+const CLASSE_REFORCO = { Necessidade: 'badge--necessidade', Lazer: 'badge--lazer' } as const
+const ROTULO_REFORCO = computed(() => ({ Necessidade: t('comum.necessidades'), Lazer: t('comum.lazer') }))
+
 async function guardar() {
   erro.value = ''
   sucesso.value = ''
@@ -191,9 +229,14 @@ async function guardar() {
   aProcessar.value = true
   try {
     await percentagens.atualizar(atual.id_percentagem_plano, corpo)
-    await refreshPercentagens()
+    await Promise.all([refreshPercentagens(), refreshReforcos()])
+    // Fica na página: o reforço novo aparece logo no histórico, por baixo.
+    form.necessidade = 0
+    form.lazer = 0
+    modo.necessidade = 'acrescentar'
+    modo.lazer = 'acrescentar'
+    planoVer.value = planoAlvo.value
     sucesso.value = t('planos.reforcosGuardados')
-    await navigateTo('/planos')
   } catch (e) {
     erro.value = mensagemDeErro(e)
   } finally {
@@ -308,5 +351,65 @@ async function guardar() {
         <NuxtLink class="btn" to="/planos">{{ t('planos.verPlanos') }}</NuxtLink>
       </div>
     </form>
+  </section>
+
+  <!-- Reforços do plano: o que já foi reforçado (e quando, e por quem). -->
+  <section v-if="listaPlanos?.length" class="cartao" data-testid="reforcos-historico">
+    <div class="cartao__topo">
+      <h2>{{ t('planos.reforcosDoPlano') }}</h2>
+      <span class="item__valor item__valor--credito" data-testid="reforcos-total">
+        {{ t('comum.total') }}:
+        {{ formatarDinheiro(reforcoDoPlanoVer.Necessidade + reforcoDoPlanoVer.Lazer, siglaVer) }}
+      </span>
+    </div>
+
+    <div class="campo">
+      <label for="reforcos-ver-plano">{{ t('comum.plano') }}</label>
+      <select id="reforcos-ver-plano" v-model="planoVer">
+        <option v-for="plano in listaPlanos" :key="plano.id_plano" :value="plano.id_plano">
+          {{ nomeDoMes(plano.mes_ano) }} ({{ plano.sigla_da_moeda }}) — {{ plano.estado }}
+        </option>
+      </select>
+    </div>
+
+    <div class="subdivisao" data-testid="reforcos-resumo">
+      <span v-for="categoria in (['Necessidade', 'Lazer'] as const)" :key="categoria" class="subdivisao__item">
+        <span class="badge" :class="CLASSE_REFORCO[categoria]">{{ ROTULO_REFORCO[categoria] }}</span>
+        <span class="subdivisao__valor">{{ formatarDinheiro(reforcoDoPlanoVer[categoria], siglaVer) }}</span>
+      </span>
+    </div>
+
+    <ul v-if="historico.length || semHistorico.length" class="lista">
+      <li v-for="reforco in historico" :key="reforco.id_reforco" class="item" data-testid="reforco-linha">
+        <span class="item__principal">
+          <span>
+            <span class="badge" :class="CLASSE_REFORCO[reforco.categoria]">{{ ROTULO_REFORCO[reforco.categoria] }}</span>
+            {{ reforco.valor > 0 ? t('planos.reforcoAcrescentado') : t('planos.reforcoReduzido') }}
+          </span>
+          <small>
+            {{ formatarDataHoraUtc(reforco.inserido_em) }}
+            · {{ t('planos.reforcoFicou', { valor: formatarDinheiro(reforco.reforco_apos, siglaVer) }) }}
+          </small>
+        </span>
+        <span class="item__valor" :class="reforco.valor > 0 ? 'item__valor--credito' : 'item__valor--debito'">
+          {{ reforco.valor > 0 ? '+' : '' }}{{ formatarDinheiro(reforco.valor, siglaVer) }}
+        </span>
+        <div v-if="reforco.inserido_por" class="item__autor">
+          <span class="fraco">{{ t('comum.inseridoPor') }}</span>
+          <strong>{{ reforco.inserido_por }}</strong>
+        </div>
+      </li>
+      <li v-for="linha in semHistorico" :key="`sem-${linha.categoria}`" class="item" data-testid="reforco-sem-historico">
+        <span class="item__principal">
+          <span>
+            <span class="badge" :class="CLASSE_REFORCO[linha.categoria]">{{ ROTULO_REFORCO[linha.categoria] }}</span>
+            {{ t('planos.reforcoSemHistorico') }}
+          </span>
+          <small class="fraco">{{ t('planos.reforcoSemHistoricoNota') }}</small>
+        </span>
+        <span class="item__valor item__valor--credito">{{ formatarDinheiro(linha.valor, siglaVer) }}</span>
+      </li>
+    </ul>
+    <p v-else class="vazio">{{ t('planos.semReforcos') }}</p>
   </section>
 </template>

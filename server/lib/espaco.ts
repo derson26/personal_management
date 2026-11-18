@@ -24,7 +24,7 @@ import {
   type Linha,
 } from '../../app/db/repositorio'
 import { comRegrasDeGasto } from '../../app/db/regras-gastos'
-import { comRegrasDeReforco } from '../../app/db/regras-plano'
+import { atualizarComHistoricoDeReforco } from '../../app/db/regras-plano'
 import { fotografarPoupanca } from '../../app/db/poupanca-plano'
 import {
   exigirPlanoAtivoData,
@@ -164,6 +164,10 @@ async function gravar(idEspaco: number, atual: EmCache, idUtilizador: number): P
 const COM_AUTOR = new Set(['gastos', 'rendimentos'])
 
 function aplicar(ctx: ContextoBD, op: Operacao, autor: string): unknown {
+  // Recursos só de leitura (ex.: histórico dos reforços) não se escrevem pela API.
+  if ((op.tipo === 'criar' || op.tipo === 'atualizar' || op.tipo === 'remover') && configRecurso(op.recurso).somenteLeitura) {
+    throw new ErroHttp(400, 'Este recurso é só de leitura.')
+  }
   switch (op.tipo) {
     case 'criar': {
       const config = configRecurso(op.recurso)
@@ -213,7 +217,10 @@ function aplicar(ctx: ContextoBD, op: Operacao, autor: string): unknown {
         }
       }
       // Reforços do plano: editar para baixo só sem deixar totais negativos (app/db/regras-plano.ts).
-      if (op.recurso === 'percentagens-plano') return comRegrasDeReforco(ctx, chave, corpo, atualizar)
+      // Cada alteração de reforço fica no histórico (Reforco_Plano), com o autor.
+      if (op.recurso === 'percentagens-plano') {
+        return atualizarComHistoricoDeReforco(ctx, chave, corpo, atualizar, autor)
+      }
       if (op.recurso !== 'gastos') return atualizar()
       return comRegrasDeGasto(ctx, corpo, obterRecurso(ctx, config, chave), atualizar)
     }
@@ -240,6 +247,7 @@ function aplicar(ctx: ContextoBD, op: Operacao, autor: string): unknown {
         ctx.executar('DELETE FROM Posicao_Investimento')
         ctx.executar('DELETE FROM Desafio')
         ctx.executar('DELETE FROM Percentagem_Plano')
+        ctx.executar('DELETE FROM Reforco_Plano')
         ctx.executar('DELETE FROM Plano')
         if (op.zerar) {
           ctx.executar('DELETE FROM Movimento')

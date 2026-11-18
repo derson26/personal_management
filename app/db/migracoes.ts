@@ -306,6 +306,56 @@ export function migrarPlanoMoeda(db: Database, schemaSql: string): boolean {
   return true
 }
 
+/** Histórico dos reforços do plano (tabela nova; os reforços antigos não têm histórico). */
+export function migrarReforcoPlano(db: Database): void {
+  db.run(`
+    CREATE TABLE IF NOT EXISTS Reforco_Plano (
+      id_reforco INTEGER PRIMARY KEY AUTOINCREMENT,
+      mes_ano TEXT NOT NULL,
+      sigla_da_moeda TEXT NOT NULL,
+      categoria TEXT NOT NULL CHECK (categoria IN ('Necessidade', 'Lazer')),
+      valor INTEGER NOT NULL CHECK (valor != 0),
+      reforco_apos INTEGER NOT NULL CHECK (reforco_apos >= 0),
+      inserido_por TEXT,
+      inserido_em TEXT NOT NULL DEFAULT (datetime('now'))
+    )
+  `)
+}
+
+/** Tipos de rendimento que deixaram de ser rendimentos do plano (passam a movimentos do extrato). */
+export const TIPOS_RENDIMENTO_PARA_EXTRATO = ['Deposito', 'Transferência Bancária'] as const
+
+/**
+ * Depósitos e transferências bancárias deixam de ser rendimentos do plano (não
+ * são repartidos por Necessidade, Lazer e Poupança): cada um passa a ser só o
+ * movimento `Depósito` que já tinha no extrato da conta (o saldo não muda).
+ * Devolve `true` quando converteu algum (a base tem de ser gravada).
+ */
+export function migrarRendimentosParaExtrato(db: Database): boolean {
+  if (!colunas(db, 'Rendimento').length) return false
+  const marcas = TIPOS_RENDIMENTO_PARA_EXTRATO.map(() => '?').join(', ')
+  const ids = (db.exec(`SELECT id_rendimento FROM Rendimento WHERE tipo_de_rendimento IN (${marcas})`, [
+    ...TIPOS_RENDIMENTO_PARA_EXTRATO,
+  ])[0]?.values ?? []).map((linha) => Number(linha[0]))
+  if (!ids.length) return false
+  db.run('BEGIN')
+  try {
+    for (const id of ids) {
+      // Desliga o movimento do rendimento (o trigger de apagar o rendimento já não o leva).
+      db.run(
+        "UPDATE Movimento SET origem = NULL, origem_id = NULL, tipo_operacao = 'Depósito' WHERE origem = 'Rendimento' AND origem_id = ?",
+        [id],
+      )
+      db.run('DELETE FROM Rendimento WHERE id_rendimento = ?', [id])
+    }
+    db.run('COMMIT')
+  } catch (erro) {
+    db.run('ROLLBACK')
+    throw erro
+  }
+  return true
+}
+
 /**
  * Aplica as migrações. Devolve `true` quando alguma mudou dados que têm de ficar
  * gravados (a fotografia da poupança do plano); o resto é idempotente.
@@ -318,7 +368,9 @@ export function garantirSchemaSync(db: Database, schemaSql: string): boolean {
   const planoMoeda = migrarPlanoMoeda(db, schemaSql)
   migrarInseridoPor(db)
   migrarTipoCarteira(db)
-  const dadosAlterados = migrarPoupancaPlano(db) || planoMoeda
+  migrarReforcoPlano(db)
+  const extrato = migrarRendimentosParaExtrato(db)
+  const dadosAlterados = migrarPoupancaPlano(db) || planoMoeda || extrato
 
   db.run(`
     CREATE TABLE IF NOT EXISTS Evento (
