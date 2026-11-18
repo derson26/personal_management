@@ -167,6 +167,8 @@ async function apagar(idPlano: string) {
           style="flex-basis: 100%; margin-top: 0.5rem"
         >
           <div v-for="categoria in categoriasDoPlano(plano)" :key="categoria.rotulo" class="pct">
+            <!-- Poupança: primeiro a poupança atual, depois a poupança do plano. -->
+            <PoupancaAtual v-if="categoria.tipo === 'Poupanca'" :plano="plano" :contas="listaContas ?? []" />
             <div class="pct__topo">
               <span class="badge" :class="categoria.classe">{{ categoria.rotulo }}</span>
               <span class="pct__percentagem">{{ formatarPercentagem(categoria.percentagem) }}</span>

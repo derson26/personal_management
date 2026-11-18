@@ -1366,6 +1366,21 @@ optgroup {
   text-align: right;
 }
 
+/* Cartão da Poupança dividido em duas secções: a poupança atual (em cima) e a
+   poupança do plano (Antes/Depois/Variação), com a primeira numa caixa própria. */
+.pct__secao--atual {
+  padding: 0.5rem 0.6rem;
+  margin: 0 -0.25rem 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--ok) 35%, var(--borda));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ok) 7%, transparent);
+}
+
+.pct__secao-titulo {
+  font-weight: 700;
+  color: var(--ok);
+}
+
 /* Cartões de percentagem: centrados; no mobile empilham a largura quase total. */
 .grelha--pct {
   display: flex;

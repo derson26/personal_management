@@ -5,7 +5,7 @@ import { criarContextoSqlJs } from '../../app/db/contexto-sqljs'
 import { configRecurso, criarRecurso } from '../../app/db/repositorio'
 import { fotografarPoupanca } from '../../app/db/poupanca-plano'
 import { migrarPoupancaPlano } from '../../app/db/migracoes'
-import { resumoPoupancaPlano, setaVariacao, type ContaPoupanca } from '../../app/utils/poupanca-plano'
+import { composicaoPoupanca, resumoPoupancaPlano, setaVariacao, type ContaPoupanca } from '../../app/utils/poupanca-plano'
 
 const conta = (parcial: Partial<ContaPoupanca>): ContaPoupanca => ({
   id_conta: 1,
@@ -44,6 +44,18 @@ describe('poupança do plano: antes, depois e variação', () => {
   it('sem fotografia (planos antigos) não há variação', () => {
     const r = resumoPoupancaPlano({ sigla_da_moeda: 'EUR' }, [conta({ valor: 5_000 })])
     expect(r).toMatchObject({ antes: null, depois: 5_000, variacao: null })
+  })
+
+  it('poupança atual: separa contas Poupança e investimento (com carteira), na moeda pedida', () => {
+    const contas = [
+      conta({ id_conta: 1, valor: 100_000 }),
+      conta({ id_conta: 2, subtipo_de_conta: 'Poupança Seguro', valor: 20_000 }),
+      conta({ id_conta: 3, tipo_de_conta: 'Investimento', subtipo_de_conta: null, valor: 10_000, valor_atual: 40_000 }),
+      conta({ id_conta: 4, tipo_de_conta: 'Ordem', subtipo_de_conta: null, valor: 999_999 }),
+      conta({ id_conta: 5, sigla_da_moeda: 'STN', valor: 777 }),
+    ]
+    expect(composicaoPoupanca(contas, 'EUR')).toEqual({ poupanca: 120_000, investimento: 50_000, total: 170_000 })
+    expect(composicaoPoupanca(contas, 'USD')).toEqual({ poupanca: 0, investimento: 0, total: 0 })
   })
 
   it('seta: ↑ sobe, ↓ desce, → igual', () => {

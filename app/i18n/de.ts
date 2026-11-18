@@ -797,6 +797,8 @@ export const de: Record<ChaveMensagem, string> = {
   'planos.antes': 'Vorher',
   'planos.depois': 'Nachher',
   'planos.variacao': 'Veränderung',
+  'planos.poupancaAtualContas': 'Sparkonten',
+  'planos.poupancaAtualInvestimento': 'Investitionen',
   'planos.erroJaExiste': 'Für {mes} gibt es bereits einen Plan in {moeda}.',
   'erros.planoDuplicado': 'Für diesen Monat gibt es bereits einen Plan in dieser Währung.',
   'erros.moedaConta': 'Die Währung muss die des gewählten Kontos sein.',
