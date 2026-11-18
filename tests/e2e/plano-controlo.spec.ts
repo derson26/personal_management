@@ -39,7 +39,7 @@ test('sem plano ativo: depósitos e transferências entre contas à Ordem passam
   expect(resultados).toEqual(['aceite', 'aceite', expect.stringContaining('plano ativo')])
 })
 
-test('Poupança do plano: Antes, Depois e Variação; rendimento mostra o banco', async ({ page }) => {
+test('Poupança do plano: percentagem, base do cálculo e contas; rendimento mostra o banco', async ({ page }) => {
   await page.goto('/')
   await page.waitForLoadState('networkidle')
   await page.evaluate(async () => {
@@ -94,20 +94,18 @@ test('Poupança do plano: Antes, Depois e Variação; rendimento mostra o banco'
   await expect(poupanca.getByText('Gasto')).toHaveCount(0)
   await expect(poupanca.getByText('Transferido')).toHaveCount(0)
   await expect(poupanca.getByText('Total')).toHaveCount(0)
-  // Primeira secção: a poupança atual (250 € em contas Poupança, sem investimento).
+  // Cartão próprio da Poupança, na linha toda, sem Antes/Depois/Variação.
+  await expect(poupanca).toHaveClass(/pct--poupanca/)
+  await expect(poupanca.getByText('Antes')).toHaveCount(0)
+  await expect(poupanca.getByText('Variação')).toHaveCount(0)
+  // Poupança atual · 20% · 200 € (20% de 1000 € de rendimentos registados).
   await expect(poupanca.getByTestId('poupanca-atual')).toContainText('Poupança atual')
-  await expect(poupanca.getByTestId('poupanca-atual-total')).toContainText('250,00')
+  await expect(poupanca.getByTestId('poupanca-atual')).toContainText('20')
+  await expect(poupanca.getByTestId('poupanca-plano-valor')).toContainText('200,00')
+  await expect(poupanca.getByTestId('poupanca-base')).toContainText('1000,00')
+  // Contas Poupança: 300 € entraram e 50 € saíram → 250 €; sem investimento.
   await expect(poupanca.getByTestId('poupanca-atual-contas')).toContainText('250,00')
-  // Antes: fotografia ao criar o plano (a Poupança estava a 0 €).
-  await expect(poupanca.getByTestId('poupanca-antes')).toContainText(/Antes · \d{2}\/\d{2}\/\d{4}/)
-  await expect(poupanca.getByTestId('poupanca-antes')).toContainText('0,00')
-  // Depois: 300 € entraram e 50 € saíram → 250 €.
-  await expect(poupanca.getByTestId('poupanca-depois')).toContainText('250,00')
-  // Variação a verde, com seta para cima.
-  const variacao = poupanca.getByTestId('poupanca-variacao').locator('.pct__total-valor')
-  await expect(variacao).toContainText('↑')
-  await expect(variacao).toContainText('250,00')
-  await expect(variacao).toHaveClass(/pct__valor--ok/)
+  await expect(poupanca.getByTestId('poupanca-atual-investimento')).toContainText('0,00')
 
   await page.goto('/rendimentos')
   await expect(page.getByTestId('rendimento-banco')).toContainText('Banco Ordem')

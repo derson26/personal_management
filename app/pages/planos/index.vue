@@ -166,22 +166,32 @@ async function apagar(idPlano: string) {
           class="grelha grelha--pct"
           style="flex-basis: 100%; margin-top: 0.5rem"
         >
-          <div v-for="categoria in categoriasDoPlano(plano)" :key="categoria.rotulo" class="pct">
-            <!-- Poupança: primeiro a poupança atual, depois a poupança do plano. -->
-            <PoupancaAtual v-if="categoria.tipo === 'Poupanca'" :plano="plano" :contas="listaContas ?? []" />
-            <div class="pct__topo">
-              <span class="badge" :class="categoria.classe">{{ categoria.rotulo }}</span>
-              <span class="pct__percentagem">{{ formatarPercentagem(categoria.percentagem) }}</span>
-            </div>
-            <div v-if="categoria.tipo !== 'Poupanca'" class="pct__barra" aria-hidden="true">
-              <span :style="{ width: `${categoria.progresso}%` }" />
-            </div>
-            <span class="pct__valor">
-              {{ formatarDinheiro(categoria.valor, plano.sigla_da_moeda) }}
-            </span>
-            <!-- Poupança: Antes (fotografia ao criar o plano), Depois (atual) e Variação. -->
-            <PoupancaPlano v-if="categoria.tipo === 'Poupanca'" :plano="plano" :contas="listaContas ?? []" />
+          <div
+            v-for="categoria in categoriasDoPlano(plano)"
+            :key="categoria.rotulo"
+            class="pct"
+            :class="{ 'pct--poupanca': categoria.tipo === 'Poupanca' }"
+          >
+            <!-- Poupança: cartão próprio, na linha toda (por baixo de Necessidade e Lazer). -->
+            <PoupancaAtual
+              v-if="categoria.tipo === 'Poupanca'"
+              :plano="plano"
+              :contas="listaContas ?? []"
+              :percentagem="categoria.percentagem"
+              :valor="categoria.valor"
+              :rendimento-registado="resumos[plano.id_plano]?.rendimentoRegistado ?? 0"
+              :rendimento-transferido="transferidoDoPlano(plano)"
+            />
             <template v-else>
+              <!-- Rótulo, percentagem e valor na mesma linha (o valor desce se não couber). -->
+              <div class="pct__topo">
+                <span class="badge" :class="categoria.classe">{{ categoria.rotulo }}</span>
+                <span class="pct__percentagem">{{ formatarPercentagem(categoria.percentagem) }}</span>
+                <span class="pct__valor">{{ formatarDinheiro(categoria.valor, plano.sigla_da_moeda) }}</span>
+              </div>
+              <div class="pct__barra" aria-hidden="true">
+                <span :style="{ width: `${categoria.progresso}%` }" />
+              </div>
               <hr class="pct__traco" />
               <div class="pct__gasto">
                 <span class="pct__gasto-rotulo">{{ t('comum.gasto') }}</span>

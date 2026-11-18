@@ -5,9 +5,10 @@ import { criarContextoSqlJs } from '../../app/db/contexto-sqljs'
 import { configRecurso, criarRecurso } from '../../app/db/repositorio'
 import { fotografarPoupanca } from '../../app/db/poupanca-plano'
 import { migrarPoupancaPlano } from '../../app/db/migracoes'
-import { composicaoPoupanca, resumoPoupancaPlano, setaVariacao, type ContaPoupanca } from '../../app/utils/poupanca-plano'
+import { composicaoPoupanca } from '../../app/utils/poupanca-plano'
+import type { ContaValorBase } from '../../app/utils/valor-base'
 
-const conta = (parcial: Partial<ContaPoupanca>): ContaPoupanca => ({
+const conta = (parcial: Partial<ContaValorBase>): ContaValorBase => ({
   id_conta: 1,
   nome: 'Conta',
   moeda: 'Euro',
@@ -16,36 +17,10 @@ const conta = (parcial: Partial<ContaPoupanca>): ContaPoupanca => ({
   subtipo_de_conta: 'Poupança Normal',
   valor: 0,
   valor_atual: 0,
-  atualizado_em: null,
   ...parcial,
 })
 
-describe('poupança do plano: antes, depois e variação', () => {
-  it('soma como o desafio (Poupança + investimento com carteira) e calcula a variação', () => {
-    const contas = [
-      conta({ id_conta: 1, valor: 100_000, atualizado_em: '2026-11-05 10:00:00' }),
-      conta({ id_conta: 2, tipo_de_conta: 'Investimento', subtipo_de_conta: null, valor: 10_000, valor_atual: 40_000, atualizado_em: '2026-11-08 09:00:00' }),
-      conta({ id_conta: 3, tipo_de_conta: 'Ordem', subtipo_de_conta: null, valor: 999_999, atualizado_em: '2026-11-09 09:00:00' }),
-    ]
-    const r = resumoPoupancaPlano(
-      { sigla_da_moeda: 'EUR', poupanca_inicial: 120_000, poupanca_inicial_em: '2026-11-01 08:00:00' },
-      contas,
-    )
-    // 1000 + (100 + 400) = 1500 €; a conta à Ordem não conta (nem a sua data).
-    expect(r).toEqual({
-      antes: 120_000,
-      antesEm: '2026-11-01 08:00:00',
-      depois: 150_000,
-      depoisEm: '2026-11-08 09:00:00',
-      variacao: 30_000,
-    })
-  })
-
-  it('sem fotografia (planos antigos) não há variação', () => {
-    const r = resumoPoupancaPlano({ sigla_da_moeda: 'EUR' }, [conta({ valor: 5_000 })])
-    expect(r).toMatchObject({ antes: null, depois: 5_000, variacao: null })
-  })
-
+describe('poupança atual do plano', () => {
   it('poupança atual: separa contas Poupança e investimento (com carteira), na moeda pedida', () => {
     const contas = [
       conta({ id_conta: 1, valor: 100_000 }),
@@ -56,10 +31,6 @@ describe('poupança do plano: antes, depois e variação', () => {
     ]
     expect(composicaoPoupanca(contas, 'EUR')).toEqual({ poupanca: 120_000, investimento: 50_000, total: 170_000 })
     expect(composicaoPoupanca(contas, 'USD')).toEqual({ poupanca: 0, investimento: 0, total: 0 })
-  })
-
-  it('seta: ↑ sobe, ↓ desce, → igual', () => {
-    expect([setaVariacao(1), setaVariacao(-1), setaVariacao(0)]).toEqual(['↑', '↓', '→'])
   })
 })
 
