@@ -1412,9 +1412,15 @@ optgroup {
   max-width: 98%;
 }
 
+/* Desktop: Necessidade, Lazer e Poupança sempre na mesma linha, a dividir a
+   largura (os valores que não couberem descem inteiros, à direita). */
 @media (min-width: 768px) {
+  .grelha--pct {
+    flex-wrap: nowrap;
+  }
+
   .grelha--pct .pct {
-    flex: 0 1 210px;
+    flex: 1 1 0;
     max-width: 100%;
   }
 }
@@ -1429,7 +1435,7 @@ optgroup {
    pela base do cálculo); no telemóvel empilha como os outros. */
 @media (min-width: 768px) {
   .grelha--pct .pct.pct--poupanca {
-    flex: 0 1 260px;
+    flex: 1.25 1 0;
     max-width: 100%;
   }
 }

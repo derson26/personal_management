@@ -195,7 +195,8 @@ into `main`.
   no cartão.
 - **Cartão da Poupança do plano** (painel e `/planos`, `PoupancaAtual.vue`, classe
   `.pct--poupanca`): no **desktop** (≥ 768 px) fica **na mesma linha** de Necessidade
-  e Lazer (um pouco mais largo, 260 px); no telemóvel os três empilham. Mostra «Poupança atual», a percentagem e o valor do plano numa linha
+  e Lazer (`.grelha--pct` sem quebra; os três dividem a largura, a Poupança com
+  um pouco mais); no telemóvel os três empilham. Mostra «Poupança atual», a percentagem e o valor do plano numa linha
   (`data-testid="poupanca-atual"`); por baixo, a **base do cálculo**
   (`poupanca-base`: «30% de X», rendimentos registados e, se houver, o transferido
   do plano anterior — o valor é a parte da Poupança de registados + transferido,
