@@ -20,6 +20,7 @@ export const ESPACAMENTO = 1_000_000
 /** Tabelas com chave primária AUTOINCREMENT (precisam de offset por dispositivo). */
 export const TABELAS_AUTOINCREMENT = [
   'Percentagem_Plano',
+  'Reforco_Plano',
   'Conta',
   'Gasto',
   'Rendimento',

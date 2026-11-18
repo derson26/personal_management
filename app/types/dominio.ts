@@ -22,6 +22,20 @@ export type PercentagensPlano = {
   reforco_necessidade: number
 }
 
+/** Histórico dos reforços do plano (uma linha por alteração; gravado pelo servidor). */
+export type ReforcoPlano = {
+  id_reforco: number
+  mes_ano: string
+  sigla_da_moeda: string
+  categoria: 'Necessidade' | 'Lazer'
+  /** Diferença em cêntimos (positiva ao reforçar, negativa ao baixar). */
+  valor: number
+  /** Reforço total da categoria depois desta alteração. */
+  reforco_apos: number
+  inserido_por: string | null
+  inserido_em: string
+}
+
 export type Conta = {
   id_conta: number
   moeda: string

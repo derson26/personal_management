@@ -37,15 +37,24 @@ export function criarContextoSqlJs(db: Database, offset = 0): ContextoBD {
     }
   }
 
+  // Profundidade das transações abertas: uma transação dentro de outra usa um
+  // SAVEPOINT (o SQLite não aceita BEGIN dentro de BEGIN).
+  let profundidade = 0
+
   function transacao<T>(fn: () => T): T {
-    db.run('BEGIN')
+    const ponto = `pm_sp_${profundidade}`
+    db.run(profundidade === 0 ? 'BEGIN' : `SAVEPOINT ${ponto}`)
+    profundidade++
     try {
       const resultado = fn()
-      db.run('COMMIT')
+      profundidade--
+      db.run(profundidade === 0 ? 'COMMIT' : `RELEASE ${ponto}`)
       return resultado
     } catch (erro) {
+      profundidade--
       try {
-        db.run('ROLLBACK')
+        if (profundidade === 0) db.run('ROLLBACK')
+        else db.run(`ROLLBACK TO ${ponto}; RELEASE ${ponto}`)
       } catch {
         // ignora: a transação pode já ter terminado
       }

@@ -172,7 +172,7 @@ async function apagar(idPlano: string) {
             class="pct"
             :class="{ 'pct--poupanca': categoria.tipo === 'Poupanca' }"
           >
-            <!-- Poupança: cartão próprio, na linha toda (por baixo de Necessidade e Lazer). -->
+            <!-- Poupança: cartão próprio (na mesma linha no desktop; empilhado no telemóvel). -->
             <PoupancaAtual
               v-if="categoria.tipo === 'Poupanca'"
               :plano="plano"

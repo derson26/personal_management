@@ -14,6 +14,10 @@ import { ErroRecurso, type ContextoBD, type Linha } from './repositorio'
 import { ERRO_MOEDA_CONTA, siglaDaConta } from './regras-gastos'
 
 export const ERRO_RENDIMENTO_SEM_PLANO = 'Só podes registar rendimentos no plano ativo.'
+export const ERRO_TIPO_RENDIMENTO =
+  'Depósitos e transferências bancárias não são rendimentos do plano: regista-os no extrato da conta.'
+/** Tipos de rendimento aceites (os outros que a BD ainda conhece passaram para o extrato). */
+const TIPOS_RENDIMENTO_ACEITES = new Set(['Salario', 'Outros Rendimentos'])
 export const ERRO_OPERACAO_SEM_PLANO =
   'Só podes registar movimentos e transferências no mês do plano ativo. Cria o plano primeiro.'
 
@@ -33,6 +37,9 @@ function ehPlanoAtivo(ctx: ContextoBD, mesAno: string, sigla: string): boolean {
  * rendimento antes de atualizar.
  */
 export function exigirPlanoAtivoRendimento(ctx: ContextoBD, corpo: Record<string, unknown>, atual: Linha | null) {
+  if (corpo.tipo_de_rendimento !== undefined && !TIPOS_RENDIMENTO_ACEITES.has(String(corpo.tipo_de_rendimento))) {
+    throw new ErroRecurso(ERRO_TIPO_RENDIMENTO)
+  }
   const mesAno = String(corpo.mes_ano ?? atual?.mes_ano ?? '')
   const sigla = siglaDaConta(ctx, corpo.id_conta ?? atual?.id_conta)
   const siglaRendimento = corpo.sigla_da_moeda ?? atual?.sigla_da_moeda

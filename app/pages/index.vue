@@ -9,6 +9,8 @@ import type {
 } from '~/types/dominio'
 import { ehContaInvestimento } from '~/utils/dominio'
 import { calcularPlanos, transferenciasPoupancaPorMes, type TipoCategoria } from '~/utils/plano'
+import { gerarPdfAnalise, nomeAnalise, type LinhaAnalise } from '~/utils/analise'
+import { composicaoPoupanca } from '~/utils/poupanca-plano'
 
 const { t } = useI18n()
 
@@ -59,14 +61,6 @@ const planoSelecionado = computed(() =>
 const mesAnoSelecionado = computed(() => planoSelecionado.value?.mes_ano ?? '')
 const moedaAtiva = computed(() => planoSelecionado.value?.sigla_da_moeda ?? MOEDA_PADRAO)
 
-const gastosDoMes = computed(() =>
-  (gastos.value ?? []).filter((g) => g.mes_ano === mesAnoSelecionado.value && g.sigla_da_moeda === moedaAtiva.value),
-)
-const rendimentosDoMes = computed(() =>
-  (rendimentos.value ?? []).filter(
-    (r) => r.mes_ano === mesAnoSelecionado.value && r.sigla_da_moeda === moedaAtiva.value,
-  ),
-)
 
 /** Contas na moeda do plano escolhido. */
 const contasDaMoeda = computed(() => (contas.value ?? []).filter((c) => c.sigla_da_moeda === moedaAtiva.value))
@@ -74,24 +68,6 @@ const contasDaMoeda = computed(() => (contas.value ?? []).filter((c) => c.sigla_
 /** Somatório das contas na moeda do plano (saldo + carteira nas de investimento), como o Total geral de /contas. */
 const totalContas = computed(() => contasDaMoeda.value.reduce((soma, conta) => soma + valorTotalDaConta(conta), 0))
 
-const totalGastos = computed(() => gastosDoMes.value.reduce((s, g) => s + g.valor, 0))
-const totalRendimentos = computed(() => rendimentosDoMes.value.reduce((s, r) => s + r.valor, 0))
-
-const nomeDaConta = computed(() => {
-  const mapa = new Map((contas.value ?? []).map((c) => [c.id_conta, c.nome]))
-  return (id: number) => mapa.get(id) ?? t('painel.conta')
-})
-
-/** Rótulo traduzido do modo de análise selecionado. */
-const rotuloModo = computed(() => {
-  const mapa: Record<string, string> = {
-    Rendimento: t('painel.rendimento'),
-    Gastos: t('painel.gastos'),
-    Contas: t('painel.contas'),
-    Plano: t('painel.dadosPlano'),
-  }
-  return mapa[modo.value] ?? modo.value
-})
 
 /** Resumo do plano selecionado (inclui o rendimento transferido do plano anterior). */
 const resumoSelecionado = computed(() =>
@@ -133,6 +109,76 @@ const categoriasDoPlanoSelecionado = computed(() => {
 })
 
 const rendimentoTransferido = computed(() => resumoSelecionado.value?.rendimentoTransferido ?? 0)
+
+// --- PDF (Analisar › Contas e Dados do plano) ------------------------------
+const linhaVazia: LinhaAnalise = { rotulo: '', detalhe: '', valor: '' }
+
+/** PDF das contas da moeda do plano (saldo + carteira nas de investimento) e o total. */
+async function gerarPdfContas(): Promise<Uint8Array> {
+  const linhas: LinhaAnalise[] = contasDaMoeda.value.map((conta) => ({
+    rotulo: conta.nome,
+    detalhe: [conta.tipo_de_conta, conta.subtipo_de_conta, ibanVisivel(conta)].filter(Boolean).join(' · '),
+    valor: formatarMontante(valorTotalDaConta(conta), conta.sigla_da_moeda),
+  }))
+  linhas.push(linhaVazia, { rotulo: t('comum.total'), detalhe: '', valor: formatarMontante(totalContas.value, moedaAtiva.value), _negrito: '1' })
+  return await gerarPdfAnalise(
+    t('painel.contas'),
+    [
+      { rotulo: t('comum.conta'), chave: 'rotulo', peso: 2 },
+      { rotulo: t('comum.tipo'), chave: 'detalhe', peso: 2.6, alinharDireita: false },
+      { rotulo: t('comum.valor'), chave: 'valor', peso: 1.4 },
+    ],
+    linhas,
+    moedaAtiva.value,
+  )
+}
+
+/** PDF dos dados do plano: rendimento, cada categoria (gasto, reforço, total) e a Poupança. */
+async function gerarPdfPlano(): Promise<Uint8Array> {
+  const plano = planoSelecionado.value!
+  const resumo = resumoSelecionado.value
+  const m = (valor: number) => formatarMontante(valor, plano.sigla_da_moeda)
+  const linhas: LinhaAnalise[] = [
+    { rotulo: t('planos.poupancaRendimentos'), detalhe: '', valor: m(resumo?.rendimentoRegistado ?? 0) },
+  ]
+  if (rendimentoTransferido.value > 0) {
+    linhas.push({ rotulo: t('planos.poupancaTransferido'), detalhe: '', valor: m(rendimentoTransferido.value) })
+  }
+  linhas.push({ rotulo: t('painel.rendimentoTotal'), detalhe: '', valor: m(resumo?.rendimentoTotal ?? 0), _negrito: '1' })
+  for (const c of categoriasDoPlanoSelecionado.value ?? []) {
+    linhas.push(linhaVazia)
+    if (c.tipo === 'Poupanca') {
+      const composicao = composicaoPoupanca(contas.value ?? [], plano.sigla_da_moeda)
+      linhas.push(
+        { rotulo: t('planos.poupancaAtual'), detalhe: formatarPercentagem(c.percentagem), valor: m(c.valor), _negrito: '1' },
+        {
+          rotulo: `   ${t('planos.poupancaBase', { pct: formatarPercentagem(c.percentagem), total: m(resumo?.rendimentoTotal ?? 0) })}`,
+          detalhe: '',
+          valor: '',
+        },
+        { rotulo: `   ${t('planos.poupancaAtualContas')}`, detalhe: '', valor: m(composicao.poupanca) },
+        { rotulo: `   ${t('planos.poupancaAtualInvestimento')}`, detalhe: '', valor: m(composicao.investimento) },
+      )
+      continue
+    }
+    linhas.push(
+      { rotulo: c.rotulo, detalhe: formatarPercentagem(c.percentagem), valor: m(c.valor), _negrito: '1' },
+      { rotulo: `   ${t('painel.gasto')}`, detalhe: '', valor: m(c.gasto) },
+      { rotulo: `   ${t('painel.reforco')}`, detalhe: '', valor: m(c.reforco) },
+      { rotulo: `   ${t('painel.total')}`, detalhe: '', valor: m(c.total) },
+    )
+  }
+  return await gerarPdfAnalise(
+    t('painel.dadosPlano'),
+    [
+      { rotulo: '', chave: 'rotulo', peso: 3.2 },
+      { rotulo: '', chave: 'detalhe', peso: 0.8 },
+      { rotulo: '', chave: 'valor', peso: 1.6 },
+    ],
+    linhas,
+    `${nomeDoMes(plano.mes_ano)} · ${plano.moeda} (${plano.sigla_da_moeda}) · ${plano.estado}`,
+  )
+}
 </script>
 
 <template>
@@ -186,85 +232,29 @@ const rendimentoTransferido = computed(() => resumoSelecionado.value?.rendimento
     <p class="vazio">{{ t('painel.escolhePretendes') }}</p>
   </section>
 
+  <!-- Rendimento e Gastos: as mesmas listas (e filtros) de /rendimentos e /gastos. -->
+  <RendimentosLista v-else-if="planoSelecionado && modo === 'Rendimento'" :mes="mesAnoSelecionado" painel />
+  <GastosLista v-else-if="planoSelecionado && modo === 'Gastos'" :mes="mesAnoSelecionado" painel />
+
   <section v-else-if="planoSelecionado && modo" class="cartao">
-    <div v-if="modo !== 'Plano'" class="cartao__topo">
-      <h2 v-if="modo === 'Contas'">{{ t('painel.contas') }}</h2>
-      <h2 v-else>{{ rotuloModo }} {{ t('painel.de') }} {{ nomeDoMes(mesAnoSelecionado) }}</h2>
+    <div v-if="modo === 'Contas'" class="cartao__topo">
+      <h2>{{ t('painel.contas') }}</h2>
       <span
-        v-if="modo === 'Rendimento' || modo === 'Gastos'"
-        class="item__valor"
-        :class="modo === 'Rendimento' ? 'item__valor--credito' : 'item__valor--debito'"
-      >
-        {{ formatarDinheiro(modo === 'Rendimento' ? totalRendimentos + rendimentoTransferido : totalGastos, moedaAtiva) }}
-      </span>
-      <span
-        v-else-if="modo === 'Contas' && contasDaMoeda.length"
+        v-if="contasDaMoeda.length"
         class="item__valor"
         :class="{ 'item__valor--debito': totalContas < 0 }"
         data-testid="painel-total-contas"
       >
         {{ formatarDinheiro(totalContas, moedaAtiva) }}
       </span>
+      <BotoesPdf :gerar="gerarPdfContas" :nome="nomeAnalise('contas')" :desativado="!contasDaMoeda.length" />
+    </div>
+    <div v-else class="cartao__topo">
+      <h2>{{ t('painel.dadosPlano') }}</h2>
+      <BotoesPdf :gerar="gerarPdfPlano" :nome="nomeAnalise('plano')" />
     </div>
 
-    <template v-if="modo === 'Rendimento'">
-      <ul v-if="rendimentosDoMes.length || rendimentoTransferido > 0" class="lista">
-        <li v-if="rendimentoTransferido > 0" class="item">
-          <span class="item__principal">
-            <span>↪ {{ t('planos.rendimentoTransferido') }}</span>
-            <small class="fraco">{{ t('planos.rendimentoTransferidoNota') }}</small>
-          </span>
-          <span class="item__valor item__valor--credito">
-            {{ formatarDinheiro(rendimentoTransferido, moedaAtiva) }}
-          </span>
-        </li>
-        <li v-for="rendimento in rendimentosDoMes" :key="rendimento.id_rendimento" class="item">
-          <span class="item__principal">
-            <span>{{ rendimento.descricao }}</span>
-            <small>
-              {{ rendimento.tipo_de_rendimento }} · {{ nomeDaConta(rendimento.id_conta) }}
-            </small>
-          </span>
-          <span class="item__valor item__valor--credito">
-            {{ formatarDinheiro(rendimento.valor, rendimento.sigla_da_moeda) }}
-          </span>
-          <div v-if="rendimento.inserido_por" class="item__autor" data-testid="inserido-por">
-            <span class="fraco">{{ t('comum.inseridoPor') }}</span>
-            <strong>{{ rendimento.inserido_por }}</strong>
-          </div>
-        </li>
-      </ul>
-      <p v-else class="vazio">{{ t('painel.semRendimentos') }}</p>
-    </template>
-
-    <template v-else-if="modo === 'Gastos'">
-      <ul v-if="gastosDoMes.length" class="lista">
-        <li v-for="gasto in gastosDoMes" :key="gasto.id_gasto" class="item">
-          <span class="item__principal">
-            <span>
-              {{ gasto.descricao }}
-              <span class="badge" :class="CLASSE_TIPO_GASTO[gasto.tipo_de_gasto]">
-                {{ gasto.tipo_de_gasto }}
-              </span>
-            </span>
-            <small>
-              {{ gasto.subtipo }}<template v-if="gasto.data"> · {{ formatarData(gasto.data) }}</template>
-              · {{ t('painel.conta') }} {{ nomeDaConta(gasto.id_conta) }}
-            </small>
-          </span>
-          <span class="item__valor item__valor--debito">
-            {{ formatarDinheiro(gasto.valor, gasto.sigla_da_moeda) }}
-          </span>
-          <div v-if="gasto.inserido_por" class="item__autor" data-testid="inserido-por">
-            <span class="fraco">{{ t('comum.inseridoPor') }}</span>
-            <strong>{{ gasto.inserido_por }}</strong>
-          </div>
-        </li>
-      </ul>
-      <p v-else class="vazio">{{ t('painel.semGastos') }}</p>
-    </template>
-
-    <template v-else-if="modo === 'Plano'">
+    <template v-if="modo === 'Plano'">
       <div style="display: flex; align-items: flex-start; flex-wrap: wrap; gap: 0.75rem">
         <div class="item__principal" style="flex: 1 1 14rem">
           <span>
@@ -295,7 +285,7 @@ const rendimentoTransferido = computed(() => resumoSelecionado.value?.rendimento
             class="pct"
             :class="{ 'pct--poupanca': categoria.tipo === 'Poupanca' }"
           >
-            <!-- Poupança: cartão próprio, na linha toda (por baixo de Necessidade e Lazer). -->
+            <!-- Poupança: cartão próprio (na mesma linha no desktop; empilhado no telemóvel). -->
             <PoupancaAtual
               v-if="categoria.tipo === 'Poupanca'"
               :plano="planoSelecionado"

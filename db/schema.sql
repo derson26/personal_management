@@ -43,6 +43,21 @@ CREATE TABLE IF NOT EXISTS Percentagem_Plano (
   FOREIGN KEY (mes_ano, sigla_da_moeda) REFERENCES Plano(mes_ano, sigla_da_moeda)
 );
 
+-- Histórico dos reforços do plano (Necessidade e Lazer): uma linha por alteração,
+-- gravada pelo servidor ao atualizar `Percentagem_Plano.reforco_*`. `valor` é a
+-- diferença (positiva ao reforçar, negativa ao baixar) e `reforco_apos` o reforço
+-- total da categoria depois da alteração.
+CREATE TABLE IF NOT EXISTS Reforco_Plano (
+  id_reforco INTEGER PRIMARY KEY AUTOINCREMENT,
+  mes_ano TEXT NOT NULL,
+  sigla_da_moeda TEXT NOT NULL,
+  categoria TEXT NOT NULL CHECK (categoria IN ('Necessidade', 'Lazer')),
+  valor INTEGER NOT NULL CHECK (valor != 0),
+  reforco_apos INTEGER NOT NULL CHECK (reforco_apos >= 0),
+  inserido_por TEXT,
+  inserido_em TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS Conta (
   id_conta INTEGER PRIMARY KEY AUTOINCREMENT,
   moeda TEXT NOT NULL,

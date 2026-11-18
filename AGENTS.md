@@ -29,6 +29,8 @@ into `main`.
     sessão, o menu mostra só o idioma e a Informação (que tem um botão **Login** no
     topo, para `/entrar`).
   - `app/components/SubNav.vue` - abas Ver/Inserir de cada secção.
+  - `app/components/RendimentosLista.vue` / `GastosLista.vue` - listas de
+    `/rendimentos` e `/gastos`, também usadas no painel; `BotoesPdf.vue` - PDF.
   - `app/pages/contas/movimentar.vue` - depósito, transferência entre contas e levantamento.
   - `app/utils/` - `formato.ts` (dinheiro/%/mês), `dominio.ts` (listas permitidas +
     `ehContaInvestimento`), `valor-base.ts`, `moedas.ts`, `relatorio.ts` (PDF),
@@ -145,11 +147,9 @@ into `main`.
   Necessidade + Lazer de um plano entra no plano seguinte (por ordem de mês) e é
   distribuída pelas percentagens deste. A Poupança não passa (fica guardada). Em
   `/rendimentos` aparece uma só linha por plano que recebeu sobra (> 0), com as
-  percentagens desse plano. Os **reforços** de Necessidade/Lazer do plano
-  (`Percentagem_Plano.reforco_*`) também aparecem em `/rendimentos` como uma linha
-  calculada por plano («Reforço do plano», `data-testid="rendimento-reforco"`), com o
-  valor de cada categoria; tal como o transferido, escondem-se ao filtrar por conta ou
-  tipo e não entram no Total. Na análise (`rendimentos/analise.vue`) cada plano
+  percentagens desse plano. Os **reforços** de Necessidade/Lazer do plano já **não
+  aparecem em `/rendimentos`**: veem-se em `/planos/reforcar` (ver «Reforços do
+  plano»). Na análise (`rendimentos/analise.vue`) cada plano
   mostra os rendimentos registados, o reforço e o total (registados + reforço); um
   plano só com reforço também aparece. O transferido não entra nas análises.
 - **Gastos e plano** (`app/db/regras-gastos.ts`, aplicado no servidor em cada
@@ -170,7 +170,17 @@ into `main`.
   reforço** troca o campo para o **novo valor do reforço** (pode baixar) e mostra o
   mínimo permitido; baixar só é aceite se nenhuma categoria ficar com o total negativo
   (o servidor verifica numa transação, com `calcularPlanos`, e desfaz a escrita se
-  ficar). A Poupança não é reforçada à mão (guarda sempre 0).
+  ficar). A Poupança não é reforçada à mão (guarda sempre 0). Depois de guardar, a
+  página fica aberta. **Histórico** (tabela `Reforco_Plano`, migração
+  `migrarReforcoPlano`, recurso só de leitura `reforcos-plano`): o servidor grava
+  uma linha por categoria alterada (diferença com sinal, `reforco_apos`, autor e
+  data) em `atualizarComHistoricoDeReforco` (`app/db/regras-plano.ts`), na mesma
+  transação. Por baixo do formulário, «Reforços do plano»
+  (`data-testid="reforcos-historico"`) deixa escolher **qualquer** plano e mostra o
+  total, o reforço por categoria e as alterações; a parte do reforço feita antes do
+  histórico aparece como «Reforço anterior ao histórico». Apagar o plano apaga o
+  histórico (`cascata`). Recursos com `somenteLeitura` são recusados pelo servidor em
+  criar/atualizar/remover.
 - **O plano controla as operações** (`app/db/regras-operacoes.ts`, aplicado no
   servidor em `server/lib/espaco.ts`): rendimentos só no plano **Ativo**; movimentos
   do extrato (depósitos, acertos, ...) e transferências só com a data no mês do plano
@@ -184,8 +194,9 @@ into `main`.
   Estes valores contam para a regra dos gastos de Poupança, mas já não aparecem
   no cartão.
 - **Cartão da Poupança do plano** (painel e `/planos`, `PoupancaAtual.vue`, classe
-  `.pct--poupanca`): fica **por baixo** de Necessidade e Lazer e ocupa a **linha
-  toda**. Mostra «Poupança atual», a percentagem e o valor do plano numa linha
+  `.pct--poupanca`): no **desktop** (≥ 768 px) fica **na mesma linha** de Necessidade
+  e Lazer (`.grelha--pct` sem quebra; os três dividem a largura, a Poupança com
+  um pouco mais); no telemóvel os três empilham. Mostra «Poupança atual», a percentagem e o valor do plano numa linha
   (`data-testid="poupanca-atual"`); por baixo, a **base do cálculo**
   (`poupanca-base`: «30% de X», rendimentos registados e, se houver, o transferido
   do plano anterior — o valor é a parte da Poupança de registados + transferido,
@@ -204,6 +215,16 @@ into `main`.
   saldo fica na linha de baixo; o resumo por categoria (`.grelha--resumo`, 2 × 2 a
   partir de 640 px) e o Total geral nunca partem o número: se não couber passa inteiro
   para baixo, à direita.
+- **Painel › Analisar › Rendimento / Gastos**: as mesmas listas de `/rendimentos` e
+  `/gastos` (componentes `RendimentosLista.vue` e `GastosLista.vue`, com filtros,
+  Ver/Editar/Apagar; as páginas só os incluem). No painel recebem `mes` (o mês do
+  plano escolhido, filtro inicial) e `painel` (sem seletor de moeda; com PDF).
+- **PDF no painel**: cada modo do Analisar (Rendimento, Gastos, Contas, Dados do
+  plano) tem `BotoesPdf.vue` («Descarregar PDF» e «Imprimir»). Os PDF usam
+  `gerarPdfAnalise` (`app/utils/analise.ts`: pesos das colunas, texto cortado com «…»,
+  linhas `_negrito`, `textoPdf` troca caracteres fora do WinAnsi por «?»). Imprimir
+  (`imprimirPdf` em `app/utils/download.ts`) carrega o PDF num iframe escondido e
+  chama `print()`; se falhar, abre-o num separador.
 - **Painel › Analisar › Contas** (`app/pages/index.vue`): o cabeçalho mostra o
   **somatório das contas** da moeda do plano (`totalContas`, `data-testid="painel-total-contas"`):
   saldo + carteira nas contas de investimento, como o Total geral de `/contas`.
@@ -217,6 +238,14 @@ into `main`.
 - **Tabelas de análise** (`gastos`, `rendimentos` e `contas/analise.vue`):
   a `.tabela` fica dentro de `.tabela-scroll`, que faz scroll horizontal quando a
   largura não chega (telemóvel ou desktop); as células não quebram linha.
+- **Tipos de rendimento** (`TIPOS_DE_RENDIMENTO`): só `Salario` e `Outros
+  Rendimentos`. Depósitos e transferências bancárias **não são rendimentos** (não se
+  repartem por Necessidade/Lazer/Poupança): fazem-se em `/contas/movimentar` e ficam
+  só no extrato. O servidor recusa os tipos antigos (`ERRO_TIPO_RENDIMENTO` em
+  `exigirPlanoAtivoRendimento`); a CHECK da BD ainda os aceita. Migração
+  `migrarRendimentosParaExtrato`: os rendimentos `Deposito`/`Transferência Bancária`
+  passam a movimentos `Depósito` do extrato (desliga `origem`, apaga o rendimento; o
+  saldo não muda) e a base é gravada como nova versão.
 - **Rendimentos** (`/rendimentos`): o rodapé de cada rendimento mostra a conta onde
   foi creditado («Creditado em: nome · IBAN/ID»).
 - **Quem inseriu** (gastos e rendimentos): `Gasto.inserido_por`/`Rendimento.inserido_por`
@@ -346,7 +375,7 @@ into `main`.
 - **CSP/hardening** (`nuxt.config.ts` → `nitro.routeRules`): CSP estrita onde dá
   (`object-src none`, `frame-ancestors none`, `connect-src 'self'`), mantendo o
   que o Nuxt 4 (importmap inline) e o sql.js (WASM) exigem (`script-src
-  'unsafe-inline' 'wasm-unsafe-eval'`). O `v-html` é usado **só** em strings i18n
+  'unsafe-inline' 'wasm-unsafe-eval'`) e `frame-src 'self' blob:` (imprimir PDF). O `v-html` é usado **só** em strings i18n
   estáticas.
 
 ## Commands
@@ -392,6 +421,8 @@ assíncrono `getFile`/`createWritable` para Safari mais antigo.
   mantém os testes unitários (sql.js em Node) em `tests/unit/` alinhados.
 - Regras de negócio implementadas por triggers (não no código): conversão de
   percentagens, débito/crédito e reversão de saldos, recusa de saldo insuficiente.
+- `ContextoBD.transacao` (sql.js) é reentrante: dentro de outra transação usa um
+  `SAVEPOINT`, e desfazer a interior não desfaz a exterior.
 - Browser: o `OpfsStorage` (`app/db/storage.ts`) corre as operações **em fila** e
   grava de forma **atómica** (`<nome>.tmp` + marca `<nome>.tmp.ok`).
 - Build: o servidor é gerado num só ficheiro (`nitro.inlineDynamicImports`): com

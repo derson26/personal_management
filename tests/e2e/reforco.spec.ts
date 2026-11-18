@@ -32,7 +32,8 @@ test('os reforços somam-se e podem ser editados sem deixar a categoria negativa
   await page.fill('#reforco-necessidade', '50')
   await expect(page.getByTestId('reforco-total-necessidade')).toContainText('50,00')
   await page.click('button[type="submit"]')
-  await expect(page).toHaveURL(/\/planos$/)
+  // Fica na página: o reforço aparece logo no histórico do plano.
+  await expect(page.getByTestId('reforcos-total')).toContainText('50,00')
   expect(await reforcoNecessidade()).toBe(5000)
 
   // 2.º reforço: +20 € soma-se ao anterior (70 €), não o substitui.
@@ -41,7 +42,7 @@ test('os reforços somam-se e podem ser editados sem deixar a categoria negativa
   await page.fill('#reforco-necessidade', '20')
   await expect(page.getByTestId('reforco-total-necessidade')).toContainText('70,00')
   await page.click('button[type="submit"]')
-  await expect(page).toHaveURL(/\/planos$/)
+  await expect(page.getByTestId('reforcos-total')).toContainText('70,00')
   expect(await reforcoNecessidade()).toBe(7000)
 
   // Editar: com 30 € gastos em Necessidade, o reforço (70 €) pode baixar até 30 €.
@@ -72,8 +73,13 @@ test('os reforços somam-se e podem ser editados sem deixar a categoria negativa
   await page.fill('#reforco-necessidade', '40')
   await expect(page.getByTestId('reforco-total-necessidade')).toContainText('40,00')
   await page.click('button[type="submit"]')
-  await expect(page).toHaveURL(/\/planos$/)
+  await expect(page.getByTestId('reforcos-total')).toContainText('40,00')
   expect(await reforcoNecessidade()).toBe(4000)
+  // Histórico: +50, +20 e −30 (do mais recente para o mais antigo).
+  const linhas = page.getByTestId('reforco-linha')
+  await expect(linhas).toHaveCount(3)
+  await expect(linhas.nth(0)).toContainText('30,00')
+  await expect(linhas.nth(0)).toContainText('Redução')
 
   // O servidor recusa uma edição que deixaria a categoria negativa.
   const mensagem = await page.evaluate(async (id) => {
@@ -88,7 +94,7 @@ test('os reforços somam-se e podem ser editados sem deixar a categoria negativa
   expect(await reforcoNecessidade()).toBe(4000)
 })
 
-test('os reforços de Necessidade e Lazer aparecem em /rendimentos', async ({ page }) => {
+test('os reforços aparecem em Reforçar plano (e já não em /rendimentos)', async ({ page }) => {
   await page.goto('/')
   await page.waitForLoadState('networkidle')
   await page.evaluate(async () => {
@@ -111,27 +117,26 @@ test('os reforços de Necessidade e Lazer aparecem em /rendimentos', async ({ pa
     })
   })
 
-  // Sem reforço: não há linha.
-  await page.goto('/rendimentos')
-  await expect(page.getByTestId('rendimento-reforco')).toHaveCount(0)
-
   await page.goto('/planos/reforcar')
+  await expect(page.getByTestId('reforcos-historico')).toContainText('Este plano ainda não tem reforços.')
   await page.fill('#reforco-necessidade', '50')
   await page.fill('#reforco-lazer', '25')
   await page.click('button[type="submit"]')
-  await expect(page).toHaveURL(/\/planos$/)
+
+  const historico = page.getByTestId('reforcos-historico')
+  await expect(page.getByTestId('reforcos-total')).toContainText('75,00')
+  await expect(historico.getByTestId('reforco-linha')).toHaveCount(2)
+  await expect(page.getByTestId('reforcos-resumo')).toContainText('50,00')
+  await expect(page.getByTestId('reforcos-resumo')).toContainText('25,00')
+  await expect(historico.getByTestId('reforco-linha').first()).toContainText('Inserido por')
 
   await page.goto('/rendimentos')
-  const linha = page.getByTestId('rendimento-reforco')
-  await expect(linha).toHaveCount(1)
-  await expect(linha).toContainText('75,00')
-  await expect(linha).toContainText('50,00')
-  await expect(linha).toContainText('25,00')
-  // Também na análise (Analisar > Rendimentos): coluna Reforço e Total por plano.
+  await expect(page.getByTestId('rendimento-reforco')).toHaveCount(0)
+  await expect(page.locator('#filtro-rend-tipo option')).toHaveText(['Todos', 'Salario', 'Outros Rendimentos'])
+  // Na análise (Rendimentos › Análise) o reforço continua a contar no total do plano.
   await page.goto('/rendimentos/analise')
   const tabela = page.locator('.tabela')
   await expect(tabela.locator('thead')).toContainText('Reforço')
   await expect(tabela.locator('tbody tr')).toHaveCount(1)
   await expect(tabela.locator('tbody tr')).toContainText('75,00')
-  await expect(tabela.locator('tfoot')).toContainText('75,00')
 })
