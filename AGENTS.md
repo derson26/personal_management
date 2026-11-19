@@ -202,8 +202,10 @@ into `main`.
   por baixo (`data-testid="poupanca-atual"`); por baixo, a **base do cálculo**
   (`poupanca-base`: «30% de X», rendimentos registados e, se houver, o transferido
   do plano anterior — o valor é a parte da Poupança de registados + transferido,
-  `calcularPlanos`); depois **Contas Poupança** e **Poupança Investimento** (saldo +
-  carteira), de `composicaoPoupanca` (`app/utils/poupanca-plano.ts`, a mesma soma do
+  `calcularPlanos`); depois **Contas Poupança** (todas as contas do tipo Poupança, incluindo a
+  Poupança Investimento com a carteira) e **Poupança Investimento** (contas do tipo
+  Investimento, saldo + carteira) — separadas pelo **tipo de conta**, como o resumo
+  de `/contas` —, de `composicaoPoupanca` (`app/utils/poupanca-plano.ts`, a mesma soma do
   desafio, `agruparValorBase`, na moeda do plano). Sem Gasto, Transferido, Reforço,
   Total nem Antes/Depois/Variação. O servidor continua a gravar a fotografia da
   poupança ao criar o plano (`Plano.poupanca_inicial`/`poupanca_inicial_em`,

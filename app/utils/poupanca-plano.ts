@@ -8,19 +8,34 @@
 import { agruparValorBase, type ContaValorBase } from './valor-base'
 
 export type ComposicaoPoupanca = {
-  /** Contas Poupança (Normal/Seguro): saldo. */
+  /**
+   * Contas do tipo Poupança (Normal, Seguro e Poupança Investimento, esta com a
+   * carteira): o «Conta Poupança» do resumo de `/contas`.
+   */
   poupanca: number
-  /** Contas de investimento: saldo + valor atual da carteira. */
+  /**
+   * Contas do tipo Investimento (corretoras), saldo + carteira: o «Conta Poupança
+   * Investimento» do resumo de `/contas`.
+   */
   investimento: number
-  /** poupanca + investimento (= `poupancaTotal`). */
+  /** poupanca + investimento (= `poupancaTotal`, a soma do desafio). */
   total: number
 }
 
-/** Poupança atual numa moeda, separada em contas Poupança e de investimento. */
+/**
+ * Poupança atual numa moeda, separada pelo **tipo de conta** (como o resumo por
+ * categoria de `/contas` e a análise dos planos): contas Poupança e contas de
+ * Investimento. O valor de cada conta é o do desafio (`agruparValorBase`).
+ */
 export function composicaoPoupanca(contas: ContaValorBase[], sigla: string): ComposicaoPoupanca {
   const grupo = agruparValorBase(contas).find((g) => g.sigla_da_moeda === sigla)
-  const poupanca = grupo?.poupanca ?? 0
-  const investimento = grupo?.investimento ?? 0
+  const tipoDe = new Map(contas.map((c) => [c.id_conta, c.tipo_de_conta]))
+  let poupanca = 0
+  let investimento = 0
+  for (const conta of grupo?.contas ?? []) {
+    if (tipoDe.get(conta.id_conta) === 'Investimento') investimento += conta.base
+    else poupanca += conta.base
+  }
   return { poupanca, investimento, total: poupanca + investimento }
 }
 

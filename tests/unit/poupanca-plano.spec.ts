@@ -30,6 +30,15 @@ describe('poupança atual do plano', () => {
       conta({ id_conta: 5, sigla_da_moeda: 'STN', valor: 777 }),
     ]
     expect(composicaoPoupanca(contas, 'EUR')).toEqual({ poupanca: 120_000, investimento: 50_000, total: 170_000 })
+  })
+
+  it('a Poupança Investimento conta nas contas Poupança (com a carteira); as corretoras no investimento', () => {
+    const contas = [
+      conta({ id_conta: 1, valor: 100_000 }),
+      conta({ id_conta: 2, subtipo_de_conta: 'Poupança Investimento', valor: 30_000, valor_atual: 70_000 }),
+      conta({ id_conta: 3, tipo_de_conta: 'Investimento', subtipo_de_conta: null, valor: 5_000, valor_atual: 15_000 }),
+    ]
+    expect(composicaoPoupanca(contas, 'EUR')).toEqual({ poupanca: 200_000, investimento: 20_000, total: 220_000 })
     expect(composicaoPoupanca(contas, 'USD')).toEqual({ poupanca: 0, investimento: 0, total: 0 })
   })
 })
