@@ -1,3 +1,10 @@
+## [0.44.1](https://github.com/derson26/personal_management/compare/v0.44.0...v0.44.1) (2026-11-19)
+
+
+### Bug Fixes
+
+* **planos:** Contas Poupança e Poupança Investimento pelo tipo de conta ([#55](https://github.com/derson26/personal_management/issues/55)) ([6ab10a1](https://github.com/derson26/personal_management/commit/6ab10a1df2299df55ef306d8f66a65eaea4b8057))
+
 # [0.44.0](https://github.com/derson26/personal_management/compare/v0.43.0...v0.44.0) (2026-11-18)
 
 
