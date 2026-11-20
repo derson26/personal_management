@@ -89,6 +89,12 @@ const taxasDoForm = computed(() => {
 /** Conversão com os valores dos campos (atualiza logo, antes de guardar). */
 const resultado = computed(() => (destino.value ? integrar(totais.value, destino.value, taxasDoForm.value) : null))
 
+/** Valor de uma moeda convertido para o destino (null sem destino, sem taxa ou na própria moeda). */
+function convertidoDe(sigla: string): number | null {
+  if (!destino.value || sigla === destino.value) return null
+  return resultado.value?.linhas.find((l) => l.sigla === sigla)?.convertido ?? null
+}
+
 /** Taxas alteradas (válidas e diferentes das guardadas). */
 const alteradas = computed(() =>
   origens.value.filter((linha) => {
@@ -151,6 +157,14 @@ async function guardarTaxas() {
           {{ linha.moeda }} ({{ linha.sigla }}) · {{ t('contas.integradaNumContas', { n: linha.contas }) }}
         </span>
         <span class="indicador__valor">{{ formatarDinheiro(linha.total, linha.sigla) }}</span>
+        <!-- Resultado da conversão (a verde, por baixo do valor), quando há moeda e taxa. -->
+        <small
+          v-if="convertidoDe(linha.sigla) !== null"
+          class="indicador__convertido"
+          :data-testid="`integrada-convertido-${linha.sigla}`"
+        >
+          ≈ {{ formatarDinheiro(convertidoDe(linha.sigla), destino) }}
+        </small>
       </div>
     </div>
   </section>

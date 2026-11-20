@@ -41,6 +41,9 @@ test('análise integrada: total por moeda e conversão com taxas guardadas', asy
   await expect(tabela.locator('tbody tr').nth(1)).toContainText('800,00') // 24 500 / 30,625
   await expect(page.getByTestId('integrada-total')).toContainText('1800,00')
   await expect(page.getByTestId('integrada-falta-taxa')).toHaveCount(0)
+  // O convertido aparece a verde por baixo do total de cada moeda.
+  await expect(page.getByTestId('integrada-convertido-EUR')).toContainText('1000,00')
+  await expect(page.getByTestId('integrada-convertido-STN')).toContainText('800,00')
 
   // Guardar: as taxas ficam na BD e voltam ao reabrir (a moeda escolhida também).
   await page.getByTestId('integrada-guardar').click()
@@ -57,4 +60,7 @@ test('análise integrada: total por moeda e conversão com taxas guardadas', asy
   await expect(page.locator('#taxa-EUR')).toHaveCount(0)
   await expect(page.getByTestId('integrada-total')).toContainText('1250,00')
   await expect(page.getByTestId('integrada-falta-taxa')).toContainText('STN')
+  // Na própria moeda de destino não há convertido; sem taxa também não.
+  await expect(page.getByTestId('integrada-convertido-EUR')).toHaveCount(0)
+  await expect(page.getByTestId('integrada-convertido-STN')).toHaveCount(0)
 })
