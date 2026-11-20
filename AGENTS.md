@@ -115,7 +115,8 @@ into `main`.
   trigger, e o trigger do `Movimento` debita/credita a conta e recusa
   `Saldo insuficiente`.
 - **Recursos**: o `repositorio.ts` define a whitelist (`planos`, `percentagens-plano`,
-  `contas`, `gastos`, `rendimentos`, `desafios`, `posicoes-investimento`, `movimentos`);
+  `contas`, `gastos`, `rendimentos`, `desafios`, `posicoes-investimento`, `movimentos`,
+  `reforcos-plano` (só leitura), `taxas-cambio`);
   para expor novas tabelas basta acrescentar uma entrada em `RECURSOS`.
 - **Subtipo de conta**: `Conta` tem `subtipo_de_conta` (NULL exceto para `Poupança`),
   com os valores `Poupança Normal`, `Poupança Investimento` e `Poupança Seguro`.
@@ -230,6 +231,16 @@ into `main`.
   linhas `_negrito`, `textoPdf` troca caracteres fora do WinAnsi por «?»). Imprimir
   (`imprimirPdf` em `app/utils/download.ts`) carrega o PDF num iframe escondido e
   chama `print()`; se falhar, abre-o num separador.
+- **Análise integrada** (`/contas/integrada`, botão no «Resumo por categoria» de
+  `/contas`; `app/utils/integrada.ts`): o total das contas em **cada moeda** (todas as
+  moedas, sem o seletor; saldo + carteira nas de investimento) e a conversão para uma
+  moeda à escolha (memorizada em `localStorage` `pm.integrada.destino`): cada moeda
+  convertida e a soma (**património total**, `data-testid="integrada-total"`). As taxas
+  são do utilizador e ficam na BD (tabela `Taxa_Cambio`, migração `migrarTaxaCambio`,
+  recurso `taxas-cambio`, única por par): «1 GBP = ? EUR» (`valor` = unidades da
+  moeda das contas por 1 da moeda de destino; converter = valor ÷ taxa). A conversão
+  atualiza com os campos antes de guardar; uma moeda sem taxa fica fora do total, com
+  aviso; a própria moeda de destino não precisa de taxa. Funciona offline (leitura).
 - **Painel › Analisar › Contas** (`app/pages/index.vue`): o cabeçalho mostra o
   **somatório das contas** da moeda do plano (`totalContas`, `data-testid="painel-total-contas"`):
   saldo + carteira nas contas de investimento, como o Total geral de `/contas`.

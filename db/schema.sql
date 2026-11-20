@@ -58,6 +58,24 @@ CREATE TABLE IF NOT EXISTS Reforco_Plano (
   inserido_em TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- Taxas de câmbio da análise integrada (/contas/integrada), introduzidas pelo
+-- utilizador e guardadas para funcionar sem internet: 1 unidade de
+-- `sigla_destino` (a moeda para onde se converte, ex.: GBP) vale `valor` unidades
+-- de `sigla_moeda` (a moeda das contas, ex.: EUR).
+CREATE TABLE IF NOT EXISTS Taxa_Cambio (
+  id_taxa INTEGER PRIMARY KEY AUTOINCREMENT,
+  sigla_destino TEXT NOT NULL CHECK (length(sigla_destino) = 3),
+  sigla_moeda TEXT NOT NULL CHECK (length(sigla_moeda) = 3 AND sigla_moeda != sigla_destino),
+  valor REAL NOT NULL CHECK (valor > 0),
+  atualizado_em TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (sigla_destino, sigla_moeda)
+);
+
+CREATE TRIGGER IF NOT EXISTS trg_taxa_cambio_atualizado_em AFTER UPDATE OF valor ON Taxa_Cambio
+BEGIN
+  UPDATE Taxa_Cambio SET atualizado_em = datetime('now') WHERE id_taxa = NEW.id_taxa;
+END;
+
 CREATE TABLE IF NOT EXISTS Conta (
   id_conta INTEGER PRIMARY KEY AUTOINCREMENT,
   moeda TEXT NOT NULL,
