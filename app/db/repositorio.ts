@@ -235,6 +235,17 @@ export const RECURSOS: Record<string, ConfigRecurso> = {
     filtros: ['id_conta', 'tipo_operacao', 'data'],
     ordem: 'data DESC, id_movimento DESC',
   },
+  // Taxas de câmbio da análise integrada: 1 `sigla_destino` = `valor` `sigla_moeda`.
+  'taxas-cambio': {
+    tabela: 'Taxa_Cambio',
+    chave: 'id_taxa',
+    colunas: ['sigla_destino', 'sigla_moeda', 'valor'],
+    obrigatorios: ['sigla_destino', 'sigla_moeda', 'valor'],
+    inteiros: [],
+    decimais: ['valor'],
+    filtros: ['sigla_destino', 'sigla_moeda'],
+    ordem: 'sigla_destino, sigla_moeda',
+  },
   // Histórico dos reforços do plano: gravado pelo servidor ao atualizar os
   // reforços (`app/db/regras-plano.ts`); só se lê.
   'reforcos-plano': {
@@ -274,6 +285,9 @@ function mapearErroSqlite(mensagem: string): string {
   }
   if (/unique constraint failed: Plano\./i.test(mensagem)) {
     return 'Já existe um plano neste mês nesta moeda.'
+  }
+  if (/unique constraint failed: Taxa_Cambio\./i.test(mensagem)) {
+    return 'Já existe uma taxa de câmbio para estas moedas.'
   }
   if (/unique constraint failed: Desafio\.moeda/i.test(mensagem)) {
     return 'Já existe um desafio nesta moeda.'

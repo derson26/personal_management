@@ -468,6 +468,9 @@ function setaVariacao(valor: number): string {
         <button class="btn btn--pequeno" @click="navigateTo('/contas/analise')">
           {{ t('comum.analise') }}
         </button>
+        <button class="btn btn--pequeno" data-testid="abrir-integrada" @click="navigateTo('/contas/integrada')">
+          {{ t('contas.integradaTitulo') }}
+        </button>
       </div>
     </div>
 

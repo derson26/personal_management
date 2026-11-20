@@ -113,6 +113,7 @@ export const MAPA_ERROS: Record<string, ChaveMensagem> = {
   'Papel inválido.': 'erros.papelInvalido',
   'Utilizador não encontrado.': 'erros.utilizadorNaoEncontrado',
   'O reforço não pode ficar abaixo do que já foi gasto: o total da categoria ficaria negativo.': 'erros.reforcoNegativo',
+  'Já existe uma taxa de câmbio para estas moedas.': 'erros.taxaCambioDuplicada',
   'Só podes registar rendimentos no plano ativo.': 'erros.rendimentoSemPlanoAtivo',
   'Depósitos e transferências bancárias não são rendimentos do plano: regista-os no extrato da conta.':
     'erros.tipoRendimento',

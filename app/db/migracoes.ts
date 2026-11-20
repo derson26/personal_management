@@ -322,6 +322,24 @@ export function migrarReforcoPlano(db: Database): void {
   `)
 }
 
+/** Taxas de câmbio da análise integrada (tabela nova). */
+export function migrarTaxaCambio(db: Database): void {
+  db.run(`
+CREATE TABLE IF NOT EXISTS Taxa_Cambio (
+  id_taxa INTEGER PRIMARY KEY AUTOINCREMENT,
+  sigla_destino TEXT NOT NULL CHECK (length(sigla_destino) = 3),
+  sigla_moeda TEXT NOT NULL CHECK (length(sigla_moeda) = 3 AND sigla_moeda != sigla_destino),
+  valor REAL NOT NULL CHECK (valor > 0),
+  atualizado_em TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (sigla_destino, sigla_moeda)
+);
+CREATE TRIGGER IF NOT EXISTS trg_taxa_cambio_atualizado_em AFTER UPDATE OF valor ON Taxa_Cambio
+BEGIN
+  UPDATE Taxa_Cambio SET atualizado_em = datetime('now') WHERE id_taxa = NEW.id_taxa;
+END;
+  `)
+}
+
 /** Tipos de rendimento que deixaram de ser rendimentos do plano (passam a movimentos do extrato). */
 export const TIPOS_RENDIMENTO_PARA_EXTRATO = ['Deposito', 'Transferência Bancária'] as const
 
@@ -369,6 +387,7 @@ export function garantirSchemaSync(db: Database, schemaSql: string): boolean {
   migrarInseridoPor(db)
   migrarTipoCarteira(db)
   migrarReforcoPlano(db)
+  migrarTaxaCambio(db)
   const extrato = migrarRendimentosParaExtrato(db)
   const dadosAlterados = migrarPoupancaPlano(db) || planoMoeda || extrato
 

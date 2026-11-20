@@ -36,6 +36,15 @@ export type ReforcoPlano = {
   inserido_em: string
 }
 
+/** Taxa de câmbio da análise integrada: 1 `sigla_destino` = `valor` `sigla_moeda`. */
+export type TaxaCambio = {
+  id_taxa: number
+  sigla_destino: string
+  sigla_moeda: string
+  valor: number
+  atualizado_em: string
+}
+
 export type Conta = {
   id_conta: number
   moeda: string

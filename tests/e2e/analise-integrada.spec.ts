@@ -1,0 +1,49 @@
+import { expect, test } from './ajudantes'
+
+test('análise integrada: total por moeda e conversão com taxas guardadas', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  await page.evaluate(async () => {
+    const db = window.__db!
+    await db.criar('contas', { moeda: 'Euro', sigla_da_moeda: 'EUR', tipo_de_conta: 'Ordem', iban_id: 'PT50', nome: 'Banco', valor: 100000 })
+    await db.criar('contas', {
+      moeda: 'Euro', sigla_da_moeda: 'EUR', tipo_de_conta: 'Investimento', iban_id: 'IB1', nome: 'Corretora',
+      valor: 10000, valor_atual: 15000,
+    })
+    await db.criar('contas', { moeda: 'Dobra', sigla_da_moeda: 'STN', tipo_de_conta: 'Ordem', iban_id: 'ST1', nome: 'BISTP', valor: 2450000 })
+  })
+
+  await page.goto('/contas')
+  await page.getByTestId('abrir-integrada').click()
+  await expect(page).toHaveURL(/\/contas\/integrada$/)
+  // Total em cada moeda (EUR: 1000 + 100 + 150 de carteira).
+  await expect(page.getByTestId('integrada-moeda-EUR')).toContainText('1250,00')
+  await expect(page.getByTestId('integrada-moeda-STN')).toContainText('24')
+
+  // Converter para Libra: 1 GBP = 1,25 EUR e 1 GBP = 30,625 STN.
+  await page.selectOption('#integrada-destino', 'GBP')
+  await expect(page.getByTestId('integrada-falta-taxa')).toContainText('EUR, STN')
+  await page.fill('#taxa-EUR', '1.25')
+  await page.fill('#taxa-STN', '30.625')
+  const tabela = page.getByTestId('integrada-tabela')
+  await expect(tabela.locator('tbody tr').nth(0)).toContainText('1000,00') // 1250 / 1,25
+  await expect(tabela.locator('tbody tr').nth(1)).toContainText('800,00') // 24 500 / 30,625
+  await expect(page.getByTestId('integrada-total')).toContainText('1800,00')
+  await expect(page.getByTestId('integrada-falta-taxa')).toHaveCount(0)
+
+  // Guardar: as taxas ficam na BD e voltam ao reabrir (a moeda escolhida também).
+  await page.getByTestId('integrada-guardar').click()
+  await expect(page.locator('.aviso--ok')).toContainText('Taxas de câmbio guardadas.')
+  const taxas = await page.evaluate(async () => (await window.__db!.listar('taxas-cambio')).length)
+  expect(taxas).toBe(2)
+  await page.reload()
+  await expect(page.locator('#integrada-destino')).toHaveValue('GBP')
+  await expect(page.locator('#taxa-EUR')).toHaveValue('1.25')
+  await expect(page.getByTestId('integrada-total')).toContainText('1800,00')
+
+  // Converter para uma moeda das contas: essa não precisa de taxa.
+  await page.selectOption('#integrada-destino', 'EUR')
+  await expect(page.locator('#taxa-EUR')).toHaveCount(0)
+  await expect(page.getByTestId('integrada-total')).toContainText('1250,00')
+  await expect(page.getByTestId('integrada-falta-taxa')).toContainText('STN')
+})
