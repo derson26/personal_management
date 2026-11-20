@@ -274,11 +274,9 @@ async function guardar() {
       <div class="linha">
         <div class="campo">
           <label for="gasto-valor">{{ t('comum.valorEuro') }}</label>
-          <input
+          <CampoNumero
             id="gasto-valor"
-            v-model.number="form.valor"
-            type="number"
-            step="0.01"
+            v-model="form.valor"
             min="0.01"
           />
           <small

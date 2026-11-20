@@ -160,11 +160,9 @@ async function guardar() {
         </div>
         <div class="campo">
           <label for="posicao-quantidade">{{ t('contas.quantidade') }}</label>
-          <input
+          <CampoNumero
             id="posicao-quantidade"
-            v-model.number="form.quantidade"
-            type="number"
-            step="0.0001"
+            v-model="form.quantidade"
             min="0"
           />
         </div>

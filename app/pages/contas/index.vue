@@ -789,11 +789,9 @@ function setaVariacao(valor: number): string {
         <label for="valor-atual-input">
           {{ t('contas.valorAtualSigla', { sigla: atualizandoValorAtual.sigla_da_moeda }) }}
         </label>
-        <input
+        <CampoNumero
           id="valor-atual-input"
-          v-model.number="valorAtualInput"
-          type="number"
-          step="0.01"
+          v-model="valorAtualInput"
         />
       </div>
       <div class="acoes">
@@ -814,11 +812,9 @@ function setaVariacao(valor: number): string {
         <label for="valor-investir-input">
           {{ t('contas.montanteInvestir', { sigla: investindo.sigla_da_moeda }) }}
         </label>
-        <input
+        <CampoNumero
           id="valor-investir-input"
-          v-model.number="valorInvestirInput"
-          type="number"
-          step="0.01"
+          v-model="valorInvestirInput"
           min="0.01"
         />
         <small class="fraco">
@@ -874,11 +870,9 @@ function setaVariacao(valor: number): string {
         <label for="valor-resgate-input">
           {{ t('contas.valorResgatar', { sigla: resgatando.sigla_da_moeda }) }}
         </label>
-        <input
+        <CampoNumero
           id="valor-resgate-input"
-          v-model.number="valorResgateInput"
-          type="number"
-          step="0.01"
+          v-model="valorResgateInput"
           min="0.01"
           :max="euroDeCentimos(resgatando.valor_atual)"
         />

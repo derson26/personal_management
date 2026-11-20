@@ -443,7 +443,7 @@ async function guardarTransferencia() {
           </div>
           <div class="campo">
             <label for="dep-valor">{{ t('comum.valorSigla', { sigla }) }}</label>
-            <input id="dep-valor" v-model.number="deposito.valor" type="number" step="0.01" placeholder="10,00" />
+            <CampoNumero id="dep-valor" v-model="deposito.valor" placeholder="10,00" />
             <small class="fraco">{{ t('contas.descricaoAcerto') }}</small>
           </div>
         </div>
@@ -505,11 +505,11 @@ async function guardarTransferencia() {
           <div class="linha">
             <div class="campo">
               <label for="lev-valor">{{ t('contas.valorLevantar') }}</label>
-              <input id="lev-valor" v-model.number="levantamento.valor" type="number" step="0.01" min="0.01" placeholder="10,00" />
+              <CampoNumero id="lev-valor" v-model="levantamento.valor" min="0.01" placeholder="10,00" />
             </div>
             <div class="campo">
               <label for="lev-taxa">{{ t('contas.taxaLevantamento') }}</label>
-              <input id="lev-taxa" v-model.number="levantamento.taxa" type="number" step="0.01" min="0" placeholder="0,00" />
+              <CampoNumero id="lev-taxa" v-model="levantamento.taxa" min="0" placeholder="0,00" />
             </div>
           </div>
 
@@ -599,7 +599,7 @@ async function guardarTransferencia() {
           </div>
           <div class="campo">
             <label for="trans-valor">{{ t('comum.valorSigla', { sigla: siglaOrigem }) }}</label>
-            <input id="trans-valor" v-model.number="transferencia.valor" type="number" step="0.01" min="0.01" placeholder="10,00" />
+            <CampoNumero id="trans-valor" v-model="transferencia.valor" min="0.01" placeholder="10,00" />
           </div>
         </div>
 
@@ -612,13 +612,10 @@ async function guardarTransferencia() {
               })
             }}
           </label>
-          <input
+          <CampoNumero
             id="trans-cambio-valor"
-            v-model.number="transferencia.cambio"
-            type="number"
-            step="any"
+            v-model="transferencia.cambio"
             min="0"
-            inputmode="decimal"
             :placeholder="t('contas.cambioPlaceholder')"
           />
           <small class="fraco">
@@ -643,11 +640,9 @@ async function guardarTransferencia() {
 
         <div class="campo">
           <label for="trans-taxa">{{ t('contas.taxaTransferenciaSigla', { sigla: siglaOrigem }) }}</label>
-          <input
+          <CampoNumero
             id="trans-taxa"
-            v-model.number="transferencia.taxa"
-            type="number"
-            step="0.01"
+            v-model="transferencia.taxa"
             min="0"
             placeholder="0,00"
           />

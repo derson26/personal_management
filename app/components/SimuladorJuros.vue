@@ -202,11 +202,9 @@ async function rebasar() {
       <div class="linha">
         <div class="campo">
           <label :for="`desafio-pct-${sigla}`">{{ t('desafios.percentagemAlvo') }}</label>
-          <input
+          <CampoNumero
             :id="`desafio-pct-${sigla}`"
-            v-model.number="form.percentagem"
-            type="number"
-            step="0.01"
+            v-model="form.percentagem"
             min="0.01"
           />
         </div>
@@ -307,11 +305,9 @@ async function rebasar() {
                 :aria-label="t('desafios.objetivoPorAlcancar')"
                 :title="t('desafios.objetivoPorAlcancar')"
               />
-              <input
-                v-model.number="taxas[i]"
+              <CampoNumero
+                v-model="taxas[i]"
                 :disabled="i === 0 || anoAtingido(linha.ano)"
-                type="number"
-                step="0.01"
                 class="juros__taxa"
                 data-testid="desafio-taxa"
                 :aria-label="t('desafios.taxaAno', { ano: linha.ano })"

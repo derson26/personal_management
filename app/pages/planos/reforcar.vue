@@ -284,11 +284,9 @@ async function guardar() {
                   : t(categoria === 'necessidade' ? 'planos.reforcoNecessidades' : 'planos.reforcoLazer')
               }}
             </label>
-            <input
+            <CampoNumero
               :id="`reforco-${categoria}`"
-              v-model.number="form[categoria]"
-              type="number"
-              step="0.01"
+              v-model="form[categoria]"
               min="0"
               :disabled="!podeReforcar"
             />

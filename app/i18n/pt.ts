@@ -821,6 +821,9 @@ export const pt = {
   'contas.integradaEm': 'Em {moeda}',
   'contas.integradaPatrimonio': 'Património total',
   'erros.taxaCambioDuplicada': 'Já existe uma taxa de câmbio para estas moedas.',
+  'comum.numeroInvalido': 'Escreve um número (podes usar vírgula ou ponto).',
+  'comum.numeroMinimo': 'O valor mínimo é {valor}.',
+  'comum.numeroMaximo': 'O valor máximo é {valor}.',
   'planos.semReforcos': 'Este plano ainda não tem reforços.',
   'erros.tipoRendimento': 'Depósitos e transferências bancárias não são rendimentos do plano: regista-os no extrato da conta.',
 } satisfies Record<string, string>
