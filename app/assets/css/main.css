@@ -1507,3 +1507,67 @@ optgroup {
   font-size: 0.8rem;
   font-weight: 600;
 }
+
+/* ---------- Análise integrada: pares de câmbio (moeda ⇄ moeda) ---------- */
+
+.par-cambio {
+  display: grid;
+  gap: 0.3rem;
+  margin-bottom: 0.9rem;
+}
+
+.par-cambio__campos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.par-cambio__lado {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.par-cambio__lado label {
+  font-size: 0.78rem;
+  color: var(--texto-fraco);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.par-cambio__campo {
+  position: relative;
+}
+
+.par-cambio__campo input {
+  width: 100%;
+  padding-right: 3.2rem;
+}
+
+.par-cambio__sigla {
+  position: absolute;
+  right: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  font-weight: 700;
+  color: var(--texto-fraco);
+  pointer-events: none;
+}
+
+.par-cambio__trocar {
+  align-self: end;
+  height: 2.6rem;
+  min-width: 2.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--borda);
+  background: var(--fundo-3);
+  color: var(--texto);
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+.par-cambio__trocar:hover {
+  border-color: var(--primaria);
+}

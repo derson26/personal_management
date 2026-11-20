@@ -817,10 +817,10 @@ export const de: Record<ChaveMensagem, string> = {
   'contas.integradaDescricao': 'Die Summe deiner Konten in jeder Währung (Saldo und bei Anlagekonten das Portfolio).',
   'contas.integradaNumContas': '{n} Konto/Konten',
   'contas.integradaConverter': 'In eine Währung umrechnen',
-  'contas.integradaConverterDescricao': 'Wähle eine Währung und gib an, wie viel 1 Einheit in jeder deiner Währungen wert ist. Die Kurse werden gespeichert und die Umrechnung funktioniert offline.',
+  'contas.integradaConverterDescricao':
+    'Wähle eine Währung und gib in jedem Paar an, wie viel sie in der Währung deiner Konten wert ist (z. B. 1 GBP ⇄ 1,25 EUR oder 100 GBP ⇄ 125 EUR). Die Pfeile tauschen die Seiten. Die Kurse werden gespeichert und die Umrechnung funktioniert offline.',
   'contas.integradaMoedaDestino': 'Umrechnen in',
   'contas.integradaEscolheMoeda': 'Währung wählen',
-  'contas.integradaTaxaGuardada': 'Gespeichert: {taxa} · {data}',
   'contas.integradaSemTaxa': 'Noch kein Kurs für {moeda} gespeichert.',
   'contas.integradaGuardarTaxas': 'Kurse speichern',
   'contas.integradaTaxasGuardadas': 'Wechselkurse gespeichert.',
@@ -832,6 +832,8 @@ export const de: Record<ChaveMensagem, string> = {
   'comum.numeroInvalido': 'Gib eine Zahl ein (Komma oder Punkt möglich).',
   'comum.numeroMinimo': 'Der Mindestwert ist {valor}.',
   'comum.numeroMaximo': 'Der Höchstwert ist {valor}.',
+  'contas.integradaTrocar': 'Seiten tauschen',
+  'contas.integradaGuardadaEm': 'gespeichert am {data}',
   'planos.semReforcos': 'Dieser Plan hat noch keine Aufstockungen.',
   'erros.tipoRendimento': 'Bankeinzahlungen und -überweisungen sind keine Planeinnahmen: Erfasse sie im Kontoauszug.',
 }

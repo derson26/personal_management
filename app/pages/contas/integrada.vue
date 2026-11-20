@@ -55,13 +55,21 @@ const guardadas = computed(() => {
   return mapa
 })
 
-/** Valores dos campos (1 destino = ? moeda); começam com as taxas guardadas. */
-const form = reactive<Record<string, number | null>>({})
+/**
+ * Um par de campos por moeda das contas: quanto da moeda de destino (por
+ * omissão 1) vale quanto da moeda das contas (ex.: 1 GBP ⇄ 1,25 EUR, ou
+ * 100 GBP ⇄ 125 EUR). As setas trocam os lados (só a apresentação). A taxa
+ * guardada é sempre «1 destino = moeda ÷ destino».
+ */
+type Par = { destino: number | null; moeda: number | null; invertido: boolean }
+const pares = reactive<Record<string, Par>>({})
 watch(
   [destino, guardadas, origens],
   () => {
-    for (const chave of Object.keys(form)) delete form[chave]
-    for (const linha of origens.value) form[linha.sigla] = guardadas.value[linha.sigla]?.valor ?? null
+    for (const chave of Object.keys(pares)) delete pares[chave]
+    for (const linha of origens.value) {
+      pares[linha.sigla] = { destino: 1, moeda: guardadas.value[linha.sigla]?.valor ?? null, invertido: false }
+    }
   },
   { immediate: true },
 )
@@ -69,13 +77,34 @@ watch(
 const valida = (valor: number | null | undefined): valor is number =>
   typeof valor === 'number' && Number.isFinite(valor) && valor > 0
 
+/** Taxa de cada moeda a partir do par (null enquanto um dos lados não for válido). */
+const taxasDoForm = computed(() => {
+  const mapa: Record<string, number | null> = {}
+  for (const [sigla, par] of Object.entries(pares)) {
+    mapa[sigla] = valida(par.destino) && valida(par.moeda) ? par.moeda / par.destino : null
+  }
+  return mapa
+})
+
 /** Conversão com os valores dos campos (atualiza logo, antes de guardar). */
-const resultado = computed(() => (destino.value ? integrar(totais.value, destino.value, form) : null))
+const resultado = computed(() => (destino.value ? integrar(totais.value, destino.value, taxasDoForm.value) : null))
 
 /** Taxas alteradas (válidas e diferentes das guardadas). */
 const alteradas = computed(() =>
-  origens.value.filter((linha) => valida(form[linha.sigla]) && form[linha.sigla] !== guardadas.value[linha.sigla]?.valor),
+  origens.value.filter((linha) => {
+    const taxa = taxasDoForm.value[linha.sigla]
+    const guardada = guardadas.value[linha.sigla]?.valor
+    return taxa != null && (guardada === undefined || Math.abs(taxa - guardada) > 1e-12)
+  }),
 )
+
+/** Os dois lados de um par, pela ordem em que aparecem. */
+function lados(sigla: string) {
+  const par = pares[sigla]!
+  const ladoDestino = { chave: 'destino' as const, moeda: destino.value, id: `taxa-${sigla}-${destino.value}` }
+  const ladoMoeda = { chave: 'moeda' as const, moeda: sigla, id: `taxa-${sigla}` }
+  return par.invertido ? [ladoMoeda, ladoDestino] : [ladoDestino, ladoMoeda]
+}
 
 function formatarTaxa(valor: number): string {
   return new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 6 }).format(valor)
@@ -87,7 +116,7 @@ async function guardarTaxas() {
   aGuardar.value = true
   try {
     for (const linha of alteradas.value) {
-      const valor = form[linha.sigla]!
+      const valor = taxasDoForm.value[linha.sigla]!
       const atual = guardadas.value[linha.sigla]
       if (atual) await recursoTaxas.atualizar(atual.id_taxa, { valor })
       else await recursoTaxas.criar({ sigla_destino: destino.value, sigla_moeda: linha.sigla, valor })
@@ -140,25 +169,45 @@ async function guardarTaxas() {
 
     <template v-if="destino && resultado">
       <form v-if="origens.length" @submit.prevent="guardarTaxas">
-        <div class="linha">
-          <div v-for="linha in origens" :key="linha.sigla" class="campo">
-            <label :for="`taxa-${linha.sigla}`">1 {{ destino }} = ? {{ linha.sigla }}</label>
-            <CampoNumero
-              :id="`taxa-${linha.sigla}`"
-              v-model="form[linha.sigla]"
-              min="0"
-              :placeholder="`${linha.sigla} por 1 ${destino}`"
-            />
-            <small v-if="guardadas[linha.sigla]" class="fraco">
-              {{
-                t('contas.integradaTaxaGuardada', {
-                  taxa: `1 ${destino} = ${formatarTaxa(guardadas[linha.sigla]!.valor)} ${linha.sigla}`,
-                  data: formatarDataHoraUtc(guardadas[linha.sigla]!.atualizado_em),
-                })
-              }}
-            </small>
-            <small v-else class="fraco">{{ t('contas.integradaSemTaxa', { moeda: nomeDaMoeda(linha.sigla) }) }}</small>
+        <!-- Um par por moeda das contas: [moeda de destino] ⇄ [moeda das contas]. -->
+        <div
+          v-for="linha in origens"
+          :key="linha.sigla"
+          class="par-cambio"
+          :data-testid="`par-${linha.sigla}`"
+        >
+          <div class="par-cambio__campos">
+            <template v-for="(lado, i) in lados(linha.sigla)" :key="lado.chave">
+              <button
+                v-if="i === 1"
+                class="par-cambio__trocar"
+                type="button"
+                :aria-label="t('contas.integradaTrocar')"
+                :title="t('contas.integradaTrocar')"
+                :data-testid="`trocar-${linha.sigla}`"
+                @click="pares[linha.sigla]!.invertido = !pares[linha.sigla]!.invertido"
+              >
+                ⇄
+              </button>
+              <div class="par-cambio__lado">
+                <label :for="lado.id">{{ nomeDaMoeda(lado.moeda) }}</label>
+                <div class="par-cambio__campo">
+                  <CampoNumero :id="lado.id" v-model="pares[linha.sigla]![lado.chave]" min="0" />
+                  <span class="par-cambio__sigla">{{ lado.moeda }}</span>
+                </div>
+              </div>
+            </template>
           </div>
+          <small class="fraco">
+            <template v-if="taxasDoForm[linha.sigla] != null">
+              1 {{ destino }} = {{ formatarTaxa(taxasDoForm[linha.sigla]!) }} {{ linha.sigla }}
+              · 1 {{ linha.sigla }} = {{ formatarTaxa(1 / taxasDoForm[linha.sigla]!) }} {{ destino }}
+            </template>
+            <template v-else>{{ t('contas.integradaSemTaxa', { moeda: nomeDaMoeda(linha.sigla) }) }}</template>
+            <template v-if="guardadas[linha.sigla]">
+              · {{ t('contas.integradaGuardadaEm', { data: formatarDataHoraUtc(guardadas[linha.sigla]!.atualizado_em) }) }}
+            </template>
+          </small>
         </div>
         <div class="acoes">
           <button class="btn btn--primario" type="submit" :disabled="aGuardar || !alteradas.length" data-testid="integrada-guardar">

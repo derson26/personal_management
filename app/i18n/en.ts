@@ -794,10 +794,10 @@ export const en: Record<ChaveMensagem, string> = {
   'contas.integradaDescricao': 'The total of your accounts in each currency (balance and, in investment accounts, the portfolio).',
   'contas.integradaNumContas': '{n} account(s)',
   'contas.integradaConverter': 'Convert to one currency',
-  'contas.integradaConverterDescricao': 'Choose a currency and enter how much 1 unit of it is worth in each of your currencies. The rates are saved and the conversion works offline.',
+  'contas.integradaConverterDescricao':
+    'Choose a currency and, in each pair, enter how much it is worth in your account currency (e.g. 1 GBP ⇄ 1.25 EUR, or 100 GBP ⇄ 125 EUR). The arrows swap the sides. The rates are saved and the conversion works offline.',
   'contas.integradaMoedaDestino': 'Convert to',
   'contas.integradaEscolheMoeda': 'Choose the currency',
-  'contas.integradaTaxaGuardada': 'Saved: {taxa} · {data}',
   'contas.integradaSemTaxa': 'No rate saved for {moeda} yet.',
   'contas.integradaGuardarTaxas': 'Save rates',
   'contas.integradaTaxasGuardadas': 'Exchange rates saved.',
@@ -809,6 +809,8 @@ export const en: Record<ChaveMensagem, string> = {
   'comum.numeroInvalido': 'Enter a number (you can use a comma or a dot).',
   'comum.numeroMinimo': 'The minimum value is {valor}.',
   'comum.numeroMaximo': 'The maximum value is {valor}.',
+  'contas.integradaTrocar': 'Swap sides',
+  'contas.integradaGuardadaEm': 'saved on {data}',
   'planos.semReforcos': 'This plan has no top-ups yet.',
   'erros.tipoRendimento': 'Bank deposits and transfers are not plan income: record them in the account statement.',
 }

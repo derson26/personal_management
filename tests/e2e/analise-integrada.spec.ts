@@ -23,8 +23,19 @@ test('análise integrada: total por moeda e conversão com taxas guardadas', asy
   // Converter para Libra: 1 GBP = 1,25 EUR e 1 GBP = 30,625 STN.
   await page.selectOption('#integrada-destino', 'GBP')
   await expect(page.getByTestId('integrada-falta-taxa')).toContainText('EUR, STN')
+  // Pares «GBP ⇄ moeda»: o lado da Libra começa em 1.
+  await expect(page.locator('#taxa-EUR-GBP')).toHaveValue('1')
   await page.fill('#taxa-EUR', '1,25') // com vírgula (teclado do iPhone)
-  await page.fill('#taxa-STN', '30.625') // e com ponto
+  // 100 GBP ⇄ 3062,5 STN dá a mesma taxa que 1 GBP ⇄ 30,625 STN (e com ponto).
+  await page.fill('#taxa-STN-GBP', '100')
+  await page.fill('#taxa-STN', '3062.5')
+  await expect(page.getByTestId('par-STN')).toContainText('1 GBP = 30,625 STN')
+  // As setas trocam os lados (a taxa não muda).
+  const par = page.getByTestId('par-EUR')
+  await expect(par.locator('input').first()).toHaveAttribute('id', 'taxa-EUR-GBP')
+  await page.getByTestId('trocar-EUR').click()
+  await expect(par.locator('input').first()).toHaveAttribute('id', 'taxa-EUR')
+  await expect(par).toContainText('1 GBP = 1,25 EUR')
   const tabela = page.getByTestId('integrada-tabela')
   await expect(tabela.locator('tbody tr').nth(0)).toContainText('1000,00') // 1250 / 1,25
   await expect(tabela.locator('tbody tr').nth(1)).toContainText('800,00') // 24 500 / 30,625
