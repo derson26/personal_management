@@ -250,7 +250,10 @@ into `main`.
   por moeda das contas** (`par-<SIGLA>`): [moeda de destino] ⇄ [moeda das contas]
   (ids `taxa-<SIGLA>-<DESTINO>` e `taxa-<SIGLA>`); o lado do destino começa em 1 e a
   taxa é moeda ÷ destino (ex.: 100 GBP ⇄ 125 EUR = 1,25). As setas (`trocar-<SIGLA>`)
-  só trocam os lados. Por baixo mostra as duas taxas (1 GBP = … EUR · 1 EUR = … GBP). A conversão
+  só trocam os lados. Por baixo mostra as duas taxas (1 GBP = … EUR · 1 EUR = … GBP). Nos cartões do
+  total por moeda, por baixo do valor, aparece o **convertido** a verde e pequeno
+  (`.indicador__convertido`, `integrada-convertido-<SIGLA>`; não na própria moeda de
+  destino nem sem taxa). A conversão
   atualiza com os campos antes de guardar; uma moeda sem taxa fica fora do total, com
   aviso; a própria moeda de destino não precisa de taxa. Funciona offline (leitura).
 - **Painel › Analisar › Contas** (`app/pages/index.vue`): o cabeçalho mostra o

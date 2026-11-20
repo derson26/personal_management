@@ -329,6 +329,16 @@ code {
   font-variant-numeric: tabular-nums;
 }
 
+/* Valor convertido noutra moeda, por baixo do valor (análise integrada). */
+.indicador__convertido {
+  display: block;
+  margin-top: 0.1rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ok);
+  font-variant-numeric: tabular-nums;
+}
+
 .indicador__valor--ok {
   color: var(--ok);
 }
@@ -438,6 +448,13 @@ code {
   .grelha--categorias .indicador__valor {
     margin-top: 0;
     margin-left: auto;
+  }
+
+  /* O convertido (análise integrada) fica sempre na linha de baixo, à direita,
+     por baixo do valor. */
+  .grelha--categorias .indicador__convertido {
+    flex-basis: 100%;
+    text-align: right;
   }
 
   .grelha--resumo .indicador__valor {
