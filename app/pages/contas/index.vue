@@ -308,15 +308,23 @@ watch(posicoesPorConta, () => {
 const menuAbertoId = ref<number | null>(null)
 const menuMovimentoId = ref<number | null>(null)
 
+// Abrir um menu aqui fecha o submenu aberto no menu principal (e vice-versa).
+const menuGlobal = useMenuAberto('contas', () => {
+  menuAbertoId.value = null
+  menuMovimentoId.value = null
+})
+
 function alternarMenu(idConta: number) {
   menuMovimentoId.value = null
   menuAbertoId.value = menuAbertoId.value === idConta ? null : idConta
+  menuGlobal.abrir(menuAbertoId.value === null ? '' : `conta-${idConta}`)
   void posicionarMenu()
 }
 
 function alternarMenuMovimento(idMovimento: number) {
   menuAbertoId.value = null
   menuMovimentoId.value = menuMovimentoId.value === idMovimento ? null : idMovimento
+  menuGlobal.abrir(menuMovimentoId.value === null ? '' : `movimento-${idMovimento}`)
   void posicionarMenu()
 }
 

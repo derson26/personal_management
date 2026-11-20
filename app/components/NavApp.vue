@@ -36,26 +36,31 @@ const { conta, espaco, ehAdmin, sair: terminarSessao } = useConta()
 const comSessao = computed(() => !!conta.value)
 
 const aberto = ref(false)
-const inserirAberto = ref(false)
-const verAberto = ref(false)
-const segurancaAberto = ref(false)
-const linguaAberto = ref(false)
 const topoRef = ref<HTMLElement | null>(null)
+
+/**
+ * Submenu aberto (Idioma, Inserir, Ver ou Conta): só um de cada vez — abrir
+ * um fecha o que estava aberto; carregar no aberto fecha-o.
+ */
+type Submenu = '' | 'lingua' | 'inserir' | 'ver' | 'seguranca'
+const submenu = ref<Submenu>('')
+const menuGlobal = useMenuAberto('nav', () => (submenu.value = ''))
+function alternar(nome: Exclude<Submenu, ''>) {
+  submenu.value = submenu.value === nome ? '' : nome
+  menuGlobal.abrir(submenu.value)
+}
 
 function fecharTudo() {
   aberto.value = false
-  inserirAberto.value = false
-  verAberto.value = false
-  segurancaAberto.value = false
-  linguaAberto.value = false
+  submenu.value = ''
 }
 
 // Fechar o painel sempre que muda de página.
 watch(() => route.fullPath, fecharTudo)
 
-// Fechar ao clicar fora do cabeçalho (menu hambúrguer).
+// Fechar ao clicar fora do cabeçalho (menu hambúrguer ou um submenu aberto).
 function aoClicarFora(evento: MouseEvent) {
-  if (aberto.value && topoRef.value && !topoRef.value.contains(evento.target as Node)) {
+  if ((aberto.value || submenu.value) && topoRef.value && !topoRef.value.contains(evento.target as Node)) {
     fecharTudo()
   }
 }
@@ -85,7 +90,7 @@ async function sair() {
 
 function escolherLingua(nova: Lingua) {
   definirLingua(nova)
-  linguaAberto.value = false
+  submenu.value = ''
 }
 </script>
 
@@ -118,15 +123,15 @@ function escolherLingua(nova: Lingua) {
         <button
           class="menu__link menu__link--botao"
           type="button"
-          :aria-expanded="linguaAberto"
-          @click="linguaAberto = !linguaAberto"
+          :aria-expanded="submenu === 'lingua'"
+          @click="alternar('lingua')"
         >
           <span aria-hidden="true">🌐</span>
           <span>{{ t('nav.lingua') }}</span>
-          <span class="menu__seta" :class="{ 'menu__seta--aberta': linguaAberto }" aria-hidden="true">▾</span>
+          <span class="menu__seta" :class="{ 'menu__seta--aberta': submenu === 'lingua' }" aria-hidden="true">▾</span>
         </button>
 
-        <div v-if="linguaAberto" class="menu__submenu">
+        <div v-if="submenu === 'lingua'" class="menu__submenu">
           <button
             v-for="opcao in LINGUAS"
             :key="opcao.codigo"
@@ -156,15 +161,15 @@ function escolherLingua(nova: Lingua) {
         <button
           class="menu__link menu__link--botao"
           type="button"
-          :aria-expanded="inserirAberto"
-          @click="inserirAberto = !inserirAberto"
+          :aria-expanded="submenu === 'inserir'"
+          @click="alternar('inserir')"
         >
           <span aria-hidden="true">➕</span>
           <span>{{ t('nav.inserir') }}</span>
-          <span class="menu__seta" :class="{ 'menu__seta--aberta': inserirAberto }" aria-hidden="true">▾</span>
+          <span class="menu__seta" :class="{ 'menu__seta--aberta': submenu === 'inserir' }" aria-hidden="true">▾</span>
         </button>
 
-        <div v-if="inserirAberto" class="menu__submenu">
+        <div v-if="submenu === 'inserir'" class="menu__submenu">
           <NuxtLink
             v-for="seccao in inserir"
             :key="seccao.to"
@@ -182,15 +187,15 @@ function escolherLingua(nova: Lingua) {
         <button
           class="menu__link menu__link--botao"
           type="button"
-          :aria-expanded="verAberto"
-          @click="verAberto = !verAberto"
+          :aria-expanded="submenu === 'ver'"
+          @click="alternar('ver')"
         >
           <span aria-hidden="true">👁️</span>
           <span>{{ t('nav.ver') }}</span>
-          <span class="menu__seta" :class="{ 'menu__seta--aberta': verAberto }" aria-hidden="true">▾</span>
+          <span class="menu__seta" :class="{ 'menu__seta--aberta': submenu === 'ver' }" aria-hidden="true">▾</span>
         </button>
 
-        <div v-if="verAberto" class="menu__submenu">
+        <div v-if="submenu === 'ver'" class="menu__submenu">
           <NuxtLink
             v-for="seccao in ver"
             :key="seccao.to"
@@ -208,16 +213,16 @@ function escolherLingua(nova: Lingua) {
         <button
           class="menu__link menu__link--botao"
           type="button"
-          :aria-expanded="segurancaAberto"
-          @click="segurancaAberto = !segurancaAberto"
+          :aria-expanded="submenu === 'seguranca'"
+          @click="alternar('seguranca')"
         >
           <span aria-hidden="true">🔒</span>
           <span>{{ t('nav.seguranca') }}</span>
           <span v-if="espaco" class="menu__espaco">{{ espaco.nome }}</span>
-          <span class="menu__seta" :class="{ 'menu__seta--aberta': segurancaAberto }" aria-hidden="true">▾</span>
+          <span class="menu__seta" :class="{ 'menu__seta--aberta': submenu === 'seguranca' }" aria-hidden="true">▾</span>
         </button>
 
-        <div v-if="segurancaAberto" class="menu__submenu">
+        <div v-if="submenu === 'seguranca'" class="menu__submenu">
           <NuxtLink
             v-for="seccao in seguranca"
             :key="seccao.to"
