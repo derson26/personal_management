@@ -8,6 +8,7 @@
 import type { Conta, TaxaCambio } from '~/types/dominio'
 import { listarMoedas } from '~/utils/moedas'
 import { integrar, totaisPorMoeda } from '~/utils/integrada'
+import { gerarPdfAnalise, nomeAnalise, type LinhaAnalise } from '~/utils/analise'
 
 const { t } = useI18n()
 
@@ -116,6 +117,46 @@ function formatarTaxa(valor: number): string {
   return new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 6 }).format(valor)
 }
 
+/**
+ * PDF da análise integrada: o total de cada moeda e, com uma moeda escolhida, a
+ * taxa, o convertido e o património total (com as taxas dos campos).
+ */
+async function gerarPdf(): Promise<Uint8Array> {
+  const dest = destino.value
+  const r = resultado.value
+  const vazio = { moeda: '', total: '', taxa: '', convertido: '' }
+  const linhas: LinhaAnalise[] = totais.value.map((linha) => {
+    const conv = r?.linhas.find((l) => l.sigla === linha.sigla) ?? null
+    return {
+      moeda: `${linha.moeda} (${linha.sigla}) · ${t('contas.integradaNumContas', { n: linha.contas })}`,
+      total: formatarMontante(linha.total, linha.sigla),
+      taxa: !dest ? '' : conv?.taxa == null ? '—' : `1 ${dest} = ${formatarTaxa(conv.taxa)} ${linha.sigla}`,
+      convertido: !dest ? '' : conv?.convertido == null ? '—' : formatarMontante(conv.convertido, dest),
+    }
+  })
+  if (r && dest) {
+    linhas.push(vazio, { ...vazio, moeda: `${t('contas.integradaPatrimonio')} (${dest})`, convertido: formatarMontante(r.total, dest), _negrito: '1' })
+    if (r.semTaxa.length) linhas.push({ ...vazio, moeda: t('contas.integradaFaltaTaxa', { moedas: r.semTaxa.join(', ') }) })
+  }
+  const colunas = dest
+    ? [
+        { rotulo: t('comum.moeda'), chave: 'moeda', peso: 2.4 },
+        { rotulo: t('comum.total'), chave: 'total', peso: 1.5 },
+        { rotulo: t('contas.integradaTaxa'), chave: 'taxa', peso: 1.8 },
+        { rotulo: t('contas.integradaEm', { moeda: dest }), chave: 'convertido', peso: 1.4 },
+      ]
+    : [
+        { rotulo: t('comum.moeda'), chave: 'moeda', peso: 2 },
+        { rotulo: t('comum.total'), chave: 'total', peso: 1 },
+      ]
+  return await gerarPdfAnalise(
+    t('contas.integradaTitulo'),
+    colunas,
+    linhas,
+    dest ? `${t('contas.integradaMoedaDestino')}: ${nomeDaMoeda(dest)} (${dest})` : undefined,
+  )
+}
+
 async function guardarTaxas() {
   erro.value = ''
   sucesso.value = ''
@@ -146,6 +187,7 @@ async function guardarTaxas() {
       <div class="acoes">
         <NuxtLink class="btn btn--pequeno" to="/contas">{{ t('contas.verContas') }}</NuxtLink>
       </div>
+      <BotoesPdf :gerar="gerarPdf" :nome="nomeAnalise('integrada')" :desativado="!totais.length" />
     </div>
     <p class="fraco">{{ t('contas.integradaDescricao') }}</p>
 
