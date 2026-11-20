@@ -809,10 +809,10 @@ export const pt = {
   'contas.integradaDescricao': 'O total das tuas contas em cada moeda (saldo e, nas contas de investimento, a carteira).',
   'contas.integradaNumContas': '{n} conta(s)',
   'contas.integradaConverter': 'Converter para uma moeda',
-  'contas.integradaConverterDescricao': 'Escolhe uma moeda e indica quanto vale 1 unidade dela em cada uma das tuas moedas. As taxas ficam guardadas e a conversão funciona sem internet.',
+  'contas.integradaConverterDescricao':
+    'Escolhe uma moeda e, em cada par, indica quanto vale na moeda das tuas contas (ex.: 1 GBP ⇄ 1,25 EUR, ou 100 GBP ⇄ 125 EUR). As setas trocam os lados. As taxas ficam guardadas e a conversão funciona sem internet.',
   'contas.integradaMoedaDestino': 'Converter para',
   'contas.integradaEscolheMoeda': 'Escolhe a moeda',
-  'contas.integradaTaxaGuardada': 'Guardada: {taxa} · {data}',
   'contas.integradaSemTaxa': 'Ainda sem taxa guardada para {moeda}.',
   'contas.integradaGuardarTaxas': 'Guardar taxas',
   'contas.integradaTaxasGuardadas': 'Taxas de câmbio guardadas.',
@@ -824,6 +824,8 @@ export const pt = {
   'comum.numeroInvalido': 'Escreve um número (podes usar vírgula ou ponto).',
   'comum.numeroMinimo': 'O valor mínimo é {valor}.',
   'comum.numeroMaximo': 'O valor máximo é {valor}.',
+  'contas.integradaTrocar': 'Trocar os lados',
+  'contas.integradaGuardadaEm': 'guardada em {data}',
   'planos.semReforcos': 'Este plano ainda não tem reforços.',
   'erros.tipoRendimento': 'Depósitos e transferências bancárias não são rendimentos do plano: regista-os no extrato da conta.',
 } satisfies Record<string, string>

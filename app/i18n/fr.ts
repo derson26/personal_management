@@ -821,10 +821,10 @@ export const fr: Record<ChaveMensagem, string> = {
   'contas.integradaDescricao': 'Le total de tes comptes dans chaque devise (solde et, pour les comptes d’investissement, le portefeuille).',
   'contas.integradaNumContas': '{n} compte(s)',
   'contas.integradaConverter': 'Convertir dans une devise',
-  'contas.integradaConverterDescricao': 'Choisis une devise et indique combien vaut 1 unité dans chacune de tes devises. Les taux sont enregistrés et la conversion fonctionne hors ligne.',
+  'contas.integradaConverterDescricao':
+    'Choisis une devise et, dans chaque paire, indique sa valeur dans la devise de tes comptes (ex. : 1 GBP ⇄ 1,25 EUR, ou 100 GBP ⇄ 125 EUR). Les flèches inversent les côtés. Les taux sont enregistrés et la conversion fonctionne hors ligne.',
   'contas.integradaMoedaDestino': 'Convertir en',
   'contas.integradaEscolheMoeda': 'Choisis la devise',
-  'contas.integradaTaxaGuardada': 'Enregistré : {taxa} · {data}',
   'contas.integradaSemTaxa': 'Pas encore de taux enregistré pour {moeda}.',
   'contas.integradaGuardarTaxas': 'Enregistrer les taux',
   'contas.integradaTaxasGuardadas': 'Taux de change enregistrés.',
@@ -836,6 +836,8 @@ export const fr: Record<ChaveMensagem, string> = {
   'comum.numeroInvalido': 'Saisis un nombre (virgule ou point acceptés).',
   'comum.numeroMinimo': 'La valeur minimale est {valor}.',
   'comum.numeroMaximo': 'La valeur maximale est {valor}.',
+  'contas.integradaTrocar': 'Inverser',
+  'contas.integradaGuardadaEm': 'enregistré le {data}',
   'planos.semReforcos': "Ce plan n'a pas encore de renforts.",
   'erros.tipoRendimento': 'Les dépôts et virements bancaires ne sont pas des revenus du plan : enregistre-les dans le relevé du compte.',
 }

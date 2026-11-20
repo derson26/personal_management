@@ -245,8 +245,12 @@ into `main`.
   moeda à escolha (memorizada em `localStorage` `pm.integrada.destino`): cada moeda
   convertida e a soma (**património total**, `data-testid="integrada-total"`). As taxas
   são do utilizador e ficam na BD (tabela `Taxa_Cambio`, migração `migrarTaxaCambio`,
-  recurso `taxas-cambio`, única por par): «1 GBP = ? EUR» (`valor` = unidades da
-  moeda das contas por 1 da moeda de destino; converter = valor ÷ taxa). A conversão
+  recurso `taxas-cambio`, única por par; `valor` = unidades da moeda das contas por 1
+  da moeda de destino; converter = valor ÷ taxa). O formulário tem **um par de campos
+  por moeda das contas** (`par-<SIGLA>`): [moeda de destino] ⇄ [moeda das contas]
+  (ids `taxa-<SIGLA>-<DESTINO>` e `taxa-<SIGLA>`); o lado do destino começa em 1 e a
+  taxa é moeda ÷ destino (ex.: 100 GBP ⇄ 125 EUR = 1,25). As setas (`trocar-<SIGLA>`)
+  só trocam os lados. Por baixo mostra as duas taxas (1 GBP = … EUR · 1 EUR = … GBP). A conversão
   atualiza com os campos antes de guardar; uma moeda sem taxa fica fora do total, com
   aviso; a própria moeda de destino não precisa de taxa. Funciona offline (leitura).
 - **Painel › Analisar › Contas** (`app/pages/index.vue`): o cabeçalho mostra o
