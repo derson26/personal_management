@@ -143,13 +143,10 @@ async function guardarTaxas() {
         <div class="linha">
           <div v-for="linha in origens" :key="linha.sigla" class="campo">
             <label :for="`taxa-${linha.sigla}`">1 {{ destino }} = ? {{ linha.sigla }}</label>
-            <input
+            <CampoNumero
               :id="`taxa-${linha.sigla}`"
-              v-model.number="form[linha.sigla]"
-              type="number"
-              step="any"
+              v-model="form[linha.sigla]"
               min="0"
-              inputmode="decimal"
               :placeholder="`${linha.sigla} por 1 ${destino}`"
             />
             <small v-if="guardadas[linha.sigla]" class="fraco">

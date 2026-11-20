@@ -833,6 +833,9 @@ export const fr: Record<ChaveMensagem, string> = {
   'contas.integradaEm': 'En {moeda}',
   'contas.integradaPatrimonio': 'Patrimoine total',
   'erros.taxaCambioDuplicada': 'Un taux de change existe déjà pour ces devises.',
+  'comum.numeroInvalido': 'Saisis un nombre (virgule ou point acceptés).',
+  'comum.numeroMinimo': 'La valeur minimale est {valor}.',
+  'comum.numeroMaximo': 'La valeur maximale est {valor}.',
   'planos.semReforcos': "Ce plan n'a pas encore de renforts.",
   'erros.tipoRendimento': 'Les dépôts et virements bancaires ne sont pas des revenus du plan : enregistre-les dans le relevé du compte.',
 }

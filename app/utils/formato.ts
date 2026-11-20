@@ -39,14 +39,43 @@ export function formatarMontante(centimos?: number | null, sigla = MOEDA_PADRAO)
   return `${numero} ${sigla}`
 }
 
-/** Aceita "1.234,56", "1234.56", 1234.56 ou null -> centimos inteiros. */
+/**
+ * Lê um número escrito com vírgula **ou** ponto decimal (o teclado numérico do
+ * iPhone em português só tem vírgula): «1,25», «1.25», «1 234,56», «1.234,56»,
+ * «1,234.56» e «-3,5». Com os dois separadores, o último é o decimal e o outro
+ * é de milhares; repetido, um separador só pode ser de milhares. Ignora espaços
+ * e símbolos de moeda. Devolve `null` quando o texto está vazio ou não é número.
+ */
+export function lerNumero(texto: string | number | null | undefined): number | null {
+  if (typeof texto === 'number') return Number.isFinite(texto) ? texto : null
+  if (texto === null || texto === undefined) return null
+  let limpo = String(texto)
+    .replace(/[\s\u00a0\u202f\u2009]/g, '')
+    .replace(/[€$£¥]|[A-Za-z]{3}$/g, '')
+  if (!limpo) return null
+  const virgula = limpo.lastIndexOf(',')
+  const ponto = limpo.lastIndexOf('.')
+  if (virgula >= 0 && ponto >= 0) {
+    // Os dois: o último é o decimal; o outro, de milhares.
+    const [milhares, decimal] = virgula > ponto ? [/\./g, ','] : [/,/g, '.']
+    limpo = limpo.replace(milhares, '')
+    if (limpo.split(decimal).length > 2) return null
+    limpo = limpo.replace(decimal, '.')
+  } else {
+    const sep = virgula >= 0 ? ',' : ponto >= 0 ? '.' : ''
+    // Um só separador repetido («1.234.567») só pode ser de milhares.
+    if (sep && limpo.split(sep).length > 2) limpo = limpo.split(sep).join('')
+    else if (sep === ',') limpo = limpo.replace(',', '.')
+  }
+  if (!/^-?(\d+\.?\d*|\.\d+)$/.test(limpo)) return null
+  const numero = Number(limpo)
+  return Number.isFinite(numero) ? numero : null
+}
+
+/** Aceita "1.234,56", "1234.56", "1,5", 1234.56 ou null -> centimos inteiros. */
 export function paraCentimos(valor: number | string | null | undefined): number {
-  if (valor === null || valor === undefined || valor === '') return 0
-  const numero =
-    typeof valor === 'number'
-      ? valor
-      : Number(String(valor).replace(/\s/g, '').replace('€', '').replace(',', '.'))
-  return Number.isFinite(numero) ? Math.round(numero * 100) : 0
+  const numero = lerNumero(valor)
+  return numero === null ? 0 : Math.round(numero * 100)
 }
 
 export function euroDeCentimos(centimos?: number | null): number {

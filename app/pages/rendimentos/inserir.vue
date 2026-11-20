@@ -229,7 +229,7 @@ async function guardar() {
         </div>
         <div class="campo">
           <label for="rend-valor">{{ t('comum.valorEuro') }}</label>
-          <input id="rend-valor" v-model.number="form.valor" type="number" step="0.01" :min="minEuro" />
+          <CampoNumero id="rend-valor" v-model="form.valor" :min="minEuro" />
           <small v-if="protegido" class="fraco">{{ t('rendimentos.protegidoMovimento') }}</small>
         </div>
       </div>

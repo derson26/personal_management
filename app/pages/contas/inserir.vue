@@ -343,11 +343,9 @@ async function guardarAcao() {
           </div>
           <div class="campo">
             <label for="acao-quantidade">{{ t('contas.quantidade') }}</label>
-            <input
+            <CampoNumero
               id="acao-quantidade"
-              v-model.number="formAcao.quantidade"
-              type="number"
-              step="0.0001"
+              v-model="formAcao.quantidade"
               min="0"
             />
           </div>
@@ -422,11 +420,9 @@ async function guardarAcao() {
 
         <div class="campo">
           <label for="conta-valor">{{ t('contas.saldoAtual') }} (€)</label>
-          <input
+          <CampoNumero
             id="conta-valor"
-            v-model.number="form.valor"
-            type="number"
-            step="0.01"
+            v-model="form.valor"
             :disabled="form.tipo_de_conta === 'Poupança'"
           />
         </div>

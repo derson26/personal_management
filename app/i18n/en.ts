@@ -806,6 +806,9 @@ export const en: Record<ChaveMensagem, string> = {
   'contas.integradaEm': 'In {moeda}',
   'contas.integradaPatrimonio': 'Total net worth',
   'erros.taxaCambioDuplicada': 'An exchange rate for these currencies already exists.',
+  'comum.numeroInvalido': 'Enter a number (you can use a comma or a dot).',
+  'comum.numeroMinimo': 'The minimum value is {valor}.',
+  'comum.numeroMaximo': 'The maximum value is {valor}.',
   'planos.semReforcos': 'This plan has no top-ups yet.',
   'erros.tipoRendimento': 'Bank deposits and transfers are not plan income: record them in the account statement.',
 }

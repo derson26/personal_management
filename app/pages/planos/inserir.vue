@@ -218,37 +218,31 @@ async function guardar() {
       <div class="linha">
         <div class="campo">
           <label for="plano-necessidade">{{ t('planos.necessidadesPct') }}</label>
-          <input
+          <CampoNumero
             id="plano-necessidade"
-            v-model.number="form.necessidade"
-            type="number"
+            v-model="form.necessidade"
             min="0"
             max="100"
-            step="0.01"
           />
         </div>
         <div class="campo">
           <label for="plano-lazer">{{ t('planos.lazerPct') }}</label>
-          <input
+          <CampoNumero
             id="plano-lazer"
-            v-model.number="form.lazer"
-            type="number"
+            v-model="form.lazer"
             min="0"
             max="100"
-            step="0.01"
           />
         </div>
       </div>
 
       <div class="campo">
         <label for="plano-poupanca">{{ t('planos.poupancaPct') }}</label>
-        <input
+        <CampoNumero
           id="plano-poupanca"
-          v-model.number="form.poupanca"
-          type="number"
+          v-model="form.poupanca"
           min="0"
           max="100"
-          step="0.01"
         />
         <small class="fraco" :class="{ 'indicador__valor--erro': Math.abs(soma - 100) > 0.001 }">
           {{ t('planos.somaAtual', { soma }) }}

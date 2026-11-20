@@ -829,6 +829,9 @@ export const de: Record<ChaveMensagem, string> = {
   'contas.integradaEm': 'In {moeda}',
   'contas.integradaPatrimonio': 'Gesamtvermögen',
   'erros.taxaCambioDuplicada': 'Für diese Währungen gibt es bereits einen Wechselkurs.',
+  'comum.numeroInvalido': 'Gib eine Zahl ein (Komma oder Punkt möglich).',
+  'comum.numeroMinimo': 'Der Mindestwert ist {valor}.',
+  'comum.numeroMaximo': 'Der Höchstwert ist {valor}.',
   'planos.semReforcos': 'Dieser Plan hat noch keine Aufstockungen.',
   'erros.tipoRendimento': 'Bankeinzahlungen und -überweisungen sind keine Planeinnahmen: Erfasse sie im Kontoauszug.',
 }
