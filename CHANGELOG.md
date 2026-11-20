@@ -1,3 +1,10 @@
+# [0.49.0](https://github.com/derson26/personal_management/compare/v0.48.0...v0.49.0) (2026-11-20)
+
+
+### Features
+
+* **contas:** PDF e imprimir na análise integrada ([#60](https://github.com/derson26/personal_management/issues/60)) ([d854316](https://github.com/derson26/personal_management/commit/d854316b7accb3e3a8066dff70a2ce4e20767aa2))
+
 # [0.48.0](https://github.com/derson26/personal_management/compare/v0.47.0...v0.48.0) (2026-11-20)
 
 
