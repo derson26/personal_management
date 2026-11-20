@@ -1,3 +1,10 @@
+# [0.46.0](https://github.com/derson26/personal_management/compare/v0.45.0...v0.46.0) (2026-11-20)
+
+
+### Features
+
+* campos decimais aceitam vírgula ou ponto ([#57](https://github.com/derson26/personal_management/issues/57)) ([d7baefd](https://github.com/derson26/personal_management/commit/d7baefde6c5fef54640eefedf82cdc4c42ba209b))
+
 # [0.45.0](https://github.com/derson26/personal_management/compare/v0.44.1...v0.45.0) (2026-11-20)
 
 
