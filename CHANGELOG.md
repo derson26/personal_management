@@ -1,3 +1,10 @@
+# [0.50.0](https://github.com/derson26/personal_management/compare/v0.49.0...v0.50.0) (2026-11-20)
+
+
+### Features
+
+* **menu:** só um menu aberto de cada vez ([#61](https://github.com/derson26/personal_management/issues/61)) ([089dbec](https://github.com/derson26/personal_management/commit/089dbecd6975b31fabf26a20d65aee63cbddbd18))
+
 # [0.49.0](https://github.com/derson26/personal_management/compare/v0.48.0...v0.49.0) (2026-11-20)
 
 
