@@ -29,6 +29,11 @@ into `main`.
     sessão, o menu mostra só o idioma e a Informação (que tem um botão **Login** no
     topo, para `/entrar`).
   - `app/components/SubNav.vue` - abas Ver/Inserir de cada secção.
+  - **Um menu aberto de cada vez**: os submenus do menu principal (Idioma, Inserir,
+    Ver, Conta — estado único `submenu` em `NavApp.vue`) e os menus «Ações» de
+    `/contas` registam-se em `useMenuAberto(grupo, fechar)`
+    (`app/composables/useMenuAberto.ts`): abrir um fecha o que estava aberto, mesmo
+    noutro componente. Clicar fora do cabeçalho fecha o submenu aberto.
   - `app/components/RendimentosLista.vue` / `GastosLista.vue` - listas de
     `/rendimentos` e `/gastos`, também usadas no painel; `BotoesPdf.vue` - PDF.
   - `app/pages/contas/movimentar.vue` - depósito, transferência entre contas e levantamento.
