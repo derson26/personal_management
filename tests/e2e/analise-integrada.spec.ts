@@ -45,6 +45,11 @@ test('análise integrada: total por moeda e conversão com taxas guardadas', asy
   await expect(page.getByTestId('integrada-convertido-EUR')).toContainText('1000,00')
   await expect(page.getByTestId('integrada-convertido-STN')).toContainText('800,00')
 
+  // PDF (descarregar e imprimir).
+  await expect(page.getByTestId('pdf-imprimir')).toBeEnabled()
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('pdf-descarregar').click()])
+  expect(download.suggestedFilename()).toMatch(/analise-integrada-.*\.pdf/)
+
   // Guardar: as taxas ficam na BD e voltam ao reabrir (a moeda escolhida também).
   await page.getByTestId('integrada-guardar').click()
   await expect(page.locator('.aviso--ok')).toContainText('Taxas de câmbio guardadas.')

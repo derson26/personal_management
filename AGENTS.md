@@ -255,7 +255,9 @@ into `main`.
   (`.indicador__convertido`, `integrada-convertido-<SIGLA>`; não na própria moeda de
   destino nem sem taxa). A conversão
   atualiza com os campos antes de guardar; uma moeda sem taxa fica fora do total, com
-  aviso; a própria moeda de destino não precisa de taxa. Funciona offline (leitura).
+  aviso; a própria moeda de destino não precisa de taxa. Funciona offline (leitura). Tem
+  `BotoesPdf` (Descarregar PDF / Imprimir): totais por moeda e, com moeda escolhida,
+  taxa, convertido e património total.
 - **Painel › Analisar › Contas** (`app/pages/index.vue`): o cabeçalho mostra o
   **somatório das contas** da moeda do plano (`totalContas`, `data-testid="painel-total-contas"`):
   saldo + carteira nas contas de investimento, como o Total geral de `/contas`.
