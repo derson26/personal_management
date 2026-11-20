@@ -1,3 +1,10 @@
+# [0.48.0](https://github.com/derson26/personal_management/compare/v0.47.0...v0.48.0) (2026-11-20)
+
+
+### Features
+
+* **contas:** valor convertido a verde por baixo do total de cada moeda ([#59](https://github.com/derson26/personal_management/issues/59)) ([c393667](https://github.com/derson26/personal_management/commit/c39366746ab2d3056dff60720d0f578bc6fdf9b8))
+
 # [0.47.0](https://github.com/derson26/personal_management/compare/v0.46.0...v0.47.0) (2026-11-20)
 
 
