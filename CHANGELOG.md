@@ -1,3 +1,10 @@
+# [0.47.0](https://github.com/derson26/personal_management/compare/v0.46.0...v0.47.0) (2026-11-20)
+
+
+### Features
+
+* **contas:** pares de câmbio moeda ⇄ moeda na análise integrada ([#58](https://github.com/derson26/personal_management/issues/58)) ([12e2cb2](https://github.com/derson26/personal_management/commit/12e2cb2487a0cfaf1296442d2d6e9cc040fb5a17))
+
 # [0.46.0](https://github.com/derson26/personal_management/compare/v0.45.0...v0.46.0) (2026-11-20)
 
 
