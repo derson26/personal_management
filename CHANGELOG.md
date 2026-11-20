@@ -1,3 +1,10 @@
+# [0.45.0](https://github.com/derson26/personal_management/compare/v0.44.1...v0.45.0) (2026-11-20)
+
+
+### Features
+
+* **contas:** análise integrada com total por moeda e conversão ([#56](https://github.com/derson26/personal_management/issues/56)) ([ac389ce](https://github.com/derson26/personal_management/commit/ac389ce1abebc37e26bcc0210d6bf7d79606e0b6))
+
 ## [0.44.1](https://github.com/derson26/personal_management/compare/v0.44.0...v0.44.1) (2026-11-19)
 
 
