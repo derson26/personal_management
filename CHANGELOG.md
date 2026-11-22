@@ -1,3 +1,10 @@
+# [0.51.0](https://github.com/derson26/personal_management/compare/v0.50.0...v0.51.0) (2026-11-22)
+
+
+### Features
+
+* **contas:** transferir ações entre contas de investimento ([#62](https://github.com/derson26/personal_management/issues/62)) ([c11e717](https://github.com/derson26/personal_management/commit/c11e717412e68de34df966405b3d905e108e234f))
+
 # [0.50.0](https://github.com/derson26/personal_management/compare/v0.49.0...v0.50.0) (2026-11-20)
 
 
