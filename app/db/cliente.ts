@@ -236,6 +236,12 @@ export async function levantamento(corpo: Corpo): Promise<{ ok: boolean }> {
   return { ok: true }
 }
 
+/** Transfere ações (posições) de uma conta de investimento para outra. */
+export async function transferirAcoes(corpo: Corpo): Promise<{ ok: boolean; transferidas: number }> {
+  const r = await escrever<{ transferidas?: number }>({ tipo: 'transferir-acoes', corpo })
+  return { ok: true, transferidas: r.transferidas ?? 0 }
+}
+
 /** Anula uma transferência por inteiro (desfaz as duas pernas). */
 export async function anularTransferencia(idMovimento: number): Promise<void> {
   await escrever({ tipo: 'anular-transferencia', idMovimento })

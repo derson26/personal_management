@@ -480,3 +480,86 @@ export function anularTransferenciaPorId(ctx: ContextoBD, idTransferencia: numbe
     anularPorIdTransferencia(ctx, idTransferencia)
   })
 }
+
+export const ERRO_TRANSFERIR_ACOES_DESTINO = 'Escolhe uma conta de investimento de destino diferente da de origem.'
+export const ERRO_TRANSFERIR_ACOES_NENHUMA = 'Escolhe pelo menos uma ação para transferir.'
+export const ERRO_TRANSFERIR_ACOES_QUANTIDADE = 'A quantidade a transferir tem de ser maior que zero e não pode passar a que a conta tem.'
+export const ERRO_TRANSFERIR_ACOES_ORIGEM = 'As ações a transferir têm de ser todas da mesma conta.'
+
+/**
+ * Transfere uma ou várias ações (posições) de uma conta de investimento para
+ * outra. Cada item leva a quantidade a transferir: a posição inteira muda de
+ * conta; uma parte reduz a posição de origem e cria uma igual no destino (mesmo
+ * nome, tipo, indústria, ISIN e data de compra). Tudo numa só transação.
+ * Os valores em dinheiro das contas (carteira, valor atual) não mudam.
+ */
+export function transferirAcoes(
+  ctx: ContextoBD,
+  corpo: Record<string, unknown>,
+): { ok: true; transferidas: number } {
+  const idDestino = Number(corpo.id_conta_destino)
+  const itens = Array.isArray(corpo.itens) ? (corpo.itens as Record<string, unknown>[]) : []
+  if (!itens.length) throw erro(ERRO_TRANSFERIR_ACOES_NENHUMA)
+
+  type Posicao = {
+    id_posicao: number
+    id_conta: number
+    tipo: string
+    ticker: string
+    nome: string | null
+    isin: string | null
+    industria: string | null
+    quantidade: number
+    data_compra: string | null
+  }
+  const posicoes = itens.map((item) => {
+    const posicao = ctx.consultar('SELECT * FROM Posicao_Investimento WHERE id_posicao = ?', [
+      Number(item.id_posicao),
+    ])[0] as Posicao | undefined
+    if (!posicao) throw erro('Ação não encontrada.')
+    const quantidade = Number(item.quantidade)
+    // Tolerância para casas decimais (quantidades fracionadas).
+    if (!Number.isFinite(quantidade) || quantidade <= 0 || quantidade > posicao.quantidade + 1e-9) {
+      throw erro(ERRO_TRANSFERIR_ACOES_QUANTIDADE)
+    }
+    return { posicao, quantidade: Math.min(quantidade, posicao.quantidade) }
+  })
+
+  const idOrigem = posicoes[0]!.posicao.id_conta
+  if (posicoes.some((p) => p.posicao.id_conta !== idOrigem)) throw erro(ERRO_TRANSFERIR_ACOES_ORIGEM)
+  if (new Set(posicoes.map((p) => p.posicao.id_posicao)).size !== posicoes.length) {
+    throw erro(ERRO_TRANSFERIR_ACOES_NENHUMA)
+  }
+  const destino = Number.isInteger(idDestino)
+    ? (ctx.consultar('SELECT tipo_de_conta, subtipo_de_conta FROM Conta WHERE id_conta = ?', [idDestino])[0] as
+        | { tipo_de_conta: string; subtipo_de_conta: string | null }
+        | undefined)
+    : undefined
+  const destinoInvestimento =
+    !!destino &&
+    (destino.tipo_de_conta === 'Investimento' ||
+      (destino.tipo_de_conta === 'Poupança' && destino.subtipo_de_conta === 'Poupança Investimento'))
+  if (!destinoInvestimento || idDestino === idOrigem) throw erro(ERRO_TRANSFERIR_ACOES_DESTINO)
+
+  return ctx.transacao(() => {
+    for (const { posicao, quantidade } of posicoes) {
+      const resto = posicao.quantidade - quantidade
+      if (resto <= 1e-9) {
+        ctx.executar('UPDATE Posicao_Investimento SET id_conta = ? WHERE id_posicao = ?', [idDestino, posicao.id_posicao])
+        continue
+      }
+      ctx.executar('UPDATE Posicao_Investimento SET quantidade = ? WHERE id_posicao = ?', [resto, posicao.id_posicao])
+      criarRecurso(ctx, configRecurso('posicoes-investimento'), {
+        id_conta: idDestino,
+        tipo: posicao.tipo,
+        ticker: posicao.ticker,
+        nome: posicao.nome,
+        isin: posicao.isin,
+        industria: posicao.industria,
+        quantidade,
+        data_compra: posicao.data_compra,
+      })
+    }
+    return { ok: true as const, transferidas: posicoes.length }
+  })
+}

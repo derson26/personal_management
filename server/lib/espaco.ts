@@ -33,7 +33,7 @@ import {
   movimentoPrecisaDePlano,
   transferenciaPrecisaDePlano,
 } from '../../app/db/regras-operacoes'
-import { anularTransferencia, investir, levantamento, resgatar, transferencia } from '../../app/db/operacoes'
+import { anularTransferencia, investir, levantamento, resgatar, transferencia, transferirAcoes } from '../../app/db/operacoes'
 import { garantirSchemaSync } from '../../app/db/migracoes'
 import { validarBackup } from '../../app/db/backup'
 import { bd } from './bd'
@@ -53,6 +53,7 @@ export type Operacao =
   | { tipo: 'resgatar'; corpo: Record<string, unknown> }
   | { tipo: 'transferencia'; corpo: Record<string, unknown> }
   | { tipo: 'levantamento'; corpo: Record<string, unknown> }
+  | { tipo: 'transferir-acoes'; corpo: Record<string, unknown> }
   | { tipo: 'anular-transferencia'; idMovimento: number }
   | { tipo: 'apagar-mantendo-contas'; zerar: boolean }
   | { tipo: 'apagar' }
@@ -238,6 +239,9 @@ function aplicar(ctx: ContextoBD, op: Operacao, autor: string): unknown {
     case 'levantamento':
       // Como o depósito, o levantamento de uma conta à Ordem não precisa de plano.
       return levantamento(ctx, op.corpo ?? {})
+    case 'transferir-acoes':
+      // Só muda ações de conta: não mexe em dinheiro, não precisa de plano.
+      return transferirAcoes(ctx, op.corpo ?? {})
     case 'anular-transferencia':
       return anularTransferencia(ctx, Number(op.idMovimento))
     case 'apagar-mantendo-contas':
@@ -391,6 +395,7 @@ export function lerOperacao(corpo: unknown): Operacao {
     case 'resgatar':
     case 'transferencia':
     case 'levantamento':
+    case 'transferir-acoes':
       return { tipo: o.tipo, corpo: objeto(o.corpo) }
     case 'anular-transferencia':
       return { tipo: 'anular-transferencia', idMovimento: Number(o.idMovimento) }
