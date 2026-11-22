@@ -11,6 +11,11 @@ import {
   transferencia,
   anularTransferencia,
   anularTransferenciaPorId,
+  transferirAcoes,
+  ERRO_TRANSFERIR_ACOES_DESTINO,
+  ERRO_TRANSFERIR_ACOES_NENHUMA,
+  ERRO_TRANSFERIR_ACOES_ORIGEM,
+  ERRO_TRANSFERIR_ACOES_QUANTIDADE,
 } from '../../app/db/operacoes'
 
 let SQL: SqlJsStatic
@@ -517,5 +522,95 @@ describe('transferência entre moedas diferentes (contas à Ordem, com câmbio)'
     const b = criarConta({ nome: 'B', iban_id: 'PT51' })
     transferencia(ctx, { id_conta_origem: a.id_conta, id_conta_destino: b.id_conta, valor: 1000, cambio: 3, data: '2026-11-16' })
     expect(obterRecurso(ctx, configRecurso('contas'), b.id_conta).valor).toBe(1000)
+  })
+})
+
+describe('transferir ações entre contas de investimento', () => {
+  function posicao(idConta: number, nome: string, quantidade: number) {
+    return criarRecurso(ctx, configRecurso('posicoes-investimento'), {
+      id_conta: idConta,
+      tipo: 'Ação',
+      ticker: nome,
+      nome,
+      industria: 'Tecnologia',
+      quantidade,
+      data_compra: '2026-01-10',
+    }) as { id_posicao: number }
+  }
+  const daConta = (idConta: number) =>
+    ctx.consultar('SELECT nome, quantidade, industria, data_compra FROM Posicao_Investimento WHERE id_conta = ? ORDER BY nome', [
+      idConta,
+    ])
+
+  it('a ação inteira muda de conta; uma parte divide-se pelas duas', () => {
+    const origem = criarContaInvestimento()
+    const destino = criarConta({ tipo_de_conta: 'Investimento', iban_id: 'PT52', nome: 'Outra corretora' })
+    const apple = posicao(origem.id_conta, 'Apple', 10)
+    const msft = posicao(origem.id_conta, 'Microsoft', 4)
+
+    const r = transferirAcoes(ctx, {
+      id_conta_destino: destino.id_conta,
+      itens: [
+        { id_posicao: apple.id_posicao, quantidade: 10 },
+        { id_posicao: msft.id_posicao, quantidade: 1.5 },
+      ],
+    })
+
+    expect(r.transferidas).toBe(2)
+    expect(daConta(origem.id_conta)).toEqual([
+      { nome: 'Microsoft', quantidade: 2.5, industria: 'Tecnologia', data_compra: '2026-01-10' },
+    ])
+    expect(daConta(destino.id_conta)).toEqual([
+      { nome: 'Apple', quantidade: 10, industria: 'Tecnologia', data_compra: '2026-01-10' },
+      { nome: 'Microsoft', quantidade: 1.5, industria: 'Tecnologia', data_compra: '2026-01-10' },
+    ])
+    // Não mexe em dinheiro.
+    expect(ctx.consultar('SELECT COUNT(*) AS n FROM Movimento')[0]!.n).toBe(0)
+  })
+
+  it('aceita uma Poupança Investimento como destino', () => {
+    const origem = criarContaInvestimento()
+    const ordem = criarConta({ iban_id: 'PT60', nome: 'Ordem' })
+    const poupanca = criarConta({
+      tipo_de_conta: 'Poupança',
+      subtipo_de_conta: 'Poupança Investimento',
+      id_conta_mae: ordem.id_conta,
+      iban_id: 'PT61',
+      nome: 'PPR',
+    })
+    const etf = posicao(origem.id_conta, 'ETF Mundo', 3)
+    transferirAcoes(ctx, { id_conta_destino: poupanca.id_conta, itens: [{ id_posicao: etf.id_posicao, quantidade: 3 }] })
+    expect(daConta(poupanca.id_conta)).toHaveLength(1)
+  })
+
+  it('recusa destino inválido, nenhuma ação, quantidades erradas e origens diferentes', () => {
+    const origem = criarContaInvestimento()
+    const outra = criarConta({ tipo_de_conta: 'Investimento', iban_id: 'PT52', nome: 'Outra' })
+    const ordem = criarConta({ iban_id: 'PT60', nome: 'Ordem' })
+    const a = posicao(origem.id_conta, 'A', 5)
+    const b = posicao(outra.id_conta, 'B', 5)
+    const um = (id: number, quantidade: number) => [{ id_posicao: id, quantidade }]
+
+    expect(() => transferirAcoes(ctx, { id_conta_destino: origem.id_conta, itens: um(a.id_posicao, 1) })).toThrow(
+      ERRO_TRANSFERIR_ACOES_DESTINO,
+    )
+    expect(() => transferirAcoes(ctx, { id_conta_destino: ordem.id_conta, itens: um(a.id_posicao, 1) })).toThrow(
+      ERRO_TRANSFERIR_ACOES_DESTINO,
+    )
+    expect(() => transferirAcoes(ctx, { id_conta_destino: outra.id_conta, itens: [] })).toThrow(
+      ERRO_TRANSFERIR_ACOES_NENHUMA,
+    )
+    expect(() => transferirAcoes(ctx, { id_conta_destino: outra.id_conta, itens: um(a.id_posicao, 6) })).toThrow(
+      ERRO_TRANSFERIR_ACOES_QUANTIDADE,
+    )
+    expect(() => transferirAcoes(ctx, { id_conta_destino: outra.id_conta, itens: um(a.id_posicao, 0) })).toThrow(
+      ERRO_TRANSFERIR_ACOES_QUANTIDADE,
+    )
+    expect(() =>
+      transferirAcoes(ctx, { id_conta_destino: ordem.id_conta, itens: [...um(a.id_posicao, 1), ...um(b.id_posicao, 1)] }),
+    ).toThrow(ERRO_TRANSFERIR_ACOES_ORIGEM)
+    // Nada mudou.
+    expect(daConta(origem.id_conta)).toHaveLength(1)
+    expect(daConta(origem.id_conta)[0]!.quantidade).toBe(5)
   })
 })

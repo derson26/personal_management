@@ -554,6 +554,16 @@ function setaVariacao(valor: number): string {
                   >
                     {{ acoesAbertas === conta.id_conta ? t('contas.ocultarAcoes') : t('contas.verAcoes') }}
                   </button>
+                  <NuxtLink
+                    v-if="temAcoes(conta.id_conta)"
+                    data-testid="transferir-acoes"
+                    :to="`/contas/transferir-acoes?id_conta=${conta.id_conta}`"
+                  >
+                    {{ t('contas.transferirAcoes') }}
+                  </NuxtLink>
+                  <span v-else class="menu__desabilitado" :title="t('contas.semAcoesParaVer')">
+                    {{ t('contas.transferirAcoes') }}
+                  </span>
                 </template>
                 <NuxtLink
                   v-else
@@ -733,6 +743,12 @@ function setaVariacao(valor: number): string {
                       :to="`/contas/posicao-inserir?id=${posicao.id_posicao}`"
                     >
                       {{ t('comum.editar') }}
+                    </NuxtLink>
+                    <NuxtLink
+                      class="btn btn--pequeno"
+                      :to="`/contas/transferir-acoes?id_conta=${conta.id_conta}&id_posicao=${posicao.id_posicao}`"
+                    >
+                      {{ t('contas.transferir') }}
                     </NuxtLink>
                     <button class="btn btn--pequeno btn--perigo" @click="apagarPosicao(posicao)">
                       {{ t('comum.remover') }}

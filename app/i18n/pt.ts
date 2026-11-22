@@ -828,6 +828,18 @@ export const pt = {
   'contas.integradaGuardadaEm': 'guardada em {data}',
   'planos.semReforcos': 'Este plano ainda não tem reforços.',
   'erros.tipoRendimento': 'Depósitos e transferências bancárias não são rendimentos do plano: regista-os no extrato da conta.',
+  'contas.transferirAcoes': 'Transferir ações',
+  'contas.transferirAcoesTitulo': 'Transferir ações',
+  'contas.transferirAcoesAjuda': 'Escolhe as ações e a quantidade de cada uma. A ação inteira muda de conta; uma parte fica dividida entre as duas contas. Os valores em dinheiro das contas não mudam.',
+  'contas.contaOrigemAcoes': 'Conta de origem',
+  'contas.contaDestinoAcoes': 'Conta de destino',
+  'contas.quantidadeATransferir': 'Quantidade a transferir',
+  'contas.acoesTransferidas': 'Ações transferidas.',
+  'contas.semOutraContaInvestimento': 'Precisas de outra conta de investimento para receber as ações.',
+  'erros.transferirAcoesDestino': 'Escolhe uma conta de investimento de destino diferente da de origem.',
+  'erros.transferirAcoesNenhuma': 'Escolhe pelo menos uma ação para transferir.',
+  'erros.transferirAcoesQuantidade': 'A quantidade a transferir tem de ser maior que zero e não pode passar a que a conta tem.',
+  'erros.transferirAcoesOrigem': 'As ações a transferir têm de ser todas da mesma conta.',
 } satisfies Record<string, string>
 
 export type ChaveMensagem = keyof typeof pt

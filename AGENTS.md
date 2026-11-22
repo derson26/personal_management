@@ -330,6 +330,15 @@ into `main`.
   quando a conta não tem ações) e são paginadas (5 por página). O extrato de cada
   conta é paginado (10 por página). Paginação: `app/components/Paginacao.vue` +
   `paginar()` (`app/utils/paginacao.ts`).
+- **Transferir ações** (`contas/transferir-acoes.vue`, operação `transferir-acoes` →
+  `transferirAcoes` em `app/db/operacoes.ts`): passa uma ou várias ações (posições) de
+  uma conta de investimento para outra (tipo `Investimento` ou Poupança Investimento,
+  diferente da origem). Abre pelo menu **Ações → Transferir ações** (desativado sem
+  ações) ou pelo botão **Transferir** de cada ação (já marcada). Para cada ação
+  marcada pede a quantidade: a ação inteira muda de conta (`id_conta`); uma parte
+  reduz a de origem e cria uma igual no destino (nome, tipo, indústria, ISIN, data de
+  compra). Todas as ações têm de vir da mesma conta; tudo numa transação. **Não mexe
+  em dinheiro** (saldo, carteira e valor atual ficam como estão) e não precisa de plano.
 - **Carteira Física / Bolso** (`tipo_de_conta = 'Carteira'`, migração
   `migrarTipoCarteira`, que alarga a CHECK com `writable_schema` sem reconstruir a
   `Conta`): dinheiro físico, uma por moeda ou mais. Funciona como uma conta à Ordem
@@ -390,7 +399,7 @@ into `main`.
   membros; um membro pode sair. **Só o dono** pode apagar/zerar dados e importar ou
   restaurar backups.
 - **Escritas**: `POST /api/espacos/:id/operacao` (`criar`, `atualizar`, `remover`,
-  `investir`, `resgatar`, `transferencia`, `levantamento`, `anular-transferencia`,
+  `investir`, `resgatar`, `transferencia`, `levantamento`, `transferir-acoes`, `anular-transferencia`,
   `apagar-mantendo-contas`, `apagar`). O servidor aplica-as com o código de
   `app/db/` (mesmos triggers), serializadas por espaço e gravadas com verificação de
   versão (`WHERE versao = $anterior`). Os erros das regras (ex.: «Saldo
