@@ -227,7 +227,12 @@ async function guardarAcao() {
   aProcessar.value = true
   try {
     await posicoes.criar(corpo)
-    await navigateTo(retorno.value || '/contas')
+    // Fica no formulário para registar a ação seguinte (mantém a conta e o tipo).
+    sucesso.value = t('contas.acaoRegistada', { nome: corpo.nome })
+    formAcao.nome = ''
+    formAcao.industria = ''
+    formAcao.quantidade = 0
+    formAcao.data_compra = ''
   } catch (e) {
     erro.value = mensagemDeErro(e)
   } finally {

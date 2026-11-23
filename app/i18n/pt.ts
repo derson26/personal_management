@@ -315,6 +315,7 @@ export const pt = {
   'contas.novaConta': 'Nova conta',
   'contas.tipoConta': 'Tipo de conta',
   'contas.registarAcao': 'Registar ação',
+  'contas.acaoRegistada': 'Ação «{nome}» registada.',
   'contas.criarConta': 'Criar conta',
   'contas.semContaInvestimento': 'Ainda não tens nenhuma conta de investimento.',
   'contas.criarContaInvestimento': 'Cria uma conta de investimento',

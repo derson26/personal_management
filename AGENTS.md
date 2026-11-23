@@ -325,6 +325,9 @@ into `main`.
   A lista mostra o nome (ou o ticker, nas antigas sem nome).
   Ordem dos campos: Nome do ativo, Tipo de produto, Indústria, Quantidade e Data de
   compra (`.linha`: um por linha no telemóvel, dois por linha a partir de 480 px).
+  Depois de **registar** uma ação (nos dois formulários) a página **não sai**: mostra
+  «Ação «X» registada.», limpa os campos e mantém a conta e o tipo, para registar a
+  seguinte. Editar uma ação continua a voltar a `/contas`.
 - **Ações inseridas e extrato em `/contas`**: as ações (posições) de uma conta de
   investimento ficam escondidas; abrem pelo menu **Ações → Ver ações** (desativado
   quando a conta não tem ações) e são paginadas (5 por página); o título «Ações
