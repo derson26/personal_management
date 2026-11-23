@@ -1,3 +1,10 @@
+# [0.54.0](https://github.com/derson26/personal_management/compare/v0.53.0...v0.54.0) (2026-11-23)
+
+
+### Features
+
+* **contas:** ficar no formulário depois de registar uma ação ([24ed17c](https://github.com/derson26/personal_management/commit/24ed17c440dd4d3fcaceb5623119c5f83d751d69))
+
 # [0.53.0](https://github.com/derson26/personal_management/compare/v0.52.0...v0.53.0) (2026-11-23)
 
 
