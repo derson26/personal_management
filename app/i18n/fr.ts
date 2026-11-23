@@ -311,6 +311,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'contas.novaConta': 'Nouveau compte',
   'contas.tipoConta': 'Type de compte',
   'contas.registarAcao': 'Enregistrer l\u2019action',
+  'contas.acaoRegistada': 'Actif « {nome} » enregistré.',
   'contas.criarConta': 'Créer le compte',
   'contas.semContaInvestimento':
     'Tu n\u2019as encore aucun compte d\u2019investissement.',

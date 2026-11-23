@@ -304,6 +304,7 @@ export const en: Record<ChaveMensagem, string> = {
   'contas.novaConta': 'New account',
   'contas.tipoConta': 'Account type',
   'contas.registarAcao': 'Register share',
+  'contas.acaoRegistada': 'Asset “{nome}” registered.',
   'contas.criarConta': 'Create account',
   'contas.semContaInvestimento': 'You don\'t have an investment account yet.',
   'contas.criarContaInvestimento': 'Create an investment account',

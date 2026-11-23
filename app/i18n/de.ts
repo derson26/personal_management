@@ -312,6 +312,7 @@ export const de: Record<ChaveMensagem, string> = {
   'contas.novaConta': 'Neues Konto',
   'contas.tipoConta': 'Kontotyp',
   'contas.registarAcao': 'Aktie erfassen',
+  'contas.acaoRegistada': 'Wertpapier „{nome}“ erfasst.',
   'contas.criarConta': 'Konto erstellen',
   'contas.semContaInvestimento': 'Du hast noch kein Investmentkonto.',
   'contas.criarContaInvestimento': 'Investmentkonto erstellen',

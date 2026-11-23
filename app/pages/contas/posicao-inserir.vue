@@ -100,10 +100,18 @@ async function guardar() {
   try {
     if (id.value !== null) {
       await posicoes.atualizar(id.value, corpo)
-    } else {
-      await posicoes.criar(corpo)
+      await navigateTo('/contas')
+      return
     }
-    await navigateTo('/contas')
+    await posicoes.criar(corpo)
+    // Fica no formulário para registar a ação seguinte (mantém a conta e o tipo).
+    sucesso.value = t('contas.acaoRegistada', { nome: corpo.nome })
+    form.ticker = ''
+    form.nome = ''
+    form.isin = ''
+    form.industria = ''
+    form.quantidade = 0
+    form.data_compra = ''
   } catch (e) {
     erro.value = mensagemDeErro(e)
   } finally {
