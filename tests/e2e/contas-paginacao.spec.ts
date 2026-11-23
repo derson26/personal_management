@@ -79,3 +79,43 @@ test('extrato: paginado (10 por página)', async ({ page }) => {
   // O mais antigo fica na última página.
   await expect(page.getByTestId('movimento').last()).toContainText('Depósito 1')
 })
+
+test('ações: «Ver» abre o detalhe de uma ação', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  await page.evaluate(async () => {
+    const db = window.__db!
+    const corretora = await db.criar('contas', {
+      moeda: 'Euro',
+      sigla_da_moeda: 'EUR',
+      tipo_de_conta: 'Investimento',
+      valor: 0,
+      iban_id: 'PT03',
+      nome: 'Corretora',
+    })
+    await db.criar('posicoes-investimento', {
+      id_conta: corretora.id_conta,
+      tipo: 'Ação',
+      ticker: 'Apple',
+      nome: 'Apple',
+      industria: 'Tecnologia',
+      isin: 'US0378331005',
+      quantidade: 3,
+      data_compra: '2026-10-15',
+    })
+  })
+  await page.goto('/contas')
+  const corretora = page.locator('li.item', { hasText: 'Corretora' }).first()
+  await corretora.getByRole('button', { name: /Ações/ }).first().click()
+  await corretora.getByTestId('ver-acoes').click()
+  await page.getByTestId('ver-acao').click()
+  const detalhe = page.getByTestId('acao-detalhe')
+  await expect(detalhe).toBeVisible()
+  await expect(detalhe).toContainText('Apple')
+  await expect(detalhe).toContainText('Tecnologia')
+  await expect(detalhe).toContainText('US0378331005')
+  await expect(detalhe).toContainText('15/10/2026')
+  await expect(detalhe.getByRole('link', { name: 'Editar' })).toBeVisible()
+  await detalhe.getByRole('button', { name: 'Fechar' }).click()
+  await expect(detalhe).toHaveCount(0)
+})
