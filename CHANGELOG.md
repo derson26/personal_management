@@ -1,3 +1,11 @@
+# [0.53.0](https://github.com/derson26/personal_management/compare/v0.52.0...v0.53.0) (2026-11-23)
+
+
+### Features
+
+* **contas:** mostrar o número de ações inseridas no título ([9ce362d](https://github.com/derson26/personal_management/commit/9ce362d1e735de4ba0fcd8dbbc3254ca00559939))
+* **contas:** mostrar o total de unidades das ações inseridas ([3210719](https://github.com/derson26/personal_management/commit/321071974fc555442620c68b5fbd3f5e866bb6fa))
+
 # [0.52.0](https://github.com/derson26/personal_management/compare/v0.51.0...v0.52.0) (2026-11-23)
 
 
