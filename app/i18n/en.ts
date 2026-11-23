@@ -268,6 +268,7 @@ export const en: Record<ChaveMensagem, string> = {
   'contas.depositoProtegido': 'There are later expenses that depend on this deposit',
   'contas.semMovimentos': 'No movements in this account.',
   'contas.unidades': 'units',
+  'contas.totalUnidades': '{quantidade} units in total',
   'contas.valorInvestido': 'Investment Portfolio',
   'contas.valorAtual': 'Current Portfolio Value',
   'contas.variacao': 'Change',
