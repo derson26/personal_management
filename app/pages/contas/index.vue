@@ -720,7 +720,10 @@ function setaVariacao(valor: number): string {
           <div v-if="ehContaInvestimento(conta)" class="extrato">
             <template v-if="acoesAbertas === conta.id_conta && temAcoes(conta.id_conta)">
               <div class="extrato__barra">
-                <h3 style="margin: 0">{{ t('contas.acoesInseridas') }}</h3>
+                <h3 style="margin: 0">
+                  {{ t('contas.acoesInseridas') }}
+                  <span class="badge" data-testid="total-acoes">{{ posicoesPorConta[conta.id_conta]?.length ?? 0 }}</span>
+                </h3>
                 <button class="btn btn--pequeno" type="button" @click="alternarAcoes(conta.id_conta)">
                   {{ t('comum.fechar') }}
                 </button>
