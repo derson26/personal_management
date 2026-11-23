@@ -34,6 +34,7 @@ test('ações: só aparecem com «Ações → Ver ações» e são paginadas', a
   await corretora.getByRole('button', { name: /Ações/ }).first().click()
   await corretora.getByTestId('ver-acoes').click()
   await expect(page.getByTestId('acao')).toHaveCount(5)
+  await expect(page.getByTestId('total-acoes')).toHaveText('7')
   await expect(page.getByText('Página 1 de 2')).toBeVisible()
   await page.getByRole('button', { name: /Seguinte/ }).click()
   await expect(page.getByTestId('acao')).toHaveCount(2)
