@@ -1,3 +1,10 @@
+# [0.52.0](https://github.com/derson26/personal_management/compare/v0.51.0...v0.52.0) (2026-11-23)
+
+
+### Features
+
+* **contas:** opção «Ver» nas ações inseridas com o detalhe da ação ([9831fa9](https://github.com/derson26/personal_management/commit/9831fa968a15aaca625fed0ec18fb3b2977e1174))
+
 # [0.51.0](https://github.com/derson26/personal_management/compare/v0.50.0...v0.51.0) (2026-11-22)
 
 
