@@ -329,7 +329,10 @@ into `main`.
   investimento ficam escondidas; abrem pelo menu **Ações → Ver ações** (desativado
   quando a conta não tem ações) e são paginadas (5 por página). O extrato de cada
   conta é paginado (10 por página). Paginação: `app/components/Paginacao.vue` +
-  `paginar()` (`app/utils/paginacao.ts`).
+  `paginar()` (`app/utils/paginacao.ts`). Cada ação tem **Ver**, Editar, Transferir e
+  Remover; Ver abre um modal (`.modal--detalhe`, `data-testid="acao-detalhe"`) com
+  nome do ativo (e ticker antigo, se diferente), tipo de produto, indústria,
+  quantidade, data de compra, ISIN e conta, com Fechar, Transferir e Editar.
 - **Transferir ações** (`contas/transferir-acoes.vue`, operação `transferir-acoes` →
   `transferirAcoes` em `app/db/operacoes.ts`): passa uma ou várias ações (posições) de
   uma conta de investimento para outra (tipo `Investimento` ou Poupança Investimento,

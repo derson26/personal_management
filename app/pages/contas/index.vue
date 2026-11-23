@@ -281,6 +281,11 @@ watch([filtroModo, filtroDia, filtroMes, filtroAno], () => {
 const acoesAbertas = ref<number | null>(null)
 const paginaAcoes = ref(1)
 const porPaginaAcoes = ref(5)
+/** Ação (posição) aberta no modal «Ver». */
+const acaoAVer = ref<PosicaoInvestimento | null>(null)
+const contaDaAcaoAVer = computed(() =>
+  acaoAVer.value ? (lista.value ?? []).find((c) => c.id_conta === acaoAVer.value!.id_conta) ?? null : null,
+)
 
 function temAcoes(idConta: number): boolean {
   return (posicoesPorConta.value[idConta]?.length ?? 0) > 0
@@ -738,6 +743,14 @@ function setaVariacao(valor: number): string {
                     </small>
                   </span>
                   <div class="acoes">
+                    <button
+                      class="btn btn--pequeno"
+                      type="button"
+                      data-testid="ver-acao"
+                      @click="acaoAVer = posicao"
+                    >
+                      {{ t('comum.ver') }}
+                    </button>
                     <NuxtLink
                       class="btn btn--pequeno"
                       :to="`/contas/posicao-inserir?id=${posicao.id_posicao}`"
@@ -912,4 +925,67 @@ function setaVariacao(valor: number): string {
       </div>
     </div>
   </div>
+  <!-- Modal: ver ação (posição) -->
+  <Teleport to="body">
+    <div v-if="acaoAVer" class="modal-fundo" @click.self="acaoAVer = null">
+      <div
+        class="modal modal--detalhe"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="acao-detalhe-titulo"
+        data-testid="acao-detalhe"
+      >
+        <h2 id="acao-detalhe-titulo">{{ t('contas.detalheAcao') }}</h2>
+        <dl class="detalhe">
+          <div class="detalhe__linha">
+            <dt>{{ t('contas.nomeAtivo') }}</dt>
+            <dd>{{ acaoAVer.nome || acaoAVer.ticker }}</dd>
+          </div>
+          <div v-if="acaoAVer.nome && acaoAVer.ticker && acaoAVer.ticker !== acaoAVer.nome" class="detalhe__linha">
+            <dt>{{ t('contas.ticker') }}</dt>
+            <dd>{{ acaoAVer.ticker }}</dd>
+          </div>
+          <div class="detalhe__linha">
+            <dt>{{ t('contas.tipoProduto') }}</dt>
+            <dd><span class="badge">{{ acaoAVer.tipo }}</span></dd>
+          </div>
+          <div class="detalhe__linha">
+            <dt>{{ t('contas.industria') }}</dt>
+            <dd>{{ acaoAVer.industria || '—' }}</dd>
+          </div>
+          <div class="detalhe__linha">
+            <dt>{{ t('contas.quantidade') }}</dt>
+            <dd>{{ formatarNumero(acaoAVer.quantidade, 4) }} {{ t('contas.unidades') }}</dd>
+          </div>
+          <div class="detalhe__linha">
+            <dt>{{ t('contas.dataDeCompra') }}</dt>
+            <dd>{{ acaoAVer.data_compra ? formatarData(acaoAVer.data_compra) : '—' }}</dd>
+          </div>
+          <div class="detalhe__linha">
+            <dt>{{ t('contas.isin') }}</dt>
+            <dd>{{ acaoAVer.isin || '—' }}</dd>
+          </div>
+          <div v-if="contaDaAcaoAVer" class="detalhe__linha">
+            <dt>{{ t('contas.contaInvestimento') }}</dt>
+            <dd>
+              {{ contaDaAcaoAVer.nome }}<template v-if="ibanVisivel(contaDaAcaoAVer)"> · {{ ibanVisivel(contaDaAcaoAVer) }}</template>
+              · {{ contaDaAcaoAVer.sigla_da_moeda }}
+            </dd>
+          </div>
+        </dl>
+        <div class="acoes">
+          <button class="btn" type="button" @click="acaoAVer = null">{{ t('comum.fechar') }}</button>
+          <NuxtLink
+            class="btn"
+            :to="`/contas/transferir-acoes?id_conta=${acaoAVer.id_conta}&id_posicao=${acaoAVer.id_posicao}`"
+          >
+            {{ t('contas.transferir') }}
+          </NuxtLink>
+          <NuxtLink class="btn btn--primario" :to="`/contas/posicao-inserir?id=${acaoAVer.id_posicao}`">
+            {{ t('comum.editar') }}
+          </NuxtLink>
+        </div>
+      </div>
+    </div>
+  </Teleport>
 </template>
