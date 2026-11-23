@@ -273,6 +273,7 @@ export const fr: Record<ChaveMensagem, string> = {
     'Il y a des dépenses ultérieures qui dépendent de ce dépôt',
   'contas.semMovimentos': 'Aucun mouvement dans ce compte.',
   'contas.unidades': 'unités',
+  'contas.totalUnidades': '{quantidade} unités au total',
   'contas.valorInvestido': 'Portefeuille d\'investissement',
   'contas.valorAtual': 'Valeur actuelle du portefeuille',
   'contas.variacao': 'Variation',

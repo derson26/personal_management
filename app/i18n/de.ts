@@ -275,6 +275,7 @@ export const de: Record<ChaveMensagem, string> = {
     'Es gibt spätere Ausgaben, die von dieser Einzahlung abhängen',
   'contas.semMovimentos': 'Keine Bewegungen in diesem Konto.',
   'contas.unidades': 'Stk.',
+  'contas.totalUnidades': '{quantidade} Stk. insgesamt',
   'contas.valorInvestido': 'Anlageportfolio',
   'contas.valorAtual': 'Aktueller Portfoliowert',
   'contas.variacao': 'Veränderung',

@@ -291,6 +291,11 @@ function temAcoes(idConta: number): boolean {
   return (posicoesPorConta.value[idConta]?.length ?? 0) > 0
 }
 
+/** Soma das quantidades (unidades) de todas as ações de uma conta. */
+function totalUnidades(idConta: number): number {
+  return (posicoesPorConta.value[idConta] ?? []).reduce((soma, p) => soma + (p.quantidade || 0), 0)
+}
+
 function alternarAcoes(idConta: number) {
   fecharMenu()
   acoesAbertas.value = acoesAbertas.value === idConta ? null : idConta
@@ -723,6 +728,9 @@ function setaVariacao(valor: number): string {
                 <h3 style="margin: 0">
                   {{ t('contas.acoesInseridas') }}
                   <span class="badge" data-testid="total-acoes">{{ posicoesPorConta[conta.id_conta]?.length ?? 0 }}</span>
+                  <small class="fraco" data-testid="total-unidades">
+                    · {{ t('contas.totalUnidades', { quantidade: formatarNumero(totalUnidades(conta.id_conta), 4) }) }}
+                  </small>
                 </h3>
                 <button class="btn btn--pequeno" type="button" @click="alternarAcoes(conta.id_conta)">
                   {{ t('comum.fechar') }}

@@ -328,7 +328,8 @@ into `main`.
 - **Ações inseridas e extrato em `/contas`**: as ações (posições) de uma conta de
   investimento ficam escondidas; abrem pelo menu **Ações → Ver ações** (desativado
   quando a conta não tem ações) e são paginadas (5 por página); o título «Ações
-  inseridas» mostra o número total de ações da conta (`data-testid="total-acoes"`). O extrato de cada
+  inseridas» mostra o número total de ações da conta (`data-testid="total-acoes"`) e a soma das
+  quantidades de todas elas («28 un no total», `data-testid="total-unidades"`). O extrato de cada
   conta é paginado (10 por página). Paginação: `app/components/Paginacao.vue` +
   `paginar()` (`app/utils/paginacao.ts`). Cada ação tem **Ver**, Editar, Transferir e
   Remover; Ver abre um modal (`.modal--detalhe`, `data-testid="acao-detalhe"`) com

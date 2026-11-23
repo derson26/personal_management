@@ -278,6 +278,7 @@ export const pt = {
   'contas.depositoProtegido': 'Há gastos posteriores que dependem deste depósito',
   'contas.semMovimentos': 'Sem movimentos nesta conta.',
   'contas.unidades': 'un',
+  'contas.totalUnidades': '{quantidade} un no total',
   'contas.valorInvestido': 'Carteira de Investimento',
   'contas.valorAtual': 'Valor Atual da Carteira',
   'contas.variacao': 'Variação',
