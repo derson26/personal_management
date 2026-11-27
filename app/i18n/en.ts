@@ -566,7 +566,7 @@ export const en: Record<ChaveMensagem, string> = {
   'erros.poupancaTransferenciaOrdem': 'A Savings account can only transfer to its linked checking account.',
   'erros.ordemTransferencia':
     'A checking account can only transfer to other checking accounts, physical wallets, a broker, or the Savings/investment accounts linked to it.',
-  'erros.semPlanoTaxa': 'There is no plan for the transfer month. Create the plan before applying a fee.',
+  'erros.semPlanoTaxa': 'You need an active plan in the source account\'s currency to apply the transfer fee.',
   'erros.orcamentoNecessidadeTaxa': 'Insufficient Needs budget for the transfer fee.',
   'erros.ficheiroSqliteInvalido': 'The file is not a valid SQLite database.',
   'erros.ficheiroTabelas': 'The file does not seem to be a copy of this app (missing tables).',
@@ -780,7 +780,8 @@ export const en: Record<ChaveMensagem, string> = {
   'contas.acoesInseridas': 'Added shares',
   'rendimentos.alocadoEm': 'Credited to:',
   'erros.rendimentoSemPlanoAtivo': 'You can only record income in the active plan.',
-  'erros.operacaoSemPlanoAtivo': 'You can only record transactions and transfers in the active plan\'s month. Create the plan first.',
+  'erros.operacaoSemPlanoAtivo': 'You don\'t have an active plan in this account\'s currency. Create the plan before recording this operation.',
+  'erros.dataFutura': 'The date can\'t be in the future: you can only record transfers that have already happened.',
   'planos.poupancaAtualContas': 'Savings accounts',
   'planos.poupancaAtualInvestimento': 'Investment savings',
   'planos.poupancaBase': '{pct} of {total}',

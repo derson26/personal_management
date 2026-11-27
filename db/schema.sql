@@ -206,7 +206,10 @@ CREATE TABLE IF NOT EXISTS Movimento (
   id_conta_contraparte INTEGER,
   -- Identificador estável da transferência (partilhado pelas duas pernas, débito e
   -- crédito). Usado para anular a transferência por inteiro e para a sincronização.
-  id_transferencia INTEGER
+  id_transferencia INTEGER,
+  -- Plano (MM-AAAA, na moeda da conta) para o qual a transferência conta: o plano
+  -- Ativo quando foi registada, independentemente da data. NULL = mês da data.
+  mes_plano TEXT
 );
 
 CREATE TABLE IF NOT EXISTS Seguranca (

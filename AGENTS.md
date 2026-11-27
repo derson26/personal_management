@@ -199,13 +199,20 @@ into `main`.
   criar/atualizar/remover.
 - **O plano controla as operações** (`app/db/regras-operacoes.ts`, aplicado no
   servidor em `server/lib/espaco.ts`): rendimentos só no plano **Ativo**; movimentos
-  do extrato (depósitos, acertos, ...) e transferências só com a data no mês do plano
-  **Ativo**. Não precisam de plano: depósitos (e o acerto do mesmo formulário),
+  do extrato e transferências precisam de um plano **Ativo** na moeda da conta, mas
+  **não dependem da data** (`exigirPlanoAtivo`): uma transferência feita ainda em
+  novembro depois de criar o plano de dezembro, ou uma esquecida de um mês anterior,
+  conta para o plano Ativo. Cada perna da transferência grava esse plano em
+  `Movimento.mes_plano` (migração `migrarMovimentoMesPlano`; NULL nas antigas = mês
+  da data), que `transferenciasPoupancaPorMes` usa; a taxa de transferência é um
+  gasto do plano Ativo. **Transferências futuras são recusadas** (`exigirDataNaoFutura`:
+  o servidor compara com o dia de hoje em UTC+14, por não saber o fuso; o formulário
+  limita ao dia de hoje local). Não precisam de plano: depósitos (e o acerto do mesmo formulário),
   levantamentos e transferências entre contas à Ordem e/ou carteiras físicas, nem criar contas e planos, investir,
   resgatar e registar ações. O formulário de rendimentos só deixa
   escolher o plano Ativo.
 - **Poupança e transferências** (`transferenciasPoupancaPorMes` em `app/utils/plano.ts`,
-  pelo mês da data): Ordem → Poupança baixa o total da Poupança do plano até 0
+  pelo plano gravado em `mes_plano` ou, nas antigas, pelo mês da data): Ordem → Poupança baixa o total da Poupança do plano até 0
   (limitado ao que o plano tem para poupar) e Poupança → Ordem soma como reforço.
   Estes valores contam para a regra dos gastos de Poupança, mas já não aparecem
   no cartão.

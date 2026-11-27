@@ -3,8 +3,11 @@
  *
  * - rendimentos (criar/atualizar): o `mes_ano` tem de ser o do plano **Ativo**;
  *   o tipo «Por Categoria» exige a categoria (Necessidade, Lazer ou Poupança);
- * - movimentos do extrato (criar/atualizar) e transferências: a data tem de
- *   cair no mês do plano **Ativo**.
+ * - movimentos do extrato (criar/atualizar) e transferências: precisam de um
+ *   plano **Ativo** na moeda da conta, mas **não dependem da data** (uma
+ *   transferência esquecida de um mês anterior, ou feita ainda em novembro
+ *   depois de criar o plano de dezembro, é aceite e conta para o plano Ativo);
+ * - transferências: nunca com data futura (só se regista o que já aconteceu).
  *
  * Não precisam de plano: depósitos (e o acerto do mesmo formulário) e as
  * transferências entre contas à Ordem. Os gastos têm a sua própria regra
@@ -22,7 +25,9 @@ const TIPOS_RENDIMENTO_ACEITES = new Set(['Salario', 'Por Categoria', 'Outros Re
 export const ERRO_CATEGORIA_RENDIMENTO = 'Escolhe a categoria do rendimento (Necessidade, Lazer ou Poupança).'
 const CATEGORIAS_RENDIMENTO = new Set(['Necessidade', 'Lazer', 'Poupanca'])
 export const ERRO_OPERACAO_SEM_PLANO =
-  'Só podes registar movimentos e transferências no mês do plano ativo. Cria o plano primeiro.'
+  'Não tens um plano ativo na moeda desta conta. Cria o plano antes de registar esta operação.'
+export const ERRO_DATA_FUTURA =
+  'A data não pode ser futura: só podes registar transferências que já aconteceram.'
 
 /** `AAAA-MM-DD` → `MM-AAAA`. */
 export function mesAnoDaData(data: string): string {
@@ -85,14 +90,35 @@ export function transferenciaPrecisaDePlano(ctx: ContextoBD, corpo: Record<strin
   )
 }
 
+/** `mes_ano` do plano Ativo na moeda indicada (ou `null` se não houver). */
+export function mesDoPlanoAtivo(ctx: ContextoBD, sigla: string): string | null {
+  const plano = ctx.consultar("SELECT mes_ano FROM Plano WHERE sigla_da_moeda = ? AND estado = 'Ativo'", [sigla])[0]
+  return plano ? String(plano.mes_ano) : null
+}
+
 /**
- * Movimentos e transferências: a data tem de cair no mês do plano Ativo da
- * moeda da conta (`idConta`: a conta do movimento ou a de origem).
+ * Movimentos e transferências: tem de haver um plano Ativo na moeda da conta
+ * (`idConta`: a conta do movimento ou a de origem). A data não conta: o
+ * movimento passa a contar para o plano Ativo. Devolve o `mes_ano` desse plano.
  */
-export function exigirPlanoAtivoData(ctx: ContextoBD, data: unknown, idConta: unknown) {
-  const texto = typeof data === 'string' ? data : ''
-  const sigla = siglaDaConta(ctx, idConta)
-  if (texto.length < 10 || !ehPlanoAtivo(ctx, mesAnoDaData(texto), sigla)) {
-    throw new ErroRecurso(ERRO_OPERACAO_SEM_PLANO)
+export function exigirPlanoAtivo(ctx: ContextoBD, idConta: unknown): string {
+  const mesAno = mesDoPlanoAtivo(ctx, siglaDaConta(ctx, idConta))
+  if (!mesAno) throw new ErroRecurso(ERRO_OPERACAO_SEM_PLANO)
+  return mesAno
+}
+
+/**
+ * Hoje (`AAAA-MM-DD`) no fuso mais adiantado do mundo (UTC+14): o servidor não
+ * sabe o fuso de quem regista, por isso só recusa o que é futuro em qualquer
+ * fuso. O formulário limita ao dia de hoje local (`max`).
+ */
+export function hojeMaisAdiantado(agora: Date = new Date()): string {
+  return new Date(agora.getTime() + 14 * 60 * 60 * 1000).toISOString().slice(0, 10)
+}
+
+/** Transferências: só o que já aconteceu (nunca com data futura). */
+export function exigirDataNaoFutura(data: unknown, agora: Date = new Date()) {
+  if (typeof data === 'string' && data.length >= 10 && data.slice(0, 10) > hojeMaisAdiantado(agora)) {
+    throw new ErroRecurso(ERRO_DATA_FUTURA)
   }
 }

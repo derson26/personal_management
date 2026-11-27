@@ -154,6 +154,18 @@ describe('Poupança: transferências entre a Ordem e as contas Poupança', () =>
     expect(mapa).toEqual({ '10-2026|EUR': { transferido: 4_000, reforco: 500 } })
   })
 
+  it('usa o plano gravado na transferência (mes_plano) em vez do mês da data', () => {
+    const [debito, credito_] = credito(1, 2, 2_000, '2026-11-27', 7)
+    const mapa = transferenciasPoupancaPorMes(
+      [{ ...debito!, mes_plano: '12-2026' }, { ...credito_!, mes_plano: '12-2026' }, ...credito(1, 2, 1_000, '2026-11-05', 8)],
+      contas,
+    )
+    expect(mapa).toEqual({
+      '12-2026|EUR': { transferido: 2_000, reforco: 0 },
+      '11-2026|EUR': { transferido: 1_000, reforco: 0 },
+    })
+  })
+
   it('o transferido conta no máximo o que o plano tem para poupar (total nunca negativo); o reforço soma', () => {
     // 1000 € → Poupança 30 % = 300 €.
     const calcular = (transferido: number, reforco = 0) =>

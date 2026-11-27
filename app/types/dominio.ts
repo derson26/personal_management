@@ -162,6 +162,8 @@ export type Movimento = {
   origem_investimento: number
   id_conta_contraparte: number | null
   id_transferencia: number | null
+  /** Plano (MM-AAAA) para o qual a transferência conta; NULL = mês da data. */
+  mes_plano?: string | null
 }
 
 export type ResumoPorTipo = {
