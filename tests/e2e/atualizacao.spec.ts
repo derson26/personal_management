@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs'
 import { expect, test } from './ajudantes'
+
+const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf-8')) as { version: string }
 
 test('nova versão: modal ao centro com Atualizar ou Adiar, que volta passados 5 minutos', async ({ page }) => {
   // O servidor anuncia uma versão diferente da do cliente.
@@ -34,5 +37,28 @@ test('nova versão: modal ao centro com Atualizar ou Adiar, que volta passados 5
   // Passados os 5 minutos, volta a aparecer.
   await page.evaluate(() => localStorage.setItem('pm.atualizacao.adiadaAte', String(Date.now() - 1)))
   await page.reload()
+  await expect(page.getByTestId('atualizacao-modal')).toBeVisible()
+})
+
+test('nova versão: o aviso aparece também fora do layout (/entrar) e /api/versao não fica em cache', async ({ page }) => {
+  const resposta = await page.request.get('/api/versao')
+  expect(resposta.headers()['cache-control']).toContain('no-store')
+
+  await page.route('**/api/versao', (rota) => rota.fulfill({ json: { versao: '999.0.0' } }))
+  await page.goto('/entrar')
+  await expect(page.getByTestId('atualizacao-modal')).toBeVisible()
+})
+
+test('nova versão: volta a verificar quando a app regressa ao ecrã', async ({ page }) => {
+  // Primeiro o servidor tem a mesma versão do cliente (a do package.json).
+  let versao = pkg.version
+  await page.route('**/api/versao', (rota) => rota.fulfill({ json: { versao } }))
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  await expect(page.getByTestId('atualizacao-modal')).toHaveCount(0)
+
+  // Entretanto houve um deploy; a app volta do segundo plano.
+  versao = '999.0.0'
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
   await expect(page.getByTestId('atualizacao-modal')).toBeVisible()
 })

@@ -509,7 +509,11 @@ assíncrono `getFile`/`createWritable` para Safari mais antigo.
   de tudo (`AtualizacaoDisponivel.vue`, z-index acima da barra superior e dos outros
   modais), com **Atualizar** ou **Adiar** (sem Fechar). Adiar esconde-o 5 minutos
   (`localStorage` `pm.atualizacao.adiadaAte`, também após recarregar) e depois volta.
-  Não recarrega sozinha — evita o telemóvel ficar preso em cache. `sw.js` +
+  Não recarrega sozinha — evita o telemóvel ficar preso em cache. O componente
+  está no `app.vue` (fora do layout, também em `/entrar`), verifica `/api/versao`
+  ao abrir, a cada 60 s e sempre que a app volta ao ecrã (`visibilitychange`,
+  `focus`, `online`; nesse momento também pede `registration.update()` ao SW).
+  `/api/versao` responde com `Cache-Control: no-store`. `sw.js` +
   `manifest.webmanifest` são emitidos no build.
 
 ## Dependências

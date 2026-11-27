@@ -23,5 +23,8 @@ onMounted(() => {
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>
+    <!-- Fora do layout: o aviso de nova versão aparece em todas as páginas,
+         também nas que não usam o layout (ex.: /entrar). -->
+    <AtualizacaoDisponivel />
   </div>
 </template>
