@@ -1,3 +1,10 @@
+# [0.56.0](https://github.com/derson26/personal_management/compare/v0.55.1...v0.56.0) (2026-11-27)
+
+
+### Features
+
+* **planos:** total da poupança atual no cartão da Poupança ([e428400](https://github.com/derson26/personal_management/commit/e4284003d55b509eeeb807f9a76e6462f2fedf9c))
+
 ## [0.55.1](https://github.com/derson26/personal_management/compare/v0.55.0...v0.55.1) (2026-11-27)
 
 
