@@ -1,5 +1,6 @@
 /** Valores permitidos pelo schema (CHECK constraints da base de dados). */
 
+import type { ChaveMensagem } from '~/i18n/pt'
 import type { Movimento } from '~/types/dominio'
 
 export const TIPOS_DE_CONTA = ['Ordem', 'Carteira', 'Poupança', 'Refeição', 'Investimento'] as const
@@ -77,7 +78,21 @@ export const SUBTIPOS_DE_GASTO = [
  * Depósitos e transferências bancárias não são rendimentos: são movimentos do
  * extrato da conta (`/contas/movimentar`) e só aumentam o saldo.
  */
-export const TIPOS_DE_RENDIMENTO = ['Salario', 'Outros Rendimentos'] as const
+export const TIPOS_DE_RENDIMENTO = ['Salario', 'Por Categoria', 'Outros Rendimentos'] as const
+
+/**
+ * Rendimento «Por Categoria»: não é repartido pelas percentagens; entra todo como
+ * reforço da categoria escolhida (Necessidade, Lazer ou Poupança).
+ */
+export const TIPO_RENDIMENTO_POR_CATEGORIA = 'Por Categoria'
+export const CATEGORIAS_RENDIMENTO = ['Necessidade', 'Lazer', 'Poupanca'] as const
+
+/** Chave i18n do nome de cada categoria do plano. */
+export const CHAVE_CATEGORIA: Record<string, ChaveMensagem> = {
+  Necessidade: 'comum.necessidades',
+  Lazer: 'comum.lazer',
+  Poupanca: 'comum.poupanca',
+}
 
 export const ESTADOS_PLANO = ['Ativo', 'Anterior', 'Arquivado'] as const
 

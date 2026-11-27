@@ -42,6 +42,8 @@ const form = reactive({
   plano: '',
   id_conta: '' as string | number,
   tipo_de_rendimento: 'Salario',
+  /** Só no tipo «Por Categoria»: Necessidade, Lazer ou Poupanca. */
+  categoria: '',
   valor: 0,
   descricao: '',
   data: '',
@@ -62,6 +64,7 @@ watch(
     form.plano = `${registo.mes_ano}|${registo.sigla_da_moeda}`
     form.id_conta = registo.id_conta
     form.tipo_de_rendimento = registo.tipo_de_rendimento
+    form.categoria = registo.categoria ?? ''
     form.valor = euroDeCentimos(registo.valor)
     form.descricao = registo.descricao
     form.data = registo.data ?? ''
@@ -104,6 +107,9 @@ watch(
   { immediate: true },
 )
 
+/** «Por Categoria»: o rendimento não é repartido; reforça só a categoria escolhida. */
+const porCategoria = computed(() => form.tipo_de_rendimento === TIPO_RENDIMENTO_POR_CATEGORIA)
+
 /** Mínimo permitido (em cêntimos) quando o rendimento está protegido (?min=). */
 const minCentimos = computed(() => {
   const bruto = route.query.min
@@ -127,6 +133,10 @@ async function guardar() {
     erro.value = t('rendimentos.erroContaCreditar')
     return
   }
+  if (porCategoria.value && !form.categoria) {
+    erro.value = t('rendimentos.erroCategoria')
+    return
+  }
   if (paraCentimos(form.valor) <= 0) {
     erro.value = t('comum.erroValorZero')
     return
@@ -144,6 +154,7 @@ async function guardar() {
     moeda: contaSelecionada.value.moeda,
     sigla_da_moeda: contaSelecionada.value.sigla_da_moeda,
     tipo_de_rendimento: form.tipo_de_rendimento,
+    categoria: porCategoria.value ? form.categoria : null,
     valor: paraCentimos(form.valor),
     descricao: form.descricao.trim() || form.tipo_de_rendimento,
     data: form.data || null,
@@ -226,6 +237,16 @@ async function guardar() {
           <select id="rend-tipo" v-model="form.tipo_de_rendimento">
             <option v-for="tipo in TIPOS_DE_RENDIMENTO" :key="tipo" :value="tipo">{{ tipo }}</option>
           </select>
+        </div>
+        <div v-if="porCategoria" class="campo">
+          <label for="rend-categoria">{{ t('rendimentos.categoria') }}</label>
+          <select id="rend-categoria" v-model="form.categoria" required>
+            <option value="" disabled>{{ t('rendimentos.escolherCategoria') }}</option>
+            <option v-for="categoria in CATEGORIAS_RENDIMENTO" :key="categoria" :value="categoria">
+              {{ t(CHAVE_CATEGORIA[categoria]!) }}
+            </option>
+          </select>
+          <small class="fraco">{{ t('rendimentos.categoriaAjuda') }}</small>
         </div>
         <div class="campo">
           <label for="rend-valor">{{ t('comum.valorEuro') }}</label>

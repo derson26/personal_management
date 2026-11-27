@@ -2,6 +2,7 @@
  * O plano controla as operações financeiras (aplicado no servidor):
  *
  * - rendimentos (criar/atualizar): o `mes_ano` tem de ser o do plano **Ativo**;
+ *   o tipo «Por Categoria» exige a categoria (Necessidade, Lazer ou Poupança);
  * - movimentos do extrato (criar/atualizar) e transferências: a data tem de
  *   cair no mês do plano **Ativo**.
  *
@@ -17,7 +18,9 @@ export const ERRO_RENDIMENTO_SEM_PLANO = 'Só podes registar rendimentos no plan
 export const ERRO_TIPO_RENDIMENTO =
   'Depósitos e transferências bancárias não são rendimentos do plano: regista-os no extrato da conta.'
 /** Tipos de rendimento aceites (os outros que a BD ainda conhece passaram para o extrato). */
-const TIPOS_RENDIMENTO_ACEITES = new Set(['Salario', 'Outros Rendimentos'])
+const TIPOS_RENDIMENTO_ACEITES = new Set(['Salario', 'Por Categoria', 'Outros Rendimentos'])
+export const ERRO_CATEGORIA_RENDIMENTO = 'Escolhe a categoria do rendimento (Necessidade, Lazer ou Poupança).'
+const CATEGORIAS_RENDIMENTO = new Set(['Necessidade', 'Lazer', 'Poupanca'])
 export const ERRO_OPERACAO_SEM_PLANO =
   'Só podes registar movimentos e transferências no mês do plano ativo. Cria o plano primeiro.'
 
@@ -39,6 +42,14 @@ function ehPlanoAtivo(ctx: ContextoBD, mesAno: string, sigla: string): boolean {
 export function exigirPlanoAtivoRendimento(ctx: ContextoBD, corpo: Record<string, unknown>, atual: Linha | null) {
   if (corpo.tipo_de_rendimento !== undefined && !TIPOS_RENDIMENTO_ACEITES.has(String(corpo.tipo_de_rendimento))) {
     throw new ErroRecurso(ERRO_TIPO_RENDIMENTO)
+  }
+  // «Por Categoria»: a categoria é obrigatória; nos outros tipos fica sempre a NULL.
+  const tipo = corpo.tipo_de_rendimento ?? atual?.tipo_de_rendimento
+  if (tipo === 'Por Categoria') {
+    const categoria = corpo.categoria !== undefined ? corpo.categoria : atual?.categoria
+    if (!CATEGORIAS_RENDIMENTO.has(String(categoria))) throw new ErroRecurso(ERRO_CATEGORIA_RENDIMENTO)
+  } else if (corpo.categoria != null || (atual?.categoria != null && corpo.tipo_de_rendimento !== undefined)) {
+    corpo.categoria = null
   }
   const mesAno = String(corpo.mes_ano ?? atual?.mes_ano ?? '')
   const sigla = siglaDaConta(ctx, corpo.id_conta ?? atual?.id_conta)

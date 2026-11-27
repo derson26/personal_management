@@ -340,6 +340,36 @@ END;
   `)
 }
 
+/**
+ * Rendimento «Por Categoria» (reforça só Necessidade, Lazer ou Poupança): alarga
+ * a CHECK do `Rendimento.tipo_de_rendimento` (com `writable_schema`, como em
+ * `migrarTipoCarteira`: só se acrescenta um valor permitido) e acrescenta a
+ * coluna `categoria`.
+ */
+export function migrarRendimentoPorCategoria(db: Database): void {
+  const nomes = colunas(db, 'Rendimento')
+  if (!nomes.length) return
+  if (!nomes.includes('categoria')) {
+    db.run(
+      "ALTER TABLE Rendimento ADD COLUMN categoria TEXT CHECK (categoria IS NULL OR categoria IN ('Necessidade', 'Lazer', 'Poupanca'))",
+    )
+  }
+  const res = db.exec("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'Rendimento'")
+  const sql = String(res[0]?.values?.[0]?.[0] ?? '')
+  const antigo = "'Outros Rendimentos'"
+  if (!sql || sql.includes("'Por Categoria'") || !sql.includes(antigo)) return
+  const versao = Number(db.exec('PRAGMA schema_version')[0]?.values?.[0]?.[0] ?? 0)
+  db.run('PRAGMA writable_schema = ON')
+  try {
+    db.run("UPDATE sqlite_master SET sql = ? WHERE type = 'table' AND name = 'Rendimento'", [
+      sql.replace(antigo, "'Outros Rendimentos', 'Por Categoria'"),
+    ])
+    db.run(`PRAGMA schema_version = ${versao + 1}`)
+  } finally {
+    db.run('PRAGMA writable_schema = OFF')
+  }
+}
+
 /** Tipos de rendimento que deixaram de ser rendimentos do plano (passam a movimentos do extrato). */
 export const TIPOS_RENDIMENTO_PARA_EXTRATO = ['Deposito', 'Transferência Bancária'] as const
 
@@ -385,6 +415,7 @@ export function garantirSchemaSync(db: Database, schemaSql: string): boolean {
   migrarDesafioDataInicio(db)
   const planoMoeda = migrarPlanoMoeda(db, schemaSql)
   migrarInseridoPor(db)
+  migrarRendimentoPorCategoria(db)
   migrarTipoCarteira(db)
   migrarReforcoPlano(db)
   migrarTaxaCambio(db)

@@ -93,6 +93,8 @@ export type Rendimento = {
   inserido_por?: string | null
   /** Quando foi inserido (UTC, «AAAA-MM-DD HH:MM:SS»); NULL nos registos antigos. */
   inserido_em?: string | null
+  /** Só no tipo «Por Categoria»: a categoria que o rendimento reforça. */
+  categoria?: 'Necessidade' | 'Lazer' | 'Poupanca' | null
   conta_nome?: string | null
 }
 

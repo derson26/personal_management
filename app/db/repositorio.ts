@@ -166,6 +166,7 @@ export const RECURSOS: Record<string, ConfigRecurso> = {
       'valor',
       'descricao',
       'data',
+      'categoria',
     ],
     obrigatorios: [
       'mes_ano',

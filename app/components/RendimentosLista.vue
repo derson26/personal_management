@@ -122,10 +122,27 @@ const transferidos = computed(() => {
   return filtroMes.value ? linhas.filter((l) => l.mes_ano === filtroMes.value) : linhas
 })
 
+/** Tipo do rendimento; no «Por Categoria», também a categoria («Por Categoria · Lazer»). */
+function tipoDoRendimento(r: Rendimento): string {
+  return r.categoria ? `${r.tipo_de_rendimento} · ${t(CHAVE_CATEGORIA[r.categoria]!)}` : r.tipo_de_rendimento
+}
+
 /** Subdivisão do salário segundo a estratégia (percentagens) do mês. */
 const subdivisoes = computed(() => {
   const mapa: Record<number, Subdivisao[]> = {}
   for (const rendimento of lista.value ?? []) {
+    // «Por Categoria»: não é repartido; vai inteiro (100 %) para a categoria escolhida.
+    if (rendimento.categoria) {
+      mapa[rendimento.id_rendimento] = [
+        {
+          rotulo: `${t(CHAVE_CATEGORIA[rendimento.categoria]!)} · ${t('comum.reforco')}`,
+          classe: CLASSE_TIPO_GASTO[rendimento.categoria] ?? '',
+          percentagem: 1,
+          valor: rendimento.valor,
+        },
+      ]
+      continue
+    }
     if (rendimento.tipo_de_rendimento !== 'Salario') continue
     const perc = percentagensDoPlano.value[chavePlano(rendimento.mes_ano, rendimento.sigla_da_moeda)]
     if (!perc) continue
@@ -168,7 +185,7 @@ async function gerarPdf(): Promise<Uint8Array> {
   for (const r of daMoeda.value) {
     linhas.push({
       descricao: r.descricao,
-      tipo: r.tipo_de_rendimento,
+      tipo: tipoDoRendimento(r),
       conta: nomeDaConta.value(r.id_conta),
       data: r.data ? formatarData(r.data) : nomeDoMes(r.mes_ano),
       valor: formatarMontante(r.valor, r.sigla_da_moeda),
@@ -290,7 +307,7 @@ async function apagar(rendimento: Rendimento) {
         <span class="item__principal">
           <span>{{ rendimento.descricao }}</span>
           <small>
-            {{ rendimento.tipo_de_rendimento }} · {{ nomeDoMes(rendimento.mes_ano) }} ·
+            {{ tipoDoRendimento(rendimento) }} · {{ nomeDoMes(rendimento.mes_ano) }} ·
             {{ nomeDaConta(rendimento.id_conta) }}
           </small>
         </span>
@@ -374,7 +391,7 @@ async function apagar(rendimento: Rendimento) {
             </div>
             <div class="detalhe__linha">
               <dt>{{ t('comum.tipo') }}</dt>
-              <dd>{{ aVer.tipo_de_rendimento }}</dd>
+              <dd>{{ tipoDoRendimento(aVer) }}</dd>
             </div>
             <div class="detalhe__linha">
               <dt>{{ t('comum.plano') }}</dt>

@@ -124,14 +124,17 @@ CREATE TABLE IF NOT EXISTS Rendimento (
   moeda TEXT NOT NULL,
   sigla_da_moeda TEXT NOT NULL,
   tipo_de_rendimento TEXT NOT NULL CHECK (tipo_de_rendimento IN (
-    'Salario', 'Transferência Bancária', 'Deposito', 'Outros Rendimentos'
+    'Salario', 'Transferência Bancária', 'Deposito', 'Outros Rendimentos', 'Por Categoria'
   )),
   valor INTEGER NOT NULL CHECK (valor > 0),
   descricao TEXT NOT NULL,
   data TEXT,
   -- Quem inseriu (nome ou email da conta) e quando (UTC), gravados pelo servidor ao criar.
   inserido_por TEXT,
-  inserido_em TEXT
+  inserido_em TEXT,
+  -- Só no tipo «Por Categoria»: a categoria do plano que o rendimento reforça
+  -- (não é repartido pelas percentagens). NULL nos outros tipos.
+  categoria TEXT CHECK (categoria IS NULL OR categoria IN ('Necessidade', 'Lazer', 'Poupanca'))
 );
 
 -- Simulação de retorno: o utilizador define uma percentagem alvo e uma data de

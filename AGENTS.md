@@ -276,14 +276,25 @@ into `main`.
 - **Tabelas de análise** (`gastos`, `rendimentos` e `contas/analise.vue`):
   a `.tabela` fica dentro de `.tabela-scroll`, que faz scroll horizontal quando a
   largura não chega (telemóvel ou desktop); as células não quebram linha.
-- **Tipos de rendimento** (`TIPOS_DE_RENDIMENTO`): só `Salario` e `Outros
-  Rendimentos`. Depósitos e transferências bancárias **não são rendimentos** (não se
+- **Tipos de rendimento** (`TIPOS_DE_RENDIMENTO`): `Salario`, `Por Categoria` e
+  `Outros Rendimentos`. Depósitos e transferências bancárias **não são rendimentos** (não se
   repartem por Necessidade/Lazer/Poupança): fazem-se em `/contas/movimentar` e ficam
   só no extrato. O servidor recusa os tipos antigos (`ERRO_TIPO_RENDIMENTO` em
   `exigirPlanoAtivoRendimento`); a CHECK da BD ainda os aceita. Migração
   `migrarRendimentosParaExtrato`: os rendimentos `Deposito`/`Transferência Bancária`
   passam a movimentos `Depósito` do extrato (desliga `origem`, apaga o rendimento; o
   saldo não muda) e a base é gravada como nova versão.
+- **Rendimento «Por Categoria»** (`TIPO_RENDIMENTO_POR_CATEGORIA`, coluna
+  `Rendimento.categoria`: `Necessidade`, `Lazer` ou `Poupanca`, NULL nos outros tipos;
+  migração `migrarRendimentoPorCategoria`, que alarga a CHECK com `writable_schema` e
+  acrescenta a coluna): no formulário, escolher o tipo «Por Categoria» mostra o select
+  `#rend-categoria` (obrigatório; o servidor recusa sem ela, `ERRO_CATEGORIA_RENDIMENTO`,
+  e põe-na a NULL nos outros tipos). O rendimento credita a conta como os outros, mas
+  **não é repartido** pelas percentagens: em `calcularPlanos` fica fora de
+  `rendimentoRegistado` (`rendimentoPorCategoria`) e entra **inteiro como reforço** da
+  categoria escolhida (soma ao `reforco`/`orcado` dela; conta para o disponível dos
+  gastos). A lista e o detalhe mostram «Por Categoria · Lazer» e, no detalhe, 100 % na
+  categoria.
 - **Rendimentos** (`/rendimentos`): o rodapé de cada rendimento mostra a conta onde
   foi creditado («Creditado em: nome · IBAN/ID»).
 - **Quem inseriu** (gastos e rendimentos): `Gasto.inserido_por`/`Rendimento.inserido_por`

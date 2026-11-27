@@ -11,6 +11,9 @@
  * 100 € para um plano com Necessidade 50 %, Lazer 10 % e Poupança 40 % dão
  * 50 €, 10 € e 40 €.
  *
+ * Rendimentos «Por Categoria» (com `categoria`): não são repartidos; entram
+ * inteiros como reforço da categoria escolhida (e não em `rendimentoRegistado`).
+ *
  * Poupança e transferências (pelo mês da data da transferência):
  * - Ordem → Poupança: entra em «Transferido» e baixa o que falta poupar; o
  *   total nunca fica negativo por causa disto (fica a 0);
@@ -49,7 +52,10 @@ export type ResumoPlano = {
   mes_ano: string
   sigla_da_moeda: string
   percentagens: PercentagensPlano | null
+  /** Rendimentos registados repartidos pelas percentagens (sem os «Por Categoria»). */
   rendimentoRegistado: number
+  /** Rendimentos «Por Categoria»: somados ao reforço da categoria escolhida. */
+  rendimentoPorCategoria: Record<TipoCategoria, number>
   /** Sobra de Necessidade + Lazer do plano anterior. */
   rendimentoTransferido: number
   rendimentoTotal: number
@@ -182,7 +188,17 @@ export function calcularPlanos(
   transferencias: Record<string, TransferenciasPoupanca> = {},
 ): Record<string, ResumoPlano> {
   const porPlano = percentagensPorPlano(percentagens)
-  const rendimentoPorPlano = somarPorPlano(rendimentos)
+  const rendimentoPorPlano = somarPorPlano(rendimentos.filter((r) => !r.categoria))
+  const rendimentoCategoriaPorPlano: Record<string, Record<TipoCategoria, number>> = {}
+  for (const r of rendimentos) {
+    if (!r.categoria) continue
+    const porCategoria = (rendimentoCategoriaPorPlano[chavePlano(r.mes_ano, r.sigla_da_moeda)] ??= {
+      Necessidade: 0,
+      Lazer: 0,
+      Poupanca: 0,
+    })
+    porCategoria[r.categoria] += r.valor
+  }
   const gastoPorPlanoTipo: Record<string, Record<string, number>> = {}
   for (const g of gastos) {
     const porTipo = (gastoPorPlanoTipo[chavePlano(g.mes_ano, g.sigla_da_moeda)] ??= {})
@@ -201,6 +217,7 @@ export function calcularPlanos(
     const rendimentoTransferido = transferirPorMoeda[plano.sigla_da_moeda] ?? 0
     const rendimentoTotal = rendimentoRegistado + rendimentoTransferido
     const gastosDoMes = gastoPorPlanoTipo[chave] ?? {}
+    const rendimentoPorCategoria = rendimentoCategoriaPorPlano[chave] ?? { Necessidade: 0, Lazer: 0, Poupanca: 0 }
 
     const bases = perc
       ? distribuirPorPercentagens(rendimentoTotal, [
@@ -211,13 +228,25 @@ export function calcularPlanos(
       : []
     const categorias = perc
       ? [
-          categoria('Necessidade', perc.percentagem_necessidade, bases[0]!, perc.reforco_necessidade ?? 0, gastosDoMes.Necessidade ?? 0),
-          categoria('Lazer', perc.percentagem_lazer, bases[1]!, perc.reforco_lazer ?? 0, gastosDoMes.Lazer ?? 0),
+          categoria(
+            'Necessidade',
+            perc.percentagem_necessidade,
+            bases[0]!,
+            (perc.reforco_necessidade ?? 0) + rendimentoPorCategoria.Necessidade,
+            gastosDoMes.Necessidade ?? 0,
+          ),
+          categoria(
+            'Lazer',
+            perc.percentagem_lazer,
+            bases[1]!,
+            (perc.reforco_lazer ?? 0) + rendimentoPorCategoria.Lazer,
+            gastosDoMes.Lazer ?? 0,
+          ),
           categoria(
             'Poupanca',
             perc.percentagem_poupanca,
             bases[2]!,
-            (perc.reforco_poupanca ?? 0) + (transferencias[chave]?.reforco ?? 0),
+            (perc.reforco_poupanca ?? 0) + (transferencias[chave]?.reforco ?? 0) + rendimentoPorCategoria.Poupanca,
             gastosDoMes.Poupanca ?? 0,
             transferencias[chave]?.transferido ?? 0,
           ),
@@ -234,6 +263,7 @@ export function calcularPlanos(
       sigla_da_moeda: plano.sigla_da_moeda,
       percentagens: perc,
       rendimentoRegistado,
+      rendimentoPorCategoria,
       rendimentoTransferido,
       rendimentoTotal,
       categorias,
