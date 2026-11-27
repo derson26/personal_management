@@ -90,10 +90,9 @@ test('Poupança do plano: percentagem, base do cálculo e contas; rendimento mos
 
   await page.goto('/planos')
   const poupanca = page.locator('.pct', { hasText: 'Poupança' }).first()
-  // Sem Gasto, Transferido, Reforço nem Total na Poupança.
+  // Sem Gasto nem Transferido na Poupança.
   await expect(poupanca.getByText('Gasto')).toHaveCount(0)
   await expect(poupanca.getByText('Transferido')).toHaveCount(0)
-  await expect(poupanca.getByText('Total')).toHaveCount(0)
   // Cartão próprio da Poupança, na linha toda, sem Antes/Depois/Variação.
   await expect(poupanca).toHaveClass(/pct--poupanca/)
   await expect(poupanca.getByText('Antes')).toHaveCount(0)
@@ -106,6 +105,9 @@ test('Poupança do plano: percentagem, base do cálculo e contas; rendimento mos
   // Contas Poupança: 300 € entraram e 50 € saíram → 250 €; sem investimento.
   await expect(poupanca.getByTestId('poupanca-atual-contas')).toContainText('250,00')
   await expect(poupanca.getByTestId('poupanca-atual-investimento')).toContainText('0,00')
+  // Total = Contas Poupança + Poupança Investimento.
+  await expect(poupanca.getByTestId('poupanca-atual-total')).toContainText('Total')
+  await expect(poupanca.getByTestId('poupanca-atual-total')).toContainText('250,00')
 
   await page.goto('/rendimentos')
   await expect(page.getByTestId('rendimento-banco')).toContainText('Banco Ordem')

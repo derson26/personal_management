@@ -798,6 +798,7 @@ export const pt = {
   'erros.operacaoSemPlanoAtivo': 'Só podes registar movimentos e transferências no mês do plano ativo. Cria o plano primeiro.',
   'planos.poupancaAtualContas': 'Contas Poupança',
   'planos.poupancaAtualInvestimento': 'Poupança Investimento',
+  'planos.poupancaAtualTotal': 'Total',
   'planos.poupancaBase': '{pct} de {total}',
   'planos.poupancaRendimentos': 'Rendimentos registados',
   'planos.poupancaTransferido': 'Transferido do plano anterior',

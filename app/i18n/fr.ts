@@ -810,6 +810,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'erros.operacaoSemPlanoAtivo': 'Tu ne peux enregistrer des mouvements et des virements que dans le mois du plan actif. Crée d\'abord le plan.',
   'planos.poupancaAtualContas': "Comptes d'épargne",
   'planos.poupancaAtualInvestimento': 'Épargne investissement',
+  'planos.poupancaAtualTotal': 'Total',
   'planos.poupancaBase': '{pct} de {total}',
   'planos.poupancaRendimentos': 'Revenus enregistrés',
   'planos.poupancaTransferido': 'Reporté du plan précédent',
