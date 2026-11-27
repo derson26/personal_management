@@ -25,7 +25,8 @@ const desatualizado = computed(
 
 async function verificarVersao() {
   try {
-    const resposta = await $fetch<{ versao: string }>('/api/versao')
+    // `no-store`: pede sempre ao servidor (nunca a uma resposta em cache).
+    const resposta = await $fetch<{ versao: string }>('/api/versao', { cache: 'no-store' })
     versaoRemota.value = resposta.versao
   } catch {
     // offline ou falha temporária: mantém o último estado conhecido.
@@ -56,17 +57,37 @@ function gravarAdiado(valor: number) {
 let intervaloVersao: ReturnType<typeof setInterval> | null = null
 let intervaloRelogio: ReturnType<typeof setInterval> | null = null
 
+/**
+ * Verifica de imediato quando a app volta a ficar visível (ou volta a ter
+ * internet). Uma PWA instalada no telemóvel raramente é reaberta do zero: fica
+ * suspensa em segundo plano, com os temporizadores parados, e sem isto só
+ * descobria a nova versão muito depois de voltar ao ecrã. Também pede ao
+ * service worker para procurar uma versão nova.
+ */
+function aoVoltar() {
+  if (document.visibilityState !== 'visible') return
+  agora.value = Date.now()
+  verificarVersao()
+  navigator.serviceWorker?.getRegistration().then((registo) => registo?.update()).catch(() => {})
+}
+
 onMounted(() => {
   adiadoAte.value = lerAdiado()
   verificarVersao()
   intervaloVersao = setInterval(verificarVersao, 60_000)
   // Relógio para o aviso voltar quando acabam os 5 minutos de adiamento.
   intervaloRelogio = setInterval(() => (agora.value = Date.now()), 15_000)
+  document.addEventListener('visibilitychange', aoVoltar)
+  window.addEventListener('focus', aoVoltar)
+  window.addEventListener('online', aoVoltar)
 })
 
 onUnmounted(() => {
   if (intervaloVersao) clearInterval(intervaloVersao)
   if (intervaloRelogio) clearInterval(intervaloRelogio)
+  document.removeEventListener('visibilitychange', aoVoltar)
+  window.removeEventListener('focus', aoVoltar)
+  window.removeEventListener('online', aoVoltar)
 })
 
 const haNovaVersao = computed(() => Boolean($pwa?.needRefresh) || desatualizado.value)

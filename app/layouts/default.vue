@@ -8,7 +8,6 @@ const { t } = useI18n()
     <NavApp />
     <ConfirmacaoModal />
     <InstalarPwa />
-    <AtualizacaoDisponivel />
 
     <div v-if="offline" class="aviso-offline" role="status">
       {{ t('layout.semInternet') }}
