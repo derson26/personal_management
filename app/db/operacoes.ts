@@ -123,12 +123,13 @@ function saldoDisponivelNecessidade(ctx: ContextoBD, mesAno: string, sigla: stri
     | undefined
   if (!perc) return 0
 
-  const rendimento = (
-    ctx.consultar('SELECT COALESCE(SUM(valor), 0) AS total FROM Rendimento WHERE mes_ano = ? AND sigla_da_moeda = ?', [
-      mesAno,
-      sigla,
-    ])[0] as { total: number }
-  ).total
+  // Os rendimentos «Por Categoria» não são repartidos: os de Necessidade somam-se inteiros.
+  const { total: rendimento, necessidade: rendimentoNecessidade } = ctx.consultar(
+    `SELECT COALESCE(SUM(CASE WHEN categoria IS NULL THEN valor END), 0) AS total,
+            COALESCE(SUM(CASE WHEN categoria = 'Necessidade' THEN valor END), 0) AS necessidade
+       FROM Rendimento WHERE mes_ano = ? AND sigla_da_moeda = ?`,
+    [mesAno, sigla],
+  )[0] as { total: number; necessidade: number }
 
   const gastoNecessidade = (
     ctx.consultar(
@@ -142,7 +143,7 @@ function saldoDisponivelNecessidade(ctx: ContextoBD, mesAno: string, sigla: stri
     perc.percentagem_lazer,
     perc.percentagem_poupanca,
   ])
-  return base! + perc.reforco_necessidade - gastoNecessidade
+  return base! + perc.reforco_necessidade + rendimentoNecessidade - gastoNecessidade
 }
 
 export const ERRO_LEVANTAMENTO_SO_ORDEM = 'Só as contas à Ordem permitem levantamentos.'

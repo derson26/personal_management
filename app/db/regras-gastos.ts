@@ -29,7 +29,7 @@ export function resumosDoEspaco(ctx: ContextoBD): Record<string, ResumoPlano> {
   const percentagens = ctx.consultar(
     'SELECT * FROM Percentagem_Plano ORDER BY id_percentagem_plano DESC',
   ) as unknown as PercentagensPlano[]
-  const rendimentos = ctx.consultar('SELECT mes_ano, sigla_da_moeda, valor FROM Rendimento') as unknown as Rendimento[]
+  const rendimentos = ctx.consultar('SELECT mes_ano, sigla_da_moeda, valor, categoria FROM Rendimento') as unknown as Rendimento[]
   const gastos = ctx.consultar('SELECT mes_ano, sigla_da_moeda, tipo_de_gasto, valor FROM Gasto') as unknown as Gasto[]
   const movimentos = ctx.consultar(
     'SELECT id_conta, id_conta_contraparte, data, valor, id_transferencia FROM Movimento WHERE id_transferencia IS NOT NULL',
