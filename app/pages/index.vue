@@ -283,7 +283,7 @@ async function gerarPdfPlano(): Promise<Uint8Array> {
             v-for="categoria in categoriasDoPlanoSelecionado"
             :key="categoria.rotulo"
             class="pct"
-            :class="{ 'pct--poupanca': categoria.tipo === 'Poupanca' }"
+            :class="`pct--${categoria.tipo.toLowerCase()}`"
           >
             <!-- Poupança: cartão próprio (na mesma linha no desktop; empilhado no telemóvel). -->
             <PoupancaAtual

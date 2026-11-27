@@ -170,7 +170,7 @@ async function apagar(idPlano: string) {
             v-for="categoria in categoriasDoPlano(plano)"
             :key="categoria.rotulo"
             class="pct"
-            :class="{ 'pct--poupanca': categoria.tipo === 'Poupanca' }"
+            :class="`pct--${categoria.tipo.toLowerCase()}`"
           >
             <!-- Poupança: cartão próprio (na mesma linha no desktop; empilhado no telemóvel). -->
             <PoupancaAtual

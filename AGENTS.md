@@ -226,7 +226,10 @@ into `main`.
   `app/db/poupanca-plano.ts`, migração `migrarPoupancaPlano`), mas já não é mostrada.
 - **Cabeçalho dos cartões do plano** (Necessidade, Lazer e Poupança atual): rótulo à
   esquerda e percentagem à direita (`.pct__topo`); por baixo, o valor (`.pct__valor`)
-  alinhado à direita, com a percentagem. O resto do cartão fica igual.
+  alinhado à direita, com a percentagem. O resto do cartão fica igual. Cada cartão
+  tem a sua cor (`.pct--necessidade` azul, `.pct--lazer` vermelho, `.pct--poupanca`
+  verde: barra à esquerda e fundo tingido) e o rótulo (`.pct__topo .badge`) é maior e
+  em negrito, para se distinguirem os blocos de relance.
 - **Valores nos cartões do plano** (`.pct__*-valor`): nunca partem a meio; se não
   couberem ao lado do rótulo passam inteiros para a linha de baixo, à direita.
 - **Cartões das contas** (`.item--conta` em `/contas` e no painel): nome e IBAN quebram

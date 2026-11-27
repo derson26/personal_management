@@ -1272,7 +1272,50 @@ optgroup {
 
 .pct__percentagem {
   font-weight: 700;
+  font-size: 1.05rem;
   white-space: nowrap;
+}
+
+/* Cada bloco do plano (Necessidade, Lazer, Poupança) com a sua cor: barra à
+   esquerda, fundo levemente tingido e título maior, para se distinguirem logo. */
+.pct--necessidade,
+.pct--lazer,
+.pct--poupanca {
+  border-left-width: 4px;
+}
+
+.pct--necessidade {
+  border-left-color: #93c5fd;
+  background: linear-gradient(135deg, rgba(147, 197, 253, 0.08), var(--fundo-3) 60%);
+}
+
+.pct--lazer {
+  border-left-color: #fca5a5;
+  background: linear-gradient(135deg, rgba(252, 165, 165, 0.08), var(--fundo-3) 60%);
+}
+
+.pct--poupanca {
+  border-left-color: #86efac;
+  background: linear-gradient(135deg, rgba(134, 239, 172, 0.08), var(--fundo-3) 60%);
+}
+
+.pct__topo .badge {
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding: 0.2rem 0.7rem;
+}
+
+.pct__topo .badge--necessidade {
+  background: rgba(147, 197, 253, 0.14);
+}
+
+.pct__topo .badge--lazer {
+  background: rgba(252, 165, 165, 0.14);
+}
+
+.pct__topo .badge--poupanca {
+  background: rgba(134, 239, 172, 0.14);
 }
 
 .pct__barra {
