@@ -30,7 +30,8 @@ import { fotografarPoupanca } from '../../app/db/poupanca-plano'
 import { normalizarLembrete, transferirLembretes } from '../../app/db/lembretes'
 import { exigirContaSemMovimentos, exigirPlanoSemMovimentos } from '../../app/db/regras-apagar'
 import {
-  exigirPlanoAtivoData,
+  exigirDataNaoFutura,
+  exigirPlanoAtivo,
   exigirPlanoAtivoRendimento,
   exigirMaeNaMesmaMoeda,
   normalizarMoedaPosicao,
@@ -201,7 +202,7 @@ function aplicar(ctx: ContextoBD, op: Operacao, autor: string): unknown {
       if (op.recurso === 'posicoes-investimento') normalizarMoedaPosicao(ctx, corpo, null)
       if (op.recurso === 'lembretes-gasto') normalizarLembrete(ctx, corpo, null)
       if (op.recurso === 'movimentos' && movimentoPrecisaDePlano(corpo.tipo_operacao)) {
-        exigirPlanoAtivoData(ctx, corpo.data, corpo.id_conta)
+        exigirPlanoAtivo(ctx, corpo.id_conta)
       }
       // Plano novo: fotografia da poupança total nesse momento («Antes»).
       if (op.recurso === 'planos') {
@@ -233,7 +234,7 @@ function aplicar(ctx: ContextoBD, op: Operacao, autor: string): unknown {
       if (op.recurso === 'movimentos') {
         const atual = obterRecurso(ctx, config, chave)
         if (movimentoPrecisaDePlano(corpo.tipo_operacao ?? atual.tipo_operacao)) {
-          exigirPlanoAtivoData(ctx, corpo.data ?? atual.data, corpo.id_conta ?? atual.id_conta)
+          exigirPlanoAtivo(ctx, corpo.id_conta ?? atual.id_conta)
         }
       }
       // Reforços do plano: editar para baixo só sem deixar totais negativos (app/db/regras-plano.ts).
@@ -257,9 +258,10 @@ function aplicar(ctx: ContextoBD, op: Operacao, autor: string): unknown {
     case 'resgatar':
       return resgatar(ctx, op.corpo ?? {})
     case 'transferencia':
-      if (transferenciaPrecisaDePlano(ctx, op.corpo ?? {})) {
-        exigirPlanoAtivoData(ctx, op.corpo?.data, op.corpo?.id_conta_origem)
-      }
+      // Só transferências que já aconteceram; a data não tem de cair no mês do
+      // plano: a transferência conta para o plano Ativo (app/db/regras-operacoes.ts).
+      exigirDataNaoFutura(op.corpo?.data)
+      if (transferenciaPrecisaDePlano(ctx, op.corpo ?? {})) exigirPlanoAtivo(ctx, op.corpo?.id_conta_origem)
       return transferencia(ctx, op.corpo ?? {})
     case 'levantamento':
       // Como o depósito, o levantamento de uma conta à Ordem não precisa de plano.

@@ -90,7 +90,7 @@ test('extrato: paginado (10 por página)', async ({ page }) => {
       valor: 0,
       nome: 'Ordem',
     })
-    // Os movimentos só são aceites no mês do plano ativo.
+    // Os movimentos precisam de um plano ativo (contam para ele, seja qual for a data).
     await db.criar('planos', { mes_ano: '10-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' })
     for (let i = 1; i <= 12; i++) {
       await db.criar('movimentos', {

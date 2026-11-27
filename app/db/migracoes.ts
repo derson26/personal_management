@@ -226,6 +226,16 @@ export function migrarInseridoPor(db: Database): void {
   }
 }
 
+/**
+ * Migração «plano da transferência»: `Movimento.mes_plano` guarda o plano
+ * (MM-AAAA) para o qual a transferência conta (o Ativo quando foi registada).
+ * Os movimentos antigos ficam a NULL e continuam a contar pelo mês da data.
+ */
+export function migrarMovimentoMesPlano(db: Database): void {
+  const nomes = colunas(db, 'Movimento')
+  if (nomes.length && !nomes.includes('mes_plano')) db.run('ALTER TABLE Movimento ADD COLUMN mes_plano TEXT')
+}
+
 /** Extrai o `CREATE TABLE IF NOT EXISTS <tabela> (...);` do schema. */
 function criarTabelaDoSchema(schemaSql: string, tabela: string): string {
   const inicio = schemaSql.indexOf(`CREATE TABLE IF NOT EXISTS ${tabela} (`)
@@ -495,6 +505,7 @@ export function migrarRendimentosParaExtrato(db: Database): boolean {
 export function garantirSchemaSync(db: Database, schemaSql: string): boolean {
   repararTriggersMovimento(db, schemaSql)
   migrarMovimento(db, schemaSql)
+  migrarMovimentoMesPlano(db)
   migrarTriggerAcerto(db, schemaSql)
   migrarDesafioDataInicio(db)
   const planoMoeda = migrarPlanoMoeda(db, schemaSql)
