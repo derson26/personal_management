@@ -1,3 +1,10 @@
+## [0.55.1](https://github.com/derson26/personal_management/compare/v0.55.0...v0.55.1) (2026-11-27)
+
+
+### Bug Fixes
+
+* **pwa:** aviso de nova versão aparece ao voltar à app e em todas as páginas ([dadfc4e](https://github.com/derson26/personal_management/commit/dadfc4e610f2fff0d3766c90691a38099dfeb2ce))
+
 # [0.55.0](https://github.com/derson26/personal_management/compare/v0.54.0...v0.55.0) (2026-11-27)
 
 
