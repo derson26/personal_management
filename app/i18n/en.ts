@@ -783,6 +783,7 @@ export const en: Record<ChaveMensagem, string> = {
   'erros.operacaoSemPlanoAtivo': 'You can only record transactions and transfers in the active plan\'s month. Create the plan first.',
   'planos.poupancaAtualContas': 'Savings accounts',
   'planos.poupancaAtualInvestimento': 'Investment savings',
+  'planos.poupancaAtualTotal': 'Total',
   'planos.poupancaBase': '{pct} of {total}',
   'planos.poupancaRendimentos': 'Recorded income',
   'planos.poupancaTransferido': 'Carried over from the previous plan',

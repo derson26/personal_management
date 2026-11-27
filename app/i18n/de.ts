@@ -806,6 +806,7 @@ export const de: Record<ChaveMensagem, string> = {
   'erros.operacaoSemPlanoAtivo': 'Buchungen und Überweisungen sind nur im Monat des aktiven Plans möglich. Lege zuerst den Plan an.',
   'planos.poupancaAtualContas': 'Sparkonten',
   'planos.poupancaAtualInvestimento': 'Investment-Ersparnisse',
+  'planos.poupancaAtualTotal': 'Gesamt',
   'planos.poupancaBase': '{pct} von {total}',
   'planos.poupancaRendimentos': 'Erfasste Einnahmen',
   'planos.poupancaTransferido': 'Übertrag aus dem vorherigen Plan',

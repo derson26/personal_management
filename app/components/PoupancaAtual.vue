@@ -3,7 +3,8 @@
  * Cartão da Poupança do plano (ocupa a linha toda, por baixo de Necessidade e
  * Lazer): «Poupança atual», a percentagem e o valor do plano; por baixo, a base
  * do cálculo (percentagem × (rendimentos registados + transferido do plano
- * anterior)) e a poupança atual separada em contas Poupança e investimento.
+ * anterior)) e a poupança atual separada em contas Poupança e investimento,
+ * com o total das duas.
  */
 import type { Conta, Plano } from '~/types/dominio'
 import { composicaoPoupanca } from '~/utils/poupanca-plano'
@@ -63,5 +64,11 @@ const dinheiro = (valor: number) => formatarDinheiro(valor, sigla.value)
   <div class="pct__gasto" data-testid="poupanca-atual-investimento">
     <span class="pct__gasto-rotulo">{{ t('planos.poupancaAtualInvestimento') }}</span>
     <span class="pct__gasto-valor">{{ dinheiro(composicao.investimento) }}</span>
+  </div>
+  <!-- Total: Contas Poupança + Poupança Investimento. -->
+  <hr class="pct__traco" />
+  <div class="pct__total" data-testid="poupanca-atual-total">
+    <span class="pct__total-rotulo">{{ t('planos.poupancaAtualTotal') }}</span>
+    <span class="pct__total-valor">{{ dinheiro(composicao.total) }}</span>
   </div>
 </template>

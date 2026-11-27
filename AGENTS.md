@@ -220,8 +220,9 @@ into `main`.
   Poupança Investimento com a carteira) e **Poupança Investimento** (contas do tipo
   Investimento, saldo + carteira) — separadas pelo **tipo de conta**, como o resumo
   de `/contas` —, de `composicaoPoupanca` (`app/utils/poupanca-plano.ts`, a mesma soma do
-  desafio, `agruparValorBase`, na moeda do plano). Sem Gasto, Transferido, Reforço,
-  Total nem Antes/Depois/Variação. O servidor continua a gravar a fotografia da
+  desafio, `agruparValorBase`, na moeda do plano) e, no fim, o **Total** das duas
+  (`poupanca-atual-total`, `composicao.total`). Sem Gasto, Transferido, Reforço nem
+  Antes/Depois/Variação. O servidor continua a gravar a fotografia da
   poupança ao criar o plano (`Plano.poupanca_inicial`/`poupanca_inicial_em`,
   `app/db/poupanca-plano.ts`, migração `migrarPoupancaPlano`), mas já não é mostrada.
 - **Cabeçalho dos cartões do plano** (Necessidade, Lazer e Poupança atual): rótulo à
