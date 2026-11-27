@@ -1,3 +1,10 @@
+# [0.55.0](https://github.com/derson26/personal_management/compare/v0.54.0...v0.55.0) (2026-11-27)
+
+
+### Features
+
+* **rendimentos:** rendimento «Por Categoria» que reforça só uma categoria do plano ([b2ebc5a](https://github.com/derson26/personal_management/commit/b2ebc5ae0f0f31a7ac35a6b8549d35924705cf12))
+
 # [0.54.0](https://github.com/derson26/personal_management/compare/v0.53.0...v0.54.0) (2026-11-23)
 
 
