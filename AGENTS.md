@@ -355,6 +355,11 @@ into `main`.
   `100dvh`); enquanto estão abertos a página por trás **não desliza**
   (`useBloquearScroll`, `app/composables/useBloquearScroll.ts`). Se o modal for mais
   alto do que o ecrã, só ele desliza (`.modal` com `max-height: 100%`).
+  Os de Atualizar valor atual, Investir e Resgatar são `<form>` (o botão principal é
+  `submit`; «Ir»/Enter no teclado também guarda): enquanto guardam (`aProcessar`) os
+  botões ficam desativados e o principal mostra «A guardar…» (um toque basta; os
+  seguintes são ignorados) e o fundo não fecha o modal. Os erros aparecem **dentro**
+  do modal (`erroModal`).
 - **Transferir ações** (`contas/transferir-acoes.vue`, operação `transferir-acoes` →
   `transferirAcoes` em `app/db/operacoes.ts`): passa uma ou várias ações (posições) de
   uma conta de investimento para outra (tipo `Investimento` ou Poupança Investimento,
