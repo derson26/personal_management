@@ -283,6 +283,11 @@ const paginaAcoes = ref(1)
 const porPaginaAcoes = ref(5)
 /** Ação (posição) aberta no modal «Ver». */
 const acaoAVer = ref<PosicaoInvestimento | null>(null)
+
+// Com um modal aberto, a página por trás não desliza (o modal ocupa o ecrã).
+useBloquearScroll(
+  () => !!(atualizandoValorAtual.value || investindo.value || resgatando.value || acaoAVer.value),
+)
 const contaDaAcaoAVer = computed(() =>
   acaoAVer.value ? (lista.value ?? []).find((c) => c.id_conta === acaoAVer.value!.id_conta) ?? null : null,
 )
@@ -825,12 +830,13 @@ function setaVariacao(valor: number): string {
   </section>
 
   <!-- Modal: atualizar valor atual -->
+  <Teleport to="body">
   <div
     v-if="atualizandoValorAtual"
     class="modal-fundo"
     @click.self="atualizandoValorAtual = null"
   >
-    <div class="modal">
+    <div class="modal" role="dialog" aria-modal="true" data-testid="valor-atual-modal">
       <h2>{{ t('contas.atualizarValorAtual') }}</h2>
       <p class="fraco">{{ atualizandoValorAtual.nome }}</p>
       <div class="campo">
@@ -851,9 +857,12 @@ function setaVariacao(valor: number): string {
     </div>
   </div>
 
+  </Teleport>
+
   <!-- Modal: atualizar valor investido -->
+  <Teleport to="body">
   <div v-if="investindo" class="modal-fundo" @click.self="investindo = null">
-    <div class="modal">
+    <div class="modal" role="dialog" aria-modal="true">
       <h2>{{ t('contas.atualizarValorInvestido') }}</h2>
       <p class="fraco">{{ investindo.nome }}</p>
       <div class="campo">
@@ -879,9 +888,12 @@ function setaVariacao(valor: number): string {
     </div>
   </div>
 
+  </Teleport>
+
   <!-- Modal: resgatar valor investido -->
+  <Teleport to="body">
   <div v-if="resgatando" class="modal-fundo" @click.self="resgatando = null">
-    <div class="modal">
+    <div class="modal" role="dialog" aria-modal="true">
       <h2>{{ t('contas.resgatarValor') }}</h2>
       <p class="fraco">{{ resgatando.nome }}</p>
 
@@ -936,6 +948,7 @@ function setaVariacao(valor: number): string {
       </div>
     </div>
   </div>
+  </Teleport>
   <!-- Modal: ver ação (posição) -->
   <Teleport to="body">
     <div v-if="acaoAVer" class="modal-fundo" @click.self="acaoAVer = null">

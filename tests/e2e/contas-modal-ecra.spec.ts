@@ -1,0 +1,58 @@
+import { expect, test } from './ajudantes'
+
+test('modal «Atualizar valor atual» ocupa o ecrã e a página não desliza por trás', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 })
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  await page.evaluate(async () => {
+    const db = window.__db!
+    const base = { moeda: 'Euro', sigla_da_moeda: 'EUR', iban_id: 'PT50003500001234567890123' }
+    const ordem = await db.criar('contas', { ...base, tipo_de_conta: 'Ordem', valor: 500000, nome: 'Ordem' })
+    // Várias contas para a página ser mais alta do que o ecrã.
+    for (let i = 0; i < 6; i++) {
+      await db.criar('contas', { ...base, tipo_de_conta: 'Ordem', valor: 1000, nome: `Extra ${i}` })
+    }
+    const poupanca = await db.criar('contas', {
+      ...base,
+      tipo_de_conta: 'Poupança',
+      subtipo_de_conta: 'Poupança Investimento',
+      id_conta_mae: ordem.id_conta,
+      valor: 100000,
+      nome: 'Poupança Investimento',
+    })
+    await db.investir({ id_conta: poupanca.id_conta, valor: 30000, data: '2026-10-01' })
+  })
+  await page.goto('/contas')
+  const conta = page.getByTestId('conta').filter({ hasText: 'Poupança Investimento' })
+  await conta.scrollIntoViewIfNeeded()
+  await conta.getByRole('button', { name: /Ações/ }).click()
+  await conta.getByRole('button', { name: /Atualizar valor atual/ }).click()
+
+  const modal = page.getByTestId('valor-atual-modal')
+  await expect(modal).toBeVisible()
+
+  const estado = await page.evaluate(() => {
+    const fundo = document.querySelector<HTMLElement>('.modal-fundo')!.getBoundingClientRect()
+    const caixa = document.querySelector<HTMLElement>('[data-testid="valor-atual-modal"]')!.getBoundingClientRect()
+    return {
+      fundo: { top: fundo.top, left: fundo.left, width: fundo.width, height: fundo.height },
+      caixa: { top: caixa.top, bottom: caixa.bottom },
+      overflow: getComputedStyle(document.documentElement).overflow,
+    }
+  })
+  expect(estado.fundo).toEqual({ top: 0, left: 0, width: 390, height: 700 })
+  expect(estado.caixa.top).toBeGreaterThanOrEqual(0)
+  expect(estado.caixa.bottom).toBeLessThanOrEqual(700)
+  // A roda do rato (ou o dedo) sobre o fundo não desliza a página.
+  const antes = await page.evaluate(() => window.scrollY)
+  await page.mouse.move(10, 690)
+  await page.mouse.wheel(0, 600)
+  await page.waitForTimeout(300)
+  expect(await page.evaluate(() => window.scrollY)).toBe(antes)
+  expect(estado.overflow).toBe('hidden')
+
+  // Ao fechar, a página volta a deslizar.
+  await modal.getByRole('button', { name: /Cancelar/ }).click()
+  await expect(modal).toHaveCount(0)
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflow)).not.toBe('hidden')
+})
