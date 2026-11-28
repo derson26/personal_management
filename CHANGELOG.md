@@ -1,3 +1,10 @@
+## [0.56.1](https://github.com/derson26/personal_management/compare/v0.56.0...v0.56.1) (2026-11-28)
+
+
+### Bug Fixes
+
+* **contas:** modal de atualizar valor atual ocupa o ecrã sem scroll ([bdb7429](https://github.com/derson26/personal_management/commit/bdb7429f4d423c0f7e762535ba868cf2e4060846))
+
 # [0.56.0](https://github.com/derson26/personal_management/compare/v0.55.1...v0.56.0) (2026-11-27)
 
 
