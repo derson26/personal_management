@@ -1,3 +1,10 @@
+## [0.56.2](https://github.com/derson26/personal_management/compare/v0.56.1...v0.56.2) (2026-11-28)
+
+
+### Bug Fixes
+
+* **contas:** atualizar valor atual guarda ao primeiro toque ([30e5053](https://github.com/derson26/personal_management/commit/30e5053ca7e732d99b7938e15b1243a4ed173b79))
+
 ## [0.56.1](https://github.com/derson26/personal_management/compare/v0.56.0...v0.56.1) (2026-11-28)
 
 
