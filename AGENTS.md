@@ -350,6 +350,11 @@ into `main`.
   Remover; Ver abre um modal (`.modal--detalhe`, `data-testid="acao-detalhe"`) com
   nome do ativo (e ticker antigo, se diferente), tipo de produto, indústria,
   quantidade, data de compra, ISIN e conta, com Fechar, Transferir e Editar.
+- **Modais de `/contas`** (Atualizar valor atual, Investir/reforçar, Resgatar e Ver
+  ação): ficam em `<Teleport to="body">` e ocupam o ecrã inteiro (`.modal-fundo` com
+  `100dvh`); enquanto estão abertos a página por trás **não desliza**
+  (`useBloquearScroll`, `app/composables/useBloquearScroll.ts`). Se o modal for mais
+  alto do que o ecrã, só ele desliza (`.modal` com `max-height: 100%`).
 - **Transferir ações** (`contas/transferir-acoes.vue`, operação `transferir-acoes` →
   `transferirAcoes` em `app/db/operacoes.ts`): passa uma ou várias ações (posições) de
   uma conta de investimento para outra (tipo `Investimento` ou Poupança Investimento,
