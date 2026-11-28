@@ -56,3 +56,46 @@ test('modal «Atualizar valor atual» ocupa o ecrã e a página não desliza por
   await expect(modal).toHaveCount(0)
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflow)).not.toBe('hidden')
 })
+
+test('«Atualizar valor atual» com rede lenta: um só toque guarda e o botão mostra «A guardar…»', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  await page.evaluate(async () => {
+    const db = window.__db!
+    const base = { moeda: 'Euro', sigla_da_moeda: 'EUR', iban_id: 'PT50003500001234567890123' }
+    const ordem = await db.criar('contas', { ...base, tipo_de_conta: 'Ordem', valor: 500000, nome: 'Ordem' })
+    const poupanca = await db.criar('contas', {
+      ...base,
+      tipo_de_conta: 'Poupança',
+      subtipo_de_conta: 'Poupança Investimento',
+      id_conta_mae: ordem.id_conta,
+      valor: 100000,
+      nome: 'Poupança Investimento',
+    })
+    await db.investir({ id_conta: poupanca.id_conta, valor: 30000, data: '2026-10-01' })
+  })
+  await page.goto('/contas')
+  const conta = page.getByTestId('conta').filter({ hasText: 'Poupança Investimento' })
+  await conta.getByRole('button', { name: /Ações/ }).click()
+  await conta.getByRole('button', { name: /Atualizar valor atual/ }).click()
+  const modal = page.getByTestId('valor-atual-modal')
+  await page.locator('#valor-atual-input').fill('350')
+
+  // Rede lenta (telemóvel): cada pedido ao espaço demora 1,5 s.
+  let operacoes = 0
+  await page.route('**/api/espacos/**', async (rota) => {
+    if (rota.request().url().includes('/operacao')) operacoes++
+    await new Promise((fim) => setTimeout(fim, 1500))
+    await rota.continue()
+  })
+
+  await modal.getByRole('button', { name: 'Salvar' }).click()
+  // Enquanto guarda: o botão mostra que está a guardar e não aceita outro toque.
+  const aGuardar = modal.getByRole('button', { name: 'A guardar…' })
+  await expect(aGuardar).toBeDisabled()
+  await aGuardar.click({ force: true }).catch(() => {})
+
+  await expect(modal).toHaveCount(0, { timeout: 15_000 })
+  await expect(conta).toContainText('350,00 €')
+  expect(operacoes).toBe(1)
+})

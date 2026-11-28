@@ -85,19 +85,24 @@ const posicoesPorConta = computed(() => {
 // --- atualizar valor atual (carteira de investimento) -----------------------
 
 const atualizandoValorAtual = ref<Conta | null>(null)
+/** Erro mostrado dentro do modal aberto (atualizar valor atual, investir, resgatar). */
+const erroModal = ref('')
 const valorAtualInput = ref(0)
 
 function abrirAtualizarValorAtual(conta: Conta) {
   fecharMenu()
   atualizandoValorAtual.value = conta
   valorAtualInput.value = euroDeCentimos(conta.valor_atual)
+  erroModal.value = ''
 }
 
 async function guardarValorAtual() {
   const conta = atualizandoValorAtual.value
-  if (!conta) return
+  // Um toque já está a guardar: ignora os seguintes (evita gravar duas vezes).
+  if (!conta || aProcessar.value) return
   erro.value = ''
   sucesso.value = ''
+  erroModal.value = ''
   aProcessar.value = true
   try {
     await contas.atualizar(conta.id_conta, { valor_atual: paraCentimos(valorAtualInput.value) })
@@ -105,7 +110,7 @@ async function guardarValorAtual() {
     sucesso.value = t('contas.valorAtualAtualizado')
     atualizandoValorAtual.value = null
   } catch (e) {
-    erro.value = mensagemDeErro(e)
+    erroModal.value = mensagemDeErro(e)
   } finally {
     aProcessar.value = false
   }
@@ -115,21 +120,20 @@ async function guardarValorAtual() {
 
 const investindo = ref<Conta | null>(null)
 const valorInvestirInput = ref(0)
-const erroInvestir = ref('')
 
 function abrirInvestir(conta: Conta) {
   fecharMenu()
   investindo.value = conta
   valorInvestirInput.value = 0
-  erroInvestir.value = ''
+  erroModal.value = ''
 }
 
 async function guardarInvestir() {
   const conta = investindo.value
-  if (!conta) return
+  if (!conta || aProcessar.value) return
   erro.value = ''
   sucesso.value = ''
-  erroInvestir.value = ''
+  erroModal.value = ''
   aProcessar.value = true
   try {
     await investir({
@@ -141,7 +145,7 @@ async function guardarInvestir() {
     sucesso.value = t('contas.investimentoRegistado')
     investindo.value = null
   } catch (e) {
-    erroInvestir.value = mensagemDeErro(e)
+    erroModal.value = mensagemDeErro(e)
   } finally {
     aProcessar.value = false
   }
@@ -156,21 +160,23 @@ function abrirResgate(conta: Conta) {
   fecharMenu()
   resgatando.value = conta
   valorResgateInput.value = euroDeCentimos(conta.valor_atual)
+  erroModal.value = ''
 }
 
 async function guardarResgate() {
   const conta = resgatando.value
-  if (!conta) return
+  if (!conta || aProcessar.value) return
   erro.value = ''
   sucesso.value = ''
+  erroModal.value = ''
 
   const valor = paraCentimos(valorResgateInput.value)
   if (valor <= 0) {
-    erro.value = t('contas.erroResgateZero')
+    erroModal.value = t('contas.erroResgateZero')
     return
   }
   if (valor > conta.valor_atual) {
-    erro.value = t('contas.erroResgateExcede')
+    erroModal.value = t('contas.erroResgateExcede')
     return
   }
 
@@ -185,7 +191,7 @@ async function guardarResgate() {
     sucesso.value = t('contas.valorResgatado')
     resgatando.value = null
   } catch (e) {
-    erro.value = mensagemDeErro(e)
+    erroModal.value = mensagemDeErro(e)
   } finally {
     aProcessar.value = false
   }
@@ -834,9 +840,9 @@ function setaVariacao(valor: number): string {
   <div
     v-if="atualizandoValorAtual"
     class="modal-fundo"
-    @click.self="atualizandoValorAtual = null"
+    @click.self="!aProcessar && (atualizandoValorAtual = null)"
   >
-    <div class="modal" role="dialog" aria-modal="true" data-testid="valor-atual-modal">
+    <form class="modal" role="dialog" aria-modal="true" data-testid="valor-atual-modal" @submit.prevent="guardarValorAtual">
       <h2>{{ t('contas.atualizarValorAtual') }}</h2>
       <p class="fraco">{{ atualizandoValorAtual.nome }}</p>
       <div class="campo">
@@ -848,21 +854,22 @@ function setaVariacao(valor: number): string {
           v-model="valorAtualInput"
         />
       </div>
+      <p v-if="erroModal" class="aviso aviso--erro">{{ erroModal }}</p>
       <div class="acoes">
-        <button class="btn btn--primario" type="button" @click="guardarValorAtual">
-          {{ t('comum.salvar') }}
+        <button class="btn btn--primario" type="submit" :disabled="aProcessar" :aria-busy="aProcessar">
+          {{ aProcessar ? t('comum.aGuardar') : t('comum.salvar') }}
         </button>
-        <button class="btn" type="button" @click="atualizandoValorAtual = null">{{ t('comum.cancelar') }}</button>
+        <button class="btn" type="button" :disabled="aProcessar" @click="atualizandoValorAtual = null">{{ t('comum.cancelar') }}</button>
       </div>
-    </div>
+    </form>
   </div>
 
   </Teleport>
 
   <!-- Modal: atualizar valor investido -->
   <Teleport to="body">
-  <div v-if="investindo" class="modal-fundo" @click.self="investindo = null">
-    <div class="modal" role="dialog" aria-modal="true">
+  <div v-if="investindo" class="modal-fundo" @click.self="!aProcessar && (investindo = null)">
+    <form class="modal" role="dialog" aria-modal="true" @submit.prevent="guardarInvestir">
       <h2>{{ t('contas.atualizarValorInvestido') }}</h2>
       <p class="fraco">{{ investindo.nome }}</p>
       <div class="campo">
@@ -878,22 +885,22 @@ function setaVariacao(valor: number): string {
           {{ t('contas.descricaoInvestir') }}
         </small>
       </div>
-      <p v-if="erroInvestir" class="aviso aviso--erro">{{ erroInvestir }}</p>
+      <p v-if="erroModal" class="aviso aviso--erro">{{ erroModal }}</p>
       <div class="acoes">
-        <button class="btn btn--primario" type="button" @click="guardarInvestir">
-          {{ t('contas.atualizarValorInvestido') }}
+        <button class="btn btn--primario" type="submit" :disabled="aProcessar" :aria-busy="aProcessar">
+          {{ aProcessar ? t('comum.aGuardar') : t('contas.atualizarValorInvestido') }}
         </button>
-        <button class="btn" type="button" @click="investindo = null">{{ t('comum.cancelar') }}</button>
+        <button class="btn" type="button" :disabled="aProcessar" @click="investindo = null">{{ t('comum.cancelar') }}</button>
       </div>
-    </div>
+    </form>
   </div>
 
   </Teleport>
 
   <!-- Modal: resgatar valor investido -->
   <Teleport to="body">
-  <div v-if="resgatando" class="modal-fundo" @click.self="resgatando = null">
-    <div class="modal" role="dialog" aria-modal="true">
+  <div v-if="resgatando" class="modal-fundo" @click.self="!aProcessar && (resgatando = null)">
+    <form class="modal" role="dialog" aria-modal="true" @submit.prevent="guardarResgate">
       <h2>{{ t('contas.resgatarValor') }}</h2>
       <p class="fraco">{{ resgatando.nome }}</p>
 
@@ -942,11 +949,14 @@ function setaVariacao(valor: number): string {
         </small>
       </div>
 
+      <p v-if="erroModal" class="aviso aviso--erro">{{ erroModal }}</p>
       <div class="acoes">
-        <button class="btn btn--primario" type="button" @click="guardarResgate">{{ t('contas.resgatar') }}</button>
-        <button class="btn" type="button" @click="resgatando = null">{{ t('comum.cancelar') }}</button>
+        <button class="btn btn--primario" type="submit" :disabled="aProcessar" :aria-busy="aProcessar">
+          {{ aProcessar ? t('comum.aGuardar') : t('contas.resgatar') }}
+        </button>
+        <button class="btn" type="button" :disabled="aProcessar" @click="resgatando = null">{{ t('comum.cancelar') }}</button>
       </div>
-    </div>
+    </form>
   </div>
   </Teleport>
   <!-- Modal: ver ação (posição) -->
