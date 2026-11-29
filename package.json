@@ -11,6 +11,7 @@
     "start": "node .output/server/index.mjs",
     "postinstall": "nuxt prepare",
     "icons": "node scripts/generate-icons.mjs",
+    "guia:imagens": "playwright test -c playwright.guia.config.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",

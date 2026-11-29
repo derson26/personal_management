@@ -90,6 +90,17 @@ into `main`.
   - `app/assets/css/main.css` - tema escuro (registado em `nuxt.config.ts` `css`).
 - `db/schema.sql` - tabelas + triggers (9 tabelas). Aplicado pelo worker.
 - `scripts/generate-icons.mjs` - regenera os ícones PWA (Node puro).
+- **Guia «passo a passo» da Informação** (`app/pages/informacao.vue`): cada item de
+  «Como utilizar» tem um botão **Ver passo a passo** (`ver-passos-<id>`) que abre o
+  modal `GuiaPassos.vue` (`data-testid="guia-passos"`, Teleport, fecha no ✕/Fechar,
+  no fundo ou com Escape) com os passos: texto i18n `informacao.guia.<id>.<n>` e a
+  captura `public/guia/<id>-<n>.jpg`. Os itens e o número de passos estão em
+  `app/utils/guia.ts`. As capturas são **reais** e geradas por
+  `npm run guia:imagens` (`playwright.guia.config.ts` + `scripts/guia/capturar.spec.ts`:
+  percorre a app como uma conta nova, telemóvel 390 px, JPEG, realça a laranja onde
+  tocar). Regenerar depois de mudar esses ecrãs. São `.jpg` de propósito: o
+  service worker só precacheia `png`, por isso não pesam na instalação (offline
+  as imagens do guia não aparecem).
 
 ## Convenções de dados (frontend <-> BD)
 
@@ -480,6 +491,8 @@ into `main`.
 
 - `npm run dev` / `npm run build` / `npm run preview`
 - `npm run icons` - regenera os ícones PWA
+- `npm run guia:imagens` - regenera as capturas do guia da Informação (`public/guia/`;
+  usa o servidor de desenvolvimento; com outro Chromium, `PM_CHROMIUM=<caminho>`)
 - `npm test` (vitest) / `npm run test:e2e` (playwright)
 - `npm run lint` (ESLint, `eslint.config.mjs`) / `npm run typecheck` (vue-tsc nos
   tsconfigs gerados em `.nuxt/`)
