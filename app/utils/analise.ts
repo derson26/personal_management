@@ -2,7 +2,7 @@
  * Relatórios PDF de análise: tabelas simples (uma coluna de rótulo + colunas de
  * valores), geradas com o `pdf-lib`.
  */
-import { PDFDocument, StandardFonts, type PDFFont, type PDFPage } from 'pdf-lib'
+import { PDFDocument, StandardFonts, type PDFFont } from 'pdf-lib'
 
 const LARGURA = 595.28 // A4
 const ALTURA = 841.89
@@ -77,9 +77,16 @@ export function quebrarTexto(texto: string, fonte: PDFFont, largura: number, tam
   return linhas
 }
 
+/** Outra tabela, com título próprio, desenhada a seguir à principal. */
+export type SeccaoPdfAnalise = { titulo: string; colunas: ColunaAnalise[]; linhas: LinhaAnalise[] }
+
 export type OpcoesPdfAnalise = {
   /** Textos (e títulos das colunas) que não cabem passam para a linha seguinte, sem «…». */
   quebrarLinhas?: boolean
+  /** Tabelas extra (ex.: o detalhe de cada registo), por baixo da principal. */
+  seccoes?: SeccaoPdfAnalise[]
+  /** A4 na horizontal (tabelas com muitas colunas). */
+  paisagem?: boolean
 }
 
 /**
@@ -104,45 +111,62 @@ export async function gerarPdfAnalise(
   const agora = new Date()
   const gerado = `Gerado em ${agora.toISOString().slice(0, 10)} às ${agora.toTimeString().slice(0, 5)}`
 
-  const pesoTotal = colunas.reduce((soma, c) => soma + (c.peso ?? 1), 0)
-  const larguras = colunas.map((c) => ((LARGURA - 2 * MARGEM) * (c.peso ?? 1)) / pesoTotal)
-  const inicios = larguras.map((_, i) => MARGEM + larguras.slice(0, i).reduce((soma, l) => soma + l, 0))
   const ESPACO = 6 // entre colunas
+  const [LARGURA_P, ALTURA_P] = opcoes.paisagem ? [ALTURA, LARGURA] : [LARGURA, ALTURA]
+  const larguraPagina = LARGURA_P - 2 * MARGEM
 
-  const larguraUtil = (i: number) => larguras[i]! - (i < colunas.length - 1 ? ESPACO : 0)
+  let pagina = pdfDoc.addPage([LARGURA_P, ALTURA_P])
+  let y = ALTURA_P - MARGEM
 
-  /** As linhas de texto de cada célula de uma linha da tabela. */
-  function celulas(textos: string[], f: PDFFont): string[][] {
-    return textos.map((bruto, i) => {
-      const texto = textoPdf(bruto)
-      return opcoes.quebrarLinhas ? quebrarTexto(texto, f, larguraUtil(i)) : [cortar(texto, f, larguraUtil(i))]
-    })
-  }
+  /** Desenha uma tabela a partir de `y` (com o cabeçalho repetido em cada página nova). */
+  function desenharTabela(colunasT: ColunaAnalise[], linhasT: LinhaAnalise[]) {
+    const pesoTotal = colunasT.reduce((soma, c) => soma + (c.peso ?? 1), 0)
+    const larguras = colunasT.map((c) => (larguraPagina * (c.peso ?? 1)) / pesoTotal)
+    const inicios = larguras.map((_, i) => MARGEM + larguras.slice(0, i).reduce((soma, l) => soma + l, 0))
+    const larguraUtil = (i: number) => larguras[i]! - (i < colunasT.length - 1 ? ESPACO : 0)
 
-  /** Desenha uma linha da tabela (com o topo em `y`) e devolve o `y` seguinte. */
-  function desenharLinha(pagina: PDFPage, y: number, partes: string[][], f: PDFFont): number {
-    for (const [i, linhasCelula] of partes.entries()) {
-      const direita = colunas[i]!.alinharDireita ?? i > 0
-      for (const [k, texto] of linhasCelula.entries()) {
-        const x = direita ? inicios[i]! + larguraUtil(i) - f.widthOfTextAtSize(texto, TAMANHO) : inicios[i]!
-        pagina.drawText(texto, { x, y: y - k * ALTURA_SUBLINHA, size: TAMANHO, font: f })
+    /** As linhas de texto de cada célula de uma linha da tabela. */
+    const celulas = (textos: string[], f: PDFFont): string[][] =>
+      textos.map((bruto, i) => {
+        const texto = textoPdf(bruto)
+        return opcoes.quebrarLinhas ? quebrarTexto(texto, f, larguraUtil(i)) : [cortar(texto, f, larguraUtil(i))]
+      })
+
+    const alturaLinha = (partes: string[][]) =>
+      ALTURA_LINHA + (Math.max(1, ...partes.map((p) => p.length)) - 1) * ALTURA_SUBLINHA
+
+    /** Desenha uma linha da tabela (com o topo em `y`) e devolve o `y` seguinte. */
+    function desenharLinha(yLinha: number, partes: string[][], f: PDFFont): number {
+      for (const [i, linhasCelula] of partes.entries()) {
+        const direita = colunasT[i]!.alinharDireita ?? i > 0
+        for (const [k, texto] of linhasCelula.entries()) {
+          const x = direita ? inicios[i]! + larguraUtil(i) - f.widthOfTextAtSize(texto, TAMANHO) : inicios[i]!
+          pagina.drawText(texto, { x, y: yLinha - k * ALTURA_SUBLINHA, size: TAMANHO, font: f })
+        }
       }
+      return yLinha - alturaLinha(partes)
     }
-    return y - alturaLinha(partes)
+
+    const cabecalho = celulas(colunasT.map((c) => c.rotulo), fonteNegrito)
+    const temCabecalho = colunasT.some((c) => c.rotulo)
+    const novaPagina = () => {
+      pagina = pdfDoc.addPage([LARGURA_P, ALTURA_P])
+      y = ALTURA_P - MARGEM
+      if (temCabecalho) y = desenharLinha(y, cabecalho, fonteNegrito)
+    }
+
+    if (temCabecalho) {
+      if (y - alturaLinha(cabecalho) < MARGEM + ALTURA_LINHA) novaPagina()
+      else y = desenharLinha(y, cabecalho, fonteNegrito)
+    }
+    for (const linha of linhasT) {
+      // Linhas com `_negrito` (ex.: totais, títulos de secção) a negrito.
+      const f = linha._negrito ? fonteNegrito : fonte
+      const partes = celulas(colunasT.map((c) => linha[c.chave] ?? ''), f)
+      if (y - alturaLinha(partes) + ALTURA_LINHA < MARGEM + ALTURA_LINHA) novaPagina()
+      y = desenharLinha(y, partes, f)
+    }
   }
-
-  const alturaLinha = (partes: string[][]) =>
-    ALTURA_LINHA + (Math.max(1, ...partes.map((p) => p.length)) - 1) * ALTURA_SUBLINHA
-
-  const cabecalho = celulas(colunas.map((c) => c.rotulo), fonteNegrito)
-  function desenharCabecalho(pagina: PDFPage, y: number): number {
-    if (colunas.every((c) => !c.rotulo)) return y
-    return desenharLinha(pagina, y, cabecalho, fonteNegrito)
-  }
-
-  let pagina = pdfDoc.addPage([LARGURA, ALTURA])
-  let y = ALTURA - MARGEM
-  const larguraPagina = LARGURA - 2 * MARGEM
 
   // Título e subtítulo (apenas na primeira página); compridos, quebram linha.
   for (const texto of quebrarTexto(textoPdf(titulo), fonteNegrito, larguraPagina, 16)) {
@@ -159,17 +183,21 @@ export async function gerarPdfAnalise(
   pagina.drawText(gerado, { x: MARGEM, y, size: 8, font: fonte })
   y -= 26
 
-  y = desenharCabecalho(pagina, y)
+  desenharTabela(colunas, linhas)
 
-  for (const linha of linhas) {
-    // Linhas com `_negrito` (ex.: totais, títulos de secção) a negrito.
-    const f = linha._negrito ? fonteNegrito : fonte
-    const partes = celulas(colunas.map((c) => linha[c.chave] ?? ''), f)
-    if (y - alturaLinha(partes) + ALTURA_LINHA < MARGEM + ALTURA_LINHA) {
-      pagina = pdfDoc.addPage([LARGURA, ALTURA])
-      y = desenharCabecalho(pagina, ALTURA - MARGEM)
+  for (const seccao of opcoes.seccoes ?? []) {
+    // Título da secção (com espaço antes); se não couber com uma linha, nova página.
+    y -= 14
+    if (y < MARGEM + 3 * ALTURA_LINHA) {
+      pagina = pdfDoc.addPage([LARGURA_P, ALTURA_P])
+      y = ALTURA_P - MARGEM
     }
-    y = desenharLinha(pagina, y, partes, f)
+    for (const texto of quebrarTexto(textoPdf(seccao.titulo), fonteNegrito, larguraPagina, 12)) {
+      pagina.drawText(texto, { x: MARGEM, y, size: 12, font: fonteNegrito })
+      y -= 16
+    }
+    y -= 6
+    desenharTabela(seccao.colunas, seccao.linhas)
   }
 
   return await pdfDoc.save()

@@ -7,9 +7,10 @@
  * (com `painel`, sem `mes`: todos os meses), por baixo da tabela.
  */
 import type { Conta, Gasto, Plano } from '~/types/dominio'
-import { gerarPdfAnalise, nomeAnalise, type LinhaAnalise } from '~/utils/analise'
+import { gerarPdfAnalise, nomeAnalise, type LinhaAnalise, type SeccaoPdfAnalise } from '~/utils/analise'
 
-const props = defineProps<{ mes?: string; painel?: boolean }>()
+/** `soLista` (página de análise): só os cards, sem cabeçalho, filtros nem seletor de moeda. */
+const props = defineProps<{ mes?: string; painel?: boolean; soLista?: boolean }>()
 const { t } = useI18n()
 
 const gastos = useRecursos<Gasto>('gastos')
@@ -95,6 +96,44 @@ async function gerarPdf(): Promise<Uint8Array> {
   )
 }
 
+/**
+ * Detalhe de todos os gastos da lista para o PDF da análise: descrição, tipo,
+ * subtipo, plano, conta, dia, valor e quem inseriu.
+ */
+function detalhePdf(): SeccaoPdfAnalise {
+  const linhas: LinhaAnalise[] = daMoeda.value.map((g) => {
+    const iban = ibanDaConta.value(g.id_conta)
+    return {
+      descricao: g.descricao,
+      tipo: g.tipo_de_gasto,
+      subtipo: g.subtipo ?? '',
+      plano: nomeDoMes(g.mes_ano),
+      conta: `${nomeDaConta.value(g.id_conta)}${iban ? ` · ${iban}` : ''}`,
+      data: g.data ? formatarData(g.data) : '—',
+      valor: formatarMontante(g.valor, g.sigla_da_moeda),
+      autor: g.inserido_por ? `${g.inserido_por}${g.inserido_em ? ` · ${formatarDataHoraUtc(g.inserido_em)}` : ''}` : '—',
+    }
+  })
+  const vazio = { descricao: '', tipo: '', subtipo: '', plano: '', conta: '', data: '', valor: '', autor: '' }
+  linhas.push(vazio, { ...vazio, descricao: `${t('comum.total')} (${daMoeda.value.length})`, valor: formatarMontante(total.value, sigla.value), _negrito: '1' })
+  return {
+    titulo: t('painel.gastos'),
+    colunas: [
+      { rotulo: t('comum.descricao'), chave: 'descricao', peso: 1.8, alinharDireita: false },
+      { rotulo: t('comum.tipo'), chave: 'tipo', peso: 1.1, alinharDireita: false },
+      { rotulo: t('comum.subtipo'), chave: 'subtipo', peso: 1.2, alinharDireita: false },
+      { rotulo: t('comum.plano'), chave: 'plano', peso: 1.1, alinharDireita: false },
+      { rotulo: t('comum.conta'), chave: 'conta', peso: 1.6, alinharDireita: false },
+      { rotulo: t('comum.data'), chave: 'data', peso: 1, alinharDireita: false },
+      { rotulo: t('comum.valor'), chave: 'valor', peso: 1.1, alinharDireita: true },
+      { rotulo: t('comum.inseridoPor').replace(/:\s*$/, ''), chave: 'autor', peso: 1.3, alinharDireita: false },
+    ],
+    linhas,
+  }
+}
+
+defineExpose({ detalhePdf })
+
 // Gasto aberto no modal «Ver» (detalhe só de leitura).
 const aVer = ref<Gasto | null>(null)
 
@@ -116,6 +155,7 @@ async function apagar(gasto: Gasto) {
   <Avisos :erro="erro" :sucesso="sucesso" />
 
   <section class="cartao">
+    <template v-if="!soLista">
     <div class="cartao__topo">
       <h2>{{ t('gastos.movimentos') }}</h2>
       <div class="acoes">
@@ -177,6 +217,7 @@ async function apagar(gasto: Gasto) {
         </select>
       </div>
     </div>
+    </template>
 
     <Carregando v-if="pending && !lista" />
 

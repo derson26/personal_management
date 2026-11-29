@@ -42,6 +42,14 @@ test('análise de rendimentos e de gastos mostra também os cards de cada regist
   await expect(rendimento).toContainText('2000,00')
   await expect(rendimento.getByTestId('rendimento-banco')).toContainText('BGL')
   await expect(rendimento.getByTestId('inserido-por')).toBeVisible()
+  // Só os cards: sem o cabeçalho da lista (total, Inserir, PDF) nem os filtros.
+  await expect(page.getByTestId('rendimentos-total')).toHaveCount(0)
+  await expect(page.locator('#filtro-rend-mes')).toHaveCount(0)
+  await expect(page.getByTestId('pdf-descarregar')).toHaveCount(0)
+  // O PDF da análise leva tudo: a tabela por plano e cada rendimento.
+  const pdfRend = await textoDoPdf(page)
+  expect(pdfRend).toContain('Rendimentos registados')
+  expect(pdfRend).toContain('Salarie Autocars Meyers')
   await rendimento.getByTestId('ver-rendimento').click()
   await expect(page.getByTestId('rendimento-detalhe')).toBeVisible()
 
@@ -51,5 +59,34 @@ test('análise de rendimentos e de gastos mostra também os cards de cada regist
   await expect(gasto).toBeVisible()
   await expect(gasto).toContainText('45,20')
   await expect(gasto.getByTestId('inserido-por')).toBeVisible()
-  await expect(page.getByTestId('pdf-descarregar')).toBeVisible()
+  await expect(page.getByTestId('gastos-total')).toHaveCount(0)
+  await expect(page.locator('#filtro-mes')).toHaveCount(0)
+  const pdfGastos = await textoDoPdf(page)
+  expect(pdfGastos).toContain('Supermercado')
+  expect(pdfGastos).toContain('Alimenta')
 })
+
+/** Descarrega o PDF da análise e devolve o texto (streams descomprimidos; o texto vem em hexadecimal). */
+async function textoDoPdf(page: import('@playwright/test').Page): Promise<string> {
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Descarregar PDF' }).click(),
+  ])
+  const { readFile } = await import('node:fs/promises')
+  const { inflateSync } = await import('node:zlib')
+  const bytes = await readFile((await download.path())!)
+  const bruto = bytes.toString('latin1')
+  const conteudos: string[] = []
+  for (const m of bruto.matchAll(/stream\r?\n/g)) {
+    const inicio = m.index! + m[0].length
+    const fim = bruto.indexOf('endstream', inicio)
+    try {
+      conteudos.push(inflateSync(bytes.subarray(inicio, fim)).toString('latin1'))
+    } catch {
+      conteudos.push(bruto.slice(inicio, fim))
+    }
+  }
+  return conteudos
+    .flatMap((c) => [...c.matchAll(/<([0-9A-Fa-f]+)> Tj/g)].map((x) => Buffer.from(x[1]!, 'hex').toString('latin1')))
+    .join(' ')
+}

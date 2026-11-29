@@ -2,7 +2,7 @@
 import type { PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
 import { percentagensPorPlano } from '~/utils/plano'
 import { formatarMontante, indiceMesAno, nomeDoMes } from '~/utils/formato'
-import { gerarPdfAnalise, nomeAnalise, type ColunaAnalise, type LinhaAnalise } from '~/utils/analise'
+import { gerarPdfAnalise, nomeAnalise, type ColunaAnalise, type LinhaAnalise, type SeccaoPdfAnalise } from '~/utils/analise'
 import { descarregar } from '~/utils/download'
 
 const { t } = useI18n()
@@ -13,6 +13,8 @@ const { data: lista } = useDados<Rendimento>('rendimentos')
 const { data: planos } = useDados<Plano>('planos')
 const { data: listaPercentagens } = useDados<PercentagensPlano>('percentagens-plano')
 const aDescarregar = ref(false)
+/** Lista dos cards (por baixo da tabela): dá o detalhe de cada registo ao PDF. */
+const detalheRendimentos = useTemplateRef<{ detalhePdf: () => SeccaoPdfAnalise }>('detalheRendimentos')
 
 const colunas = computed<ColunaAnalise[]>(() => [
   { rotulo: t('comum.plano'), chave: 'plano' },
@@ -79,7 +81,12 @@ async function descarregarAnalise() {
     const bytes = await gerarPdfAnalise(t('rendimentos.analiseTitulo'), colunas.value, [
       ...linhas.value,
       totais.value,
-    ], undefined, { quebrarLinhas: true })
+    ], undefined, {
+      quebrarLinhas: true,
+      paisagem: true,
+      // Tudo: a tabela por plano e, a seguir, cada registo.
+      seccoes: detalheRendimentos.value ? [detalheRendimentos.value.detalhePdf()] : [],
+    })
     descarregar(bytes, nomeAnalise('rendimentos'), 'application/pdf')
   } finally {
     aDescarregar.value = false
@@ -136,7 +143,7 @@ async function descarregarAnalise() {
     </div>
   </section>
 
-  <!-- Os cards de cada registo (descrição, conta, repartição, quem inseriu), como na
-       lista: filtros, Ver/Editar/Apagar e PDF. A moeda é a do seletor de cima. -->
-  <RendimentosLista painel />
+  <!-- Os cards de cada registo (descrição, conta, repartição, quem inseriu), com
+       Ver/Editar/Apagar. A moeda é a do seletor de cima; entram também no PDF. -->
+  <RendimentosLista ref="detalheRendimentos" so-lista />
 </template>
