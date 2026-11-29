@@ -253,6 +253,10 @@ into `main`.
   linhas `_negrito`, `textoPdf` troca caracteres fora do WinAnsi por «?»). Imprimir
   (`imprimirPdf` em `app/utils/download.ts`) carrega o PDF num iframe escondido e
   chama `print()`; se falhar, abre-o num separador.
+  Os PDF de **gastos e rendimentos** (`GastosLista.vue`, `RendimentosLista.vue`,
+  `gastos/analise.vue`, `rendimentos/analise.vue`) e o das ações usam
+  `{ quebrarLinhas: true }`: textos e títulos das colunas aparecem completos
+  (continuam na linha seguinte), sem «…».
 - **Análise integrada** (`/contas/integrada`, botão no «Resumo por categoria» de
   `/contas`; `app/utils/integrada.ts`): o total das contas em **cada moeda** (todas as
   moedas, sem o seletor; saldo + carteira nas de investimento) e a conversão para uma
