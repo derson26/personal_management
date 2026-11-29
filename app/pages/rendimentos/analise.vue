@@ -79,7 +79,7 @@ async function descarregarAnalise() {
     const bytes = await gerarPdfAnalise(t('rendimentos.analiseTitulo'), colunas.value, [
       ...linhas.value,
       totais.value,
-    ])
+    ], undefined, { quebrarLinhas: true })
     descarregar(bytes, nomeAnalise('rendimentos'), 'application/pdf')
   } finally {
     aDescarregar.value = false

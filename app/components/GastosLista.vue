@@ -89,6 +89,8 @@ async function gerarPdf(): Promise<Uint8Array> {
     ],
     linhas,
     filtros.join(' · '),
+    // Descrição, conta, subtipo e títulos das colunas sempre completos (sem «…»).
+    { quebrarLinhas: true },
   )
 }
 
