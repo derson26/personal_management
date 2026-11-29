@@ -362,7 +362,10 @@ into `main`.
   ação): ficam em `<Teleport to="body">` e ocupam o ecrã inteiro (`.modal-fundo` com
   `100dvh`); enquanto estão abertos a página por trás **não desliza**
   (`useBloquearScroll`, `app/composables/useBloquearScroll.ts`). Se o modal for mais
-  alto do que o ecrã, só ele desliza (`.modal` com `max-height: 100%`).
+  alto do que o ecrã, só ele desliza (`.modal` com `max-height: 100%`,
+  `overflow-y: auto` e `overscroll-behavior: contain`). Estas regras ficam **só** no
+  `.modal`: no `.cartao` (usado em todas as páginas) impediam a roda do rato de
+  deslizar a página no desktop (teste `scroll-rato.spec.ts`).
   Os de Atualizar valor atual, Investir e Resgatar são `<form>` (o botão principal é
   `submit`; «Ir»/Enter no teclado também guarda): enquanto guardam (`aProcessar`) os
   botões ficam desativados e o principal mostra «A guardar…» (um toque basta; os
