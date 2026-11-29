@@ -1,3 +1,10 @@
+# [0.63.0](https://github.com/derson26/personal_management/compare/v0.62.0...v0.63.0) (2026-11-29)
+
+
+### Features
+
+* **pdf:** resumo por categoria no PDF das contas e totais por tipo/subtipo nos gastos ([#73](https://github.com/derson26/personal_management/issues/73)) ([ec27a40](https://github.com/derson26/personal_management/commit/ec27a40a0996320d8897071677fbc9da0fc3b74d))
+
 # [0.62.0](https://github.com/derson26/personal_management/compare/v0.61.0...v0.62.0) (2026-11-29)
 
 
