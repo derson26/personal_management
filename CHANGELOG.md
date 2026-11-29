@@ -1,3 +1,10 @@
+## [0.58.2](https://github.com/derson26/personal_management/compare/v0.58.1...v0.58.2) (2026-11-29)
+
+
+### Bug Fixes
+
+* **pdf:** PDF de gastos e rendimentos mostram os textos completos ([#68](https://github.com/derson26/personal_management/issues/68)) ([461fc8c](https://github.com/derson26/personal_management/commit/461fc8c3f39d25c4937780e91bcf084ea3c00eda))
+
 ## [0.58.1](https://github.com/derson26/personal_management/compare/v0.58.0...v0.58.1) (2026-11-29)
 
 
