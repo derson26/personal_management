@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Gasto } from '~/types/dominio'
 import { formatarMontante, indiceMesAno, nomeDoMes } from '~/utils/formato'
-import { gerarPdfAnalise, nomeAnalise, type ColunaAnalise, type LinhaAnalise } from '~/utils/analise'
+import { gerarPdfAnalise, nomeAnalise, type ColunaAnalise, type LinhaAnalise, type SeccaoPdfAnalise } from '~/utils/analise'
 import { descarregar } from '~/utils/download'
 
 const { t } = useI18n()
@@ -10,6 +10,8 @@ useHead({ title: computed(() => `${t('gastos.analiseTitulo')} — Personal Manag
 
 const { data: lista } = useDados<Gasto>('gastos')
 const aDescarregar = ref(false)
+/** Lista dos cards (por baixo da tabela): dá o detalhe de cada registo ao PDF. */
+const detalheGastos = useTemplateRef<{ detalhePdf: () => SeccaoPdfAnalise }>('detalheGastos')
 
 const colunas = computed<ColunaAnalise[]>(() => [
   { rotulo: t('comum.plano'), chave: 'plano' },
@@ -76,7 +78,12 @@ async function descarregarAnalise() {
     const bytes = await gerarPdfAnalise(t('gastos.analiseTitulo'), colunas.value, [
       ...linhas.value,
       totais.value,
-    ], undefined, { quebrarLinhas: true })
+    ], undefined, {
+      quebrarLinhas: true,
+      paisagem: true,
+      // Tudo: a tabela por plano e, a seguir, cada registo.
+      seccoes: detalheGastos.value ? [detalheGastos.value.detalhePdf()] : [],
+    })
     descarregar(bytes, nomeAnalise('gastos'), 'application/pdf')
   } finally {
     aDescarregar.value = false
@@ -133,7 +140,7 @@ async function descarregarAnalise() {
     </div>
   </section>
 
-  <!-- Os cards de cada registo (descrição, conta, repartição, quem inseriu), como na
-       lista: filtros, Ver/Editar/Apagar e PDF. A moeda é a do seletor de cima. -->
-  <GastosLista painel />
+  <!-- Os cards de cada registo (descrição, conta, repartição, quem inseriu), com
+       Ver/Editar/Apagar. A moeda é a do seletor de cima; entram também no PDF. -->
+  <GastosLista ref="detalheGastos" so-lista />
 </template>

@@ -298,9 +298,13 @@ into `main`.
   rendimentos + reforços − gastos e a Poupança do plano); sem total dos planos. O PDF
   segue a mesma ordem, em duas colunas.
 - **Análise de rendimentos / gastos** (`rendimentos/analise.vue`, `gastos/analise.vue`):
-  por baixo da tabela de totais por plano aparecem os **cards** de cada registo
-  (`<RendimentosLista painel />` / `<GastosLista painel />`, sem `mes`: todos os
-  meses da moeda do seletor), com filtros, Ver/Editar/Apagar e PDF.
+  por baixo da tabela de totais por plano aparecem **só os cards** de cada registo
+  (`<RendimentosLista so-lista />` / `<GastosLista so-lista />`: sem cabeçalho,
+  total, filtros, seletor de moeda nem o transferido; todos os meses da moeda do
+  seletor de cima), com Ver/Editar/Apagar. O **Descarregar PDF** da análise leva
+  **tudo**: a tabela por plano e, numa secção a seguir, cada registo (`detalhePdf()`
+  exposto pela lista; `gerarPdfAnalise` com `seccoes` e `paisagem: true`, A4 na
+  horizontal).
 - **Tabelas de análise** (`gastos`, `rendimentos` e `contas/analise.vue`):
   a `.tabela` fica dentro de `.tabela-scroll`, que faz scroll horizontal quando a
   largura não chega (telemóvel ou desktop); as células não quebram linha.
