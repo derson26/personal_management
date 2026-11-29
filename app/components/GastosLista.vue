@@ -3,7 +3,8 @@
  * Lista de gastos (filtros por mês, conta, tipo e subtipo; Ver/Editar/Apagar).
  * Usada em `/gastos` e no painel (Analisar › Gastos): aí `mes` fixa o mês
  * inicial do filtro (o do plano escolhido), o seletor de moeda fica escondido
- * (o painel já o tem) e aparecem os botões de PDF.
+ * (o painel já o tem) e aparecem os botões de PDF. Também em `/gastos/analise`
+ * (com `painel`, sem `mes`: todos os meses), por baixo da tabela.
  */
 import type { Conta, Gasto, Plano } from '~/types/dominio'
 import { gerarPdfAnalise, nomeAnalise, type LinhaAnalise } from '~/utils/analise'
