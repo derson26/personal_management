@@ -1,3 +1,10 @@
+# [0.61.0](https://github.com/derson26/personal_management/compare/v0.60.0...v0.61.0) (2026-11-29)
+
+
+### Features
+
+* **analise:** só os cards na análise e PDF com todos os registos ([#71](https://github.com/derson26/personal_management/issues/71)) ([2301cea](https://github.com/derson26/personal_management/commit/2301cea40d7671204901b9c5dbc908fe9a8879b3))
+
 # [0.60.0](https://github.com/derson26/personal_management/compare/v0.59.0...v0.60.0) (2026-11-29)
 
 
