@@ -356,7 +356,10 @@ into `main`.
   conta é paginado (10 por página). Ao lado do título «Ações inseridas» há
   `BotoesPdf` (Descarregar PDF / Imprimir, `gerarPdfAcoes`): **todas** as ações da
   conta (não só a página) com nome, tipo, indústria, quantidade, data de compra e
-  ISIN, e no fim o total (número de ações e de unidades). Paginação: `app/components/Paginacao.vue` +
+  ISIN, e no fim o total (número de ações e de unidades). Usa
+  `gerarPdfAnalise(..., { quebrarLinhas: true })`: nome do ativo, indústria e
+  títulos das colunas aparecem **completos** (passam para a linha seguinte,
+  `quebrarTexto`), nunca cortados com «…»; título e subtítulo do PDF também quebram. Paginação: `app/components/Paginacao.vue` +
   `paginar()` (`app/utils/paginacao.ts`). Cada ação tem **Ver**, Editar, Transferir e
   Remover; Ver abre um modal (`.modal--detalhe`, `data-testid="acao-detalhe"`) com
   nome do ativo (e ticker antigo, se diferente), tipo de produto, indústria,

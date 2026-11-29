@@ -47,18 +47,55 @@ function cortar(texto: string, fonte: PDFFont, largura: number): string {
   return `${curto}…`
 }
 
+const ALTURA_SUBLINHA = 11 // entre as linhas de um texto quebrado
+
+/**
+ * Parte o texto em linhas que caibam na largura (por palavras; uma palavra mais
+ * larga do que a coluna é partida por caracteres). Nunca corta com «…».
+ */
+export function quebrarTexto(texto: string, fonte: PDFFont, largura: number, tamanho = TAMANHO): string[] {
+  const cabe = (t: string) => fonte.widthOfTextAtSize(t, tamanho) <= largura
+  const linhas: string[] = []
+  let atual = ''
+  for (const palavra of texto.split(/\s+/).filter(Boolean)) {
+    const junta = atual ? `${atual} ${palavra}` : palavra
+    if (cabe(junta)) {
+      atual = junta
+      continue
+    }
+    if (atual) linhas.push(atual)
+    let resto = palavra
+    while (!cabe(resto)) {
+      let n = resto.length - 1
+      while (n > 1 && !cabe(resto.slice(0, n))) n--
+      linhas.push(resto.slice(0, n))
+      resto = resto.slice(n)
+    }
+    atual = resto
+  }
+  if (atual || !linhas.length) linhas.push(atual)
+  return linhas
+}
+
+export type OpcoesPdfAnalise = {
+  /** Textos (e títulos das colunas) que não cabem passam para a linha seguinte, sem «…». */
+  quebrarLinhas?: boolean
+}
+
 /**
  * Gera um PDF com uma tabela simples: a primeira coluna à esquerda e as
  * restantes à direita (salvo `alinharDireita`). `linhas` são objetos cujas
  * chaves correspondem às colunas (valores já formatados como texto); um texto
- * que não caiba na coluna é cortado com «…». `subtitulo` aparece por baixo do
- * título, antes da data de geração.
+ * que não caiba na coluna é cortado com «…» (ou, com `quebrarLinhas`, continua
+ * na linha seguinte). `subtitulo` aparece por baixo do título, antes da data de
+ * geração; título e subtítulo compridos passam para a linha seguinte.
  */
 export async function gerarPdfAnalise(
   titulo: string,
   colunas: ColunaAnalise[],
   linhas: LinhaAnalise[],
   subtitulo?: string,
+  opcoes: OpcoesPdfAnalise = {},
 ): Promise<Uint8Array> {
   const pdfDoc = await PDFDocument.create()
   const fonte = await pdfDoc.embedFont(StandardFonts.Helvetica)
@@ -72,30 +109,52 @@ export async function gerarPdfAnalise(
   const inicios = larguras.map((_, i) => MARGEM + larguras.slice(0, i).reduce((soma, l) => soma + l, 0))
   const ESPACO = 6 // entre colunas
 
-  function desenhar(pagina: PDFPage, y: number, i: number, bruto: string, f: PDFFont) {
-    const c = colunas[i]!
-    const largura = larguras[i]! - (i < colunas.length - 1 ? ESPACO : 0)
-    const texto = cortar(textoPdf(bruto), f, largura)
-    const direita = c.alinharDireita ?? i > 0
-    const x = direita ? inicios[i]! + largura - f.widthOfTextAtSize(texto, TAMANHO) : inicios[i]!
-    pagina.drawText(texto, { x, y, size: TAMANHO, font: f })
+  const larguraUtil = (i: number) => larguras[i]! - (i < colunas.length - 1 ? ESPACO : 0)
+
+  /** As linhas de texto de cada célula de uma linha da tabela. */
+  function celulas(textos: string[], f: PDFFont): string[][] {
+    return textos.map((bruto, i) => {
+      const texto = textoPdf(bruto)
+      return opcoes.quebrarLinhas ? quebrarTexto(texto, f, larguraUtil(i)) : [cortar(texto, f, larguraUtil(i))]
+    })
   }
 
+  /** Desenha uma linha da tabela (com o topo em `y`) e devolve o `y` seguinte. */
+  function desenharLinha(pagina: PDFPage, y: number, partes: string[][], f: PDFFont): number {
+    for (const [i, linhasCelula] of partes.entries()) {
+      const direita = colunas[i]!.alinharDireita ?? i > 0
+      for (const [k, texto] of linhasCelula.entries()) {
+        const x = direita ? inicios[i]! + larguraUtil(i) - f.widthOfTextAtSize(texto, TAMANHO) : inicios[i]!
+        pagina.drawText(texto, { x, y: y - k * ALTURA_SUBLINHA, size: TAMANHO, font: f })
+      }
+    }
+    return y - alturaLinha(partes)
+  }
+
+  const alturaLinha = (partes: string[][]) =>
+    ALTURA_LINHA + (Math.max(1, ...partes.map((p) => p.length)) - 1) * ALTURA_SUBLINHA
+
+  const cabecalho = celulas(colunas.map((c) => c.rotulo), fonteNegrito)
   function desenharCabecalho(pagina: PDFPage, y: number): number {
     if (colunas.every((c) => !c.rotulo)) return y
-    for (const [i, c] of colunas.entries()) desenhar(pagina, y, i, c.rotulo, fonteNegrito)
-    return y - ALTURA_LINHA
+    return desenharLinha(pagina, y, cabecalho, fonteNegrito)
   }
 
   let pagina = pdfDoc.addPage([LARGURA, ALTURA])
   let y = ALTURA - MARGEM
+  const larguraPagina = LARGURA - 2 * MARGEM
 
-  // Título e subtítulo (apenas na primeira página).
-  pagina.drawText(textoPdf(titulo), { x: MARGEM, y, size: 16, font: fonteNegrito })
-  y -= 20
+  // Título e subtítulo (apenas na primeira página); compridos, quebram linha.
+  for (const texto of quebrarTexto(textoPdf(titulo), fonteNegrito, larguraPagina, 16)) {
+    pagina.drawText(texto, { x: MARGEM, y, size: 16, font: fonteNegrito })
+    y -= 20
+  }
   if (subtitulo) {
-    pagina.drawText(textoPdf(subtitulo), { x: MARGEM, y, size: 10, font: fonte })
-    y -= 16
+    for (const texto of quebrarTexto(textoPdf(subtitulo), fonte, larguraPagina, 10)) {
+      pagina.drawText(texto, { x: MARGEM, y, size: 10, font: fonte })
+      y -= 13
+    }
+    y -= 3
   }
   pagina.drawText(gerado, { x: MARGEM, y, size: 8, font: fonte })
   y -= 26
@@ -103,14 +162,14 @@ export async function gerarPdfAnalise(
   y = desenharCabecalho(pagina, y)
 
   for (const linha of linhas) {
-    if (y < MARGEM + ALTURA_LINHA) {
+    // Linhas com `_negrito` (ex.: totais, títulos de secção) a negrito.
+    const f = linha._negrito ? fonteNegrito : fonte
+    const partes = celulas(colunas.map((c) => linha[c.chave] ?? ''), f)
+    if (y - alturaLinha(partes) + ALTURA_LINHA < MARGEM + ALTURA_LINHA) {
       pagina = pdfDoc.addPage([LARGURA, ALTURA])
       y = desenharCabecalho(pagina, ALTURA - MARGEM)
     }
-    // Linhas com `_negrito` (ex.: totais, títulos de secção) a negrito.
-    const f = linha._negrito ? fonteNegrito : fonte
-    for (const [i, c] of colunas.entries()) desenhar(pagina, y, i, linha[c.chave] ?? '', f)
-    y -= ALTURA_LINHA
+    y = desenharLinha(pagina, y, partes, f)
   }
 
   return await pdfDoc.save()

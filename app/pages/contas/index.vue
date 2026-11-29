@@ -334,15 +334,17 @@ async function gerarPdfAcoes(conta: Conta): Promise<Uint8Array> {
   return await gerarPdfAnalise(
     `${t('contas.acoesInseridas')} - ${conta.nome}`,
     [
-      { rotulo: t('contas.nomeAtivo'), chave: 'nome', peso: 2.2, alinharDireita: false },
-      { rotulo: t('contas.tipoProduto'), chave: 'tipo', peso: 1.2, alinharDireita: false },
-      { rotulo: t('contas.industria'), chave: 'industria', peso: 1.4, alinharDireita: false },
-      { rotulo: t('contas.quantidade'), chave: 'quantidade', peso: 1.4, alinharDireita: true },
-      { rotulo: t('contas.dataDeCompra'), chave: 'data', peso: 1.2, alinharDireita: true },
-      { rotulo: t('contas.isin'), chave: 'isin', peso: 1.4, alinharDireita: true },
+      { rotulo: t('contas.nomeAtivo'), chave: 'nome', peso: 2.8, alinharDireita: false },
+      { rotulo: t('contas.tipoProduto'), chave: 'tipo', peso: 1.1, alinharDireita: false },
+      { rotulo: t('contas.industria'), chave: 'industria', peso: 2, alinharDireita: false },
+      { rotulo: t('contas.quantidade'), chave: 'quantidade', peso: 1.1, alinharDireita: true },
+      { rotulo: t('contas.dataDeCompra'), chave: 'data', peso: 1.1, alinharDireita: true },
+      { rotulo: t('contas.isin'), chave: 'isin', peso: 1.3, alinharDireita: true },
     ],
     linhas,
     `${conta.nome}${iban ? ` · ${iban}` : ''} · ${conta.moeda} · ${posicoes.length} · ${t('contas.totalUnidades', { quantidade: total })}`,
+    // Nome do ativo, indústria e títulos das colunas sempre completos.
+    { quebrarLinhas: true },
   )
 }
 
