@@ -1,3 +1,10 @@
+# [0.60.0](https://github.com/derson26/personal_management/compare/v0.59.0...v0.60.0) (2026-11-29)
+
+
+### Features
+
+* **analise:** cards dos rendimentos e gastos nas páginas de análise ([#70](https://github.com/derson26/personal_management/issues/70)) ([5f44d1d](https://github.com/derson26/personal_management/commit/5f44d1d59684332bd4d6e10d87610fa9bc7c5a18))
+
 # [0.59.0](https://github.com/derson26/personal_management/compare/v0.58.2...v0.59.0) (2026-11-29)
 
 
