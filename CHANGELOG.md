@@ -1,3 +1,10 @@
+# [0.58.0](https://github.com/derson26/personal_management/compare/v0.57.1...v0.58.0) (2026-11-29)
+
+
+### Features
+
+* **contas:** PDF e imprimir nas «Ações inseridas» ([#66](https://github.com/derson26/personal_management/issues/66)) ([a2f1b0b](https://github.com/derson26/personal_management/commit/a2f1b0beebeac8c8a57594b253dc080ffaa9f7ee))
+
 ## [0.57.1](https://github.com/derson26/personal_management/compare/v0.57.0...v0.57.1) (2026-11-29)
 
 
