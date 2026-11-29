@@ -1,3 +1,10 @@
+# [0.59.0](https://github.com/derson26/personal_management/compare/v0.58.2...v0.59.0) (2026-11-29)
+
+
+### Features
+
+* **informacao:** guia passo a passo com imagens em «Como utilizar» ([#69](https://github.com/derson26/personal_management/issues/69)) ([02d1fec](https://github.com/derson26/personal_management/commit/02d1fecced0d9074fb6bf4bd62241112bc3b04b1))
+
 ## [0.58.2](https://github.com/derson26/personal_management/compare/v0.58.1...v0.58.2) (2026-11-29)
 
 
