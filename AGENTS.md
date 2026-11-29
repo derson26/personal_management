@@ -260,7 +260,9 @@ into `main`.
   plano escolhido, filtro inicial) e `painel` (sem seletor de moeda; com PDF).
 - **PDF no painel**: cada modo do Analisar (Rendimento, Gastos, Contas, Dados do
   plano) tem `BotoesPdf.vue` («Descarregar PDF» e «Imprimir»). Os PDF usam
-  `gerarPdfAnalise` (`app/utils/analise.ts`: pesos das colunas, texto cortado com «…»,
+  `gerarPdfAnalise` (`app/utils/analise.ts`: tabelas com **bordas** em cada célula e
+  cabeçalho com fundo cinzento — as linhas vazias, usadas como espaço antes dos totais,
+  ficam sem bordas —, pesos das colunas, texto cortado com «…»,
   linhas `_negrito`, `textoPdf` troca caracteres fora do WinAnsi por «?»). Imprimir
   (`imprimirPdf` em `app/utils/download.ts`) carrega o PDF num iframe escondido e
   chama `print()`; se falhar, abre-o num separador.
