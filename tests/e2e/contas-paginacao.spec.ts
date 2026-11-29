@@ -38,6 +38,13 @@ test('ações: só aparecem com «Ações → Ver ações» e são paginadas', a
   await expect(page.getByTestId('total-acoes')).toHaveText('7')
   await expect(page.getByTestId('total-unidades')).toContainText('28 un no total')
   await expect(page.getByText('Página 1 de 2')).toBeVisible()
+
+  // PDF das ações (todas, não só a página) e Imprimir.
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('pdf-descarregar').click()])
+  expect(download.suggestedFilename()).toMatch(/analise-acoes-\d+-.*\.pdf/)
+  const bytes = await (await import('node:fs/promises')).readFile((await download.path())!)
+  expect(bytes.subarray(0, 4).toString()).toBe('%PDF')
+  await expect(page.getByTestId('pdf-imprimir')).toBeEnabled()
   await page.getByRole('button', { name: /Seguinte/ }).click()
   await expect(page.getByTestId('acao')).toHaveCount(2)
   await page.locator('[id^="acoes-por-pagina-"]').selectOption('0')
