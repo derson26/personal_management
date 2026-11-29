@@ -1,3 +1,10 @@
+# [0.62.0](https://github.com/derson26/personal_management/compare/v0.61.0...v0.62.0) (2026-11-29)
+
+
+### Features
+
+* **pdf:** bordas nas tabelas dos PDF ([#72](https://github.com/derson26/personal_management/issues/72)) ([71f6f73](https://github.com/derson26/personal_management/commit/71f6f731cb267b9ddf8d1cc94733244a69cac115))
+
 # [0.61.0](https://github.com/derson26/personal_management/compare/v0.60.0...v0.61.0) (2026-11-29)
 
 
