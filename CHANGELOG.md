@@ -1,3 +1,10 @@
+## [0.57.1](https://github.com/derson26/personal_management/compare/v0.57.0...v0.57.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* **layout:** roda do rato volta a deslizar a página no desktop ([#65](https://github.com/derson26/personal_management/issues/65)) ([f9e9440](https://github.com/derson26/personal_management/commit/f9e944059d67842def32b6924eebf21f6ebffecc))
+
 # [0.57.0](https://github.com/derson26/personal_management/compare/v0.56.2...v0.57.0) (2026-11-29)
 
 
