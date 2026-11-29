@@ -34,6 +34,14 @@ into `main`.
     `/contas` registam-se em `useMenuAberto(grupo, fechar)`
     (`app/composables/useMenuAberto.ts`): abrir um fecha o que estava aberto, mesmo
     noutro componente. Clicar fora do cabeçalho fecha o submenu aberto.
+  - **Menus «Ações» de `/contas`** (das contas e dos movimentos do extrato): em
+    todos os dispositivos abrem como um **cartão ao centro do ecrã**
+    (`<Teleport to="body">`, `.menu-fundo` fixo com z-index 25 — por cima da página,
+    abaixo da barra superior — e `.menu__lista` ao centro), com um cabeçalho
+    (`.menu__cabecalho`) que diz a que conta (ou movimento) pertence e um ✕. Clicar
+    fora do cartão, no ✕ ou Escape fecha-o; enquanto está aberto a página não
+    desliza (`useBloquearScroll`). O cartão das contas tem
+    `data-testid="menu-acoes-conta"`.
   - `app/components/RendimentosLista.vue` / `GastosLista.vue` - listas de
     `/rendimentos` e `/gastos`, também usadas no painel; `BotoesPdf.vue` - PDF.
   - `app/pages/contas/movimentar.vue` - depósito, transferência entre contas e levantamento.

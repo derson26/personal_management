@@ -26,7 +26,7 @@ test('transferir ações: a ação inteira muda de conta e uma parte divide-se',
   await page.goto('/contas')
   const origem = page.locator('li.item', { hasText: 'Corretora A' }).first()
   await origem.getByRole('button', { name: /Ações/ }).first().click()
-  await origem.getByTestId('transferir-acoes').click()
+  await page.getByTestId('menu-acoes-conta').getByTestId('transferir-acoes').click()
   await expect(page).toHaveURL(/\/contas\/transferir-acoes/)
 
   // Destino escolhido por omissão: a outra corretora.

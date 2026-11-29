@@ -339,44 +339,12 @@ function alternarMenu(idConta: number) {
   menuMovimentoId.value = null
   menuAbertoId.value = menuAbertoId.value === idConta ? null : idConta
   menuGlobal.abrir(menuAbertoId.value === null ? '' : `conta-${idConta}`)
-  void posicionarMenu()
 }
 
 function alternarMenuMovimento(idMovimento: number) {
   menuAbertoId.value = null
   menuMovimentoId.value = menuMovimentoId.value === idMovimento ? null : idMovimento
   menuGlobal.abrir(menuMovimentoId.value === null ? '' : `movimento-${idMovimento}`)
-  void posicionarMenu()
-}
-
-/**
- * Alinha o menu aberto para que nunca saia dos limites do ecrã: por omissão
- * abre para a direita do botão; se não houver espaço à direita, abre para a
- * esquerda. Como só existe um menu aberto de cada vez, basta o `.menu__lista`
- * presente no DOM.
- */
-async function posicionarMenu() {
-  await nextTick()
-  const lista = document.querySelector<HTMLElement>('.menu__lista')
-  if (!lista) return
-  const botao = lista.parentElement?.querySelector<HTMLElement>('button')
-  if (!botao) return
-
-  lista.classList.remove('menu__lista--direita')
-  const largura = lista.getBoundingClientRect().width
-  const rectBotao = botao.getBoundingClientRect()
-  const espacoDireita = window.innerWidth - rectBotao.right
-  const espacoEsquerda = rectBotao.left
-
-  // Cabe à direita? Alinhar à esquerda (comportamento por omissão).
-  if (largura <= espacoDireita) return
-  // Não cabe à direita mas cabe à esquerda? Alinhar à direita.
-  if (largura <= espacoEsquerda) {
-    lista.classList.add('menu__lista--direita')
-    return
-  }
-  // Não cabe de nenhum dos lados: alinhar ao lado com mais espaço.
-  if (espacoEsquerda > espacoDireita) lista.classList.add('menu__lista--direita')
 }
 
 function fecharMenu() {
@@ -386,11 +354,24 @@ function fecharMenu() {
 
 function aoClicarFora(evento: MouseEvent) {
   const alvo = evento.target as HTMLElement | null
-  if (alvo && !alvo.closest('.menu-acoes')) fecharMenu()
+  // O cartão do menu está no `body` (Teleport): só o fundo à volta o fecha.
+  if (alvo && !alvo.closest('.menu-acoes, .menu__lista')) fecharMenu()
 }
 
-onMounted(() => document.addEventListener('click', aoClicarFora))
-onBeforeUnmount(() => document.removeEventListener('click', aoClicarFora))
+function aoCarregarTecla(evento: KeyboardEvent) {
+  if (evento.key === 'Escape') fecharMenu()
+}
+
+onMounted(() => {
+  document.addEventListener('click', aoClicarFora)
+  document.addEventListener('keydown', aoCarregarTecla)
+})
+// Com o menu «Ações» aberto (cartão ao centro), a página por trás não desliza.
+useBloquearScroll(() => menuAbertoId.value !== null || menuMovimentoId.value !== null)
+onBeforeUnmount(() => {
+  document.removeEventListener('click', aoClicarFora)
+  document.removeEventListener('keydown', aoCarregarTecla)
+})
 
 function limparFiltro() {
   filtroModo.value = 'todos'
@@ -551,7 +532,18 @@ function setaVariacao(valor: number): string {
               >
                 {{ t('contas.acoes') }} ▾
               </button>
-              <div v-if="menuAbertoId === conta.id_conta" class="menu__lista">
+              <Teleport to="body">
+              <div v-if="menuAbertoId === conta.id_conta" class="menu-fundo" @click.self="fecharMenu">
+              <div class="menu__lista" role="menu" data-testid="menu-acoes-conta">
+                <div class="menu__cabecalho">
+                  <span class="menu__titulo">
+                    {{ conta.nome }}
+                    <small>
+                      {{ conta.subtipo_de_conta ?? TITULOS_TIPO[conta.tipo_de_conta] }} · {{ conta.moeda }}
+                    </small>
+                  </span>
+                  <button class="menu__fechar" :aria-label="t('comum.fechar')" @click="fecharMenu">✕</button>
+                </div>
                 <NuxtLink :to="`/contas/inserir?id=${conta.id_conta}`">{{ t('comum.editar') }}</NuxtLink>
                 <template v-if="ehContaInvestimento(conta)">
                   <NuxtLink
@@ -641,6 +633,8 @@ function setaVariacao(valor: number): string {
                 </template>
                 <button class="menu__perigo" @click="apagar(conta)">{{ t('comum.apagar') }}</button>
               </div>
+              </div>
+              </Teleport>
             </div>
           </div>
 
@@ -708,7 +702,16 @@ function setaVariacao(valor: number): string {
                     >
                       {{ t('contas.acoes') }} ▾
                     </button>
-                    <div v-if="menuMovimentoId === mov.id_movimento" class="menu__lista">
+                    <Teleport to="body">
+                    <div v-if="menuMovimentoId === mov.id_movimento" class="menu-fundo" @click.self="fecharMenu">
+                    <div class="menu__lista" role="menu">
+                      <div class="menu__cabecalho">
+                        <span class="menu__titulo">
+                          {{ mov.descricao || mov.tipo_operacao }}
+                          <small>{{ conta.nome }} · {{ formatarData(mov.data) }}</small>
+                        </span>
+                        <button class="menu__fechar" :aria-label="t('comum.fechar')" @click="fecharMenu">✕</button>
+                      </div>
                       <NuxtLink :to="linkMovimento(mov)">{{ t('comum.ver') }}</NuxtLink>
                       <NuxtLink :to="linkMovimento(mov)">{{ t('comum.editar') }}</NuxtLink>
                       <button
@@ -720,6 +723,8 @@ function setaVariacao(valor: number): string {
                         {{ t('comum.apagar') }}
                       </button>
                     </div>
+                    </div>
+                    </Teleport>
                   </div>
                 </div>
               </li>

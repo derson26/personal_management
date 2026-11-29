@@ -26,7 +26,7 @@ test('modal «Atualizar valor atual» ocupa o ecrã e a página não desliza por
   const conta = page.getByTestId('conta').filter({ hasText: 'Poupança Investimento' })
   await conta.scrollIntoViewIfNeeded()
   await conta.getByRole('button', { name: /Ações/ }).click()
-  await conta.getByRole('button', { name: /Atualizar valor atual/ }).click()
+  await page.getByTestId('menu-acoes-conta').getByRole('button', { name: /Atualizar valor atual/ }).click()
 
   const modal = page.getByTestId('valor-atual-modal')
   await expect(modal).toBeVisible()
@@ -77,7 +77,7 @@ test('«Atualizar valor atual» com rede lenta: um só toque guarda e o botão m
   await page.goto('/contas')
   const conta = page.getByTestId('conta').filter({ hasText: 'Poupança Investimento' })
   await conta.getByRole('button', { name: /Ações/ }).click()
-  await conta.getByRole('button', { name: /Atualizar valor atual/ }).click()
+  await page.getByTestId('menu-acoes-conta').getByRole('button', { name: /Atualizar valor atual/ }).click()
   const modal = page.getByTestId('valor-atual-modal')
   await page.locator('#valor-atual-input').fill('350')
 

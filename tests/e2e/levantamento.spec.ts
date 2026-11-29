@@ -16,11 +16,12 @@ test('levantamento da conta à Ordem para a carteira física / bolso', async ({ 
   // Só a conta à Ordem tem a opção no menu Ações.
   const corretora = page.getByTestId('conta').filter({ hasText: 'Corretora' })
   await corretora.getByRole('button', { name: /Ações/ }).click()
-  await expect(corretora.getByTestId('levantar')).toHaveCount(0)
+  await expect(page.getByTestId('menu-acoes-conta').getByTestId('levantar')).toHaveCount(0)
+  await page.keyboard.press('Escape')
 
   const banco = page.getByTestId('conta').filter({ hasText: 'Banco' })
   await banco.getByRole('button', { name: /Ações/ }).click()
-  await banco.getByTestId('levantar').click()
+  await page.getByTestId('menu-acoes-conta').getByTestId('levantar').click()
 
   // Sem carteira física / bolso não é possível levantar.
   const form = page.getByTestId('form-levantamento')
@@ -63,7 +64,7 @@ test('levantamento da conta à Ordem para a carteira física / bolso', async ({ 
   await expect(page.getByRole('heading', { name: 'Carteira Física / Bolso' })).toBeVisible()
   await expect(bolso.locator('small').first()).toHaveText('Euro')
   await bolso.getByRole('button', { name: /Ações/ }).click()
-  await expect(bolso.getByRole('link', { name: 'Depositar' })).toBeVisible()
-  await expect(bolso.getByRole('link', { name: /Transferir/ })).toBeVisible()
-  await expect(bolso.getByTestId('levantar')).toHaveCount(0)
+  await expect(page.getByTestId('menu-acoes-conta').getByRole('link', { name: 'Depositar' })).toBeVisible()
+  await expect(page.getByTestId('menu-acoes-conta').getByRole('link', { name: /Transferir/ })).toBeVisible()
+  await expect(page.getByTestId('menu-acoes-conta').getByTestId('levantar')).toHaveCount(0)
 })
