@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from '@playwright/test'
+import { test as base, expect, type Locator, type Page } from '@playwright/test'
 
 let contador = 0
 
@@ -43,3 +43,28 @@ export const test = base.extend<{ conta: string }>({
 })
 
 export { expect }
+
+/**
+ * Carrega no botão, espera pelo PDF descarregado e devolve o texto dele (streams
+ * descomprimidos; o pdf-lib grava cada linha de texto em hexadecimal).
+ */
+export async function textoDoPdf(page: Page, botao: Locator): Promise<string> {
+  const [download] = await Promise.all([page.waitForEvent('download'), botao.click()])
+  const { readFile } = await import('node:fs/promises')
+  const { inflateSync } = await import('node:zlib')
+  const bytes = await readFile((await download.path())!)
+  const bruto = bytes.toString('latin1')
+  const conteudos: string[] = []
+  for (const m of bruto.matchAll(/stream\r?\n/g)) {
+    const inicio = m.index! + m[0].length
+    const fim = bruto.indexOf('endstream', inicio)
+    try {
+      conteudos.push(inflateSync(bytes.subarray(inicio, fim)).toString('latin1'))
+    } catch {
+      conteudos.push(bruto.slice(inicio, fim))
+    }
+  }
+  return conteudos
+    .flatMap((c) => [...c.matchAll(/<([0-9A-Fa-f]+)> Tj/g)].map((x) => Buffer.from(x[1]!, 'hex').toString('latin1')))
+    .join(' ')
+}

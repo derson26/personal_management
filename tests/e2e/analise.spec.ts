@@ -1,4 +1,4 @@
-import { expect, test } from './ajudantes'
+import { expect, test, textoDoPdf } from './ajudantes'
 
 test('páginas de análise renderizam', async ({ page }) => {
   const alvos = [
@@ -47,7 +47,7 @@ test('análise de rendimentos e de gastos mostra também os cards de cada regist
   await expect(page.locator('#filtro-rend-mes')).toHaveCount(0)
   await expect(page.getByTestId('pdf-descarregar')).toHaveCount(0)
   // O PDF da análise leva tudo: a tabela por plano e cada rendimento.
-  const pdfRend = await textoDoPdf(page)
+  const pdfRend = await textoDoPdf(page, page.getByRole('button', { name: 'Descarregar PDF' }))
   expect(pdfRend).toContain('Rendimentos registados')
   expect(pdfRend).toContain('Salarie Autocars Meyers')
   await rendimento.getByTestId('ver-rendimento').click()
@@ -61,32 +61,7 @@ test('análise de rendimentos e de gastos mostra também os cards de cada regist
   await expect(gasto.getByTestId('inserido-por')).toBeVisible()
   await expect(page.getByTestId('gastos-total')).toHaveCount(0)
   await expect(page.locator('#filtro-mes')).toHaveCount(0)
-  const pdfGastos = await textoDoPdf(page)
+  const pdfGastos = await textoDoPdf(page, page.getByRole('button', { name: 'Descarregar PDF' }))
   expect(pdfGastos).toContain('Supermercado')
   expect(pdfGastos).toContain('Alimenta')
 })
-
-/** Descarrega o PDF da análise e devolve o texto (streams descomprimidos; o texto vem em hexadecimal). */
-async function textoDoPdf(page: import('@playwright/test').Page): Promise<string> {
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Descarregar PDF' }).click(),
-  ])
-  const { readFile } = await import('node:fs/promises')
-  const { inflateSync } = await import('node:zlib')
-  const bytes = await readFile((await download.path())!)
-  const bruto = bytes.toString('latin1')
-  const conteudos: string[] = []
-  for (const m of bruto.matchAll(/stream\r?\n/g)) {
-    const inicio = m.index! + m[0].length
-    const fim = bruto.indexOf('endstream', inicio)
-    try {
-      conteudos.push(inflateSync(bytes.subarray(inicio, fim)).toString('latin1'))
-    } catch {
-      conteudos.push(bruto.slice(inicio, fim))
-    }
-  }
-  return conteudos
-    .flatMap((c) => [...c.matchAll(/<([0-9A-Fa-f]+)> Tj/g)].map((x) => Buffer.from(x[1]!, 'hex').toString('latin1')))
-    .join(' ')
-}

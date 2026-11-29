@@ -289,6 +289,15 @@ into `main`.
   aviso; a própria moeda de destino não precisa de taxa. Funciona offline (leitura). Tem
   `BotoesPdf` (Descarregar PDF / Imprimir): totais por moeda e, com moeda escolhida,
   taxa, convertido e património total.
+- **PDF das contas** (`gerarPdfContas` em `app/utils/pdf-contas.ts`, usado em
+  Painel › Analisar › Contas e no **Resumo por categoria** de `/contas`, que tem
+  `BotoesPdf` — Descarregar PDF / Imprimir): primeiro o **resumo por categoria**
+  (Ordem, Carteira, Poupança, Investimento, Refeição: n.º de contas e total; e o
+  Total geral) e depois cada conta (nome completo, tipo · subtipo · IBAN e valor =
+  saldo + carteira nas de investimento), com `quebrarLinhas` (nunca «…»).
+- **PDF dos gastos** (`GastosLista.vue`: lista/painel e análise): depois dos gastos e
+  do total, as secções **Total por tipo** e **Total por subtipo** (`totaisPdf()`:
+  n.º de gastos e total de cada um, ordenados pelo valor, e o total).
 - **Painel › Analisar › Contas** (`app/pages/index.vue`): o cabeçalho mostra o
   **somatório das contas** da moeda do plano (`totalContas`, `data-testid="painel-total-contas"`):
   saldo + carteira nas contas de investimento, como o Total geral de `/contas`.
