@@ -28,11 +28,12 @@ test('ações: só aparecem com «Ações → Ver ações» e são paginadas', a
 
   // Conta sem ações: «Ver ações» desativado.
   await vazia.getByRole('button', { name: /Ações/ }).first().click()
-  await expect(vazia.getByTestId('ver-acoes')).toBeDisabled()
-  await vazia.getByRole('button', { name: /Ações/ }).first().click()
+  await expect(page.getByTestId('menu-acoes-conta').getByTestId('ver-acoes')).toBeDisabled()
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('menu-acoes-conta')).toHaveCount(0)
 
   await corretora.getByRole('button', { name: /Ações/ }).first().click()
-  await corretora.getByTestId('ver-acoes').click()
+  await page.getByTestId('menu-acoes-conta').getByTestId('ver-acoes').click()
   await expect(page.getByTestId('acao')).toHaveCount(5)
   await expect(page.getByTestId('total-acoes')).toHaveText('7')
   await expect(page.getByTestId('total-unidades')).toContainText('28 un no total')
@@ -109,7 +110,7 @@ test('ações: «Ver» abre o detalhe de uma ação', async ({ page }) => {
   await page.goto('/contas')
   const corretora = page.locator('li.item', { hasText: 'Corretora' }).first()
   await corretora.getByRole('button', { name: /Ações/ }).first().click()
-  await corretora.getByTestId('ver-acoes').click()
+  await page.getByTestId('menu-acoes-conta').getByTestId('ver-acoes').click()
   await page.getByTestId('ver-acao').click()
   const detalhe = page.getByTestId('acao-detalhe')
   await expect(detalhe).toBeVisible()

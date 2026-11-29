@@ -46,3 +46,39 @@ test('só um menu aberto de cada vez (menu principal e Ações das contas)', asy
   await expect(submenu('Inserir')).toHaveAttribute('aria-expanded', 'true')
   await expect(page.locator('.menu__lista')).toHaveCount(0)
 })
+
+test('menu «Ações» de uma conta abre ao centro, com o nome da conta, e fecha ao clicar fora', async ({ page }) => {
+  for (const tamanho of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(tamanho)
+    await page.goto('/')
+    await page.waitForLoadState('networkidle')
+    await page.evaluate(async () => {
+      const contas = await window.__db!.listar('contas')
+      if (!contas.length) {
+        await window.__db!.criar('contas', {
+          moeda: 'Euro', sigla_da_moeda: 'EUR', tipo_de_conta: 'Ordem', iban_id: 'PT50', nome: 'Banco', valor: 1000,
+        })
+      }
+    })
+    await page.goto('/contas')
+
+    await page.locator('.menu-acoes > button').first().click()
+    const cartao = page.getByTestId('menu-acoes-conta')
+    await expect(cartao).toBeVisible()
+    await expect(cartao.locator('.menu__cabecalho')).toContainText('Banco')
+
+    // Cartão fixo ao centro e inteiro dentro do ecrã.
+    const caixa = (await cartao.boundingBox())!
+    expect(caixa.x).toBeGreaterThanOrEqual(0)
+    expect(caixa.x + caixa.width).toBeLessThanOrEqual(tamanho.width)
+    expect(caixa.y + caixa.height).toBeLessThanOrEqual(tamanho.height)
+    expect(Math.abs(caixa.x + caixa.width / 2 - tamanho.width / 2)).toBeLessThan(2)
+    await expect(page.locator('.menu-fundo')).toHaveCSS('position', 'fixed')
+
+    // Clicar dentro do cartão (no cabeçalho) não fecha; clicar fora fecha.
+    await cartao.locator('.menu__titulo').click()
+    await expect(cartao).toBeVisible()
+    await page.mouse.click(5, tamanho.height - 5)
+    await expect(cartao).toHaveCount(0)
+  }
+})
