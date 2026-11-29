@@ -2,13 +2,19 @@
  * Relatórios PDF de análise: tabelas simples (uma coluna de rótulo + colunas de
  * valores), geradas com o `pdf-lib`.
  */
-import { PDFDocument, StandardFonts, type PDFFont } from 'pdf-lib'
+import { PDFDocument, StandardFonts, rgb, type PDFFont } from 'pdf-lib'
 
 const LARGURA = 595.28 // A4
 const ALTURA = 841.89
 const MARGEM = 48
 const ALTURA_LINHA = 20
 const TAMANHO = 9
+/** Margem interior das células (as tabelas têm bordas). */
+const PAD = 4
+/** Do topo da célula até à linha de base da primeira linha de texto. */
+const TOPO_TEXTO = 13
+const COR_BORDA = rgb(0.6, 0.63, 0.68)
+const COR_CABECALHO = rgb(0.92, 0.93, 0.95)
 
 export type ColunaAnalise = {
   rotulo: string
@@ -111,7 +117,6 @@ export async function gerarPdfAnalise(
   const agora = new Date()
   const gerado = `Gerado em ${agora.toISOString().slice(0, 10)} às ${agora.toTimeString().slice(0, 5)}`
 
-  const ESPACO = 6 // entre colunas
   const [LARGURA_P, ALTURA_P] = opcoes.paisagem ? [ALTURA, LARGURA] : [LARGURA, ALTURA]
   const larguraPagina = LARGURA_P - 2 * MARGEM
 
@@ -123,7 +128,7 @@ export async function gerarPdfAnalise(
     const pesoTotal = colunasT.reduce((soma, c) => soma + (c.peso ?? 1), 0)
     const larguras = colunasT.map((c) => (larguraPagina * (c.peso ?? 1)) / pesoTotal)
     const inicios = larguras.map((_, i) => MARGEM + larguras.slice(0, i).reduce((soma, l) => soma + l, 0))
-    const larguraUtil = (i: number) => larguras[i]! - (i < colunasT.length - 1 ? ESPACO : 0)
+    const larguraUtil = (i: number) => larguras[i]! - 2 * PAD
 
     /** As linhas de texto de cada célula de uma linha da tabela. */
     const celulas = (textos: string[], f: PDFFont): string[][] =>
@@ -135,16 +140,37 @@ export async function gerarPdfAnalise(
     const alturaLinha = (partes: string[][]) =>
       ALTURA_LINHA + (Math.max(1, ...partes.map((p) => p.length)) - 1) * ALTURA_SUBLINHA
 
-    /** Desenha uma linha da tabela (com o topo em `y`) e devolve o `y` seguinte. */
-    function desenharLinha(yLinha: number, partes: string[][], f: PDFFont): number {
+    /**
+     * Desenha uma linha da tabela (com o topo em `y`), com as bordas de cada
+     * célula, e devolve o `y` seguinte. As linhas vazias (espaçadores antes dos
+     * totais) não têm bordas; o cabeçalho tem fundo cinzento.
+     */
+    function desenharLinha(yLinha: number, partes: string[][], f: PDFFont, cabecalho = false): number {
+      const altura = alturaLinha(partes)
+      const vazia = partes.every((p) => p.every((texto) => !texto))
+      if (!vazia) {
+        for (const i of partes.keys()) {
+          pagina.drawRectangle({
+            x: inicios[i]!,
+            y: yLinha - altura,
+            width: larguras[i]!,
+            height: altura,
+            borderColor: COR_BORDA,
+            borderWidth: 0.5,
+            ...(cabecalho ? { color: COR_CABECALHO } : {}),
+          })
+        }
+      }
       for (const [i, linhasCelula] of partes.entries()) {
         const direita = colunasT[i]!.alinharDireita ?? i > 0
         for (const [k, texto] of linhasCelula.entries()) {
-          const x = direita ? inicios[i]! + larguraUtil(i) - f.widthOfTextAtSize(texto, TAMANHO) : inicios[i]!
-          pagina.drawText(texto, { x, y: yLinha - k * ALTURA_SUBLINHA, size: TAMANHO, font: f })
+          const x = direita
+            ? inicios[i]! + larguras[i]! - PAD - f.widthOfTextAtSize(texto, TAMANHO)
+            : inicios[i]! + PAD
+          pagina.drawText(texto, { x, y: yLinha - TOPO_TEXTO - k * ALTURA_SUBLINHA, size: TAMANHO, font: f })
         }
       }
-      return yLinha - alturaLinha(partes)
+      return yLinha - altura
     }
 
     const cabecalho = celulas(colunasT.map((c) => c.rotulo), fonteNegrito)
@@ -152,12 +178,12 @@ export async function gerarPdfAnalise(
     const novaPagina = () => {
       pagina = pdfDoc.addPage([LARGURA_P, ALTURA_P])
       y = ALTURA_P - MARGEM
-      if (temCabecalho) y = desenharLinha(y, cabecalho, fonteNegrito)
+      if (temCabecalho) y = desenharLinha(y, cabecalho, fonteNegrito, true)
     }
 
     if (temCabecalho) {
       if (y - alturaLinha(cabecalho) < MARGEM + ALTURA_LINHA) novaPagina()
-      else y = desenharLinha(y, cabecalho, fonteNegrito)
+      else y = desenharLinha(y, cabecalho, fonteNegrito, true)
     }
     for (const linha of linhasT) {
       // Linhas com `_negrito` (ex.: totais, títulos de secção) a negrito.
@@ -183,11 +209,12 @@ export async function gerarPdfAnalise(
   pagina.drawText(gerado, { x: MARGEM, y, size: 8, font: fonte })
   y -= 26
 
+  y += TOPO_TEXTO - 4
   desenharTabela(colunas, linhas)
 
   for (const seccao of opcoes.seccoes ?? []) {
     // Título da secção (com espaço antes); se não couber com uma linha, nova página.
-    y -= 14
+    y -= 26
     if (y < MARGEM + 3 * ALTURA_LINHA) {
       pagina = pdfDoc.addPage([LARGURA_P, ALTURA_P])
       y = ALTURA_P - MARGEM
@@ -196,7 +223,7 @@ export async function gerarPdfAnalise(
       pagina.drawText(texto, { x: MARGEM, y, size: 12, font: fonteNegrito })
       y -= 16
     }
-    y -= 6
+    y += TOPO_TEXTO - 10
     desenharTabela(seccao.colunas, seccao.linhas)
   }
 
