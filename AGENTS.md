@@ -297,6 +297,10 @@ into `main`.
   Investimento, e o **total** = poupança atual + contas à Ordem); depois cada plano (rendimentos registados, reforços, gastos, saldo =
   rendimentos + reforços − gastos e a Poupança do plano); sem total dos planos. O PDF
   segue a mesma ordem, em duas colunas.
+- **Análise de rendimentos / gastos** (`rendimentos/analise.vue`, `gastos/analise.vue`):
+  por baixo da tabela de totais por plano aparecem os **cards** de cada registo
+  (`<RendimentosLista painel />` / `<GastosLista painel />`, sem `mes`: todos os
+  meses da moeda do seletor), com filtros, Ver/Editar/Apagar e PDF.
 - **Tabelas de análise** (`gastos`, `rendimentos` e `contas/analise.vue`):
   a `.tabela` fica dentro de `.tabela-scroll`, que faz scroll horizontal quando a
   largura não chega (telemóvel ou desktop); as células não quebram linha.

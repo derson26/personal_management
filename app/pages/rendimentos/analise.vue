@@ -135,4 +135,8 @@ async function descarregarAnalise() {
       </table>
     </div>
   </section>
+
+  <!-- Os cards de cada registo (descrição, conta, repartição, quem inseriu), como na
+       lista: filtros, Ver/Editar/Apagar e PDF. A moeda é a do seletor de cima. -->
+  <RendimentosLista painel />
 </template>

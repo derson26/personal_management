@@ -4,7 +4,8 @@
  * transferido do plano anterior). Usada em `/rendimentos` e no painel
  * (Analisar › Rendimento): aí `mes` fixa o mês inicial do filtro (o do plano
  * escolhido), o seletor de moeda fica escondido (o painel já o tem) e aparecem
- * os botões de PDF.
+ * os botões de PDF. Também em `/rendimentos/analise` (com `painel`, sem `mes`:
+ * todos os meses), por baixo da tabela.
  */
 import type { Conta, Gasto, Movimento, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
 import { calcularMovimentosProtegidos } from '~/utils/dominio'
