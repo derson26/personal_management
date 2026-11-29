@@ -288,11 +288,6 @@ code {
   border-radius: var(--raio);
   padding: 1rem;
   box-shadow: var(--sombra);
-  /* Cabe sempre no ecrã; se for mais alto, só o próprio modal desliza. */
-  max-height: 100%;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  touch-action: pan-y;
 }
 
 .cartao__topo {
@@ -1513,6 +1508,11 @@ optgroup {
   border-radius: var(--raio);
   padding: 1rem;
   box-shadow: var(--sombra);
+  /* Cabe sempre no ecrã; se for mais alto, só o próprio modal desliza. */
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
 }
 
 .modal__texto {
