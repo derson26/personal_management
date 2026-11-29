@@ -1,17 +1,14 @@
 <script setup lang="ts">
+import { GUIA, type GuiaItem } from '~/utils/guia'
+
 const { t } = useI18n()
 const { conta } = useConta()
 const versao = useRuntimeConfig().public.appVersion
 
-/** Ordem de utilização: cada passo depende do anterior. */
-const passos = [
-  'informacao.passo1',
-  'informacao.passo2',
-  'informacao.passo3',
-  'informacao.passo4',
-  'informacao.passo5',
-  'informacao.passo6',
-] as const
+/** Ordem de utilização (cada passo depende do anterior), com o guia de cada um. */
+const passos = GUIA
+/** Item cujo «passo a passo» está aberto. */
+const guiaAberto = ref<GuiaItem | null>(null)
 
 useHead({ title: computed(() => `${t('informacao.titulo')} — Personal Management`) })
 </script>
@@ -32,9 +29,23 @@ useHead({ title: computed(() => `${t('informacao.titulo')} — Personal Manageme
 
     <h3>{{ t('informacao.comoUtilizar') }}</h3>
     <ol class="passos" data-testid="como-utilizar">
-      <li v-for="passo in passos" :key="passo" v-html="t(passo)"></li>
+      <li v-for="item in passos" :key="item.id">
+        <span v-html="t(item.passo)"></span>
+        <div>
+          <button
+            class="btn btn--pequeno passos__botao"
+            type="button"
+            :data-testid="`ver-passos-${item.id}`"
+            @click="guiaAberto = item"
+          >
+            📷 {{ t('informacao.verPassos') }}
+          </button>
+        </div>
+      </li>
     </ol>
   </section>
+
+  <GuiaPassos :item="guiaAberto" @fechar="guiaAberto = null" />
 
   <section class="cartao">
     <h2>{{ t('informacao.autor') }}</h2>
@@ -84,6 +95,10 @@ useHead({ title: computed(() => `${t('informacao.titulo')} — Personal Manageme
   padding-left: 1.3rem;
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.75rem;
+}
+
+.passos__botao {
+  margin-top: 0.35rem;
 }
 </style>
