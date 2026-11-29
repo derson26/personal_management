@@ -91,9 +91,41 @@ async function gerarPdf(): Promise<Uint8Array> {
     ],
     linhas,
     filtros.join(' · '),
-    // Descrição, conta, subtipo e títulos das colunas sempre completos (sem «…»).
-    { quebrarLinhas: true },
+    // Descrição, conta, subtipo e títulos das colunas sempre completos (sem «…»);
+    // a seguir, os totais por tipo e por subtipo.
+    { quebrarLinhas: true, seccoes: totaisPdf() },
   )
+}
+
+/**
+ * Totais dos gastos da lista por tipo e por subtipo (PDF da lista/painel e da
+ * análise), cada um com o número de gastos e o total no fim.
+ */
+function totaisPdf(): SeccaoPdfAnalise[] {
+  const agrupar = (chave: (g: Gasto) => string) => {
+    const mapa = new Map<string, { n: number; valor: number }>()
+    for (const g of daMoeda.value) {
+      const k = chave(g) || '—'
+      const e = mapa.get(k) ?? { n: 0, valor: 0 }
+      e.n += 1
+      e.valor += g.valor
+      mapa.set(k, e)
+    }
+    const linhas: LinhaAnalise[] = [...mapa.entries()]
+      .sort((a, b) => b[1].valor - a[1].valor)
+      .map(([rotulo, e]) => ({ rotulo, n: String(e.n), valor: formatarMontante(e.valor, sigla.value) }))
+    linhas.push({ rotulo: t('comum.total'), n: String(daMoeda.value.length), valor: formatarMontante(total.value, sigla.value), _negrito: '1' })
+    return linhas
+  }
+  const colunas = (rotulo: string) => [
+    { rotulo, chave: 'rotulo', peso: 2.4, alinharDireita: false },
+    { rotulo: t('gastos.numeroGastos'), chave: 'n', peso: 1, alinharDireita: true },
+    { rotulo: t('comum.total'), chave: 'valor', peso: 1.4, alinharDireita: true },
+  ]
+  return [
+    { titulo: t('gastos.totalPorTipo'), colunas: colunas(t('comum.tipo')), linhas: agrupar((g) => g.tipo_de_gasto) },
+    { titulo: t('gastos.totalPorSubtipo'), colunas: colunas(t('comum.subtipo')), linhas: agrupar((g) => g.subtipo ?? '') },
+  ]
 }
 
 /**
@@ -132,7 +164,7 @@ function detalhePdf(): SeccaoPdfAnalise {
   }
 }
 
-defineExpose({ detalhePdf })
+defineExpose({ detalhePdf, totaisPdf })
 
 // Gasto aberto no modal «Ver» (detalhe só de leitura).
 const aVer = ref<Gasto | null>(null)

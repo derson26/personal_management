@@ -3,6 +3,7 @@ import type { Conta, Gasto, Movimento, PosicaoInvestimento, Rendimento } from '~
 import { investir, resgatar, anularTransferencia } from '~/db/cliente'
 import { calcularMovimentosProtegidos } from '~/utils/dominio'
 import { gerarPdfAnalise, nomeAnalise, type LinhaAnalise } from '~/utils/analise'
+import { gerarPdfContas } from '~/utils/pdf-contas'
 
 const { t } = useI18n()
 
@@ -523,6 +524,11 @@ function setaVariacao(valor: number): string {
           {{ t('contas.integradaTitulo') }}
         </button>
       </div>
+      <BotoesPdf
+        :gerar="() => gerarPdfContas(t('contas.titulo'), contasDaMoeda, sigla)"
+        :nome="nomeAnalise('contas-resumo')"
+        :desativado="!contasDaMoeda.length"
+      />
     </div>
 
     <SeletorMoeda />

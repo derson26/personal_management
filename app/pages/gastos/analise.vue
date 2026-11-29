@@ -11,7 +11,7 @@ useHead({ title: computed(() => `${t('gastos.analiseTitulo')} — Personal Manag
 const { data: lista } = useDados<Gasto>('gastos')
 const aDescarregar = ref(false)
 /** Lista dos cards (por baixo da tabela): dá o detalhe de cada registo ao PDF. */
-const detalheGastos = useTemplateRef<{ detalhePdf: () => SeccaoPdfAnalise }>('detalheGastos')
+const detalheGastos = useTemplateRef<{ detalhePdf: () => SeccaoPdfAnalise; totaisPdf: () => SeccaoPdfAnalise[] }>('detalheGastos')
 
 const colunas = computed<ColunaAnalise[]>(() => [
   { rotulo: t('comum.plano'), chave: 'plano' },
@@ -82,7 +82,7 @@ async function descarregarAnalise() {
       quebrarLinhas: true,
       paisagem: true,
       // Tudo: a tabela por plano e, a seguir, cada registo.
-      seccoes: detalheGastos.value ? [detalheGastos.value.detalhePdf()] : [],
+      seccoes: detalheGastos.value ? [detalheGastos.value.detalhePdf(), ...detalheGastos.value.totaisPdf()] : [],
     })
     descarregar(bytes, nomeAnalise('gastos'), 'application/pdf')
   } finally {

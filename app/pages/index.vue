@@ -11,6 +11,7 @@ import { ehContaInvestimento } from '~/utils/dominio'
 import { calcularPlanos, transferenciasPoupancaPorMes, type TipoCategoria } from '~/utils/plano'
 import { gerarPdfAnalise, nomeAnalise, type LinhaAnalise } from '~/utils/analise'
 import { composicaoPoupanca } from '~/utils/poupanca-plano'
+import { gerarPdfContas } from '~/utils/pdf-contas'
 
 const { t } = useI18n()
 
@@ -113,24 +114,9 @@ const rendimentoTransferido = computed(() => resumoSelecionado.value?.rendimento
 // --- PDF (Analisar › Contas e Dados do plano) ------------------------------
 const linhaVazia: LinhaAnalise = { rotulo: '', detalhe: '', valor: '' }
 
-/** PDF das contas da moeda do plano (saldo + carteira nas de investimento) e o total. */
-async function gerarPdfContas(): Promise<Uint8Array> {
-  const linhas: LinhaAnalise[] = contasDaMoeda.value.map((conta) => ({
-    rotulo: conta.nome,
-    detalhe: [conta.tipo_de_conta, conta.subtipo_de_conta, ibanVisivel(conta)].filter(Boolean).join(' · '),
-    valor: formatarMontante(valorTotalDaConta(conta), conta.sigla_da_moeda),
-  }))
-  linhas.push(linhaVazia, { rotulo: t('comum.total'), detalhe: '', valor: formatarMontante(totalContas.value, moedaAtiva.value), _negrito: '1' })
-  return await gerarPdfAnalise(
-    t('painel.contas'),
-    [
-      { rotulo: t('comum.conta'), chave: 'rotulo', peso: 2 },
-      { rotulo: t('comum.tipo'), chave: 'detalhe', peso: 2.6, alinharDireita: false },
-      { rotulo: t('comum.valor'), chave: 'valor', peso: 1.4 },
-    ],
-    linhas,
-    moedaAtiva.value,
-  )
+/** PDF das contas da moeda do plano: resumo por categoria e cada conta (nomes completos). */
+async function gerarPdfContasPainel(): Promise<Uint8Array> {
+  return await gerarPdfContas(t('painel.contas'), contasDaMoeda.value, moedaAtiva.value)
 }
 
 /** PDF dos dados do plano: rendimento, cada categoria (gasto, reforço, total) e a Poupança. */
@@ -247,7 +233,7 @@ async function gerarPdfPlano(): Promise<Uint8Array> {
       >
         {{ formatarDinheiro(totalContas, moedaAtiva) }}
       </span>
-      <BotoesPdf :gerar="gerarPdfContas" :nome="nomeAnalise('contas')" :desativado="!contasDaMoeda.length" />
+      <BotoesPdf :gerar="gerarPdfContasPainel" :nome="nomeAnalise('contas')" :desativado="!contasDaMoeda.length" />
     </div>
     <div v-else class="cartao__topo">
       <h2>{{ t('painel.dadosPlano') }}</h2>
