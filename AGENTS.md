@@ -353,7 +353,10 @@ into `main`.
   quando a conta não tem ações) e são paginadas (5 por página); o título «Ações
   inseridas» mostra o número total de ações da conta (`data-testid="total-acoes"`) e a soma das
   quantidades de todas elas («28 un no total», `data-testid="total-unidades"`). O extrato de cada
-  conta é paginado (10 por página). Paginação: `app/components/Paginacao.vue` +
+  conta é paginado (10 por página). Ao lado do título «Ações inseridas» há
+  `BotoesPdf` (Descarregar PDF / Imprimir, `gerarPdfAcoes`): **todas** as ações da
+  conta (não só a página) com nome, tipo, indústria, quantidade, data de compra e
+  ISIN, e no fim o total (número de ações e de unidades). Paginação: `app/components/Paginacao.vue` +
   `paginar()` (`app/utils/paginacao.ts`). Cada ação tem **Ver**, Editar, Transferir e
   Remover; Ver abre um modal (`.modal--detalhe`, `data-testid="acao-detalhe"`) com
   nome do ativo (e ticker antigo, se diferente), tipo de produto, indústria,

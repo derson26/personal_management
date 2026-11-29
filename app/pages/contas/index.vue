@@ -2,6 +2,7 @@
 import type { Conta, Gasto, Movimento, PosicaoInvestimento, Rendimento } from '~/types/dominio'
 import { investir, resgatar, anularTransferencia } from '~/db/cliente'
 import { calcularMovimentosProtegidos } from '~/utils/dominio'
+import { gerarPdfAnalise, nomeAnalise, type LinhaAnalise } from '~/utils/analise'
 
 const { t } = useI18n()
 
@@ -305,6 +306,44 @@ function temAcoes(idConta: number): boolean {
 /** Soma das quantidades (unidades) de todas as ações de uma conta. */
 function totalUnidades(idConta: number): number {
   return (posicoesPorConta.value[idConta] ?? []).reduce((soma, p) => soma + (p.quantidade || 0), 0)
+}
+
+/**
+ * PDF das ações (posições) de uma conta de investimento: todas as ações (não só
+ * a página visível), com o número de ações e o total de unidades no fim.
+ */
+async function gerarPdfAcoes(conta: Conta): Promise<Uint8Array> {
+  const posicoes = posicoesPorConta.value[conta.id_conta] ?? []
+  const vazio = { nome: '', tipo: '', industria: '', quantidade: '', data: '', isin: '' }
+  const linhas: LinhaAnalise[] = posicoes.map((p) => ({
+    nome: p.nome || p.ticker,
+    tipo: p.tipo,
+    industria: p.industria || '—',
+    quantidade: formatarNumero(p.quantidade, 4),
+    data: p.data_compra ? formatarData(p.data_compra) : '—',
+    isin: p.isin || '—',
+  }))
+  const total = formatarNumero(totalUnidades(conta.id_conta), 4)
+  linhas.push(vazio, {
+    ...vazio,
+    nome: `${t('comum.total')} (${posicoes.length})`,
+    quantidade: `${total} ${t('contas.unidades')}`,
+    _negrito: '1',
+  })
+  const iban = ibanVisivel(conta)
+  return await gerarPdfAnalise(
+    `${t('contas.acoesInseridas')} - ${conta.nome}`,
+    [
+      { rotulo: t('contas.nomeAtivo'), chave: 'nome', peso: 2.2, alinharDireita: false },
+      { rotulo: t('contas.tipoProduto'), chave: 'tipo', peso: 1.2, alinharDireita: false },
+      { rotulo: t('contas.industria'), chave: 'industria', peso: 1.4, alinharDireita: false },
+      { rotulo: t('contas.quantidade'), chave: 'quantidade', peso: 1.4, alinharDireita: true },
+      { rotulo: t('contas.dataDeCompra'), chave: 'data', peso: 1.2, alinharDireita: true },
+      { rotulo: t('contas.isin'), chave: 'isin', peso: 1.4, alinharDireita: true },
+    ],
+    linhas,
+    `${conta.nome}${iban ? ` · ${iban}` : ''} · ${conta.moeda} · ${posicoes.length} · ${t('contas.totalUnidades', { quantidade: total })}`,
+  )
 }
 
 function alternarAcoes(idConta: number) {
@@ -748,9 +787,15 @@ function setaVariacao(valor: number): string {
                     · {{ t('contas.totalUnidades', { quantidade: formatarNumero(totalUnidades(conta.id_conta), 4) }) }}
                   </small>
                 </h3>
-                <button class="btn btn--pequeno" type="button" @click="alternarAcoes(conta.id_conta)">
-                  {{ t('comum.fechar') }}
-                </button>
+                <div class="acoes">
+                  <BotoesPdf
+                    :gerar="() => gerarPdfAcoes(conta)"
+                    :nome="nomeAnalise(`acoes-${conta.id_conta}`)"
+                  />
+                  <button class="btn btn--pequeno" type="button" @click="alternarAcoes(conta.id_conta)">
+                    {{ t('comum.fechar') }}
+                  </button>
+                </div>
               </div>
               <ul class="lista" data-testid="lista-acoes">
                 <li
