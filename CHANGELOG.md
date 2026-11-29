@@ -1,3 +1,10 @@
+# [0.57.0](https://github.com/derson26/personal_management/compare/v0.56.2...v0.57.0) (2026-11-29)
+
+
+### Features
+
+* **contas:** menu «Ações» abre como cartão fixo ao centro do ecrã ([#64](https://github.com/derson26/personal_management/issues/64)) ([753f60c](https://github.com/derson26/personal_management/commit/753f60cd164579c39d53485283775cc02f882ee3))
+
 ## [0.56.2](https://github.com/derson26/personal_management/compare/v0.56.1...v0.56.2) (2026-11-28)
 
 
