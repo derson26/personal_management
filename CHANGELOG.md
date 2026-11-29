@@ -1,3 +1,10 @@
+## [0.58.1](https://github.com/derson26/personal_management/compare/v0.58.0...v0.58.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* **contas:** PDF das ações mostra nomes e indústrias completos ([#67](https://github.com/derson26/personal_management/issues/67)) ([8357ef2](https://github.com/derson26/personal_management/commit/8357ef2277d95bbba6e8f74d8fe5e56320e37eca))
+
 # [0.58.0](https://github.com/derson26/personal_management/compare/v0.57.1...v0.58.0) (2026-11-29)
 
 
