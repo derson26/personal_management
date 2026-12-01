@@ -104,6 +104,24 @@ test('desafio: data de início + anos dão a data de fim e a data de cada ano; m
   await expect(page.locator('.juros__ano').first().getByTestId('objetivo-em-andamento')).toBeVisible()
   await expect(page.locator('.juros__ano').nth(1).getByTestId('objetivo-por-alcancar')).toBeVisible()
 
+  // Quase lá (1979 € de 1980 €, 99%): a bola continua verde e vermelha, com o
+  // vermelho visível (verde limitado a 85% da bola); o title diz a % exata.
+  await page.evaluate(async () => {
+    const db = window.__db!
+    const poupanca = (await db.listar('contas')).find((c) => c.nome === 'Poupança')!
+    await db.criar('movimentos', {
+      id_conta: poupanca.id_conta,
+      tipo_operacao: 'Acerto',
+      data: '2026-11-09',
+      descricao: 'Acerto',
+      valor: 7900,
+    })
+  })
+  const quase = page.locator('.juros__ano').first().getByTestId('objetivo-em-andamento')
+  await expect(quase).toHaveAttribute('title', /99%/)
+  await expect(quase).toHaveAttribute('style', /85\.0%/)
+  await expect(page.getByTestId('objetivo-conseguido')).toHaveCount(0)
+
   // Fica guardado: ao recarregar, mantém a data de início e os anos.
   await page.reload()
   await expect(page.locator('#desafio-data-EUR')).toHaveValue('2026-10-30')
