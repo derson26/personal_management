@@ -1,3 +1,10 @@
+# [0.64.0](https://github.com/derson26/personal_management/compare/v0.63.0...v0.64.0) (2026-12-01)
+
+
+### Features
+
+* **desafios:** card Variação por ano em curso e bola com barra de progresso ([#74](https://github.com/derson26/personal_management/issues/74)) ([f08149d](https://github.com/derson26/personal_management/commit/f08149d89a511e4e475624f713370ac0217abcf1))
+
 # [0.63.0](https://github.com/derson26/personal_management/compare/v0.62.0...v0.63.0) (2026-11-29)
 
 
