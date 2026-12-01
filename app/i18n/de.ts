@@ -519,6 +519,7 @@ export const de: Record<ChaveMensagem, string> = {
     'Bei Erstellung der Herausforderung gespeichert. Nutze „Anfangswert aktualisieren“ zum Zurücksetzen.',
   'desafios.valorAtual': 'Aktueller Wert',
   'desafios.variacao': 'Veränderung',
+  'desafios.variacaoAno': 'Veränderung {ano}',
   'desafios.rebasar': 'Anfangswert aktualisieren',
   'desafios.rebasarDescricao':
     'Setzt den Anfangswert gleich dem aktuellen Guthaben. Gesamt und Zinsen werden neu berechnet.',
@@ -819,8 +820,9 @@ export const de: Record<ChaveMensagem, string> = {
   'informacao.guia.desafio.titulo': 'Die Herausforderung erstellen',
   'informacao.guia.desafio.1': 'Du brauchst ein <strong>Sparkonto</strong> (oder ein Anlagekonto): wähle unter <strong>Hinzufügen → Konten</strong> den Typ Sparen, den Untertyp und das zugehörige Girokonto.',
   'informacao.guia.desafio.2': 'Lege unter <strong>Menü → Hinzufügen → Herausforderungen</strong> den Zielprozentsatz, das Startdatum und die Anzahl der Jahre fest. Tippe auf <strong>Simulation erstellen</strong>.',
-  'informacao.guia.desafio.3': 'Du siehst Jahr für Jahr, wie viel du haben solltest: der Punkt wird <strong>grün</strong>, wenn das Jahresziel erreicht ist, und bleibt bis dahin <strong>rot</strong>.',
+  'informacao.guia.desafio.3': 'Du siehst Jahr für Jahr, wie viel du haben solltest: der Punkt ist <strong>grün</strong>, wenn das Jahresziel erreicht ist, <strong>rot</strong>, solange es nicht begonnen hat, und <strong>grün und rot</strong> wie ein Fortschrittsbalken, während es läuft. Die Karte <strong>Veränderung</strong> zeigt das laufende Jahr und wie viel es in diesem Jahr gestiegen (oder gefallen) ist.',
   'desafios.objetivoConseguido': 'Ziel erreicht: der aktuelle Wert erreicht bereits den kumulierten Betrag dieses Jahres.',
+  'desafios.objetivoEmAndamento': 'Ziel in Arbeit: {pct} % des Weges dieses Jahres (grün das Erreichte, rot der Rest).',
   'desafios.objetivoPorAlcancar': 'Ziel noch nicht erreicht: der aktuelle Wert erreicht den kumulierten Betrag dieses Jahres noch nicht.',
   'contas.erroNomeAtivo': 'Gib den Namen des Wertpapiers an (z. B. Apple Inc.).',
   'comum.porPagina': 'Pro Seite',

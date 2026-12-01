@@ -360,8 +360,17 @@ into `main`.
   a **data de início** (`Desafio.data_inicio`, migração `migrarDesafioDataInicio`) e o
   **número de anos** (`duracao` = anos × 12); a data de fim é calculada
   (`somarAnos`). Cada ano mostra a sua data («Ano 1 - 30 Out 2027»,
-  `formatarDiaMesAno`) e, antes da percentagem, uma **bola verde** quando o objetivo
-  desse ano está conseguido (valor atual ≥ acumulado) ou **vermelha** quando ainda não. Quando a
+  `formatarDiaMesAno`) e, antes da percentagem, uma bola que funciona como **barra de
+  progresso** (`progressoAno` em `app/utils/juros.ts`, do acumulado do ano anterior —
+  ou do valor inicial — ao acumulado do ano): **verde** quando o objetivo do ano está
+  conseguido (valor atual ≥ acumulado, `objetivo-conseguido`), **vermelha** quando
+  ainda não começou (`objetivo-por-alcancar`) e **verde e vermelha** (gradiente com a
+  parte alcançada a verde) em andamento (`objetivo-em-andamento`, o `title` diz a %).
+  O card **Variação** mostra o **ano em curso** («Variação Ano 1 - 30 Out 2027»,
+  `desafio-variacao-rotulo`) e a variação desde o início desse ano (`desafio-variacao`,
+  `anoEmCurso`): ao chegar ao acumulado passa para o ano seguinte (variação 0); se o
+  valor descer abaixo do início do ano volta ao anterior; alcançados todos fica o
+  último. Quando a
   data de um ano já chegou (`anoAtingido`), a percentagem desse ano fica **bloqueada**
   (campo desativado, com a explicação no `title`); a do ano 1 é sempre a do desafio. O valor atual soma as contas Poupança/Investimento e, por
   baixo, o **valor total líquido** (`liquido` em `agruparValorBase`: a soma do

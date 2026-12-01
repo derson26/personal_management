@@ -522,6 +522,7 @@ export const fr: Record<ChaveMensagem, string> = {
     'Enregistrée à la création du défi. Utilise « Mettre à jour la valeur initiale » pour la réinitialiser.',
   'desafios.valorAtual': 'Valeur actuelle',
   'desafios.variacao': 'Variation',
+  'desafios.variacaoAno': 'Variation {ano}',
   'desafios.rebasar': 'Mettre à jour la valeur initiale',
   'desafios.rebasarDescricao':
     'Définit la valeur initiale égale à l\u2019épargne actuelle. Le total et les intérêts sont recalculés.',
@@ -823,8 +824,9 @@ export const fr: Record<ChaveMensagem, string> = {
   'informacao.guia.desafio.titulo': 'Créer le défi',
   'informacao.guia.desafio.1': 'Il te faut un compte <strong>Épargne</strong> (ou d’investissement) : dans <strong>Ajouter → Comptes</strong>, choisis le type Épargne, le sous-type et le compte courant associé.',
   'informacao.guia.desafio.2': 'Dans <strong>Menu → Ajouter → Défis</strong>, définis le pourcentage cible, la date de début et le nombre d’années. Appuie sur <strong>Créer la simulation</strong>.',
-  'informacao.guia.desafio.3': 'Tu vois, année par année, combien tu devrais avoir : la pastille devient <strong>verte</strong> quand l’objectif de l’année est atteint et reste <strong>rouge</strong> sinon.',
+  'informacao.guia.desafio.3': 'Tu vois, année par année, combien tu devrais avoir : la pastille est <strong>verte</strong> quand l’objectif de l’année est atteint, <strong>rouge</strong> tant qu’il n’a pas commencé et <strong>verte et rouge</strong>, comme une barre de progression, pendant qu’il avance. La carte <strong>Variation</strong> montre l’année en cours et combien elle a monté (ou baissé) cette année-là.',
   'desafios.objetivoConseguido': 'Objectif atteint : la valeur actuelle atteint déjà le cumul de cette année.',
+  'desafios.objetivoEmAndamento': 'Objectif en cours : {pct} % du chemin de cette année (vert ce qui est atteint, rouge ce qui reste).',
   'desafios.objetivoPorAlcancar': 'Objectif pas encore atteint : la valeur actuelle n\'atteint pas encore le cumul de cette année.',
   'contas.erroNomeAtivo': 'Indique le nom de l\'actif (ex. : Apple Inc.).',
   'comum.porPagina': 'Par page',
