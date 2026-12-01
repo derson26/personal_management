@@ -1,3 +1,10 @@
+## [0.64.1](https://github.com/derson26/personal_management/compare/v0.64.0...v0.64.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **desafios:** bola em andamento mostra sempre o vermelho, mesmo perto dos 100% ([#75](https://github.com/derson26/personal_management/issues/75)) ([2edd9f1](https://github.com/derson26/personal_management/commit/2edd9f16e898af96a727476083c8327dffb95afe))
+
 # [0.64.0](https://github.com/derson26/personal_management/compare/v0.63.0...v0.64.0) (2026-12-01)
 
 
