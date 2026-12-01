@@ -118,9 +118,15 @@ const progressos = computed(() =>
   ),
 )
 
-/** Bola como barra de progresso: verde até à percentagem alcançada, vermelha no resto. */
+/**
+ * Bola como barra de progresso: verde até à percentagem alcançada, vermelha no resto.
+ * Em andamento as duas cores ficam sempre visíveis (verde entre 15% e 85% da bola):
+ * a 99% a parte vermelha teria uma fração de píxel e a bola pareceria toda verde.
+ * A percentagem exata está no `title`.
+ */
 function estiloProgresso(progresso: number): Record<string, string> {
-  const pct = `${(progresso * 100).toFixed(1)}%`
+  const visivel = Math.min(0.85, Math.max(0.15, progresso))
+  const pct = `${(visivel * 100).toFixed(1)}%`
   return { background: `linear-gradient(to right, var(--ok) ${pct}, var(--erro) ${pct})` }
 }
 

@@ -365,7 +365,8 @@ into `main`.
   ou do valor inicial — ao acumulado do ano): **verde** quando o objetivo do ano está
   conseguido (valor atual ≥ acumulado, `objetivo-conseguido`), **vermelha** quando
   ainda não começou (`objetivo-por-alcancar`) e **verde e vermelha** (gradiente com a
-  parte alcançada a verde) em andamento (`objetivo-em-andamento`, o `title` diz a %).
+  parte alcançada a verde, limitada a 15–85% da bola para as duas cores se verem sempre,
+  mesmo a 99%) em andamento (`objetivo-em-andamento`, o `title` diz a % exata).
   O card **Variação** mostra o **ano em curso** («Variação Ano 1 - 30 Out 2027»,
   `desafio-variacao-rotulo`) e a variação desde o início desse ano (`desafio-variacao`,
   `anoEmCurso`): ao chegar ao acumulado passa para o ano seguinte (variação 0); se o
