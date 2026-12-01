@@ -515,6 +515,7 @@ export const pt = {
     'Registado na criação do desafio. Usa "Atualizar valor inicial" para repor.',
   'desafios.valorAtual': 'Valor atual',
   'desafios.variacao': 'Variação',
+  'desafios.variacaoAno': 'Variação {ano}',
   'desafios.rebasar': 'Atualizar valor inicial',
   'desafios.rebasarDescricao':
     'Define o valor inicial igual à poupança atual. O total e os juros são recalculados.',
@@ -811,8 +812,9 @@ export const pt = {
   'informacao.guia.desafio.titulo': 'Criar o desafio',
   'informacao.guia.desafio.1': 'Precisas de uma conta <strong>Poupança</strong> (ou de investimento): em <strong>Inserir → Contas</strong> escolhe o tipo Poupança, o subtipo e a conta à Ordem associada.',
   'informacao.guia.desafio.2': 'Em <strong>Menu → Inserir → Desafios</strong>, define a percentagem alvo, a data de início e o número de anos. Carrega em <strong>Criar simulação</strong>.',
-  'informacao.guia.desafio.3': 'Vês, ano a ano, quanto deves ter: a bola fica <strong>verde</strong> quando o objetivo do ano está conseguido e <strong>vermelha</strong> enquanto não está.',
+  'informacao.guia.desafio.3': 'Vês, ano a ano, quanto deves ter: a bola fica <strong>verde</strong> quando o objetivo do ano está conseguido, <strong>vermelha</strong> enquanto não começou e <strong>verde e vermelha</strong>, como uma barra de progresso, enquanto está em andamento. O cartão <strong>Variação</strong> mostra o ano em curso e quanto já subiu (ou desceu) nesse ano.',
   'desafios.objetivoConseguido': 'Objetivo conseguido: o valor atual já chega ao acumulado deste ano.',
+  'desafios.objetivoEmAndamento': 'Objetivo em andamento: {pct}% do caminho deste ano (verde o alcançado, vermelho o que falta).',
   'desafios.objetivoPorAlcancar': 'Objetivo por alcançar: o valor atual ainda não chega ao acumulado deste ano.',
   'contas.erroNomeAtivo': 'Indica o nome do ativo (ex.: Apple Inc.).',
   'comum.porPagina': 'Por página',

@@ -503,6 +503,7 @@ export const en: Record<ChaveMensagem, string> = {
     'Recorded when the challenge was created. Use "Update initial value" to reset.',
   'desafios.valorAtual': 'Current value',
   'desafios.variacao': 'Variation',
+  'desafios.variacaoAno': 'Variation {ano}',
   'desafios.rebasar': 'Update initial value',
   'desafios.rebasarDescricao':
     'Sets the initial value equal to the current savings. The total and interest are recalculated.',
@@ -796,8 +797,9 @@ export const en: Record<ChaveMensagem, string> = {
   'informacao.guia.desafio.titulo': 'Create the challenge',
   'informacao.guia.desafio.1': 'You need a <strong>Savings</strong> (or investment) account: in <strong>Add → Accounts</strong> choose the Savings type, the subtype and the linked current account.',
   'informacao.guia.desafio.2': 'In <strong>Menu → Add → Challenges</strong>, set the target percentage, the start date and the number of years. Tap <strong>Create simulation</strong>.',
-  'informacao.guia.desafio.3': 'You see, year by year, how much you should have: the dot turns <strong>green</strong> when the year’s goal is reached and stays <strong>red</strong> until then.',
+  'informacao.guia.desafio.3': 'You see, year by year, how much you should have: the dot is <strong>green</strong> when the year’s goal is reached, <strong>red</strong> before it starts and <strong>green and red</strong>, like a progress bar, while in progress. The <strong>Variation</strong> card shows the current year and how much it has gone up (or down) in that year.',
   'desafios.objetivoConseguido': 'Goal reached: the current value already reaches this year\'s accumulated amount.',
+  'desafios.objetivoEmAndamento': 'Goal in progress: {pct}% of this year\'s way (green what is reached, red what is left).',
   'desafios.objetivoPorAlcancar': 'Goal not reached yet: the current value does not yet reach this year\'s accumulated amount.',
   'contas.erroNomeAtivo': 'Enter the asset name (e.g. Apple Inc.).',
   'comum.porPagina': 'Per page',

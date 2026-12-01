@@ -87,7 +87,6 @@ watch(
 // --- valor inicial (fixo) vs valor atual (reativo) ---------------------------
 const valorInicial = computed(() => props.desafio?.valor_base ?? 0)
 const valorAtual = computed(() => props.base)
-const variacao = computed(() => valorAtual.value - valorInicial.value)
 
 function setaVariacao(valor: number): string {
   if (valor > 0) return '↑'
@@ -99,6 +98,31 @@ function setaVariacao(valor: number): string {
 const linhas = computed(() =>
   simularJurosCompostos(valorInicial.value, taxas.value, percentagem.value),
 )
+
+/**
+ * Card Variação: o ano em curso (o primeiro cujo acumulado ainda não foi
+ * alcançado) e a variação desde o início desse ano. Ao chegar ao acumulado passa
+ * ao ano seguinte (variação 0); se o valor descer, volta ao ano anterior.
+ */
+const emCurso = computed(() => anoEmCurso(linhas.value, valorInicial.value, valorAtual.value))
+const variacao = computed(() => emCurso.value?.variacao ?? valorAtual.value - valorInicial.value)
+const rotuloVariacao = computed(() => {
+  const linha = emCurso.value ? linhas.value[emCurso.value.indice] : undefined
+  return linha ? t('desafios.variacaoAno', { ano: rotuloAno(linha.ano) }) : t('desafios.variacao')
+})
+
+/** Progresso (0 a 1) de cada ano: do acumulado do ano anterior ao deste ano. */
+const progressos = computed(() =>
+  linhas.value.map((linha, i) =>
+    progressoAno(i === 0 ? valorInicial.value : linhas.value[i - 1]!.acumulado, linha.acumulado, valorAtual.value),
+  ),
+)
+
+/** Bola como barra de progresso: verde até à percentagem alcançada, vermelha no resto. */
+function estiloProgresso(progresso: number): Record<string, string> {
+  const pct = `${(progresso * 100).toFixed(1)}%`
+  return { background: `linear-gradient(to right, var(--ok) ${pct}, var(--erro) ${pct})` }
+}
 
 const totalFinal = computed(() => {
   const atual = linhas.value
@@ -259,8 +283,9 @@ async function rebasar() {
           <small class="fraco">{{ t('desafios.valorLiquidoInfo') }}</small>
         </div>
         <div class="indicador indicador--desafio">
-          <span class="indicador__rotulo">{{ t('desafios.variacao') }}</span>
+          <span class="indicador__rotulo" data-testid="desafio-variacao-rotulo">{{ rotuloVariacao }}</span>
           <span
+            data-testid="desafio-variacao"
             class="indicador__valor"
             :class="variacao >= 0 ? 'indicador__valor--ok' : 'indicador__valor--erro'"
           >
@@ -288,14 +313,26 @@ async function rebasar() {
           <div class="juros__topo">
             <span class="juros__rotulo" data-testid="desafio-ano">{{ rotuloAno(linha.ano) }}</span>
             <span class="juros__taxa-campo">
-              <!-- Verde: objetivo do ano conseguido (valor atual ≥ acumulado). Vermelho: ainda não. -->
+              <!--
+                Verde: objetivo do ano conseguido (valor atual ≥ acumulado). Vermelho: ainda
+                nada do caminho do ano. Verde e vermelho (barra de progresso): em andamento.
+              -->
               <span
-                v-if="valorAtual >= linha.acumulado"
+                v-if="progressos[i]! >= 1"
                 class="objetivo objetivo--conseguido"
                 role="img"
                 data-testid="objetivo-conseguido"
                 :aria-label="t('desafios.objetivoConseguido')"
                 :title="t('desafios.objetivoConseguido')"
+              />
+              <span
+                v-else-if="progressos[i]! > 0"
+                class="objetivo"
+                :style="estiloProgresso(progressos[i]!)"
+                role="img"
+                data-testid="objetivo-em-andamento"
+                :aria-label="t('desafios.objetivoEmAndamento', { pct: Math.floor(progressos[i]! * 100) })"
+                :title="t('desafios.objetivoEmAndamento', { pct: Math.floor(progressos[i]! * 100) })"
               />
               <span
                 v-else
@@ -367,13 +404,17 @@ async function rebasar() {
 </template>
 
 <style scoped>
-/* Bola antes da percentagem: verde (conseguido) ou vermelha (por alcançar). */
+/*
+ * Bola antes da percentagem: verde (conseguido), vermelha (por alcançar) ou, em
+ * andamento, uma barra de progresso verde/vermelha (estilo inline).
+ */
 .objetivo {
   display: inline-block;
   width: 0.8rem;
   height: 0.8rem;
   border-radius: 50%;
   flex-shrink: 0;
+  overflow: hidden;
 }
 
 .objetivo--conseguido {

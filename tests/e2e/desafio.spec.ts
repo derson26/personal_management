@@ -61,6 +61,9 @@ test('desafio: data de início + anos dão a data de fim e a data de cada ano; m
   // Valor inicial = atual = 1800 €: o ano 1 (acumulado 1980 €) ainda não foi conseguido.
   await expect(page.getByTestId('objetivo-conseguido')).toHaveCount(0)
   await expect(page.getByTestId('objetivo-por-alcancar')).toHaveCount(2)
+  // Card Variação: ano em curso (o 1) e a variação desde o início desse ano.
+  await expect(page.getByTestId('desafio-variacao-rotulo')).toHaveText('Variação Ano 1 - 30 Out 2027')
+  await expect(page.getByTestId('desafio-variacao')).toContainText('0,00')
   // Depósito de 300 € na Poupança: atual 2100 € ≥ 1980 € (ano 1), mas < 2178 € (ano 2).
   await page.evaluate(async () => {
     const db = window.__db!
@@ -73,10 +76,33 @@ test('desafio: data de início + anos dão a data de fim e a data de cada ano; m
       valor: 30000,
     })
   })
+  // O ano 2 está em andamento: (2100 − 1980) / (2178 − 1980) ≈ 60% (bola verde e vermelha).
   await expect(page.getByTestId('objetivo-conseguido')).toHaveCount(1)
-  await expect(page.getByTestId('objetivo-por-alcancar')).toHaveCount(1)
-  await expect(page.locator('.juros__ano').nth(1).getByTestId('objetivo-por-alcancar')).toBeVisible()
+  await expect(page.getByTestId('objetivo-por-alcancar')).toHaveCount(0)
   await expect(page.locator('.juros__ano').first().getByTestId('objetivo-conseguido')).toBeVisible()
+  const andamento = page.locator('.juros__ano').nth(1).getByTestId('objetivo-em-andamento')
+  await expect(andamento).toBeVisible()
+  await expect(andamento).toHaveAttribute('title', /60%/)
+  // O ano 1 foi alcançado: o card passa ao ano 2 e a variação conta desde 1980 €.
+  await expect(page.getByTestId('desafio-variacao-rotulo')).toHaveText('Variação Ano 2 - 30 Out 2028')
+  await expect(page.getByTestId('desafio-variacao')).toContainText('120,00')
+
+  // Levantar 200 € da Poupança (atual 1900 € < 1980 €): volta ao ano 1.
+  await page.evaluate(async () => {
+    const db = window.__db!
+    const poupanca = (await db.listar('contas')).find((c) => c.nome === 'Poupança')!
+    await db.criar('movimentos', {
+      id_conta: poupanca.id_conta,
+      tipo_operacao: 'Acerto',
+      data: '2026-11-08',
+      descricao: 'Acerto',
+      valor: -20000,
+    })
+  })
+  await expect(page.getByTestId('desafio-variacao-rotulo')).toHaveText('Variação Ano 1 - 30 Out 2027')
+  await expect(page.getByTestId('desafio-variacao')).toContainText('100,00')
+  await expect(page.locator('.juros__ano').first().getByTestId('objetivo-em-andamento')).toBeVisible()
+  await expect(page.locator('.juros__ano').nth(1).getByTestId('objetivo-por-alcancar')).toBeVisible()
 
   // Fica guardado: ao recarregar, mantém a data de início e os anos.
   await page.reload()
