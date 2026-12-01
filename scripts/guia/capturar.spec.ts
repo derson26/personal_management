@@ -170,6 +170,23 @@ test('guia: capturas dos passos', async ({ page }) => {
   await criar.click()
   await page.waitForLoadState('networkidle')
   await page.waitForTimeout(500)
-  await realcar(page.getByTestId('desafio-taxa').first())
+  // Mais um depósito na Poupança (1000 € -> 1060 €, objetivo do ano 1: 1100 €):
+  // a bola do ano 1 fica verde e vermelha (em andamento) e o card Variação mostra +60 €.
+  await page.evaluate(async () => {
+    const db = window.__db!
+    const contas = await db.listar('contas')
+    const ordem = contas.find((c) => c.tipo_de_conta === 'Ordem')!
+    const poupanca = contas.find((c) => c.tipo_de_conta === 'Poupança')!
+    await db.transferencia({
+      id_conta_origem: ordem.id_conta,
+      id_conta_destino: poupanca.id_conta,
+      valor: 6000,
+      data: new Date().toISOString().slice(0, 10),
+      descricao: 'Reforço da poupança',
+    })
+  })
+  const emAndamento = page.getByTestId('objetivo-em-andamento').first()
+  await expect(emAndamento).toBeVisible()
+  await realcar(emAndamento)
   await capturar(page, 'desafio-3')
 })
