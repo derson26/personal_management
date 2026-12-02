@@ -174,7 +174,11 @@ CREATE TABLE IF NOT EXISTS Posicao_Investimento (
   isin TEXT,
   industria TEXT,
   quantidade REAL NOT NULL CHECK (quantidade > 0),
-  data_compra TEXT
+  data_compra TEXT,
+  -- Estratégia do utilizador (opcionais): preços por unidade em cêntimos, na moeda da conta.
+  preco_medio INTEGER CHECK (preco_medio IS NULL OR preco_medio >= 0),
+  preco_venda_hoje INTEGER CHECK (preco_venda_hoje IS NULL OR preco_venda_hoje >= 0),
+  estrategia TEXT CHECK (estrategia IS NULL OR estrategia IN ('Manter', 'Acumular'))
 );
 
 -- Extrato de movimentos bancários de uma Conta (livro-razão).

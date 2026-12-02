@@ -300,6 +300,17 @@ const contaDaAcaoAVer = computed(() =>
   acaoAVer.value ? (lista.value ?? []).find((c) => c.id_conta === acaoAVer.value!.id_conta) ?? null : null,
 )
 
+/** Texto da estratégia (Manter/Acumular) traduzido, ou «—». */
+function textoEstrategia(estrategia: string | null): string {
+  return estrategia === 'Manter' || estrategia === 'Acumular' ? t(`contas.estrategia${estrategia}`) : '—'
+}
+
+/** Ganho/perda se vendesse hoje: (PAQVH − preço médio) × quantidade, em cêntimos. */
+function resultadoPotencial(posicao: PosicaoInvestimento): number | null {
+  if (posicao.preco_medio === null || posicao.preco_venda_hoje === null) return null
+  return Math.round((posicao.preco_venda_hoje - posicao.preco_medio) * posicao.quantidade)
+}
+
 function temAcoes(idConta: number): boolean {
   return (posicoesPorConta.value[idConta]?.length ?? 0) > 0
 }
@@ -315,7 +326,18 @@ function totalUnidades(idConta: number): number {
  */
 async function gerarPdfAcoes(conta: Conta): Promise<Uint8Array> {
   const posicoes = posicoesPorConta.value[conta.id_conta] ?? []
-  const vazio = { nome: '', tipo: '', industria: '', quantidade: '', data: '', isin: '' }
+  const sigla = conta.sigla_da_moeda
+  const vazio = {
+    nome: '',
+    tipo: '',
+    industria: '',
+    quantidade: '',
+    data: '',
+    isin: '',
+    precoMedio: '',
+    paqvh: '',
+    estrategia: '',
+  }
   const linhas: LinhaAnalise[] = posicoes.map((p) => ({
     nome: p.nome || p.ticker,
     tipo: p.tipo,
@@ -323,6 +345,9 @@ async function gerarPdfAcoes(conta: Conta): Promise<Uint8Array> {
     quantidade: formatarNumero(p.quantidade, 4),
     data: p.data_compra ? formatarData(p.data_compra) : '—',
     isin: p.isin || '—',
+    precoMedio: p.preco_medio === null ? '—' : formatarDinheiro(p.preco_medio, sigla),
+    paqvh: p.preco_venda_hoje === null ? '—' : formatarDinheiro(p.preco_venda_hoje, sigla),
+    estrategia: textoEstrategia(p.estrategia),
   }))
   const total = formatarNumero(totalUnidades(conta.id_conta), 4)
   linhas.push(vazio, {
@@ -341,11 +366,15 @@ async function gerarPdfAcoes(conta: Conta): Promise<Uint8Array> {
       { rotulo: t('contas.quantidade'), chave: 'quantidade', peso: 1.1, alinharDireita: true },
       { rotulo: t('contas.dataDeCompra'), chave: 'data', peso: 1.1, alinharDireita: true },
       { rotulo: t('contas.isin'), chave: 'isin', peso: 1.3, alinharDireita: true },
+      { rotulo: t('contas.precoMedio'), chave: 'precoMedio', peso: 1.2, alinharDireita: true },
+      { rotulo: t('contas.paqvhCurto'), chave: 'paqvh', peso: 1.2, alinharDireita: true },
+      { rotulo: t('contas.estrategia'), chave: 'estrategia', peso: 1.1, alinharDireita: false },
     ],
     linhas,
     `${conta.nome}${iban ? ` · ${iban}` : ''} · ${conta.moeda} · ${posicoes.length} · ${t('contas.totalUnidades', { quantidade: total })}`,
-    // Nome do ativo, indústria e títulos das colunas sempre completos.
-    { quebrarLinhas: true },
+    // Nome do ativo, indústria e títulos das colunas sempre completos; com as
+    // colunas da estratégia, o A4 fica na horizontal.
+    { quebrarLinhas: true, paisagem: true },
   )
 }
 
@@ -821,6 +850,18 @@ function setaVariacao(valor: number): string {
                       <template v-if="posicao.industria">{{ posicao.industria }} · </template>
                       {{ formatarNumero(posicao.quantidade, 4) }} {{ t('contas.unidades') }}
                     </small>
+                    <small
+                      v-if="posicao.preco_medio !== null || posicao.preco_venda_hoje !== null || posicao.estrategia"
+                      data-testid="acao-estrategia"
+                    >
+                      <template v-if="posicao.preco_medio !== null">
+                        {{ t('contas.precoMedio') }}: {{ formatarDinheiro(posicao.preco_medio, conta.sigla_da_moeda) }} ·
+                      </template>
+                      <template v-if="posicao.preco_venda_hoje !== null">
+                        {{ t('contas.paqvhCurto') }}: {{ formatarDinheiro(posicao.preco_venda_hoje, conta.sigla_da_moeda) }} ·
+                      </template>
+                      <span v-if="posicao.estrategia" class="badge">{{ textoEstrategia(posicao.estrategia) }}</span>
+                    </small>
                   </span>
                   <div class="acoes">
                     <button
@@ -1056,6 +1097,34 @@ function setaVariacao(valor: number): string {
           <div class="detalhe__linha">
             <dt>{{ t('contas.isin') }}</dt>
             <dd>{{ acaoAVer.isin || '—' }}</dd>
+          </div>
+          <div class="detalhe__linha">
+            <dt>{{ t('contas.precoMedio') }} ({{ t('contas.porUnidade') }})</dt>
+            <dd data-testid="acao-preco-medio">
+              {{ acaoAVer.preco_medio === null ? '—' : formatarDinheiro(acaoAVer.preco_medio, siglaDaConta(acaoAVer.id_conta)) }}
+            </dd>
+          </div>
+          <div class="detalhe__linha">
+            <dt :title="t('contas.paqvh')">{{ t('contas.paqvh') }} ({{ t('contas.porUnidade') }})</dt>
+            <dd data-testid="acao-paqvh">
+              {{ acaoAVer.preco_venda_hoje === null ? '—' : formatarDinheiro(acaoAVer.preco_venda_hoje, siglaDaConta(acaoAVer.id_conta)) }}
+            </dd>
+          </div>
+          <div v-if="resultadoPotencial(acaoAVer) !== null" class="detalhe__linha">
+            <dt>{{ t('contas.resultadoPotencial') }}</dt>
+            <dd
+              data-testid="acao-resultado-potencial"
+              :class="resultadoPotencial(acaoAVer)! >= 0 ? 'saldo-conta__valor--positivo' : 'saldo-conta__valor--negativo'"
+            >
+              {{ formatarDinheiro(resultadoPotencial(acaoAVer), siglaDaConta(acaoAVer.id_conta)) }}
+            </dd>
+          </div>
+          <div class="detalhe__linha">
+            <dt>{{ t('contas.estrategia') }}</dt>
+            <dd data-testid="acao-estrategia-detalhe">
+              <span v-if="acaoAVer.estrategia" class="badge">{{ textoEstrategia(acaoAVer.estrategia) }}</span>
+              <template v-else>—</template>
+            </dd>
           </div>
           <div v-if="contaDaAcaoAVer" class="detalhe__linha">
             <dt>{{ t('contas.contaInvestimento') }}</dt>

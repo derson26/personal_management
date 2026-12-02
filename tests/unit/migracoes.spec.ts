@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest'
 import initSqlJs from 'sql.js'
 import type { SqlJsStatic } from 'sql.js'
 import { SCHEMA_SQL } from '../../app/db/schema'
-import { garantirSchemaSync, migrarDesafioDataInicio, migrarInseridoPor, migrarMovimento, migrarTriggerAcerto } from '../../app/db/migracoes'
+import {
+  garantirSchemaSync,
+  migrarDesafioDataInicio,
+  migrarEstrategiaPosicao,
+  migrarInseridoPor,
+  migrarMovimento,
+  migrarTriggerAcerto,
+} from '../../app/db/migracoes'
 
 /**
  * Esquema ANTIGO do Movimento (antes de `id_conta_contraparte`, `id_transferencia`
@@ -246,5 +253,23 @@ describe('migração do Desafio (data de início)', () => {
     expect(cols).toContain('inserido_por')
     expect(cols).toContain('inserido_em')
     expect(db.exec('SELECT inserido_em FROM Gasto')[0]!.values[0]![0]).toBeNull()
+  })
+
+  it('migrarEstrategiaPosicao acrescenta preço médio, PAQVH e estratégia às ações (idempotente)', () => {
+    const db = new SQL.Database()
+    db.run(`
+      CREATE TABLE Posicao_Investimento (id_posicao INTEGER PRIMARY KEY, ticker TEXT NOT NULL);
+      INSERT INTO Posicao_Investimento (ticker) VALUES ('Antiga');
+    `)
+    migrarEstrategiaPosicao(db)
+    migrarEstrategiaPosicao(db) // idempotente
+    expect(db.exec('SELECT preco_medio, preco_venda_hoje, estrategia FROM Posicao_Investimento')[0]!.values[0]).toEqual([
+      null,
+      null,
+      null,
+    ])
+    db.run("UPDATE Posicao_Investimento SET preco_medio = 1050, preco_venda_hoje = 1200, estrategia = 'Acumular'")
+    expect(() => db.run("UPDATE Posicao_Investimento SET estrategia = 'Vender'")).toThrow()
+    expect(() => db.run('UPDATE Posicao_Investimento SET preco_medio = -1')).toThrow()
   })
 })

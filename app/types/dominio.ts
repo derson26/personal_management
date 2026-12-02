@@ -146,6 +146,11 @@ export type PosicaoInvestimento = {
   industria: string | null
   quantidade: number
   data_compra: string | null
+  /** Preço médio por unidade (cêntimos, moeda da conta). */
+  preco_medio: number | null
+  /** Preço Ao Qual Venderia Hoje (PAQVH), por unidade (cêntimos). */
+  preco_venda_hoje: number | null
+  estrategia: string | null
 }
 
 export type Movimento = {

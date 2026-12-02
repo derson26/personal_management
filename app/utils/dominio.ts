@@ -98,6 +98,9 @@ export const ESTADOS_PLANO = ['Ativo', 'Anterior', 'Arquivado'] as const
 
 export const TIPOS_POSICAO = ['Ação', 'ETF', 'Fundo', 'Obrigação', 'Cripto', 'Outro'] as const
 
+/** Estratégia do utilizador para cada ação (posição). */
+export const ESTRATEGIAS_POSICAO = ['Manter', 'Acumular'] as const
+
 export const TIPOS_OPERACAO = [
   'Transferência',
   'Depósito',

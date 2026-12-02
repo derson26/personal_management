@@ -512,6 +512,9 @@ export function transferirAcoes(
     industria: string | null
     quantidade: number
     data_compra: string | null
+    preco_medio: number | null
+    preco_venda_hoje: number | null
+    estrategia: string | null
   }
   const posicoes = itens.map((item) => {
     const posicao = ctx.consultar('SELECT * FROM Posicao_Investimento WHERE id_posicao = ?', [
@@ -559,6 +562,9 @@ export function transferirAcoes(
         industria: posicao.industria,
         quantidade,
         data_compra: posicao.data_compra,
+        preco_medio: posicao.preco_medio,
+        preco_venda_hoje: posicao.preco_venda_hoje,
+        estrategia: posicao.estrategia,
       })
     }
     return { ok: true as const, transferidas: posicoes.length }
