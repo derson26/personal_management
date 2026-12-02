@@ -113,6 +113,12 @@ async function atualizar() {
       const chaves = await caches.keys()
       await Promise.all(chaves.map((chave) => caches.delete(chave)))
     }
+    // Atualiza a cópia da página na cache HTTP do browser antes de recarregar.
+    try {
+      await fetch(window.location.href, { cache: 'reload' })
+    } catch {
+      // offline: recarrega na mesma.
+    }
     window.location.reload()
   } finally {
     aAtualizar.value = false
