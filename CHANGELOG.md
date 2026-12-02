@@ -1,3 +1,10 @@
+# [0.65.0](https://github.com/derson26/personal_management/compare/v0.64.1...v0.65.0) (2026-12-02)
+
+
+### Features
+
+* **contas:** preço médio, PAQVH e estratégia nas ações ([#76](https://github.com/derson26/personal_management/issues/76)) ([114a599](https://github.com/derson26/personal_management/commit/114a599cad5e17233aa5da34f86a1077a4a37294))
+
 ## [0.64.1](https://github.com/derson26/personal_management/compare/v0.64.0...v0.64.1) (2026-12-01)
 
 
