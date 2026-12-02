@@ -404,7 +404,12 @@ into `main`.
   seguinte. Editar uma ação continua a voltar a `/contas`.
 - **Ações inseridas e extrato em `/contas`**: as ações (posições) de uma conta de
   investimento ficam escondidas; abrem pelo menu **Ações → Ver ações** (desativado
-  quando a conta não tem ações) e são paginadas (5 por página); o título «Ações
+  quando a conta não tem ações) e são paginadas (5 por página), por **ordem
+  alfabética** do nome (ou ticker; `ordenarAcoes` em `app/utils/acoes.ts`, também no
+  PDF). Por cima da lista há um campo de **pesquisa** (`data-testid="pesquisa-acoes"`,
+  `filtrarAcoes`) pelo **tipo de produto**, **ISIN** ou **estratégia** (também o
+  texto traduzido; sem acentos nem maiúsculas); sem resultados mostra
+  `acoes-sem-resultados`. A paginação segue a lista filtrada; o título «Ações
   inseridas» mostra o número total de ações da conta (`data-testid="total-acoes"`) e a soma das
   quantidades de todas elas («28 un no total», `data-testid="total-unidades"`). O extrato de cada
   conta é paginado (10 por página). Ao lado do título «Ações inseridas» há

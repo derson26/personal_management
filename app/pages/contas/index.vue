@@ -4,6 +4,7 @@ import { investir, resgatar, anularTransferencia } from '~/db/cliente'
 import { calcularMovimentosProtegidos } from '~/utils/dominio'
 import { gerarPdfAnalise, nomeAnalise, type LinhaAnalise } from '~/utils/analise'
 import { gerarPdfContas } from '~/utils/pdf-contas'
+import { filtrarAcoes, ordenarAcoes } from '~/utils/acoes'
 
 const { t } = useI18n()
 
@@ -81,6 +82,8 @@ const posicoesPorConta = computed(() => {
   for (const posicao of listaPosicoes.value ?? []) {
     mapa[posicao.id_conta] = [...(mapa[posicao.id_conta] ?? []), posicao]
   }
+  // Ações por ordem alfabética do nome (lista, paginação e PDF).
+  for (const id of Object.keys(mapa)) mapa[Number(id)] = ordenarAcoes(mapa[Number(id)]!)
   return mapa
 })
 
@@ -289,6 +292,11 @@ watch([filtroModo, filtroDia, filtroMes, filtroAno], () => {
 const acoesAbertas = ref<number | null>(null)
 const paginaAcoes = ref(1)
 const porPaginaAcoes = ref(5)
+/** Pesquisa nas ações abertas: tipo de produto, ISIN ou estratégia. */
+const pesquisaAcoes = ref('')
+watch(pesquisaAcoes, () => {
+  paginaAcoes.value = 1
+})
 /** Ação (posição) aberta no modal «Ver». */
 const acaoAVer = ref<PosicaoInvestimento | null>(null)
 
@@ -382,13 +390,17 @@ function alternarAcoes(idConta: number) {
   fecharMenu()
   acoesAbertas.value = acoesAbertas.value === idConta ? null : idConta
   paginaAcoes.value = 1
+  pesquisaAcoes.value = ''
 }
 
-const acoesPaginadas = computed(() => {
+/** Ações da conta aberta que correspondem à pesquisa (já por ordem alfabética). */
+const acoesFiltradas = computed(() => {
   const id = acoesAbertas.value
   if (id === null) return []
-  return paginar(posicoesPorConta.value[id] ?? [], paginaAcoes.value, porPaginaAcoes.value)
+  return filtrarAcoes(posicoesPorConta.value[id] ?? [], pesquisaAcoes.value, textoEstrategia)
 })
+
+const acoesPaginadas = computed(() => paginar(acoesFiltradas.value, paginaAcoes.value, porPaginaAcoes.value))
 
 // Ao apagar a última ação, a lista fecha.
 watch(posicoesPorConta, () => {
@@ -834,7 +846,22 @@ function setaVariacao(valor: number): string {
                   </button>
                 </div>
               </div>
-              <ul class="lista" data-testid="lista-acoes">
+              <div class="extrato__filtro">
+                <input
+                  v-model="pesquisaAcoes"
+                  type="search"
+                  data-testid="pesquisa-acoes"
+                  :aria-label="t('contas.pesquisarAcoes')"
+                  :placeholder="t('contas.pesquisarAcoes')"
+                />
+                <button v-if="pesquisaAcoes" class="btn btn--pequeno" type="button" @click="pesquisaAcoes = ''">
+                  {{ t('comum.limpar') }}
+                </button>
+              </div>
+              <p v-if="!acoesFiltradas.length" class="fraco" data-testid="acoes-sem-resultados">
+                {{ t('contas.semAcoesPesquisa') }}
+              </p>
+              <ul v-else class="lista" data-testid="lista-acoes">
                 <li
                   v-for="posicao in acoesPaginadas"
                   :key="posicao.id_posicao"
@@ -894,7 +921,7 @@ function setaVariacao(valor: number): string {
                 :id="`acoes-por-pagina-${conta.id_conta}`"
                 v-model:pagina="paginaAcoes"
                 v-model:por-pagina="porPaginaAcoes"
-                :total="posicoesPorConta[conta.id_conta]?.length ?? 0"
+                :total="acoesFiltradas.length"
               />
             </template>
 
