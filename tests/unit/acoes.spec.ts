@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest'
+import { filtrarAcoes, ordenarAcoes } from '../../app/utils/acoes'
+
+const base = { isin: null, estrategia: null, tipo: 'Ação' }
+const acoes = [
+  { ...base, id_posicao: 1, nome: 'zeta', ticker: 'Z' },
+  { ...base, id_posicao: 2, nome: 'Água', ticker: 'A', tipo: 'ETF', isin: 'IE00B4L5Y983', estrategia: 'Manter' },
+  { ...base, id_posicao: 3, nome: null, ticker: 'MSFT', estrategia: 'Acumular' },
+  { ...base, id_posicao: 4, nome: 'apple', ticker: 'AAPL', tipo: 'Obrigação' },
+]
+
+describe('ordenarAcoes', () => {
+  it('ordena pelo nome (ou ticker), sem maiúsculas nem acentos', () => {
+    expect(ordenarAcoes(acoes).map((a) => a.id_posicao)).toEqual([2, 4, 3, 1])
+  })
+})
+
+describe('filtrarAcoes', () => {
+  it('sem texto devolve todas', () => {
+    expect(filtrarAcoes(acoes, '  ')).toHaveLength(4)
+  })
+  it('pesquisa pelo tipo de produto', () => {
+    expect(filtrarAcoes(acoes, 'etf').map((a) => a.id_posicao)).toEqual([2])
+    expect(filtrarAcoes(acoes, 'obrigacao').map((a) => a.id_posicao)).toEqual([4])
+  })
+  it('pesquisa pelo ISIN', () => {
+    expect(filtrarAcoes(acoes, 'ie00b4').map((a) => a.id_posicao)).toEqual([2])
+  })
+  it('pesquisa pela estratégia, também traduzida', () => {
+    expect(filtrarAcoes(acoes, 'acumular').map((a) => a.id_posicao)).toEqual([3])
+    const traduzir = (e: string | null) => (e === 'Manter' ? 'Hold' : 'Accumulate')
+    expect(filtrarAcoes(acoes, 'hold', traduzir).map((a) => a.id_posicao)).toEqual([2])
+  })
+  it('não pesquisa pelo nome', () => {
+    expect(filtrarAcoes(acoes, 'zeta')).toHaveLength(0)
+  })
+})

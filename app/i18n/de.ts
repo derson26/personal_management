@@ -838,6 +838,8 @@ export const de: Record<ChaveMensagem, string> = {
   'contas.erroNomeAtivo': 'Gib den Namen des Wertpapiers an (z. B. Apple Inc.).',
   'comum.porPagina': 'Pro Seite',
   'comum.paginacao': 'Seite {pagina} von {total}',
+  'contas.pesquisarAcoes': 'Nach Produkttyp, ISIN oder Strategie suchen',
+  'contas.semAcoesPesquisa': 'Keine Aktien entsprechen der Suche.',
   'contas.verAcoes': 'Aktien anzeigen',
   'contas.ocultarAcoes': 'Aktien ausblenden',
   'contas.semAcoesParaVer': 'Diesem Konto wurden noch keine Aktien hinzugefügt.',

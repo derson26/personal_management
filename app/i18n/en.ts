@@ -815,6 +815,8 @@ export const en: Record<ChaveMensagem, string> = {
   'contas.erroNomeAtivo': 'Enter the asset name (e.g. Apple Inc.).',
   'comum.porPagina': 'Per page',
   'comum.paginacao': 'Page {pagina} of {total}',
+  'contas.pesquisarAcoes': 'Search by product type, ISIN or strategy',
+  'contas.semAcoesPesquisa': 'No shares match the search.',
   'contas.verAcoes': 'View shares',
   'contas.ocultarAcoes': 'Hide shares',
   'contas.semAcoesParaVer': 'No shares have been added to this account yet.',
