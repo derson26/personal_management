@@ -1,3 +1,10 @@
+# [0.67.0](https://github.com/derson26/personal_management/compare/v0.66.1...v0.67.0) (2026-12-02)
+
+
+### Features
+
+* **contas:** pesquisa das ações pelo nome e lista aberta depois de editar ([#79](https://github.com/derson26/personal_management/issues/79)) ([1c89e0b](https://github.com/derson26/personal_management/commit/1c89e0b05596b13a8949d1114e98a7b96ab2667c))
+
 ## [0.66.1](https://github.com/derson26/personal_management/compare/v0.66.0...v0.66.1) (2026-12-02)
 
 
