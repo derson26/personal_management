@@ -1,3 +1,10 @@
+## [0.66.1](https://github.com/derson26/personal_management/compare/v0.66.0...v0.66.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **pwa:** não guardar em cache o index.html nem o sw.js ([#78](https://github.com/derson26/personal_management/issues/78)) ([fbdd890](https://github.com/derson26/personal_management/commit/fbdd890c8ed4449ba8cf84b7b0544db218070ee6))
+
 # [0.66.0](https://github.com/derson26/personal_management/compare/v0.65.0...v0.66.0) (2026-12-02)
 
 
