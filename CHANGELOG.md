@@ -1,3 +1,10 @@
+# [0.66.0](https://github.com/derson26/personal_management/compare/v0.65.0...v0.66.0) (2026-12-02)
+
+
+### Features
+
+* **contas:** ordem alfabética e pesquisa nas ações ([#77](https://github.com/derson26/personal_management/issues/77)) ([136ec5b](https://github.com/derson26/personal_management/commit/136ec5b2b370813d95c42ac58de09eec277dd6e3))
+
 # [0.65.0](https://github.com/derson26/personal_management/compare/v0.64.1...v0.65.0) (2026-12-02)
 
 
