@@ -122,6 +122,9 @@ test('ação: preço médio, PAQVH e estratégia (gravar, ver e editar)', async 
   await page.selectOption('#posicao-estrategia', 'Manter')
   await page.locator('button[type="submit"]').click()
   await expect(page).toHaveURL(/\/contas$/)
+  // Volta com a lista de ações da conta aberta.
+  await expect(page.getByTestId('lista-acoes')).toBeVisible()
+  await expect(page.getByTestId('acao-estrategia')).toContainText('Manter')
   await expect
     .poll(async () => page.evaluate(async () => window.__db!.listar('posicoes-investimento')))
     .toMatchObject([{ preco_medio: 15025, preco_venda_hoje: 18050, estrategia: 'Manter' }])

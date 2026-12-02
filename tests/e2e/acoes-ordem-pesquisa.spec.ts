@@ -1,6 +1,6 @@
 import { expect, test } from './ajudantes'
 
-test('ações: por ordem alfabética e pesquisa por tipo, ISIN ou estratégia', async ({ page }) => {
+test('ações: por ordem alfabética e pesquisa por nome do ativo, ISIN ou estratégia', async ({ page }) => {
   await page.goto('/')
   await page.waitForLoadState('networkidle')
   await page.evaluate(async () => {
@@ -29,9 +29,15 @@ test('ações: por ordem alfabética e pesquisa por tipo, ISIN ou estratégia', 
   await expect(acoes.nth(2)).toContainText('Zebra SA')
 
   const pesquisa = page.getByTestId('pesquisa-acoes')
-  await pesquisa.fill('etf')
+  // Parte do nome do ativo, sem maiúsculas.
+  await pesquisa.fill('APP')
   await expect(acoes).toHaveCount(1)
   await expect(acoes.first()).toContainText('apple')
+  await pesquisa.fill('s')
+  await expect(acoes).toHaveCount(2)
+  // O tipo de produto já não conta.
+  await pesquisa.fill('etf')
+  await expect(acoes).toHaveCount(0)
 
   await pesquisa.fill('US000')
   await expect(acoes).toHaveCount(1)

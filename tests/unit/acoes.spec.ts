@@ -19,9 +19,10 @@ describe('filtrarAcoes', () => {
   it('sem texto devolve todas', () => {
     expect(filtrarAcoes(acoes, '  ')).toHaveLength(4)
   })
-  it('pesquisa pelo tipo de produto', () => {
-    expect(filtrarAcoes(acoes, 'etf').map((a) => a.id_posicao)).toEqual([2])
-    expect(filtrarAcoes(acoes, 'obrigacao').map((a) => a.id_posicao)).toEqual([4])
+  it('pesquisa pelo nome do ativo (parte ou todo; ticker nas antigas)', () => {
+    expect(filtrarAcoes(acoes, 'agua').map((a) => a.id_posicao)).toEqual([2])
+    expect(filtrarAcoes(acoes, 'PL').map((a) => a.id_posicao)).toEqual([4])
+    expect(filtrarAcoes(acoes, 'msf').map((a) => a.id_posicao)).toEqual([3])
   })
   it('pesquisa pelo ISIN', () => {
     expect(filtrarAcoes(acoes, 'ie00b4').map((a) => a.id_posicao)).toEqual([2])
@@ -31,7 +32,7 @@ describe('filtrarAcoes', () => {
     const traduzir = (e: string | null) => (e === 'Manter' ? 'Hold' : 'Accumulate')
     expect(filtrarAcoes(acoes, 'hold', traduzir).map((a) => a.id_posicao)).toEqual([2])
   })
-  it('não pesquisa pelo nome', () => {
-    expect(filtrarAcoes(acoes, 'zeta')).toHaveLength(0)
+  it('não pesquisa pelo tipo de produto', () => {
+    expect(filtrarAcoes(acoes, 'etf')).toHaveLength(0)
   })
 })
