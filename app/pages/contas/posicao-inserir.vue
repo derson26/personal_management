@@ -34,7 +34,16 @@ const form = reactive({
   industria: '',
   quantidade: 0,
   data_compra: '',
+  preco_medio: null as number | null,
+  preco_venda_hoje: null as number | null,
+  estrategia: '',
 })
+
+const siglaConta = computed(
+  () =>
+    contasInvestimento.value.find((conta) => conta.id_conta === Number(form.id_conta))?.sigla_da_moeda ??
+    MOEDA_PADRAO,
+)
 
 watch(
   [id, idContaInicial, contas, listaPosicoes],
@@ -58,6 +67,9 @@ watch(
     form.industria = registo.industria ?? ''
     form.quantidade = registo.quantidade
     form.data_compra = registo.data_compra ?? ''
+    form.preco_medio = registo.preco_medio === null ? null : euroDeCentimos(registo.preco_medio)
+    form.preco_venda_hoje = registo.preco_venda_hoje === null ? null : euroDeCentimos(registo.preco_venda_hoje)
+    form.estrategia = registo.estrategia ?? ''
   },
   { immediate: true },
 )
@@ -94,6 +106,9 @@ async function guardar() {
     industria: form.industria.trim(),
     quantidade: Number(form.quantidade),
     data_compra: form.data_compra || null,
+    preco_medio: form.preco_medio === null ? null : paraCentimos(form.preco_medio),
+    preco_venda_hoje: form.preco_venda_hoje === null ? null : paraCentimos(form.preco_venda_hoje),
+    estrategia: form.estrategia || null,
   }
 
   aProcessar.value = true
@@ -112,6 +127,9 @@ async function guardar() {
     form.industria = ''
     form.quantidade = 0
     form.data_compra = ''
+    form.preco_medio = null
+    form.preco_venda_hoje = null
+    form.estrategia = ''
   } catch (e) {
     erro.value = mensagemDeErro(e)
   } finally {
@@ -186,6 +204,14 @@ async function guardar() {
           <input id="posicao-isin" v-model="form.isin" type="text" placeholder="US0378331005" />
         </div>
       </div>
+
+      <CamposEstrategiaAcao
+        v-model:preco-medio="form.preco_medio"
+        v-model:preco-venda-hoje="form.preco_venda_hoje"
+        v-model:estrategia="form.estrategia"
+        prefixo="posicao"
+        :sigla="siglaConta"
+      />
 
       <div class="acoes">
         <button class="btn btn--primario" type="submit" :disabled="aProcessar || semContaInvestimento">

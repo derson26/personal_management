@@ -41,6 +41,9 @@ const formAcao = reactive({
   industria: '',
   quantidade: 0,
   data_compra: '',
+  preco_medio: null as number | null,
+  preco_venda_hoje: null as number | null,
+  estrategia: '',
 })
 
 /** No tipo Investimento, alterna entre registar ação e criar conta. */
@@ -222,6 +225,9 @@ async function guardarAcao() {
     industria: formAcao.industria.trim(),
     quantidade: Number(formAcao.quantidade),
     data_compra: formAcao.data_compra || null,
+    preco_medio: formAcao.preco_medio === null ? null : paraCentimos(formAcao.preco_medio),
+    preco_venda_hoje: formAcao.preco_venda_hoje === null ? null : paraCentimos(formAcao.preco_venda_hoje),
+    estrategia: formAcao.estrategia || null,
   }
 
   aProcessar.value = true
@@ -233,6 +239,9 @@ async function guardarAcao() {
     formAcao.industria = ''
     formAcao.quantidade = 0
     formAcao.data_compra = ''
+    formAcao.preco_medio = null
+    formAcao.preco_venda_hoje = null
+    formAcao.estrategia = ''
   } catch (e) {
     erro.value = mensagemDeErro(e)
   } finally {
@@ -362,6 +371,14 @@ async function guardarAcao() {
             <input id="acao-data" v-model="formAcao.data_compra" type="date" :max="dataHoje()" />
           </div>
         </div>
+
+        <CamposEstrategiaAcao
+          v-model:preco-medio="formAcao.preco_medio"
+          v-model:preco-venda-hoje="formAcao.preco_venda_hoje"
+          v-model:estrategia="formAcao.estrategia"
+          prefixo="acao"
+          :sigla="siglaAcao"
+        />
 
         <div class="acoes">
           <button

@@ -72,3 +72,57 @@ test('registar ação: fica no formulário para registar a seguinte', async ({ p
   await expect(page.locator('#posicao-nome')).toHaveValue('')
   await expect(page.locator('#posicao-conta')).toHaveValue(String(idConta))
 })
+
+test('ação: preço médio, PAQVH e estratégia (gravar, ver e editar)', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  const idConta = await page.evaluate(async () => {
+    const conta = await window.__db!.criar('contas', {
+      moeda: 'Euro',
+      sigla_da_moeda: 'EUR',
+      tipo_de_conta: 'Investimento',
+      iban_id: 'PT54',
+      valor: 0,
+      nome: 'Corretora',
+    })
+    return conta.id_conta
+  })
+
+  await page.goto(`/contas/posicao-inserir?id_conta=${idConta}`)
+  await page.fill('#posicao-nome', 'Apple Inc.')
+  await page.fill('#posicao-industria', 'Tecnologia')
+  await page.fill('#posicao-quantidade', '10')
+  // Vírgula (teclado do iPhone em português) ou ponto.
+  await page.fill('#posicao-preco-medio', '150,25')
+  await page.fill('#posicao-paqvh', '180.5')
+  await page.selectOption('#posicao-estrategia', 'Acumular')
+  await page.locator('button[type="submit"]').click()
+  await expect(page.getByText('Ação «Apple Inc.» registada.')).toBeVisible()
+  await expect(page.locator('#posicao-estrategia')).toHaveValue('')
+  await expect
+    .poll(async () => page.evaluate(async () => window.__db!.listar('posicoes-investimento')))
+    .toMatchObject([{ nome: 'Apple Inc.', preco_medio: 15025, preco_venda_hoje: 18050, estrategia: 'Acumular' }])
+
+  await page.goto('/contas')
+  const corretora = page.locator('li.item', { hasText: 'Corretora' }).first()
+  await corretora.getByRole('button', { name: /Ações/ }).first().click()
+  await page.getByTestId('menu-acoes-conta').getByTestId('ver-acoes').click()
+  await expect(page.getByTestId('acao-estrategia')).toContainText('Acumular')
+  await page.getByTestId('ver-acao').click()
+  const detalhe = page.getByTestId('acao-detalhe')
+  await expect(detalhe.getByTestId('acao-preco-medio')).toContainText('150,25')
+  await expect(detalhe.getByTestId('acao-paqvh')).toContainText('180,50')
+  // (180,50 − 150,25) × 10 = 302,50
+  await expect(detalhe.getByTestId('acao-resultado-potencial')).toContainText('302,50')
+  await expect(detalhe.getByTestId('acao-estrategia-detalhe')).toContainText('Acumular')
+
+  await detalhe.getByRole('link', { name: 'Editar' }).click()
+  await expect(page.locator('#posicao-preco-medio')).toHaveValue('150,25')
+  await expect(page.locator('#posicao-estrategia')).toHaveValue('Acumular')
+  await page.selectOption('#posicao-estrategia', 'Manter')
+  await page.locator('button[type="submit"]').click()
+  await expect(page).toHaveURL(/\/contas$/)
+  await expect
+    .poll(async () => page.evaluate(async () => window.__db!.listar('posicoes-investimento')))
+    .toMatchObject([{ preco_medio: 15025, preco_venda_hoje: 18050, estrategia: 'Manter' }])
+})

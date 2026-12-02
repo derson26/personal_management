@@ -370,6 +370,30 @@ export function migrarRendimentoPorCategoria(db: Database): void {
   }
 }
 
+/**
+ * Ações (posições): acrescenta o preço médio, o Preço Ao Qual Venderia Hoje
+ * (PAQVH) — por unidade, em cêntimos — e a estratégia (Manter/Acumular).
+ */
+export function migrarEstrategiaPosicao(db: Database): void {
+  const nomes = colunas(db, 'Posicao_Investimento')
+  if (!nomes.length) return
+  if (!nomes.includes('preco_medio')) {
+    db.run(
+      'ALTER TABLE Posicao_Investimento ADD COLUMN preco_medio INTEGER CHECK (preco_medio IS NULL OR preco_medio >= 0)',
+    )
+  }
+  if (!nomes.includes('preco_venda_hoje')) {
+    db.run(
+      'ALTER TABLE Posicao_Investimento ADD COLUMN preco_venda_hoje INTEGER CHECK (preco_venda_hoje IS NULL OR preco_venda_hoje >= 0)',
+    )
+  }
+  if (!nomes.includes('estrategia')) {
+    db.run(
+      "ALTER TABLE Posicao_Investimento ADD COLUMN estrategia TEXT CHECK (estrategia IS NULL OR estrategia IN ('Manter', 'Acumular'))",
+    )
+  }
+}
+
 /** Tipos de rendimento que deixaram de ser rendimentos do plano (passam a movimentos do extrato). */
 export const TIPOS_RENDIMENTO_PARA_EXTRATO = ['Deposito', 'Transferência Bancária'] as const
 
@@ -419,6 +443,7 @@ export function garantirSchemaSync(db: Database, schemaSql: string): boolean {
   migrarTipoCarteira(db)
   migrarReforcoPlano(db)
   migrarTaxaCambio(db)
+  migrarEstrategiaPosicao(db)
   const extrato = migrarRendimentosParaExtrato(db)
   const dadosAlterados = migrarPoupancaPlano(db) || planoMoeda || extrato
 

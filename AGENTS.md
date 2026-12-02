@@ -389,6 +389,16 @@ into `main`.
   A lista mostra o nome (ou o ticker, nas antigas sem nome).
   Ordem dos campos: Nome do ativo, Tipo de produto, Indústria, Quantidade e Data de
   compra (`.linha`: um por linha no telemóvel, dois por linha a partir de 480 px).
+  A seguir, os campos da **estratégia** (`CamposEstrategiaAcao.vue`, ids
+  `<prefixo>-preco-medio`, `<prefixo>-paqvh`, `<prefixo>-estrategia`), todos opcionais:
+  **Preço médio** e **Preço Ao Qual Venderia Hoje (PAQVH)** — por unidade, na moeda da
+  conta, guardados em cêntimos (`preco_medio`, `preco_venda_hoje`) — e a **Estratégia**
+  (`estrategia`: `Manter` ou `Acumular`, `ESTRATEGIAS_POSICAO`; NULL = sem estratégia).
+  Migração `migrarEstrategiaPosicao`. A lista de ações mostra-os
+  (`data-testid="acao-estrategia"`); o modal Ver mostra-os e, com os dois preços, o
+  **ganho/perda se vendesse hoje** = (PAQVH − preço médio) × quantidade
+  (`acao-resultado-potencial`, verde/vermelho). O PDF das ações tem as três colunas (A4
+  na horizontal) e `transferirAcoes` copia-os para a parte transferida.
   Depois de **registar** uma ação (nos dois formulários) a página **não sai**: mostra
   «Ação «X» registada.», limpa os campos e mantém a conta e o tipo, para registar a
   seguinte. Editar uma ação continua a voltar a `/contas`.
