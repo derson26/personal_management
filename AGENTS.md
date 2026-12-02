@@ -602,7 +602,10 @@ assíncrono `getFile`/`createWritable` para Safari mais antigo.
   está no `app.vue` (fora do layout, também em `/entrar`), verifica `/api/versao`
   ao abrir, a cada 60 s e sempre que a app volta ao ecrã (`visibilitychange`,
   `focus`, `online`; nesse momento também pede `registration.update()` ao SW).
-  `/api/versao` responde com `Cache-Control: no-store`. `sw.js` +
+  `/api/versao` responde com `Cache-Control: no-store`; as outras respostas
+  (index.html, `sw.js`, rotas) levam `Cache-Control: no-cache` (o browser revalida
+  sempre) e só `/_nuxt/**` tem cache longa (`immutable`) — `nitro.routeRules`.
+  «Atualizar» também pede a página com `cache: 'reload'` antes de recarregar. `sw.js` +
   `manifest.webmanifest` são emitidos no build.
 
 ## Dependências

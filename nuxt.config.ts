@@ -72,7 +72,16 @@ export default defineNuxtConfig({
           'X-Frame-Options': 'DENY',
           'Referrer-Policy': 'no-referrer',
           'Permissions-Policy': 'camera=(self), geolocation=(), microphone=()',
+          // O browser confirma sempre com o servidor (ETag) antes de usar a cópia
+          // em cache: sem isto, o index.html/sw.js antigos podiam continuar a ser
+          // servidos da cache depois de um deploy (o aviso «Atualizar» aparecia,
+          // mas recarregar abria a versão anterior).
+          'Cache-Control': 'no-cache',
         },
+      },
+      // Ficheiros do build com hash no nome: nunca mudam, cache longa.
+      '/_nuxt/**': {
+        headers: { 'Cache-Control': 'public, max-age=31536000, immutable' },
       },
     },
   },
