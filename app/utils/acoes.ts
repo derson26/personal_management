@@ -22,11 +22,11 @@ function normalizar(texto: string): string {
 }
 
 /**
- * Filtra as ações pelo texto pesquisado no **tipo de produto**, no **ISIN** ou na
- * **estratégia** (também no texto traduzido da estratégia, `textoEstrategia`).
- * Sem texto devolve todas.
+ * Filtra as ações pelo texto pesquisado (parte ou todo) no **nome do ativo** (ou
+ * ticker, nas antigas), no **ISIN** ou na **estratégia** (também no texto
+ * traduzido da estratégia, `textoEstrategia`). Sem texto devolve todas.
  */
-export function filtrarAcoes<T extends Pick<PosicaoInvestimento, 'tipo' | 'isin' | 'estrategia'>>(
+export function filtrarAcoes<T extends Pick<PosicaoInvestimento, 'nome' | 'ticker' | 'isin' | 'estrategia'>>(
   posicoes: readonly T[],
   pesquisa: string,
   textoEstrategia: (estrategia: string | null) => string = (e) => e ?? '',
@@ -34,7 +34,7 @@ export function filtrarAcoes<T extends Pick<PosicaoInvestimento, 'tipo' | 'isin'
   const termo = normalizar(pesquisa)
   if (!termo) return [...posicoes]
   return posicoes.filter((p) => {
-    const campos = [p.tipo, p.isin ?? '', p.estrategia ?? '', p.estrategia ? textoEstrategia(p.estrategia) : '']
+    const campos = [nomeDaAcao(p), p.isin ?? '', p.estrategia ?? '', p.estrategia ? textoEstrategia(p.estrategia) : '']
     return campos.some((campo) => normalizar(campo).includes(termo))
   })
 }

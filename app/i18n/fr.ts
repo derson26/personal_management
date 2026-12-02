@@ -842,7 +842,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'contas.erroNomeAtivo': 'Indique le nom de l\'actif (ex. : Apple Inc.).',
   'comum.porPagina': 'Par page',
   'comum.paginacao': 'Page {pagina} sur {total}',
-  'contas.pesquisarAcoes': 'Rechercher par type de produit, ISIN ou stratégie',
+  'contas.pesquisarAcoes': "Rechercher par nom de l'actif, ISIN ou stratégie",
   'contas.semAcoesPesquisa': 'Aucune action ne correspond à la recherche.',
   'contas.verAcoes': 'Voir les actions',
   'contas.ocultarAcoes': 'Masquer les actions',

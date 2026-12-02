@@ -115,7 +115,8 @@ async function guardar() {
   try {
     if (id.value !== null) {
       await posicoes.atualizar(id.value, corpo)
-      await navigateTo('/contas')
+      // Volta a `/contas` com as ações desta conta abertas.
+      await navigateTo(`/contas?acoes=${corpo.id_conta}`)
       return
     }
     await posicoes.criar(corpo)

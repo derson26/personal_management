@@ -830,7 +830,7 @@ export const pt = {
   'contas.erroNomeAtivo': 'Indica o nome do ativo (ex.: Apple Inc.).',
   'comum.porPagina': 'Por página',
   'comum.paginacao': 'Página {pagina} de {total}',
-  'contas.pesquisarAcoes': 'Pesquisar por tipo de produto, ISIN ou estratégia',
+  'contas.pesquisarAcoes': 'Pesquisar por nome do ativo, ISIN ou estratégia',
   'contas.semAcoesPesquisa': 'Nenhuma ação corresponde à pesquisa.',
   'contas.verAcoes': 'Ver ações',
   'contas.ocultarAcoes': 'Ocultar ações',

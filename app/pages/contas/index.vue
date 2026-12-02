@@ -289,13 +289,15 @@ watch([filtroModo, filtroDia, filtroMes, filtroAno], () => {
 // --- ações inseridas (posições) das contas de investimento --------------------
 
 /** Conta cujas ações estão visíveis (só abrem pelo menu «Ações → Ver ações»). */
-const acoesAbertas = ref<number | null>(null)
-const paginaAcoes = ref(1)
-const porPaginaAcoes = ref(5)
-/** Pesquisa nas ações abertas: tipo de produto, ISIN ou estratégia. */
-const pesquisaAcoes = ref('')
-watch(pesquisaAcoes, () => {
-  paginaAcoes.value = 1
+// Em `useState`: ao voltar a `/contas` (ex.: depois de editar uma ação), a lista
+// continua aberta, na mesma página e com a mesma pesquisa.
+const acoesAbertas = useState<number | null>('pm.contas.acoesAbertas', () => null)
+const paginaAcoes = useState('pm.contas.paginaAcoes', () => 1)
+const porPaginaAcoes = useState('pm.contas.porPaginaAcoes', () => 5)
+/** Pesquisa nas ações abertas: nome do ativo, ISIN ou estratégia. */
+const pesquisaAcoes = useState('pm.contas.pesquisaAcoes', () => '')
+watch(pesquisaAcoes, (novo, antigo) => {
+  if (novo !== antigo) paginaAcoes.value = 1
 })
 /** Ação (posição) aberta no modal «Ver». */
 const acaoAVer = ref<PosicaoInvestimento | null>(null)
@@ -402,10 +404,42 @@ const acoesFiltradas = computed(() => {
 
 const acoesPaginadas = computed(() => paginar(acoesFiltradas.value, paginaAcoes.value, porPaginaAcoes.value))
 
-// Ao apagar a última ação, a lista fecha.
+// Ao apagar a última ação, a lista fecha (só depois de as ações estarem carregadas).
 watch(posicoesPorConta, () => {
+  if (listaPosicoes.value === null) return
   if (acoesAbertas.value !== null && !temAcoes(acoesAbertas.value)) acoesAbertas.value = null
+  // A página pode ter deixado de existir (ex.: depois de apagar ações).
+  const paginas = Math.max(1, Math.ceil(acoesFiltradas.value.length / (porPaginaAcoes.value || Infinity)))
+  if (paginaAcoes.value > paginas) paginaAcoes.value = paginas
 })
+
+// Ao voltar de editar uma ação (`/contas?acoes=<id_conta>`): abre as ações dessa
+// conta, desliza até elas e limpa o parâmetro do URL.
+const route = useRoute()
+const acoesParaMostrar = ref<number | null>(null)
+if (route.query.acoes) {
+  const id = Number(route.query.acoes)
+  if (Number.isInteger(id) && id > 0) {
+    if (acoesAbertas.value !== id) {
+      acoesAbertas.value = id
+      paginaAcoes.value = 1
+      pesquisaAcoes.value = ''
+    }
+    acoesParaMostrar.value = id
+  }
+}
+watch(
+  [posicoesPorConta, lista],
+  async () => {
+    const id = acoesParaMostrar.value
+    if (id === null || listaPosicoes.value === null || !lista.value) return
+    acoesParaMostrar.value = null
+    await nextTick()
+    document.getElementById(`acoes-conta-${id}`)?.scrollIntoView({ block: 'start' })
+    await navigateTo('/contas', { replace: true })
+  },
+  { immediate: true },
+)
 
 // --- menu de ações da conta --------------------------------------------------
 
@@ -828,7 +862,7 @@ function setaVariacao(valor: number): string {
 
           <div v-if="ehContaInvestimento(conta)" class="extrato">
             <template v-if="acoesAbertas === conta.id_conta && temAcoes(conta.id_conta)">
-              <div class="extrato__barra">
+              <div :id="`acoes-conta-${conta.id_conta}`" class="extrato__barra">
                 <h3 style="margin: 0">
                   {{ t('contas.acoesInseridas') }}
                   <span class="badge" data-testid="total-acoes">{{ posicoesPorConta[conta.id_conta]?.length ?? 0 }}</span>
