@@ -1,3 +1,10 @@
+# [0.68.0](https://github.com/derson26/personal_management/compare/v0.67.0...v0.68.0) (2026-12-04)
+
+
+### Features
+
+* **contas:** moeda do ativo e taxa de câmbio manual nas ações ([#80](https://github.com/derson26/personal_management/issues/80)) ([ae18410](https://github.com/derson26/personal_management/commit/ae184108454568400ccdf217632aaece0598cd4c))
+
 # [0.67.0](https://github.com/derson26/personal_management/compare/v0.66.1...v0.67.0) (2026-12-02)
 
 
