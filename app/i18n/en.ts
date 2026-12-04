@@ -866,6 +866,7 @@ export const en: Record<ChaveMensagem, string> = {
   'cambios.erroMoedas': 'Choose two different currencies in each exchange rate.',
   'cambios.erroValor': 'Enter the rate from {de} to {para} (greater than zero).',
   'cambios.erroRepetido': 'The exchange rate between {de} and {para} is repeated.',
+  'cambios.semUso': "No accounts or shares in {moedas} (it may come from the integrated analysis; remove it if you don't need it).",
   'cambios.preenchido': 'Filled in from your exchange rates.',
   'cambios.seraGuardado': 'This exchange rate does not exist yet: it will be saved in your exchange rates.',
   'cambios.usarGuardado': 'Use the saved exchange rate ({cambio})',

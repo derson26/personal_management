@@ -279,7 +279,10 @@ into `main`.
   «1 [`cambio-de-<i>`] = [`cambio-valor-<i>`] [`cambio-para-<i>`]», com
   `cambio-adicionar` e `cambio-remover-<i>`; um par que já exista (num sentido ou no
   outro, `procurarCambio` em `app/utils/cambios.ts`; no inverso a taxa é 1 ÷ valor) é
-  atualizado, não duplicado. **Preenchimento automático**: na transferência entre
+  atualizado, não duplicado, e fica gravado **no sentido em que foi escrito**. Depois
+  de guardar abre o Ver (`/cambios?guardados=<ids>`) com esses câmbios primeiro e em
+  destaque (`data-guardado="1"`). O Ver assinala (`cambio-sem-uso`) os câmbios com
+  uma moeda que não está em nenhuma conta nem ação (ex.: vindos da Análise integrada). **Preenchimento automático**: na transferência entre
   moedas (`contas/movimentar.vue`) e na moeda das ações (`CamposEstrategiaAcao.vue`)
   a taxa vem de `taxaEntre` ao escolher o par/moeda (ou com o campo vazio), com as
   indicações `*-cambio-guardado` / `*-cambio-novo` (e `posicao-usar-cambio` quando a
