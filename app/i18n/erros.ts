@@ -126,4 +126,7 @@ export const MAPA_ERROS: Record<string, ChaveMensagem> = {
   'Já existe um plano neste mês nesta moeda.': 'erros.planoDuplicado',
   'A moeda tem de ser a da conta escolhida.': 'erros.moedaConta',
   'A conta Poupança tem de estar ligada a uma conta à Ordem da mesma moeda.': 'erros.poupancaMoeda',
+  'Moeda da ação inválida.': 'erros.moedaAcao',
+  'Indica a taxa de câmbio da ação (quanto vale 1 unidade da moeda da ação na moeda da conta).':
+    'erros.taxaCambioAcao',
 }

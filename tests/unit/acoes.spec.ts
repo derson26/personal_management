@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filtrarAcoes, ordenarAcoes } from '../../app/utils/acoes'
+import { converterParaConta, filtrarAcoes, moedaDaAcao, ordenarAcoes } from '../../app/utils/acoes'
 
 const base = { isin: null, estrategia: null, tipo: 'Ação' }
 const acoes = [
@@ -34,5 +34,18 @@ describe('filtrarAcoes', () => {
   })
   it('não pesquisa pelo tipo de produto', () => {
     expect(filtrarAcoes(acoes, 'etf')).toHaveLength(0)
+  })
+})
+
+describe('moeda da ação', () => {
+  it('usa a moeda da conta nas ações antigas', () => {
+    expect(moedaDaAcao({ sigla_da_moeda: null }, 'EUR')).toBe('EUR')
+    expect(moedaDaAcao({ sigla_da_moeda: 'USD' }, 'EUR')).toBe('USD')
+  })
+  it('converte para a moeda da conta com a taxa manual', () => {
+    expect(converterParaConta(15025, 0.92)).toBe(13823)
+    expect(converterParaConta(15025, null)).toBeNull()
+    expect(converterParaConta(null, 0.92)).toBeNull()
+    expect(converterParaConta(100, 0)).toBeNull()
   })
 })

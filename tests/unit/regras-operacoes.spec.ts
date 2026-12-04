@@ -12,6 +12,9 @@ import {
   exigirPlanoAtivoRendimento,
   mesAnoDaData,
   movimentoPrecisaDePlano,
+  ERRO_MOEDA_ACAO,
+  ERRO_TAXA_CAMBIO_ACAO,
+  normalizarMoedaPosicao,
   transferenciaPrecisaDePlano,
 } from '../../app/db/regras-operacoes'
 
@@ -158,5 +161,49 @@ describe('conta Poupança ligada a uma conta à Ordem da mesma moeda', () => {
     expect(() =>
       exigirMaeNaMesmaMoeda(ctx, { nome: 'x' }, { tipo_de_conta: 'Poupança', sigla_da_moeda: 'STN', id_conta_mae: eur }),
     ).toThrow(ERRO_POUPANCA_MOEDA)
+  })
+})
+
+describe('moeda das ações (posições)', () => {
+  const corretora = () =>
+    Number(
+      criarRecurso(ctx, configRecurso('contas'), {
+        moeda: 'Euro',
+        sigla_da_moeda: 'EUR',
+        tipo_de_conta: 'Investimento',
+        iban_id: 'PT-INV',
+        valor: 0,
+        nome: 'Corretora',
+      }).id_conta,
+    )
+
+  it('por omissão grava a moeda da conta, sem taxa', () => {
+    const corpo: Record<string, unknown> = { id_conta: corretora(), taxa_cambio: 2 }
+    normalizarMoedaPosicao(ctx, corpo, null)
+    expect(corpo).toMatchObject({ sigla_da_moeda: 'EUR', taxa_cambio: null })
+  })
+
+  it('noutra moeda exige a taxa de câmbio (> 0)', () => {
+    const id = corretora()
+    expect(() => normalizarMoedaPosicao(ctx, { id_conta: id, sigla_da_moeda: 'USD' }, null)).toThrow(ERRO_TAXA_CAMBIO_ACAO)
+    expect(() => normalizarMoedaPosicao(ctx, { id_conta: id, sigla_da_moeda: 'USD', taxa_cambio: 0 }, null)).toThrow(
+      ERRO_TAXA_CAMBIO_ACAO,
+    )
+    expect(() => normalizarMoedaPosicao(ctx, { id_conta: id, sigla_da_moeda: 'dólar' }, null)).toThrow(ERRO_MOEDA_ACAO)
+    const corpo: Record<string, unknown> = { id_conta: id, sigla_da_moeda: 'usd', taxa_cambio: '0.92' }
+    normalizarMoedaPosicao(ctx, corpo, null)
+    expect(corpo).toMatchObject({ sigla_da_moeda: 'USD', taxa_cambio: 0.92 })
+  })
+
+  it('ao editar usa a moeda e a taxa que a ação já tinha', () => {
+    const id = corretora()
+    const atual = { id_conta: id, sigla_da_moeda: 'USD', taxa_cambio: 0.9 } as Linha
+    const corpo: Record<string, unknown> = { quantidade: 3 }
+    normalizarMoedaPosicao(ctx, corpo, atual)
+    expect(corpo).toMatchObject({ sigla_da_moeda: 'USD', taxa_cambio: 0.9 })
+    // Voltar à moeda da conta limpa a taxa.
+    const deVolta: Record<string, unknown> = { sigla_da_moeda: 'EUR' }
+    normalizarMoedaPosicao(ctx, deVolta, atual)
+    expect(deVolta).toMatchObject({ sigla_da_moeda: 'EUR', taxa_cambio: null })
   })
 })

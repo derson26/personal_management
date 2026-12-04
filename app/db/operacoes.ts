@@ -494,6 +494,12 @@ export const ERRO_TRANSFERIR_ACOES_ORIGEM = 'As ações a transferir têm de ser
  * nome, tipo, indústria, ISIN e data de compra). Tudo numa só transação.
  * Os valores em dinheiro das contas (carteira, valor atual) não mudam.
  */
+/** Sigla da moeda de uma conta ('' se não existir). */
+function siglaConta(ctx: ContextoBD, idConta: number): string {
+  const conta = ctx.consultar('SELECT sigla_da_moeda FROM Conta WHERE id_conta = ?', [idConta])[0]
+  return conta ? String(conta.sigla_da_moeda) : ''
+}
+
 export function transferirAcoes(
   ctx: ContextoBD,
   corpo: Record<string, unknown>,
@@ -515,6 +521,8 @@ export function transferirAcoes(
     preco_medio: number | null
     preco_venda_hoje: number | null
     estrategia: string | null
+    sigla_da_moeda: string | null
+    taxa_cambio: number | null
   }
   const posicoes = itens.map((item) => {
     const posicao = ctx.consultar('SELECT * FROM Posicao_Investimento WHERE id_posicao = ?', [
@@ -545,11 +553,26 @@ export function transferirAcoes(
       (destino.tipo_de_conta === 'Poupança' && destino.subtipo_de_conta === 'Poupança Investimento'))
   if (!destinoInvestimento || idDestino === idOrigem) throw erro(ERRO_TRANSFERIR_ACOES_DESTINO)
 
+  // Moeda do ativo: fica a mesma. A taxa de câmbio é para a moeda da conta: mantém-se
+  // se a conta de destino tiver a mesma moeda da origem e deixa de fazer falta se o
+  // destino estiver na moeda do ativo (noutra moeda, o utilizador edita a taxa).
+  const siglaOrigem = siglaConta(ctx, idOrigem)
+  const siglaDestino = siglaConta(ctx, idDestino)
+  const moedaNoDestino = (posicao: Posicao) => {
+    const sigla = posicao.sigla_da_moeda || siglaOrigem
+    const taxa = sigla === siglaDestino ? null : siglaDestino === siglaOrigem ? posicao.taxa_cambio : null
+    return { sigla_da_moeda: sigla, taxa_cambio: taxa }
+  }
+
   return ctx.transacao(() => {
     for (const { posicao, quantidade } of posicoes) {
       const resto = posicao.quantidade - quantidade
+      const moeda = moedaNoDestino(posicao)
       if (resto <= 1e-9) {
-        ctx.executar('UPDATE Posicao_Investimento SET id_conta = ? WHERE id_posicao = ?', [idDestino, posicao.id_posicao])
+        ctx.executar(
+          'UPDATE Posicao_Investimento SET id_conta = ?, sigla_da_moeda = ?, taxa_cambio = ? WHERE id_posicao = ?',
+          [idDestino, moeda.sigla_da_moeda, moeda.taxa_cambio, posicao.id_posicao],
+        )
         continue
       }
       ctx.executar('UPDATE Posicao_Investimento SET quantidade = ? WHERE id_posicao = ?', [resto, posicao.id_posicao])
@@ -565,6 +588,7 @@ export function transferirAcoes(
         preco_medio: posicao.preco_medio,
         preco_venda_hoje: posicao.preco_venda_hoje,
         estrategia: posicao.estrategia,
+        ...moeda,
       })
     }
     return { ok: true as const, transferidas: posicoes.length }

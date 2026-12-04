@@ -580,6 +580,42 @@ describe('transferir ações entre contas de investimento', () => {
     expect(ctx.consultar('SELECT COUNT(*) AS n FROM Movimento')[0]!.n).toBe(0)
   })
 
+  it('a moeda do ativo passa com a ação; a taxa mantém-se se a conta de destino for da mesma moeda', () => {
+    const origem = criarContaInvestimento()
+    const destino = criarConta({ tipo_de_conta: 'Investimento', iban_id: 'PT52', nome: 'Outra corretora' })
+    const emDolar = (nome: string, quantidade: number) =>
+      criarRecurso(ctx, configRecurso('posicoes-investimento'), {
+        id_conta: origem.id_conta,
+        tipo: 'Ação',
+        ticker: nome,
+        nome,
+        industria: 'Tecnologia',
+        quantidade,
+        sigla_da_moeda: 'USD',
+        taxa_cambio: 0.92,
+      }) as { id_posicao: number }
+    const a = emDolar('A', 2)
+    const b = emDolar('B', 4)
+    const antiga = posicao(origem.id_conta, 'Antiga', 1)
+    transferirAcoes(ctx, {
+      id_conta_destino: destino.id_conta,
+      itens: [
+        { id_posicao: a.id_posicao, quantidade: 2 },
+        { id_posicao: b.id_posicao, quantidade: 1 },
+        { id_posicao: antiga.id_posicao, quantidade: 1 },
+      ],
+    })
+    expect(
+      ctx.consultar('SELECT nome, sigla_da_moeda, taxa_cambio FROM Posicao_Investimento WHERE id_conta = ? ORDER BY nome', [
+        destino.id_conta,
+      ]),
+    ).toEqual([
+      { nome: 'A', sigla_da_moeda: 'USD', taxa_cambio: 0.92 },
+      { nome: 'Antiga', sigla_da_moeda: 'EUR', taxa_cambio: null },
+      { nome: 'B', sigla_da_moeda: 'USD', taxa_cambio: 0.92 },
+    ])
+  })
+
   it('aceita uma Poupança Investimento como destino', () => {
     const origem = criarContaInvestimento()
     const ordem = criarConta({ iban_id: 'PT60', nome: 'Ordem' })

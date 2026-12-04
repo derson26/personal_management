@@ -69,6 +69,32 @@ export function exigirMaeNaMesmaMoeda(ctx: ContextoBD, corpo: Record<string, unk
   if (siglaDaConta(ctx, idMae) !== sigla) throw new ErroRecurso(ERRO_POUPANCA_MOEDA)
 }
 
+export const ERRO_MOEDA_ACAO = 'Moeda da ação inválida.'
+export const ERRO_TAXA_CAMBIO_ACAO =
+  'Indica a taxa de câmbio da ação (quanto vale 1 unidade da moeda da ação na moeda da conta).'
+
+/**
+ * Ações (posições): a moeda do ativo fica sempre gravada (por omissão, a da
+ * conta). Numa moeda diferente da conta a taxa de câmbio é obrigatória (> 0);
+ * na mesma moeda fica a NULL. `atual` é a ação antes de atualizar.
+ */
+export function normalizarMoedaPosicao(ctx: ContextoBD, corpo: Record<string, unknown>, atual: Linha | null) {
+  const siglaConta = siglaDaConta(ctx, corpo.id_conta ?? atual?.id_conta)
+  // Conta inexistente: o repositório recusa a escrita (chave estrangeira).
+  if (!siglaConta) return
+  const pedida = corpo.sigla_da_moeda !== undefined ? corpo.sigla_da_moeda : atual?.sigla_da_moeda
+  const sigla = pedida === null || pedida === undefined || pedida === '' ? siglaConta : String(pedida).trim().toUpperCase()
+  if (!/^[A-Z]{3}$/.test(sigla)) throw new ErroRecurso(ERRO_MOEDA_ACAO)
+  corpo.sigla_da_moeda = sigla
+  if (sigla === siglaConta) {
+    corpo.taxa_cambio = null
+    return
+  }
+  const taxa = Number(corpo.taxa_cambio !== undefined ? corpo.taxa_cambio : atual?.taxa_cambio)
+  if (!Number.isFinite(taxa) || taxa <= 0) throw new ErroRecurso(ERRO_TAXA_CAMBIO_ACAO)
+  corpo.taxa_cambio = taxa
+}
+
 /** Depósitos (e acertos do formulário de depósito) não precisam de plano. */
 export function movimentoPrecisaDePlano(tipoOperacao: unknown): boolean {
   return tipoOperacao !== 'Depósito' && tipoOperacao !== 'Acerto'
