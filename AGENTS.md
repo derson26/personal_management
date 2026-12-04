@@ -45,6 +45,7 @@ into `main`.
   - `app/components/RendimentosLista.vue` / `GastosLista.vue` - listas de
     `/rendimentos` e `/gastos`, também usadas no painel; `BotoesPdf.vue` - PDF.
   - `app/pages/contas/movimentar.vue` - depósito, transferência entre contas e levantamento.
+  - `app/pages/cambios/` - câmbios do utilizador (Ver/Inserir).
   - `app/utils/` - `formato.ts` (dinheiro/%/mês), `dominio.ts` (listas permitidas +
     `ehContaInvestimento`), `valor-base.ts`, `moedas.ts`, `relatorio.ts` (PDF),
     `download.ts`, `desbloqueio.ts` (estado de sessão).
@@ -270,6 +271,22 @@ into `main`.
   `gastos/analise.vue`, `rendimentos/analise.vue`) e o das ações usam
   `{ quebrarLinhas: true }`: textos e títulos das colunas aparecem completos
   (continuam na linha seguinte), sem «…».
+- **Câmbios** (`/cambios`, menu Ver › Câmbios e Inserir › Câmbios; `cambios.vue` +
+  `cambios/index.vue` e `cambios/inserir.vue`): as taxas de câmbio do utilizador, na
+  mesma tabela `Taxa_Cambio` da Análise integrada («1 `sigla_destino` = `valor`
+  `sigla_moeda`»). **Ver** lista cada câmbio (`cambio-texto`, com o inverso e a data)
+  com Editar (`/cambios/inserir?id=`) e Remover. **Inserir** tem N linhas
+  «1 [`cambio-de-<i>`] = [`cambio-valor-<i>`] [`cambio-para-<i>`]», com
+  `cambio-adicionar` e `cambio-remover-<i>`; um par que já exista (num sentido ou no
+  outro, `procurarCambio` em `app/utils/cambios.ts`; no inverso a taxa é 1 ÷ valor) é
+  atualizado, não duplicado. **Preenchimento automático**: na transferência entre
+  moedas (`contas/movimentar.vue`) e na moeda das ações (`CamposEstrategiaAcao.vue`)
+  a taxa vem de `taxaEntre` ao escolher o par/moeda (ou com o campo vazio), com as
+  indicações `*-cambio-guardado` / `*-cambio-novo` (e `posicao-usar-cambio` quando a
+  taxa da ação difere da guardada). **Ao contrário**: se o par ainda não existir, o
+  servidor guarda a taxa usada (`registarCambioSeNaoExistir` em `app/db/cambios.ts`,
+  chamado em `transferencia` e em `normalizarMoedaPosicao`); não altera câmbios
+  existentes. A Análise integrada também procura nos dois sentidos.
 - **Análise integrada** (`/contas/integrada`, botão no «Resumo por categoria» de
   `/contas`; `app/utils/integrada.ts`): o total das contas em **cada moeda** (todas as
   moedas, sem o seletor; saldo + carteira nas de investimento) e a conversão para uma

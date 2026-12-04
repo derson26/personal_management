@@ -482,6 +482,17 @@ describe('transferência entre moedas diferentes (contas à Ordem, com câmbio)'
     expect(movs[0]!.descricao).toContain('1 EUR = 24,5 STN')
   })
 
+  it('guarda a taxa usada nos câmbios do utilizador, só se o par ainda não existir', () => {
+    const { eur, stn } = contas()
+    const cambios = () => ctx.consultar('SELECT sigla_destino, sigla_moeda, valor FROM Taxa_Cambio')
+    transferencia(ctx, { id_conta_origem: eur.id_conta, id_conta_destino: stn.id_conta, valor: 100, cambio: 24.5, data: '2026-11-16' })
+    expect(cambios()).toEqual([{ sigla_destino: 'EUR', sigla_moeda: 'STN', valor: 24.5 }])
+    // Já existe (mesmo no sentido inverso): não duplica nem altera.
+    transferencia(ctx, { id_conta_origem: stn.id_conta, id_conta_destino: eur.id_conta, valor: 1000, cambio: 0.05, data: '2026-11-16' })
+    transferencia(ctx, { id_conta_origem: eur.id_conta, id_conta_destino: stn.id_conta, valor: 100, cambio: 25, data: '2026-11-16' })
+    expect(cambios()).toEqual([{ sigla_destino: 'EUR', sigla_moeda: 'STN', valor: 24.5 }])
+  })
+
   it('arredonda o valor convertido ao cêntimo', () => {
     const { eur, stn } = contas()
     transferencia(ctx, { id_conta_origem: eur.id_conta, id_conta_destino: stn.id_conta, valor: 333, cambio: 0.0408, data: '2026-11-16' })

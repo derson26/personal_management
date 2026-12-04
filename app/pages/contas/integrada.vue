@@ -8,6 +8,7 @@
 import type { Conta, TaxaCambio } from '~/types/dominio'
 import { listarMoedas } from '~/utils/moedas'
 import { integrar, totaisPorMoeda } from '~/utils/integrada'
+import { arredondarTaxa, procurarCambio } from '~/utils/cambios'
 import { gerarPdfAnalise, nomeAnalise, type LinhaAnalise } from '~/utils/analise'
 
 const { t } = useI18n()
@@ -50,9 +51,22 @@ const nomeDaMoeda = (sigla: string) => moedas.find((m) => m.sigla === sigla)?.mo
 const origens = computed(() => totais.value.filter((linha) => linha.sigla !== destino.value))
 
 /** Taxas guardadas para o destino escolhido, por moeda das contas. */
+// Os câmbios são os mesmos de `/cambios`: o par pode estar guardado num sentido
+// ou no outro (no inverso, a taxa é 1 ÷ valor).
+type Guardada = { valor: number; atualizado_em: string; id_taxa: number; invertida: boolean }
 const guardadas = computed(() => {
-  const mapa: Record<string, TaxaCambio> = {}
-  for (const taxa of taxas.value ?? []) if (taxa.sigla_destino === destino.value) mapa[taxa.sigla_moeda] = taxa
+  const mapa: Record<string, Guardada> = {}
+  for (const linha of origens.value) {
+    const encontrado = procurarCambio(taxas.value, destino.value, linha.sigla)
+    if (encontrado) {
+      mapa[linha.sigla] = {
+        valor: encontrado.taxa,
+        atualizado_em: encontrado.linha.atualizado_em,
+        id_taxa: encontrado.linha.id_taxa,
+        invertida: encontrado.invertida,
+      }
+    }
+  }
   return mapa
 })
 
@@ -165,7 +179,7 @@ async function guardarTaxas() {
     for (const linha of alteradas.value) {
       const valor = taxasDoForm.value[linha.sigla]!
       const atual = guardadas.value[linha.sigla]
-      if (atual) await recursoTaxas.atualizar(atual.id_taxa, { valor })
+      if (atual) await recursoTaxas.atualizar(atual.id_taxa, { valor: atual.invertida ? arredondarTaxa(1 / valor) : valor })
       else await recursoTaxas.criar({ sigla_destino: destino.value, sigla_moeda: linha.sigla, valor })
     }
     await refreshTaxas()

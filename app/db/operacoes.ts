@@ -8,6 +8,7 @@
 
 import { distribuirPorPercentagens } from '../utils/plano'
 import { configRecurso, criarRecurso, ErroRecurso, type ContextoBD, type Linha } from './repositorio'
+import { registarCambioSeNaoExistir } from './cambios'
 
 function erro(mensagem: string): ErroRecurso {
   return new ErroRecurso(mensagem, 400)
@@ -331,6 +332,7 @@ export function transferencia(
   // valor na sua moeda e o destino creditado do valor convertido.
   let valorDestino = valor
   let notaCambio = ''
+  let cambioUsado = 0
   if (origem.sigla_da_moeda !== destino.sigla_da_moeda) {
     if (origem.tipo_de_conta !== 'Ordem' || destino.tipo_de_conta !== 'Ordem') throw erro(ERRO_TRANSFERENCIA_MOEDA)
     const cambio = Number(corpo.cambio)
@@ -338,6 +340,7 @@ export function transferencia(
     valorDestino = Math.round(valor * cambio)
     if (valorDestino <= 0) throw erro('O valor tem de ser maior que zero.')
     notaCambio = ` (${textoCambio(origem.sigla_da_moeda, cambio, destino.sigla_da_moeda)})`
+    cambioUsado = cambio
   }
 
   // Taxa de transferência: valida o orçamento do plano (Necessidade) antes de registar.
@@ -382,6 +385,10 @@ export function transferencia(
   const resultado = ctx.transacao(() => {
     const resOrigem = criarRecurso(ctx, config, movimentoOrigem)
     const resDestino = criarRecurso(ctx, config, movimentoDestino)
+    // A taxa usada fica nos câmbios do utilizador, se o par ainda não existir.
+    if (cambioUsado > 0) {
+      registarCambioSeNaoExistir(ctx, origem.sigla_da_moeda, destino.sigla_da_moeda, cambioUsado)
+    }
     let gasto: Linha | null = null
     if (taxa > 0) {
       gasto = criarRecurso(ctx, configGastos, {
