@@ -375,6 +375,7 @@ async function gerarPdfAcoes(conta: Conta): Promise<Uint8Array> {
     precoMedio: '',
     paqvh: '',
     estrategia: '',
+    capitalizacao: '',
   }
   const linhas: LinhaAnalise[] = posicoes.map((p) => ({
     nome: p.nome || p.ticker,
@@ -387,6 +388,7 @@ async function gerarPdfAcoes(conta: Conta): Promise<Uint8Array> {
     precoMedio: valorDaAcao(p.preco_medio, p),
     paqvh: valorDaAcao(p.preco_venda_hoje, p),
     estrategia: textoEstrategia(p.estrategia),
+    capitalizacao: p.capitalizacao || '—',
   }))
   const total = formatarNumero(totalUnidades(conta.id_conta), 4)
   linhas.push(vazio, {
@@ -409,6 +411,7 @@ async function gerarPdfAcoes(conta: Conta): Promise<Uint8Array> {
       { rotulo: t('contas.precoMedio'), chave: 'precoMedio', peso: 1.5, alinharDireita: true },
       { rotulo: t('contas.paqvhCurto'), chave: 'paqvh', peso: 1.5, alinharDireita: true },
       { rotulo: t('contas.estrategia'), chave: 'estrategia', peso: 1.1, alinharDireita: false },
+      { rotulo: t('contas.capitalizacao'), chave: 'capitalizacao', peso: 1.1, alinharDireita: false },
     ],
     linhas,
     `${conta.nome}${iban ? ` · ${iban}` : ''} · ${conta.moeda} · ${posicoes.length} · ${t('contas.totalUnidades', { quantidade: total })}`,
@@ -948,7 +951,7 @@ function setaVariacao(valor: number): string {
                       {{ formatarNumero(posicao.quantidade, 4) }} {{ t('contas.unidades') }}
                     </small>
                     <small
-                      v-if="posicao.preco_medio !== null || posicao.preco_venda_hoje !== null || posicao.estrategia"
+                      v-if="posicao.preco_medio !== null || posicao.preco_venda_hoje !== null || posicao.estrategia || posicao.capitalizacao"
                       data-testid="acao-estrategia"
                     >
                       <template v-if="posicao.preco_medio !== null">
@@ -958,6 +961,7 @@ function setaVariacao(valor: number): string {
                         {{ t('contas.paqvhCurto') }}: {{ valorDaAcao(posicao.preco_venda_hoje, posicao) }} ·
                       </template>
                       <span v-if="posicao.estrategia" class="badge">{{ textoEstrategia(posicao.estrategia) }}</span>
+                      <span v-if="posicao.capitalizacao" class="badge" data-testid="acao-capitalizacao">{{ posicao.capitalizacao }}</span>
                     </small>
                   </span>
                   <div class="acoes">
@@ -1224,6 +1228,13 @@ function setaVariacao(valor: number): string {
             <dt>{{ t('contas.estrategia') }}</dt>
             <dd data-testid="acao-estrategia-detalhe">
               <span v-if="acaoAVer.estrategia" class="badge">{{ textoEstrategia(acaoAVer.estrategia) }}</span>
+              <template v-else>—</template>
+            </dd>
+          </div>
+          <div class="detalhe__linha">
+            <dt>{{ t('contas.capitalizacao') }}</dt>
+            <dd data-testid="acao-capitalizacao-detalhe">
+              <span v-if="acaoAVer.capitalizacao" class="badge">{{ acaoAVer.capitalizacao }}</span>
               <template v-else>—</template>
             </dd>
           </div>

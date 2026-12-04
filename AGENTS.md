@@ -415,6 +415,11 @@ into `main`.
   conta, guardados em cêntimos (`preco_medio`, `preco_venda_hoje`) — e a **Estratégia**
   (`estrategia`: `Manter` ou `Acumular`, `ESTRATEGIAS_POSICAO`; NULL = sem estratégia).
   Migração `migrarEstrategiaPosicao`.
+  **Capitalização** (`capitalizacao`, select `<prefixo>-capitalizacao` no mesmo componente,
+  ao lado da Estratégia; `CAPITALIZACOES_POSICAO`: Nano Cap, Micro Cap, Small Cap, Mid Cap,
+  Large Cap, Mega Cap; NULL = sem; migração `migrarCapitalizacaoPosicao`): opcional;
+  aparece na lista (`acao-capitalizacao`), no Ver (`acao-capitalizacao-detalhe`), no PDF
+  e na pesquisa; `transferirAcoes` copia-a.
   **Moeda do ativo** (`Posicao_Investimento.sigla_da_moeda` e `taxa_cambio`, migração
   `migrarMoedaPosicao`): o mesmo componente tem o select `<prefixo>-moeda` (lista de
   moedas como no plano; por omissão a da conta). Se a moeda for diferente da conta

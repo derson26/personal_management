@@ -4,7 +4,7 @@
  * (por omissão, a da conta), a **taxa de câmbio** manual quando o ativo está
  * noutra moeda (1 {ativo} = ? {conta}, como na transferência entre moedas), o
  * preço médio e o Preço Ao Qual Venderia Hoje (PAQVH) — por unidade, na moeda do
- * ativo — e a estratégia (Manter/Acumular). Usado em `contas/posicao-inserir.vue`
+ * ativo —, a estratégia (Manter/Acumular) e a capitalização (Nano Cap ... Mega Cap). Usado em `contas/posicao-inserir.vue`
  * e no formulário de ação de `contas/inserir.vue`. Os preços chegam em unidades
  * da moeda (o formulário converte para cêntimos com `paraCentimos`).
  *
@@ -25,6 +25,8 @@ const props = defineProps<{
 const precoMedio = defineModel<number | null>('precoMedio', { default: null })
 const precoVendaHoje = defineModel<number | null>('precoVendaHoje', { default: null })
 const estrategia = defineModel<string>('estrategia', { default: '' })
+/** Capitalização de mercado ('' = sem). */
+const capitalizacao = defineModel<string>('capitalizacao', { default: '' })
 /** Sigla da moeda do ativo ('' = a da conta). */
 const moeda = defineModel<string>('moeda', { default: '' })
 const taxaCambio = defineModel<number | null>('taxaCambio', { default: null })
@@ -39,6 +41,7 @@ const ids = computed(() => ({
   medio: `${props.prefixo}-preco-medio`,
   venda: `${props.prefixo}-paqvh`,
   estrategia: `${props.prefixo}-estrategia`,
+  capitalizacao: `${props.prefixo}-capitalizacao`,
 }))
 
 /** Moeda efetiva do ativo (a da conta quando não foi escolhida). */
@@ -132,6 +135,13 @@ function convertido(valor: number | null): string {
         <option v-for="opcao in ESTRATEGIAS_POSICAO" :key="opcao" :value="opcao">
           {{ t(`contas.estrategia${opcao}`) }}
         </option>
+      </select>
+    </div>
+    <div class="campo">
+      <label :for="ids.capitalizacao">{{ t('contas.capitalizacao') }}</label>
+      <select :id="ids.capitalizacao" v-model="capitalizacao">
+        <option value="">{{ t('contas.semCapitalizacao') }}</option>
+        <option v-for="opcao in CAPITALIZACOES_POSICAO" :key="opcao" :value="opcao">{{ opcao }}</option>
       </select>
     </div>
   </div>

@@ -182,7 +182,9 @@ CREATE TABLE IF NOT EXISTS Posicao_Investimento (
   -- Moeda do ativo (os preços estão nesta moeda; NULL = moeda da conta) e taxa de
   -- câmbio manual: 1 unidade da moeda do ativo = `taxa_cambio` unidades da moeda da conta.
   sigla_da_moeda TEXT,
-  taxa_cambio REAL CHECK (taxa_cambio IS NULL OR taxa_cambio > 0)
+  taxa_cambio REAL CHECK (taxa_cambio IS NULL OR taxa_cambio > 0),
+  -- Capitalização de mercado do ativo (opcional).
+  capitalizacao TEXT CHECK (capitalizacao IS NULL OR capitalizacao IN ('Nano Cap', 'Micro Cap', 'Small Cap', 'Mid Cap', 'Large Cap', 'Mega Cap'))
 );
 
 -- Extrato de movimentos bancários de uma Conta (livro-razão).

@@ -44,6 +44,7 @@ const formAcao = reactive({
   preco_medio: null as number | null,
   preco_venda_hoje: null as number | null,
   estrategia: '',
+  capitalizacao: '',
   /** Moeda do ativo ('' = a da conta) e taxa de câmbio manual para a moeda da conta. */
   sigla_da_moeda: '',
   taxa_cambio: null as number | null,
@@ -237,6 +238,7 @@ async function guardarAcao() {
     preco_medio: formAcao.preco_medio === null ? null : paraCentimos(formAcao.preco_medio),
     preco_venda_hoje: formAcao.preco_venda_hoje === null ? null : paraCentimos(formAcao.preco_venda_hoje),
     estrategia: formAcao.estrategia || null,
+    capitalizacao: formAcao.capitalizacao || null,
     sigla_da_moeda: siglaAtivo,
     taxa_cambio: outraMoeda ? Number(formAcao.taxa_cambio) : null,
   }
@@ -253,6 +255,7 @@ async function guardarAcao() {
     formAcao.preco_medio = null
     formAcao.preco_venda_hoje = null
     formAcao.estrategia = ''
+    formAcao.capitalizacao = ''
   } catch (e) {
     erro.value = mensagemDeErro(e)
   } finally {
@@ -387,6 +390,7 @@ async function guardarAcao() {
           v-model:preco-medio="formAcao.preco_medio"
           v-model:preco-venda-hoje="formAcao.preco_venda_hoje"
           v-model:estrategia="formAcao.estrategia"
+          v-model:capitalizacao="formAcao.capitalizacao"
           v-model:moeda="formAcao.sigla_da_moeda"
           v-model:taxa-cambio="formAcao.taxa_cambio"
           prefixo="acao"

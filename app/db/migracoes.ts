@@ -409,6 +409,15 @@ export function migrarMoedaPosicao(db: Database): void {
   }
 }
 
+/** Capitalização de mercado de cada ação (Nano Cap ... Mega Cap; NULL = sem). */
+export function migrarCapitalizacaoPosicao(db: Database): void {
+  const nomes = colunas(db, 'Posicao_Investimento')
+  if (!nomes.length || nomes.includes('capitalizacao')) return
+  db.run(
+    "ALTER TABLE Posicao_Investimento ADD COLUMN capitalizacao TEXT CHECK (capitalizacao IS NULL OR capitalizacao IN ('Nano Cap', 'Micro Cap', 'Small Cap', 'Mid Cap', 'Large Cap', 'Mega Cap'))",
+  )
+}
+
 /** Tipos de rendimento que deixaram de ser rendimentos do plano (passam a movimentos do extrato). */
 export const TIPOS_RENDIMENTO_PARA_EXTRATO = ['Deposito', 'Transferência Bancária'] as const
 
@@ -460,6 +469,7 @@ export function garantirSchemaSync(db: Database, schemaSql: string): boolean {
   migrarTaxaCambio(db)
   migrarEstrategiaPosicao(db)
   migrarMoedaPosicao(db)
+  migrarCapitalizacaoPosicao(db)
   const extrato = migrarRendimentosParaExtrato(db)
   const dadosAlterados = migrarPoupancaPlano(db) || planoMoeda || extrato
 
