@@ -151,6 +151,8 @@ export type PosicaoInvestimento = {
   /** Preço Ao Qual Venderia Hoje (PAQVH), por unidade (cêntimos). */
   preco_venda_hoje: number | null
   estrategia: string | null
+  /** Capitalização de mercado (`CAPITALIZACOES_POSICAO`); NULL = sem. */
+  capitalizacao: string | null
   /** Moeda do ativo (os preços estão nesta moeda); NULL = moeda da conta. */
   sigla_da_moeda: string | null
   /** Taxa de câmbio manual: 1 unidade da moeda do ativo = `taxa_cambio` da moeda da conta. */

@@ -219,6 +219,7 @@ export const RECURSOS: Record<string, ConfigRecurso> = {
       'estrategia',
       'sigla_da_moeda',
       'taxa_cambio',
+      'capitalizacao',
     ],
     obrigatorios: ['id_conta', 'tipo', 'ticker', 'nome', 'industria', 'quantidade'],
     inteiros: ['id_conta', 'preco_medio', 'preco_venda_hoje'],

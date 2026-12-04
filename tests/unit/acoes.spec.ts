@@ -6,7 +6,7 @@ const acoes = [
   { ...base, id_posicao: 1, nome: 'zeta', ticker: 'Z' },
   { ...base, id_posicao: 2, nome: 'Água', ticker: 'A', tipo: 'ETF', isin: 'IE00B4L5Y983', estrategia: 'Manter' },
   { ...base, id_posicao: 3, nome: null, ticker: 'MSFT', estrategia: 'Acumular' },
-  { ...base, id_posicao: 4, nome: 'apple', ticker: 'AAPL', tipo: 'Obrigação' },
+  { ...base, id_posicao: 4, nome: 'apple', ticker: 'AAPL', tipo: 'Obrigação', capitalizacao: 'Mega Cap' },
 ]
 
 describe('ordenarAcoes', () => {
@@ -31,6 +31,9 @@ describe('filtrarAcoes', () => {
     expect(filtrarAcoes(acoes, 'acumular').map((a) => a.id_posicao)).toEqual([3])
     const traduzir = (e: string | null) => (e === 'Manter' ? 'Hold' : 'Accumulate')
     expect(filtrarAcoes(acoes, 'hold', traduzir).map((a) => a.id_posicao)).toEqual([2])
+  })
+  it('pesquisa pela capitalização', () => {
+    expect(filtrarAcoes(acoes, 'mega').map((a) => a.id_posicao)).toEqual([4])
   })
   it('não pesquisa pelo tipo de produto', () => {
     expect(filtrarAcoes(acoes, 'etf')).toHaveLength(0)

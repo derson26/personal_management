@@ -7,6 +7,7 @@ import {
   migrarDesafioDataInicio,
   migrarEstrategiaPosicao,
   migrarMoedaPosicao,
+  migrarCapitalizacaoPosicao,
   migrarInseridoPor,
   migrarMovimento,
   migrarTriggerAcerto,
@@ -285,5 +286,18 @@ describe('migração do Desafio (data de início)', () => {
     expect(db.exec('SELECT sigla_da_moeda, taxa_cambio FROM Posicao_Investimento')[0]!.values[0]).toEqual([null, null])
     db.run("UPDATE Posicao_Investimento SET sigla_da_moeda = 'USD', taxa_cambio = 0.92")
     expect(() => db.run('UPDATE Posicao_Investimento SET taxa_cambio = 0')).toThrow()
+  })
+
+  it('migrarCapitalizacaoPosicao acrescenta a capitalização às ações (idempotente)', () => {
+    const db = new SQL.Database()
+    db.run(`
+      CREATE TABLE Posicao_Investimento (id_posicao INTEGER PRIMARY KEY, ticker TEXT NOT NULL);
+      INSERT INTO Posicao_Investimento (ticker) VALUES ('Antiga');
+    `)
+    migrarCapitalizacaoPosicao(db)
+    migrarCapitalizacaoPosicao(db) // idempotente
+    expect(db.exec('SELECT capitalizacao FROM Posicao_Investimento')[0]!.values[0]).toEqual([null])
+    db.run("UPDATE Posicao_Investimento SET capitalizacao = 'Mega Cap'")
+    expect(() => db.run("UPDATE Posicao_Investimento SET capitalizacao = 'Giga Cap'")).toThrow()
   })
 })

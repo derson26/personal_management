@@ -101,6 +101,9 @@ export const TIPOS_POSICAO = ['Ação', 'ETF', 'Fundo', 'Obrigação', 'Cripto',
 /** Estratégia do utilizador para cada ação (posição). */
 export const ESTRATEGIAS_POSICAO = ['Manter', 'Acumular'] as const
 
+/** Capitalização de mercado de cada ação (posição). */
+export const CAPITALIZACOES_POSICAO = ['Nano Cap', 'Micro Cap', 'Small Cap', 'Mid Cap', 'Large Cap', 'Mega Cap'] as const
+
 export const TIPOS_OPERACAO = [
   'Transferência',
   'Depósito',

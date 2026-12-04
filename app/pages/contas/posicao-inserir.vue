@@ -37,6 +37,7 @@ const form = reactive({
   preco_medio: null as number | null,
   preco_venda_hoje: null as number | null,
   estrategia: '',
+  capitalizacao: '',
   /** Moeda do ativo ('' = a da conta) e taxa de câmbio manual para a moeda da conta. */
   sigla_da_moeda: '',
   taxa_cambio: null as number | null,
@@ -73,6 +74,7 @@ watch(
     form.preco_medio = registo.preco_medio === null ? null : euroDeCentimos(registo.preco_medio)
     form.preco_venda_hoje = registo.preco_venda_hoje === null ? null : euroDeCentimos(registo.preco_venda_hoje)
     form.estrategia = registo.estrategia ?? ''
+    form.capitalizacao = registo.capitalizacao ?? ''
     form.sigla_da_moeda = registo.sigla_da_moeda ?? ''
     form.taxa_cambio = registo.taxa_cambio
   },
@@ -120,6 +122,7 @@ async function guardar() {
     preco_medio: form.preco_medio === null ? null : paraCentimos(form.preco_medio),
     preco_venda_hoje: form.preco_venda_hoje === null ? null : paraCentimos(form.preco_venda_hoje),
     estrategia: form.estrategia || null,
+    capitalizacao: form.capitalizacao || null,
     sigla_da_moeda: siglaAtivo,
     taxa_cambio: outraMoeda ? Number(form.taxa_cambio) : null,
   }
@@ -144,6 +147,7 @@ async function guardar() {
     form.preco_medio = null
     form.preco_venda_hoje = null
     form.estrategia = ''
+    form.capitalizacao = ''
   } catch (e) {
     erro.value = mensagemDeErro(e)
   } finally {
@@ -223,6 +227,7 @@ async function guardar() {
         v-model:preco-medio="form.preco_medio"
         v-model:preco-venda-hoje="form.preco_venda_hoje"
         v-model:estrategia="form.estrategia"
+          v-model:capitalizacao="form.capitalizacao"
         v-model:moeda="form.sigla_da_moeda"
         v-model:taxa-cambio="form.taxa_cambio"
         prefixo="posicao"
