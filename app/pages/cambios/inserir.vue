@@ -2,7 +2,9 @@
 /**
  * Inserir câmbios: N linhas «1 [moeda] = [valor] [moeda]», com Adicionar e
  * Remover. Um par que já exista (num sentido ou no outro) é atualizado, não
- * duplicado. Com `?id=` edita esse câmbio.
+ * duplicado, e fica gravado no sentido em que o utilizador o escreveu. Com
+ * `?id=` edita esse câmbio. Depois de guardar abre o Ver com os câmbios
+ * guardados em destaque (`?guardados=<ids>`).
  */
 import type { TaxaCambio } from '~/types/dominio'
 import { arredondarTaxa, procurarCambio } from '~/utils/cambios'
@@ -83,25 +85,27 @@ async function guardar() {
 
   aGuardar.value = true
   try {
+    const guardados: number[] = []
     for (const linha of linhas.value) {
       const valor = Number(linha.valor)
+      // Grava sempre no sentido escrito («1 de = valor para»), mesmo quando o par já
+      // existia ao contrário: assim o Ver mostra-o tal como foi inserido.
+      const corpo = { sigla_destino: linha.de, sigla_moeda: linha.para, valor }
       const outro = existente(linha)
       if (outro) {
-        // Já existe (noutro sentido ou noutro registo): atualiza-o em vez de duplicar.
-        await recurso.atualizar(outro.linha.id_taxa, { valor: outro.invertida ? arredondarTaxa(1 / valor) : valor })
+        // Já existe (noutro registo): atualiza-o em vez de duplicar.
         if (id.value !== null) await recurso.remover(id.value)
+        await recurso.atualizar(outro.linha.id_taxa, corpo)
+        guardados.push(outro.linha.id_taxa)
       } else if (id.value !== null) {
-        await recurso.atualizar(id.value, { sigla_destino: linha.de, sigla_moeda: linha.para, valor })
+        await recurso.atualizar(id.value, corpo)
+        guardados.push(id.value)
       } else {
-        await recurso.criar({ sigla_destino: linha.de, sigla_moeda: linha.para, valor })
+        const criado = await recurso.criar(corpo)
+        guardados.push(criado.id_taxa)
       }
     }
-    if (emEdicao.value) {
-      await navigateTo('/cambios')
-      return
-    }
-    sucesso.value = t('cambios.guardados', { n: linhas.value.length })
-    linhas.value = [novaLinha()]
+    await navigateTo({ path: '/cambios', query: { guardados: guardados.join(',') } })
   } catch (e) {
     erro.value = mensagemDeErro(e)
   } finally {

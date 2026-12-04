@@ -881,6 +881,7 @@ export const pt = {
   'cambios.erroMoedas': 'Escolhe duas moedas diferentes em cada câmbio.',
   'cambios.erroValor': 'Indica a taxa de {de} para {para} (maior que zero).',
   'cambios.erroRepetido': 'O câmbio entre {de} e {para} está repetido.',
+  'cambios.semUso': 'Sem contas nem ações em {moedas} (pode vir da Análise integrada; remove-o se não precisares).',
   'cambios.preenchido': 'Preenchida com os teus câmbios.',
   'cambios.seraGuardado': 'Este câmbio ainda não existe: fica guardado nos teus câmbios.',
   'cambios.usarGuardado': 'Usar o câmbio guardado ({cambio})',

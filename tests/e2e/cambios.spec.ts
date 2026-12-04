@@ -18,11 +18,14 @@ test('câmbios: inserir vários, ver, editar e remover', async ({ page }) => {
   await page.getByTestId('cambio-remover-2').click()
   await expect(page.getByTestId('cambio-linha-2')).toHaveCount(0)
   await page.locator('button[type="submit"]').click()
+  // Abre o Ver com os câmbios guardados em destaque.
+  await expect(page).toHaveURL(/\/cambios\?guardados=/)
   await expect(page.locator('.aviso--ok')).toContainText('Câmbios guardados: 2.')
-
-  await page.goto('/cambios')
+  await expect(page.locator('[data-testid="cambio"][data-guardado="1"]')).toHaveCount(2)
   await expect(page.getByTestId('total-cambios')).toHaveText('2')
   await expect(page.getByTestId('cambio-texto')).toHaveText(['1 EUR = 24,5 STN', '1 EUR = 0,92569 USD'])
+  // Sem contas nestas moedas: assinalados.
+  await expect(page.getByTestId('cambio-sem-uso').first()).toContainText('EUR')
 
   // Inserir o mesmo par ao contrário atualiza o existente (não duplica).
   await page.goto('/cambios/inserir')
@@ -32,16 +35,17 @@ test('câmbios: inserir vários, ver, editar e remover', async ({ page }) => {
   await page.fill('#cambio-valor-0', '0,04')
   await page.locator('button[type="submit"]').click()
   await expect(page.locator('.aviso--ok')).toBeVisible()
-  await page.goto('/cambios')
+  // Fica no sentido em que foi escrito, primeiro e em destaque.
   await expect(page.getByTestId('total-cambios')).toHaveText('2')
-  await expect(page.getByTestId('cambio').filter({ hasText: 'STN' }).getByTestId('cambio-texto')).toHaveText('1 EUR = 25 STN')
+  await expect(page.getByTestId('cambio-texto').first()).toHaveText('1 STN = 0,04 EUR')
+  await expect(page.locator('[data-testid="cambio"][data-guardado="1"]')).toHaveCount(1)
 
   // Editar e remover.
   await page.getByTestId('cambio').filter({ hasText: 'USD' }).getByRole('link', { name: 'Editar' }).click()
   await expect(page.locator('#cambio-valor-0')).toHaveValue('0,92569')
   await page.fill('#cambio-valor-0', '0,93')
   await page.locator('button[type="submit"]').click()
-  await expect(page).toHaveURL(/\/cambios$/)
+  await expect(page).toHaveURL(/\/cambios\?guardados=/)
   await expect(page.getByTestId('cambio').filter({ hasText: 'USD' }).getByTestId('cambio-texto')).toHaveText('1 EUR = 0,93 USD')
   await page.getByTestId('cambio').filter({ hasText: 'USD' }).getByRole('button', { name: 'Remover' }).click()
   await page.click('.modal button:has-text("Confirmar")')

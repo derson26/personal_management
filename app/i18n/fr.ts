@@ -893,6 +893,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'cambios.erroMoedas': 'Choisis deux devises différentes pour chaque taux de change.',
   'cambios.erroValor': 'Indique le taux de {de} vers {para} (supérieur à zéro).',
   'cambios.erroRepetido': 'Le taux de change entre {de} et {para} est répété.',
+  'cambios.semUso': "Aucun compte ni action en {moedas} (il peut venir de l'analyse intégrée ; supprime-le si tu n'en as pas besoin).",
   'cambios.preenchido': 'Rempli avec tes taux de change.',
   'cambios.seraGuardado': "Ce taux de change n'existe pas encore : il sera enregistré dans tes taux de change.",
   'cambios.usarGuardado': 'Utiliser le taux de change enregistré ({cambio})',

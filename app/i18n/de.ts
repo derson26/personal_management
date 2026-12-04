@@ -889,6 +889,7 @@ export const de: Record<ChaveMensagem, string> = {
   'cambios.erroMoedas': 'Wähle in jedem Wechselkurs zwei verschiedene Währungen.',
   'cambios.erroValor': 'Gib den Kurs von {de} nach {para} an (größer als null).',
   'cambios.erroRepetido': 'Der Wechselkurs zwischen {de} und {para} ist doppelt.',
+  'cambios.semUso': 'Keine Konten oder Aktien in {moedas} (stammt evtl. aus der integrierten Analyse; entferne ihn, wenn du ihn nicht brauchst).',
   'cambios.preenchido': 'Aus deinen Wechselkursen übernommen.',
   'cambios.seraGuardado': 'Diesen Wechselkurs gibt es noch nicht: Er wird in deinen Wechselkursen gespeichert.',
   'cambios.usarGuardado': 'Gespeicherten Wechselkurs verwenden ({cambio})',
