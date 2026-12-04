@@ -1,3 +1,10 @@
+## [0.69.1](https://github.com/derson26/personal_management/compare/v0.69.0...v0.69.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **cambios:** mostrar os câmbios guardados tal como foram inseridos ([#82](https://github.com/derson26/personal_management/issues/82)) ([11bf9d4](https://github.com/derson26/personal_management/commit/11bf9d4cc428bb161c1329a59d690285d6da2c19))
+
 # [0.69.0](https://github.com/derson26/personal_management/compare/v0.68.0...v0.69.0) (2026-12-04)
 
 
