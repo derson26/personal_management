@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Conta, Gasto, Movimento, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
+import type { Conta, Gasto, Movimento, PercentagensPlano, Plano, ReforcoPlano, Rendimento } from '~/types/dominio'
 import { calcularPlanos, transferenciasPoupancaPorMes, type TipoCategoria } from '~/utils/plano'
 
 const { t } = useI18n()
@@ -12,6 +12,7 @@ const { data: listaRendimentos } = useDados<Rendimento>('rendimentos')
 const { data: listaGastos } = useDados<Gasto>('gastos')
 const { data: listaContas } = useDados<Conta>('contas')
 const { data: listaMovimentos } = useDados<Movimento>('movimentos')
+const { data: listaReforcos } = useDados<ReforcoPlano>('reforcos-plano')
 
 const erro = ref('')
 const sucesso = ref('')
@@ -105,10 +106,23 @@ async function editarPercentagens(idPlano: string) {
   await navigateTo(`/planos/inserir?plano=${encodeURIComponent(idPlano)}`)
 }
 
+/** Motivo (texto) para o plano não se poder apagar, ou '' (só o Ativo e sem movimentos). */
+function bloqueioApagar(plano: Plano): string {
+  if (plano.estado !== 'Ativo') return t('planos.erroSoAtivoApagar')
+  const temMovimentos = planoTemMovimentos(
+    plano,
+    listaGastos.value ?? [],
+    listaRendimentos.value ?? [],
+    listaPercentagens.value ?? [],
+    listaReforcos.value ?? [],
+  )
+  return temMovimentos ? t('erros.planoComMovimentos') : ''
+}
+
 async function apagar(idPlano: string) {
   const plano = (lista.value ?? []).find((item) => item.id_plano === idPlano)
-  if (plano && plano.estado !== 'Ativo') {
-    erro.value = t('planos.erroSoAtivoApagar')
+  if (plano && bloqueioApagar(plano)) {
+    erro.value = bloqueioApagar(plano)
     return
   }
   const nome = plano ? `${nomeDoMes(plano.mes_ano)} (${plano.sigla_da_moeda})` : idPlano
@@ -246,13 +260,21 @@ async function apagar(idPlano: string) {
           </button>
           <button
             class="btn btn--pequeno btn--perigo"
-            :disabled="plano.estado !== 'Ativo'"
-            :title="plano.estado !== 'Ativo' ? t('planos.erroSoAtivoApagar') : ''"
+            data-testid="apagar-plano"
+            :disabled="!!bloqueioApagar(plano)"
+            :title="bloqueioApagar(plano)"
             @click="apagar(plano.id_plano)"
           >
             {{ t('comum.apagar') }}
           </button>
         </div>
+        <small
+          v-if="plano.estado === 'Ativo' && bloqueioApagar(plano)"
+          class="fraco"
+          data-testid="apagar-plano-bloqueado"
+        >
+          {{ bloqueioApagar(plano) }}
+        </small>
       </li>
     </ul>
 

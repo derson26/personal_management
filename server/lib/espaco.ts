@@ -26,6 +26,7 @@ import {
 import { comRegrasDeGasto } from '../../app/db/regras-gastos'
 import { atualizarComHistoricoDeReforco } from '../../app/db/regras-plano'
 import { fotografarPoupanca } from '../../app/db/poupanca-plano'
+import { exigirContaSemMovimentos, exigirPlanoSemMovimentos } from '../../app/db/regras-apagar'
 import {
   exigirPlanoAtivoData,
   exigirPlanoAtivoRendimento,
@@ -231,6 +232,9 @@ function aplicar(ctx: ContextoBD, op: Operacao, autor: string): unknown {
       return comRegrasDeGasto(ctx, corpo, obterRecurso(ctx, config, chave), atualizar)
     }
     case 'remover':
+      // Contas e planos com movimentos não se apagam (app/db/regras-apagar.ts).
+      if (op.recurso === 'contas') exigirContaSemMovimentos(ctx, op.chave)
+      if (op.recurso === 'planos') exigirPlanoSemMovimentos(ctx, op.chave)
       return removerRecurso(ctx, configRecurso(op.recurso), String(op.chave))
     case 'investir':
       return investir(ctx, op.corpo ?? {})

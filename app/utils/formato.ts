@@ -122,6 +122,18 @@ export function formatarDataHoraUtc(valor?: string | null): string {
   return `${d(data.getDate())}/${d(data.getMonth() + 1)}/${data.getFullYear()} ${d(data.getHours())}:${d(data.getMinutes())}`
 }
 
+/**
+ * Hora local (HH:MM:SS) de uma data/hora gravada em UTC pelo SQLite
+ * (`datetime('now')`, «AAAA-MM-DD HH:MM:SS»). Usado no extrato das contas.
+ */
+export function formatarHoraUtc(valor?: string | null): string {
+  if (!valor) return ''
+  const data = new Date(`${valor.replace(' ', 'T')}Z`)
+  if (Number.isNaN(data.getTime())) return ''
+  const d = (n: number) => String(n).padStart(2, '0')
+  return `${d(data.getHours())}:${d(data.getMinutes())}:${d(data.getSeconds())}`
+}
+
 /** Data de hoje no formato "AAAA-MM-DD" (para `<input type="date">`). */
 export function dataHoje(): string {
   const agora = new Date()
