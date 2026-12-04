@@ -415,6 +415,11 @@ into `main`.
   conta, guardados em cêntimos (`preco_medio`, `preco_venda_hoje`) — e a **Estratégia**
   (`estrategia`: `Manter` ou `Acumular`, `ESTRATEGIAS_POSICAO`; NULL = sem estratégia).
   Migração `migrarEstrategiaPosicao`.
+  **Último preço** (last price, `preco_ultimo`, campo `<prefixo>-preco-ultimo` ao lado do
+  preço médio; por unidade, cêntimos na moeda do ativo; migração `migrarUltimoPrecoPosicao`):
+  opcional; aparece na lista (`acao-preco-ultimo-lista`), no Ver (`acao-preco-ultimo` e, com
+  o preço médio, o **ganho/perda ao último preço** = (último − médio) × quantidade,
+  `acao-resultado-atual`), na conversão de moeda e no PDF; `transferirAcoes` copia-o.
   **Capitalização** (`capitalizacao`, select `<prefixo>-capitalizacao` no mesmo componente,
   ao lado da Estratégia; `CAPITALIZACOES_POSICAO`: Nano Cap, Micro Cap, Small Cap, Mid Cap,
   Large Cap, Mega Cap; NULL = sem; migração `migrarCapitalizacaoPosicao`): opcional;

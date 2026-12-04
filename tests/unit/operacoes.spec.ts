@@ -550,6 +550,7 @@ describe('transferir ações entre contas de investimento', () => {
       preco_venda_hoje: 18000,
       estrategia: 'Acumular',
       capitalizacao: 'Large Cap',
+      preco_ultimo: 17000,
     }) as { id_posicao: number }
   }
   const daConta = (idConta: number) =>
@@ -579,15 +580,15 @@ describe('transferir ações entre contas de investimento', () => {
       { nome: 'Apple', quantidade: 10, industria: 'Tecnologia', data_compra: '2026-01-10' },
       { nome: 'Microsoft', quantidade: 1.5, industria: 'Tecnologia', data_compra: '2026-01-10' },
     ])
-    // A parte que passa leva o preço médio, o PAQVH, a estratégia e a capitalização.
+    // A parte que passa leva o preço médio, o último preço, o PAQVH, a estratégia e a capitalização.
     expect(
       ctx.consultar(
-        'SELECT preco_medio, preco_venda_hoje, estrategia, capitalizacao FROM Posicao_Investimento WHERE id_conta = ?',
+        'SELECT preco_medio, preco_venda_hoje, preco_ultimo, estrategia, capitalizacao FROM Posicao_Investimento WHERE id_conta = ?',
         [destino.id_conta],
       ),
     ).toEqual([
-      { preco_medio: 15000, preco_venda_hoje: 18000, estrategia: 'Acumular', capitalizacao: 'Large Cap' },
-      { preco_medio: 15000, preco_venda_hoje: 18000, estrategia: 'Acumular', capitalizacao: 'Large Cap' },
+      { preco_medio: 15000, preco_venda_hoje: 18000, preco_ultimo: 17000, estrategia: 'Acumular', capitalizacao: 'Large Cap' },
+      { preco_medio: 15000, preco_venda_hoje: 18000, preco_ultimo: 17000, estrategia: 'Acumular', capitalizacao: 'Large Cap' },
     ])
     // Não mexe em dinheiro.
     expect(ctx.consultar('SELECT COUNT(*) AS n FROM Movimento')[0]!.n).toBe(0)

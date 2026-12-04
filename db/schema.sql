@@ -178,6 +178,8 @@ CREATE TABLE IF NOT EXISTS Posicao_Investimento (
   -- Estratégia do utilizador (opcionais): preços por unidade em cêntimos, na moeda da conta.
   preco_medio INTEGER CHECK (preco_medio IS NULL OR preco_medio >= 0),
   preco_venda_hoje INTEGER CHECK (preco_venda_hoje IS NULL OR preco_venda_hoje >= 0),
+  -- Último preço (last price) por unidade, em cêntimos, na moeda do ativo.
+  preco_ultimo INTEGER CHECK (preco_ultimo IS NULL OR preco_ultimo >= 0),
   estrategia TEXT CHECK (estrategia IS NULL OR estrategia IN ('Manter', 'Acumular')),
   -- Moeda do ativo (os preços estão nesta moeda; NULL = moeda da conta) e taxa de
   -- câmbio manual: 1 unidade da moeda do ativo = `taxa_cambio` unidades da moeda da conta.

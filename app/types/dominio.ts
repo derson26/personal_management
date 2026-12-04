@@ -150,6 +150,8 @@ export type PosicaoInvestimento = {
   preco_medio: number | null
   /** Preço Ao Qual Venderia Hoje (PAQVH), por unidade (cêntimos). */
   preco_venda_hoje: number | null
+  /** Último preço (last price) por unidade (cêntimos, moeda do ativo). */
+  preco_ultimo: number | null
   estrategia: string | null
   /** Capitalização de mercado (`CAPITALIZACOES_POSICAO`); NULL = sem. */
   capitalizacao: string | null

@@ -3,7 +3,7 @@
  * Campos da moeda e da estratégia de uma ação (posição): a **moeda do ativo**
  * (por omissão, a da conta), a **taxa de câmbio** manual quando o ativo está
  * noutra moeda (1 {ativo} = ? {conta}, como na transferência entre moedas), o
- * preço médio e o Preço Ao Qual Venderia Hoje (PAQVH) — por unidade, na moeda do
+ * preço médio, o último preço (last price) e o Preço Ao Qual Venderia Hoje (PAQVH) — por unidade, na moeda do
  * ativo —, a estratégia (Manter/Acumular) e a capitalização (Nano Cap ... Mega Cap). Usado em `contas/posicao-inserir.vue`
  * e no formulário de ação de `contas/inserir.vue`. Os preços chegam em unidades
  * da moeda (o formulário converte para cêntimos com `paraCentimos`).
@@ -24,6 +24,8 @@ const props = defineProps<{
 
 const precoMedio = defineModel<number | null>('precoMedio', { default: null })
 const precoVendaHoje = defineModel<number | null>('precoVendaHoje', { default: null })
+/** Último preço (last price), por unidade, na moeda do ativo. */
+const precoUltimo = defineModel<number | null>('precoUltimo', { default: null })
 const estrategia = defineModel<string>('estrategia', { default: '' })
 /** Capitalização de mercado ('' = sem). */
 const capitalizacao = defineModel<string>('capitalizacao', { default: '' })
@@ -40,6 +42,7 @@ const ids = computed(() => ({
   taxa: `${props.prefixo}-taxa-cambio`,
   medio: `${props.prefixo}-preco-medio`,
   venda: `${props.prefixo}-paqvh`,
+  ultimo: `${props.prefixo}-preco-ultimo`,
   estrategia: `${props.prefixo}-estrategia`,
   capitalizacao: `${props.prefixo}-capitalizacao`,
 }))
@@ -115,16 +118,28 @@ function convertido(valor: number | null): string {
       <CampoNumero :id="ids.medio" v-model="precoMedio" min="0" />
     </div>
     <div class="campo">
+      <label :for="ids.ultimo">{{ t('contas.precoUltimoMoeda', { sigla }) }}</label>
+      <CampoNumero :id="ids.ultimo" v-model="precoUltimo" min="0" />
+    </div>
+  </div>
+  <div class="linha">
+    <div class="campo">
       <label :for="ids.venda" :title="t('contas.paqvh')">{{ t('contas.paqvhMoeda', { sigla }) }}</label>
       <CampoNumero :id="ids.venda" v-model="precoVendaHoje" min="0" />
     </div>
   </div>
   <p
-    v-if="outraMoeda && taxaCambio && (precoMedio !== null || precoVendaHoje !== null)"
+    v-if="outraMoeda && taxaCambio && (precoMedio !== null || precoUltimo !== null || precoVendaHoje !== null)"
     class="aviso aviso--info"
     :data-testid="`${prefixo}-conversao`"
   >
-    {{ t('contas.cambioAcaoResumo', { medio: convertido(precoMedio), paqvh: convertido(precoVendaHoje) }) }}
+    {{
+      t('contas.cambioAcaoResumo', {
+        medio: convertido(precoMedio),
+        ultimo: convertido(precoUltimo),
+        paqvh: convertido(precoVendaHoje),
+      })
+    }}
   </p>
 
   <div class="linha">

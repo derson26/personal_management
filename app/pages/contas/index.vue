@@ -349,6 +349,12 @@ function resultadoPotencial(posicao: PosicaoInvestimento): number | null {
   return Math.round((posicao.preco_venda_hoje - posicao.preco_medio) * posicao.quantidade)
 }
 
+/** Ganho/perda atual: (último preço − preço médio) × quantidade, em cêntimos (moeda do ativo). */
+function resultadoAtual(posicao: PosicaoInvestimento): number | null {
+  if (posicao.preco_medio === null || posicao.preco_ultimo === null) return null
+  return Math.round((posicao.preco_ultimo - posicao.preco_medio) * posicao.quantidade)
+}
+
 function temAcoes(idConta: number): boolean {
   return (posicoesPorConta.value[idConta]?.length ?? 0) > 0
 }
@@ -373,6 +379,7 @@ async function gerarPdfAcoes(conta: Conta): Promise<Uint8Array> {
     isin: '',
     moeda: '',
     precoMedio: '',
+    ultimo: '',
     paqvh: '',
     estrategia: '',
     capitalizacao: '',
@@ -386,6 +393,7 @@ async function gerarPdfAcoes(conta: Conta): Promise<Uint8Array> {
     isin: p.isin || '—',
     moeda: acaoNoutraMoeda(p) ? `${siglaDaAcao(p)} (${textoCambio(p)})` : siglaDaAcao(p),
     precoMedio: valorDaAcao(p.preco_medio, p),
+    ultimo: valorDaAcao(p.preco_ultimo, p),
     paqvh: valorDaAcao(p.preco_venda_hoje, p),
     estrategia: textoEstrategia(p.estrategia),
     capitalizacao: p.capitalizacao || '—',
@@ -409,6 +417,7 @@ async function gerarPdfAcoes(conta: Conta): Promise<Uint8Array> {
       { rotulo: t('contas.isin'), chave: 'isin', peso: 1.3, alinharDireita: true },
       { rotulo: t('comum.moeda'), chave: 'moeda', peso: 1.3, alinharDireita: false },
       { rotulo: t('contas.precoMedio'), chave: 'precoMedio', peso: 1.5, alinharDireita: true },
+      { rotulo: t('contas.precoUltimo'), chave: 'ultimo', peso: 1.5, alinharDireita: true },
       { rotulo: t('contas.paqvhCurto'), chave: 'paqvh', peso: 1.5, alinharDireita: true },
       { rotulo: t('contas.estrategia'), chave: 'estrategia', peso: 1.1, alinharDireita: false },
       { rotulo: t('contas.capitalizacao'), chave: 'capitalizacao', peso: 1.1, alinharDireita: false },
@@ -979,11 +988,20 @@ function setaVariacao(valor: number): string {
                       {{ formatarNumero(posicao.quantidade, 4) }} {{ t('contas.unidades') }}
                     </small>
                     <small
-                      v-if="posicao.preco_medio !== null || posicao.preco_venda_hoje !== null || posicao.estrategia || posicao.capitalizacao"
+                      v-if="
+                        posicao.preco_medio !== null ||
+                        posicao.preco_ultimo !== null ||
+                        posicao.preco_venda_hoje !== null ||
+                        posicao.estrategia ||
+                        posicao.capitalizacao
+                      "
                       data-testid="acao-estrategia"
                     >
                       <template v-if="posicao.preco_medio !== null">
                         {{ t('contas.precoMedio') }}: {{ valorDaAcao(posicao.preco_medio, posicao) }} ·
+                      </template>
+                      <template v-if="posicao.preco_ultimo !== null">
+                        <span data-testid="acao-preco-ultimo-lista">{{ t('contas.precoUltimo') }}: {{ valorDaAcao(posicao.preco_ultimo, posicao) }}</span> ·
                       </template>
                       <template v-if="posicao.preco_venda_hoje !== null">
                         {{ t('contas.paqvhCurto') }}: {{ valorDaAcao(posicao.preco_venda_hoje, posicao) }} ·
@@ -1238,6 +1256,19 @@ function setaVariacao(valor: number): string {
           <div class="detalhe__linha">
             <dt>{{ t('contas.precoMedio') }} ({{ t('contas.porUnidade') }})</dt>
             <dd data-testid="acao-preco-medio">{{ valorDaAcao(acaoAVer.preco_medio, acaoAVer) }}</dd>
+          </div>
+          <div class="detalhe__linha">
+            <dt>{{ t('contas.precoUltimo') }} ({{ t('contas.porUnidade') }})</dt>
+            <dd data-testid="acao-preco-ultimo">{{ valorDaAcao(acaoAVer.preco_ultimo, acaoAVer) }}</dd>
+          </div>
+          <div v-if="resultadoAtual(acaoAVer) !== null" class="detalhe__linha">
+            <dt>{{ t('contas.resultadoAtual') }}</dt>
+            <dd
+              data-testid="acao-resultado-atual"
+              :class="resultadoAtual(acaoAVer)! >= 0 ? 'saldo-conta__valor--positivo' : 'saldo-conta__valor--negativo'"
+            >
+              {{ valorDaAcao(resultadoAtual(acaoAVer), acaoAVer) }}
+            </dd>
           </div>
           <div class="detalhe__linha">
             <dt :title="t('contas.paqvh')">{{ t('contas.paqvh') }} ({{ t('contas.porUnidade') }})</dt>
