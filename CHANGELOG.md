@@ -1,3 +1,10 @@
+# [0.71.0](https://github.com/derson26/personal_management/compare/v0.70.0...v0.71.0) (2026-12-04)
+
+
+### Features
+
+* **contas:** não apagar contas e planos com movimentos; hora no extrato ([#84](https://github.com/derson26/personal_management/issues/84)) ([f640bb2](https://github.com/derson26/personal_management/commit/f640bb26760f47e5a83f7c69d703922f957adfeb))
+
 # [0.70.0](https://github.com/derson26/personal_management/compare/v0.69.1...v0.70.0) (2026-12-04)
 
 
