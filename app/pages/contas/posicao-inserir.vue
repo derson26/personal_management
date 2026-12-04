@@ -36,6 +36,7 @@ const form = reactive({
   data_compra: '',
   preco_medio: null as number | null,
   preco_venda_hoje: null as number | null,
+  preco_ultimo: null as number | null,
   estrategia: '',
   capitalizacao: '',
   /** Moeda do ativo ('' = a da conta) e taxa de câmbio manual para a moeda da conta. */
@@ -73,6 +74,7 @@ watch(
     form.data_compra = registo.data_compra ?? ''
     form.preco_medio = registo.preco_medio === null ? null : euroDeCentimos(registo.preco_medio)
     form.preco_venda_hoje = registo.preco_venda_hoje === null ? null : euroDeCentimos(registo.preco_venda_hoje)
+    form.preco_ultimo = registo.preco_ultimo === null ? null : euroDeCentimos(registo.preco_ultimo)
     form.estrategia = registo.estrategia ?? ''
     form.capitalizacao = registo.capitalizacao ?? ''
     form.sigla_da_moeda = registo.sigla_da_moeda ?? ''
@@ -121,6 +123,7 @@ async function guardar() {
     data_compra: form.data_compra || null,
     preco_medio: form.preco_medio === null ? null : paraCentimos(form.preco_medio),
     preco_venda_hoje: form.preco_venda_hoje === null ? null : paraCentimos(form.preco_venda_hoje),
+    preco_ultimo: form.preco_ultimo === null ? null : paraCentimos(form.preco_ultimo),
     estrategia: form.estrategia || null,
     capitalizacao: form.capitalizacao || null,
     sigla_da_moeda: siglaAtivo,
@@ -146,6 +149,7 @@ async function guardar() {
     form.data_compra = ''
     form.preco_medio = null
     form.preco_venda_hoje = null
+    form.preco_ultimo = null
     form.estrategia = ''
     form.capitalizacao = ''
   } catch (e) {
@@ -226,6 +230,7 @@ async function guardar() {
       <CamposEstrategiaAcao
         v-model:preco-medio="form.preco_medio"
         v-model:preco-venda-hoje="form.preco_venda_hoje"
+          v-model:preco-ultimo="form.preco_ultimo"
         v-model:estrategia="form.estrategia"
           v-model:capitalizacao="form.capitalizacao"
         v-model:moeda="form.sigla_da_moeda"

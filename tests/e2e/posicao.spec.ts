@@ -95,6 +95,7 @@ test('ação: preço médio, PAQVH e estratégia (gravar, ver e editar)', async 
   // Vírgula (teclado do iPhone em português) ou ponto.
   await page.fill('#posicao-preco-medio', '150,25')
   await page.fill('#posicao-paqvh', '180.5')
+  await page.fill('#posicao-preco-ultimo', '170,10')
   await page.selectOption('#posicao-estrategia', 'Acumular')
   await page.selectOption('#posicao-capitalizacao', 'Large Cap')
   await page.locator('button[type="submit"]').click()
@@ -103,7 +104,7 @@ test('ação: preço médio, PAQVH e estratégia (gravar, ver e editar)', async 
   await expect(page.locator('#posicao-capitalizacao')).toHaveValue('')
   await expect
     .poll(async () => page.evaluate(async () => window.__db!.listar('posicoes-investimento')))
-    .toMatchObject([{ nome: 'Apple Inc.', preco_medio: 15025, preco_venda_hoje: 18050, estrategia: 'Acumular', capitalizacao: 'Large Cap' }])
+    .toMatchObject([{ nome: 'Apple Inc.', preco_medio: 15025, preco_venda_hoje: 18050, estrategia: 'Acumular', capitalizacao: 'Large Cap', preco_ultimo: 17010 }])
 
   await page.goto('/contas')
   const corretora = page.locator('li.item', { hasText: 'Corretora' }).first()
@@ -111,10 +112,14 @@ test('ação: preço médio, PAQVH e estratégia (gravar, ver e editar)', async 
   await page.getByTestId('menu-acoes-conta').getByTestId('ver-acoes').click()
   await expect(page.getByTestId('acao-estrategia')).toContainText('Acumular')
   await expect(page.getByTestId('acao-capitalizacao')).toHaveText('Large Cap')
+  await expect(page.getByTestId('acao-preco-ultimo-lista')).toContainText('170,10')
   await page.getByTestId('ver-acao').click()
   const detalhe = page.getByTestId('acao-detalhe')
   await expect(detalhe.getByTestId('acao-preco-medio')).toContainText('150,25')
   await expect(detalhe.getByTestId('acao-paqvh')).toContainText('180,50')
+  await expect(detalhe.getByTestId('acao-preco-ultimo')).toContainText('170,10')
+  // (170,10 − 150,25) × 10 = 198,50
+  await expect(detalhe.getByTestId('acao-resultado-atual')).toContainText('198,50')
   // (180,50 − 150,25) × 10 = 302,50
   await expect(detalhe.getByTestId('acao-resultado-potencial')).toContainText('302,50')
   await expect(detalhe.getByTestId('acao-estrategia-detalhe')).toContainText('Acumular')
@@ -122,6 +127,7 @@ test('ação: preço médio, PAQVH e estratégia (gravar, ver e editar)', async 
 
   await detalhe.getByRole('link', { name: 'Editar' }).click()
   await expect(page.locator('#posicao-preco-medio')).toHaveValue('150,25')
+  await expect(page.locator('#posicao-preco-ultimo')).toHaveValue('170,1')
   await expect(page.locator('#posicao-estrategia')).toHaveValue('Acumular')
   await expect(page.locator('#posicao-capitalizacao')).toHaveValue('Large Cap')
   await page.selectOption('#posicao-estrategia', 'Manter')

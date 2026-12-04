@@ -527,6 +527,7 @@ export function transferirAcoes(
     data_compra: string | null
     preco_medio: number | null
     preco_venda_hoje: number | null
+    preco_ultimo: number | null
     estrategia: string | null
     capitalizacao: string | null
     sigla_da_moeda: string | null
@@ -595,6 +596,7 @@ export function transferirAcoes(
         data_compra: posicao.data_compra,
         preco_medio: posicao.preco_medio,
         preco_venda_hoje: posicao.preco_venda_hoje,
+        preco_ultimo: posicao.preco_ultimo,
         estrategia: posicao.estrategia,
         capitalizacao: posicao.capitalizacao,
         ...moeda,
