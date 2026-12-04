@@ -1,3 +1,10 @@
+# [0.72.0](https://github.com/derson26/personal_management/compare/v0.71.0...v0.72.0) (2026-12-04)
+
+
+### Features
+
+* **acoes:** campo Último preço (last price) ([#85](https://github.com/derson26/personal_management/issues/85)) ([ebb5a4f](https://github.com/derson26/personal_management/commit/ebb5a4fcf6a9b910ee81fbba1f0427ec42f75102))
+
 # [0.71.0](https://github.com/derson26/personal_management/compare/v0.70.0...v0.71.0) (2026-12-04)
 
 
