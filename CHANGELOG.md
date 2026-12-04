@@ -1,3 +1,10 @@
+# [0.70.0](https://github.com/derson26/personal_management/compare/v0.69.1...v0.70.0) (2026-12-04)
+
+
+### Features
+
+* **acoes:** campo Capitalização (Nano Cap a Mega Cap) ([#83](https://github.com/derson26/personal_management/issues/83)) ([d42304e](https://github.com/derson26/personal_management/commit/d42304e577a618a67e4bd61837ccc5aaf5ae9804))
+
 ## [0.69.1](https://github.com/derson26/personal_management/compare/v0.69.0...v0.69.1) (2026-12-04)
 
 
