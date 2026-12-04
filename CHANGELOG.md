@@ -1,3 +1,10 @@
+# [0.69.0](https://github.com/derson26/personal_management/compare/v0.68.0...v0.69.0) (2026-12-04)
+
+
+### Features
+
+* **cambios:** página de câmbios e preenchimento automático das taxas ([#81](https://github.com/derson26/personal_management/issues/81)) ([7806879](https://github.com/derson26/personal_management/commit/780687923d28878466cbea194fae574043cd4214))
+
 # [0.68.0](https://github.com/derson26/personal_management/compare/v0.67.0...v0.68.0) (2026-12-04)
 
 
