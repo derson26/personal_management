@@ -4,7 +4,7 @@ import { investir, resgatar, anularTransferencia } from '~/db/cliente'
 import { calcularMovimentosProtegidos } from '~/utils/dominio'
 import { gerarPdfAnalise, nomeAnalise, type LinhaAnalise } from '~/utils/analise'
 import { gerarPdfContas } from '~/utils/pdf-contas'
-import { filtrarAcoes, ordenarAcoes } from '~/utils/acoes'
+import { converterParaConta, filtrarAcoes, moedaDaAcao, ordenarAcoes } from '~/utils/acoes'
 
 const { t } = useI18n()
 
@@ -315,7 +315,35 @@ function textoEstrategia(estrategia: string | null): string {
   return estrategia === 'Manter' || estrategia === 'Acumular' ? t(`contas.estrategia${estrategia}`) : '—'
 }
 
-/** Ganho/perda se vendesse hoje: (PAQVH − preço médio) × quantidade, em cêntimos. */
+/** Moeda do ativo de uma ação (a da conta nas antigas). */
+function siglaDaAcao(posicao: PosicaoInvestimento): string {
+  return moedaDaAcao(posicao, siglaDaConta(posicao.id_conta))
+}
+
+/** A ação está numa moeda diferente da conta? */
+function acaoNoutraMoeda(posicao: PosicaoInvestimento): boolean {
+  return siglaDaAcao(posicao) !== siglaDaConta(posicao.id_conta)
+}
+
+/**
+ * Valor (cêntimos) na moeda do ativo e, se for outra moeda e houver taxa, o
+ * convertido para a moeda da conta: «150,00 US$ (≈ 138,00 €)».
+ */
+function valorDaAcao(centimos: number | null, posicao: PosicaoInvestimento): string {
+  if (centimos === null) return '—'
+  const texto = formatarDinheiro(centimos, siglaDaAcao(posicao))
+  if (!acaoNoutraMoeda(posicao)) return texto
+  const convertido = converterParaConta(centimos, posicao.taxa_cambio)
+  return convertido === null ? texto : `${texto} (≈ ${formatarDinheiro(convertido, siglaDaConta(posicao.id_conta))})`
+}
+
+/** «1 USD = 0,92 EUR» (ou «sem taxa de câmbio»). */
+function textoCambio(posicao: PosicaoInvestimento): string {
+  if (!posicao.taxa_cambio) return t('contas.semTaxaCambio')
+  return `1 ${siglaDaAcao(posicao)} = ${formatarNumero(posicao.taxa_cambio, 6)} ${siglaDaConta(posicao.id_conta)}`
+}
+
+/** Ganho/perda se vendesse hoje: (PAQVH − preço médio) × quantidade, em cêntimos (moeda do ativo). */
 function resultadoPotencial(posicao: PosicaoInvestimento): number | null {
   if (posicao.preco_medio === null || posicao.preco_venda_hoje === null) return null
   return Math.round((posicao.preco_venda_hoje - posicao.preco_medio) * posicao.quantidade)
@@ -336,7 +364,6 @@ function totalUnidades(idConta: number): number {
  */
 async function gerarPdfAcoes(conta: Conta): Promise<Uint8Array> {
   const posicoes = posicoesPorConta.value[conta.id_conta] ?? []
-  const sigla = conta.sigla_da_moeda
   const vazio = {
     nome: '',
     tipo: '',
@@ -344,6 +371,7 @@ async function gerarPdfAcoes(conta: Conta): Promise<Uint8Array> {
     quantidade: '',
     data: '',
     isin: '',
+    moeda: '',
     precoMedio: '',
     paqvh: '',
     estrategia: '',
@@ -355,8 +383,9 @@ async function gerarPdfAcoes(conta: Conta): Promise<Uint8Array> {
     quantidade: formatarNumero(p.quantidade, 4),
     data: p.data_compra ? formatarData(p.data_compra) : '—',
     isin: p.isin || '—',
-    precoMedio: p.preco_medio === null ? '—' : formatarDinheiro(p.preco_medio, sigla),
-    paqvh: p.preco_venda_hoje === null ? '—' : formatarDinheiro(p.preco_venda_hoje, sigla),
+    moeda: acaoNoutraMoeda(p) ? `${siglaDaAcao(p)} (${textoCambio(p)})` : siglaDaAcao(p),
+    precoMedio: valorDaAcao(p.preco_medio, p),
+    paqvh: valorDaAcao(p.preco_venda_hoje, p),
     estrategia: textoEstrategia(p.estrategia),
   }))
   const total = formatarNumero(totalUnidades(conta.id_conta), 4)
@@ -376,8 +405,9 @@ async function gerarPdfAcoes(conta: Conta): Promise<Uint8Array> {
       { rotulo: t('contas.quantidade'), chave: 'quantidade', peso: 1.1, alinharDireita: true },
       { rotulo: t('contas.dataDeCompra'), chave: 'data', peso: 1.1, alinharDireita: true },
       { rotulo: t('contas.isin'), chave: 'isin', peso: 1.3, alinharDireita: true },
-      { rotulo: t('contas.precoMedio'), chave: 'precoMedio', peso: 1.2, alinharDireita: true },
-      { rotulo: t('contas.paqvhCurto'), chave: 'paqvh', peso: 1.2, alinharDireita: true },
+      { rotulo: t('comum.moeda'), chave: 'moeda', peso: 1.3, alinharDireita: false },
+      { rotulo: t('contas.precoMedio'), chave: 'precoMedio', peso: 1.5, alinharDireita: true },
+      { rotulo: t('contas.paqvhCurto'), chave: 'paqvh', peso: 1.5, alinharDireita: true },
       { rotulo: t('contas.estrategia'), chave: 'estrategia', peso: 1.1, alinharDireita: false },
     ],
     linhas,
@@ -906,7 +936,13 @@ function setaVariacao(valor: number): string {
                     <span>
                       {{ posicao.nome || posicao.ticker }}
                       <span class="badge">{{ posicao.tipo }}</span>
+                      <span v-if="acaoNoutraMoeda(posicao)" class="badge" data-testid="acao-moeda">
+                        {{ siglaDaAcao(posicao) }}
+                      </span>
                     </span>
+                    <small v-if="acaoNoutraMoeda(posicao)" class="fraco" data-testid="acao-cambio">
+                      {{ t('contas.taxaCambio') }}: {{ textoCambio(posicao) }}
+                    </small>
                     <small>
                       <template v-if="posicao.industria">{{ posicao.industria }} · </template>
                       {{ formatarNumero(posicao.quantidade, 4) }} {{ t('contas.unidades') }}
@@ -916,10 +952,10 @@ function setaVariacao(valor: number): string {
                       data-testid="acao-estrategia"
                     >
                       <template v-if="posicao.preco_medio !== null">
-                        {{ t('contas.precoMedio') }}: {{ formatarDinheiro(posicao.preco_medio, conta.sigla_da_moeda) }} ·
+                        {{ t('contas.precoMedio') }}: {{ valorDaAcao(posicao.preco_medio, posicao) }} ·
                       </template>
                       <template v-if="posicao.preco_venda_hoje !== null">
-                        {{ t('contas.paqvhCurto') }}: {{ formatarDinheiro(posicao.preco_venda_hoje, conta.sigla_da_moeda) }} ·
+                        {{ t('contas.paqvhCurto') }}: {{ valorDaAcao(posicao.preco_venda_hoje, posicao) }} ·
                       </template>
                       <span v-if="posicao.estrategia" class="badge">{{ textoEstrategia(posicao.estrategia) }}</span>
                     </small>
@@ -1160,16 +1196,20 @@ function setaVariacao(valor: number): string {
             <dd>{{ acaoAVer.isin || '—' }}</dd>
           </div>
           <div class="detalhe__linha">
+            <dt>{{ t('contas.moedaAtivo') }}</dt>
+            <dd data-testid="acao-moeda-detalhe">{{ siglaDaAcao(acaoAVer) }}</dd>
+          </div>
+          <div v-if="acaoNoutraMoeda(acaoAVer)" class="detalhe__linha">
+            <dt>{{ t('contas.taxaCambio') }}</dt>
+            <dd data-testid="acao-cambio-detalhe">{{ textoCambio(acaoAVer) }}</dd>
+          </div>
+          <div class="detalhe__linha">
             <dt>{{ t('contas.precoMedio') }} ({{ t('contas.porUnidade') }})</dt>
-            <dd data-testid="acao-preco-medio">
-              {{ acaoAVer.preco_medio === null ? '—' : formatarDinheiro(acaoAVer.preco_medio, siglaDaConta(acaoAVer.id_conta)) }}
-            </dd>
+            <dd data-testid="acao-preco-medio">{{ valorDaAcao(acaoAVer.preco_medio, acaoAVer) }}</dd>
           </div>
           <div class="detalhe__linha">
             <dt :title="t('contas.paqvh')">{{ t('contas.paqvh') }} ({{ t('contas.porUnidade') }})</dt>
-            <dd data-testid="acao-paqvh">
-              {{ acaoAVer.preco_venda_hoje === null ? '—' : formatarDinheiro(acaoAVer.preco_venda_hoje, siglaDaConta(acaoAVer.id_conta)) }}
-            </dd>
+            <dd data-testid="acao-paqvh">{{ valorDaAcao(acaoAVer.preco_venda_hoje, acaoAVer) }}</dd>
           </div>
           <div v-if="resultadoPotencial(acaoAVer) !== null" class="detalhe__linha">
             <dt>{{ t('contas.resultadoPotencial') }}</dt>
@@ -1177,7 +1217,7 @@ function setaVariacao(valor: number): string {
               data-testid="acao-resultado-potencial"
               :class="resultadoPotencial(acaoAVer)! >= 0 ? 'saldo-conta__valor--positivo' : 'saldo-conta__valor--negativo'"
             >
-              {{ formatarDinheiro(resultadoPotencial(acaoAVer), siglaDaConta(acaoAVer.id_conta)) }}
+              {{ valorDaAcao(resultadoPotencial(acaoAVer), acaoAVer) }}
             </dd>
           </div>
           <div class="detalhe__linha">

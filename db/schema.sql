@@ -178,7 +178,11 @@ CREATE TABLE IF NOT EXISTS Posicao_Investimento (
   -- Estratégia do utilizador (opcionais): preços por unidade em cêntimos, na moeda da conta.
   preco_medio INTEGER CHECK (preco_medio IS NULL OR preco_medio >= 0),
   preco_venda_hoje INTEGER CHECK (preco_venda_hoje IS NULL OR preco_venda_hoje >= 0),
-  estrategia TEXT CHECK (estrategia IS NULL OR estrategia IN ('Manter', 'Acumular'))
+  estrategia TEXT CHECK (estrategia IS NULL OR estrategia IN ('Manter', 'Acumular')),
+  -- Moeda do ativo (os preços estão nesta moeda; NULL = moeda da conta) e taxa de
+  -- câmbio manual: 1 unidade da moeda do ativo = `taxa_cambio` unidades da moeda da conta.
+  sigla_da_moeda TEXT,
+  taxa_cambio REAL CHECK (taxa_cambio IS NULL OR taxa_cambio > 0)
 );
 
 -- Extrato de movimentos bancários de uma Conta (livro-razão).

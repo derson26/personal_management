@@ -394,6 +394,21 @@ export function migrarEstrategiaPosicao(db: Database): void {
   }
 }
 
+/**
+ * Moeda do ativo de cada ação (posição) e a taxa de câmbio manual para a moeda
+ * da conta. As ações antigas ficam com NULL (= moeda da conta).
+ */
+export function migrarMoedaPosicao(db: Database): void {
+  const nomes = colunas(db, 'Posicao_Investimento')
+  if (!nomes.length) return
+  if (!nomes.includes('sigla_da_moeda')) db.run('ALTER TABLE Posicao_Investimento ADD COLUMN sigla_da_moeda TEXT')
+  if (!nomes.includes('taxa_cambio')) {
+    db.run(
+      'ALTER TABLE Posicao_Investimento ADD COLUMN taxa_cambio REAL CHECK (taxa_cambio IS NULL OR taxa_cambio > 0)',
+    )
+  }
+}
+
 /** Tipos de rendimento que deixaram de ser rendimentos do plano (passam a movimentos do extrato). */
 export const TIPOS_RENDIMENTO_PARA_EXTRATO = ['Deposito', 'Transferência Bancária'] as const
 
@@ -444,6 +459,7 @@ export function garantirSchemaSync(db: Database, schemaSql: string): boolean {
   migrarReforcoPlano(db)
   migrarTaxaCambio(db)
   migrarEstrategiaPosicao(db)
+  migrarMoedaPosicao(db)
   const extrato = migrarRendimentosParaExtrato(db)
   const dadosAlterados = migrarPoupancaPlano(db) || planoMoeda || extrato
 

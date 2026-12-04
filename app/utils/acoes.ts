@@ -38,3 +38,18 @@ export function filtrarAcoes<T extends Pick<PosicaoInvestimento, 'nome' | 'ticke
     return campos.some((campo) => normalizar(campo).includes(termo))
   })
 }
+
+/** Moeda do ativo de uma ação: a gravada ou, nas antigas, a da conta. */
+export function moedaDaAcao(posicao: Pick<PosicaoInvestimento, 'sigla_da_moeda'>, siglaConta: string): string {
+  return posicao.sigla_da_moeda || siglaConta
+}
+
+/**
+ * Converte um valor (cêntimos) da moeda do ativo para a moeda da conta com a
+ * taxa manual (1 unidade do ativo = `taxa` da conta). `null` sem valor ou sem
+ * taxa válida.
+ */
+export function converterParaConta(centimos: number | null, taxa: number | null | undefined): number | null {
+  if (centimos === null || !taxa || !Number.isFinite(taxa) || taxa <= 0) return null
+  return Math.round(centimos * taxa)
+}

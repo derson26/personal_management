@@ -6,6 +6,7 @@ import {
   garantirSchemaSync,
   migrarDesafioDataInicio,
   migrarEstrategiaPosicao,
+  migrarMoedaPosicao,
   migrarInseridoPor,
   migrarMovimento,
   migrarTriggerAcerto,
@@ -271,5 +272,18 @@ describe('migração do Desafio (data de início)', () => {
     db.run("UPDATE Posicao_Investimento SET preco_medio = 1050, preco_venda_hoje = 1200, estrategia = 'Acumular'")
     expect(() => db.run("UPDATE Posicao_Investimento SET estrategia = 'Vender'")).toThrow()
     expect(() => db.run('UPDATE Posicao_Investimento SET preco_medio = -1')).toThrow()
+  })
+
+  it('migrarMoedaPosicao acrescenta a moeda e a taxa de câmbio às ações (idempotente)', () => {
+    const db = new SQL.Database()
+    db.run(`
+      CREATE TABLE Posicao_Investimento (id_posicao INTEGER PRIMARY KEY, ticker TEXT NOT NULL);
+      INSERT INTO Posicao_Investimento (ticker) VALUES ('Antiga');
+    `)
+    migrarMoedaPosicao(db)
+    migrarMoedaPosicao(db) // idempotente
+    expect(db.exec('SELECT sigla_da_moeda, taxa_cambio FROM Posicao_Investimento')[0]!.values[0]).toEqual([null, null])
+    db.run("UPDATE Posicao_Investimento SET sigla_da_moeda = 'USD', taxa_cambio = 0.92")
+    expect(() => db.run('UPDATE Posicao_Investimento SET taxa_cambio = 0')).toThrow()
   })
 })

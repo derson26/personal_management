@@ -394,7 +394,22 @@ into `main`.
   **Preço médio** e **Preço Ao Qual Venderia Hoje (PAQVH)** — por unidade, na moeda da
   conta, guardados em cêntimos (`preco_medio`, `preco_venda_hoje`) — e a **Estratégia**
   (`estrategia`: `Manter` ou `Acumular`, `ESTRATEGIAS_POSICAO`; NULL = sem estratégia).
-  Migração `migrarEstrategiaPosicao`. A lista de ações mostra-os
+  Migração `migrarEstrategiaPosicao`.
+  **Moeda do ativo** (`Posicao_Investimento.sigla_da_moeda` e `taxa_cambio`, migração
+  `migrarMoedaPosicao`): o mesmo componente tem o select `<prefixo>-moeda` (lista de
+  moedas como no plano; por omissão a da conta). Se a moeda for diferente da conta
+  aparece o campo `<prefixo>-taxa-cambio` («1 USD = ? EUR», taxa **manual**: quanto
+  vale 1 unidade do ativo na moeda da conta, como na transferência entre moedas) e
+  a conversão reativa dos preços (`<prefixo>-conversao`). Os preços ficam em
+  cêntimos **na moeda do ativo**; convertido = `round(valor × taxa)`
+  (`converterParaConta`, `moedaDaAcao` em `app/utils/acoes.ts`; NULL nas antigas =
+  moeda da conta). Ao editar, mudar a moeda mostra o campo da taxa. O servidor
+  (`normalizarMoedaPosicao` em `app/db/regras-operacoes.ts`) grava sempre a sigla,
+  exige a taxa (> 0) noutra moeda e põe-na a NULL na moeda da conta. A lista mostra
+  a moeda (`acao-moeda`) e a taxa (`acao-cambio`), os preços com «(≈ X €)»; o
+  detalhe, a moeda, a taxa e o ganho/perda convertido; o PDF tem a coluna Moeda.
+  `transferirAcoes` leva a moeda; a taxa mantém-se se o destino tiver a moeda da
+  origem e fica NULL se o destino estiver na moeda do ativo. A lista de ações mostra-os
   (`data-testid="acao-estrategia"`); o modal Ver mostra-os e, com os dois preços, o
   **ganho/perda se vendesse hoje** = (PAQVH − preço médio) × quantidade
   (`acao-resultado-potencial`, verde/vermelho). O PDF das ações tem as três colunas (A4

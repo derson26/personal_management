@@ -44,6 +44,9 @@ const formAcao = reactive({
   preco_medio: null as number | null,
   preco_venda_hoje: null as number | null,
   estrategia: '',
+  /** Moeda do ativo ('' = a da conta) e taxa de câmbio manual para a moeda da conta. */
+  sigla_da_moeda: '',
+  taxa_cambio: null as number | null,
 })
 
 /** No tipo Investimento, alterna entre registar ação e criar conta. */
@@ -215,6 +218,12 @@ async function guardarAcao() {
     erro.value = t('comum.erroQuantidade')
     return
   }
+  const siglaAtivo = formAcao.sigla_da_moeda || siglaAcao.value
+  const outraMoeda = siglaAtivo !== siglaAcao.value
+  if (outraMoeda && !(Number(formAcao.taxa_cambio) > 0)) {
+    erro.value = t('contas.erroCambioAcao', { moeda: siglaAtivo, conta: siglaAcao.value })
+    return
+  }
 
   const corpo = {
     id_conta: Number(formAcao.id_conta),
@@ -228,6 +237,8 @@ async function guardarAcao() {
     preco_medio: formAcao.preco_medio === null ? null : paraCentimos(formAcao.preco_medio),
     preco_venda_hoje: formAcao.preco_venda_hoje === null ? null : paraCentimos(formAcao.preco_venda_hoje),
     estrategia: formAcao.estrategia || null,
+    sigla_da_moeda: siglaAtivo,
+    taxa_cambio: outraMoeda ? Number(formAcao.taxa_cambio) : null,
   }
 
   aProcessar.value = true
@@ -376,8 +387,10 @@ async function guardarAcao() {
           v-model:preco-medio="formAcao.preco_medio"
           v-model:preco-venda-hoje="formAcao.preco_venda_hoje"
           v-model:estrategia="formAcao.estrategia"
+          v-model:moeda="formAcao.sigla_da_moeda"
+          v-model:taxa-cambio="formAcao.taxa_cambio"
           prefixo="acao"
-          :sigla="siglaAcao"
+          :sigla-conta="siglaAcao"
         />
 
         <div class="acoes">
