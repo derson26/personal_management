@@ -7,7 +7,14 @@
  * ativo — e a estratégia (Manter/Acumular). Usado em `contas/posicao-inserir.vue`
  * e no formulário de ação de `contas/inserir.vue`. Os preços chegam em unidades
  * da moeda (o formulário converte para cêntimos com `paraCentimos`).
+ *
+ * A taxa vem dos câmbios do utilizador (`/cambios`): ao escolher a moeda (ou se o
+ * campo estiver vazio) é preenchida com o câmbio guardado; se ainda não existir,
+ * o servidor guarda a que for usada.
  */
+import type { TaxaCambio } from '~/types/dominio'
+import { taxaEntre } from '~/utils/cambios'
+
 const props = defineProps<{
   /** Prefixo dos ids dos campos (`posicao` → `#posicao-preco-medio`, ...). */
   prefixo: string
@@ -24,6 +31,7 @@ const taxaCambio = defineModel<number | null>('taxaCambio', { default: null })
 
 const { t } = useI18n()
 const { moedas } = useMoedas()
+const { data: taxas } = useDados<TaxaCambio>('taxas-cambio')
 
 const ids = computed(() => ({
   moeda: `${props.prefixo}-moeda`,
@@ -37,6 +45,26 @@ const ids = computed(() => ({
 const sigla = computed(() => moeda.value || props.siglaConta)
 const outraMoeda = computed(() => sigla.value !== props.siglaConta)
 
+/** Câmbio guardado de 1 {ativo} em {conta} (`null` se não existir). */
+const cambioGuardado = computed(() => (outraMoeda.value ? taxaEntre(taxas.value, sigla.value, props.siglaConta) : null))
+
+/** O utilizador escolheu outra moeda: usa o câmbio guardado dessa moeda (ou limpa). */
+function escolherMoeda(nova: string) {
+  moeda.value = nova
+  taxaCambio.value = nova === props.siglaConta ? null : taxaEntre(taxas.value, nova, props.siglaConta)
+}
+
+// Campo vazio (câmbios carregados depois, ou outra conta): preenche com o guardado.
+watch(
+  [cambioGuardado, outraMoeda],
+  () => {
+    if (outraMoeda.value && taxaCambio.value === null && cambioGuardado.value !== null) {
+      taxaCambio.value = cambioGuardado.value
+    }
+  },
+  { immediate: true },
+)
+
 /** Preço convertido para a moeda da conta (texto), ou «—». */
 function convertido(valor: number | null): string {
   const centimos = converterParaConta(valor === null ? null : paraCentimos(valor), taxaCambio.value)
@@ -48,7 +76,7 @@ function convertido(valor: number | null): string {
   <div class="linha">
     <div class="campo">
       <label :for="ids.moeda">{{ t('contas.moedaAtivo') }}</label>
-      <select :id="ids.moeda" :value="sigla" @change="moeda = ($event.target as HTMLSelectElement).value">
+      <select :id="ids.moeda" :value="sigla" @change="escolherMoeda(($event.target as HTMLSelectElement).value)">
         <option v-for="item in moedas" :key="item.sigla" :value="item.sigla">
           {{ item.moeda }} ({{ item.sigla }})
         </option>
@@ -61,6 +89,21 @@ function convertido(valor: number | null): string {
   </div>
   <template v-if="outraMoeda">
     <small class="fraco">{{ t('contas.cambioAcaoAjuda', { moeda: sigla, conta: siglaConta }) }}</small>
+    <small v-if="cambioGuardado === null" class="fraco" :data-testid="`${prefixo}-cambio-novo`">
+      {{ t('cambios.seraGuardado') }}
+    </small>
+    <small v-else-if="taxaCambio === cambioGuardado" class="fraco" :data-testid="`${prefixo}-cambio-guardado`">
+      {{ t('cambios.preenchido') }}
+    </small>
+    <button
+      v-else
+      class="btn btn--pequeno"
+      type="button"
+      :data-testid="`${prefixo}-usar-cambio`"
+      @click="taxaCambio = cambioGuardado"
+    >
+      {{ t('cambios.usarGuardado', { cambio: `1 ${sigla} = ${formatarNumero(cambioGuardado, 6)} ${siglaConta}` }) }}
+    </button>
   </template>
 
   <div class="linha">

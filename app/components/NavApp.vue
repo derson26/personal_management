@@ -12,6 +12,7 @@ const inserir: Seccao[] = [
   { rotulo: 'nav.contas', to: '/contas/inserir', icone: '🏦' },
   { rotulo: 'nav.rendimentos', to: '/rendimentos/inserir', icone: '💰' },
   { rotulo: 'nav.gastos', to: '/gastos/inserir', icone: '💸' },
+  { rotulo: 'nav.cambios', to: '/cambios/inserir', icone: '💱' },
   { rotulo: 'nav.desafios', to: '/desafios', icone: '🎯' },
 ]
 
@@ -21,6 +22,7 @@ const ver: Seccao[] = [
   { rotulo: 'nav.contas', to: '/contas', icone: '🏦' },
   { rotulo: 'nav.rendimentos', to: '/rendimentos', icone: '💰' },
   { rotulo: 'nav.gastos', to: '/gastos', icone: '💸' },
+  { rotulo: 'nav.cambios', to: '/cambios', icone: '💱' },
   { rotulo: 'nav.desafios', to: '/desafios', icone: '🎯' },
 ]
 

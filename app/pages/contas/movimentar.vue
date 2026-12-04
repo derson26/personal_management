@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { Conta, Movimento } from '~/types/dominio'
+import type { Conta, Movimento, TaxaCambio } from '~/types/dominio'
+import { taxaEntre } from '~/utils/cambios'
 import { levantamento as levantar, transferencia as transferir } from '~/db/cliente'
 
 const { t } = useI18n()
@@ -36,7 +37,7 @@ const transferencia = reactive({
   valor: 0,
   taxa: 0,
   /** Quanto vale 1 unidade da moeda de origem na moeda de destino (só entre moedas diferentes). */
-  cambio: 0,
+  cambio: null as number | null,
   descricao: '',
 })
 
@@ -150,6 +151,37 @@ const comCambio = computed(
 )
 
 const siglaOrigem = computed(() => contaOrigemSelecionada.value?.sigla_da_moeda ?? MOEDA_PADRAO)
+
+// Câmbios do utilizador (`/cambios`): a taxa entre as duas moedas é preenchida
+// automaticamente; se ainda não existir, o servidor guarda a que for usada.
+const { data: taxas } = useDados<TaxaCambio>('taxas-cambio')
+const parCambio = computed(() =>
+  comCambio.value ? `${contaOrigemSelecionada.value!.sigla_da_moeda}|${contaDestinoSelecionada.value!.sigla_da_moeda}` : '',
+)
+const cambioGuardado = computed(() =>
+  comCambio.value
+    ? taxaEntre(taxas.value, contaOrigemSelecionada.value!.sigla_da_moeda, contaDestinoSelecionada.value!.sigla_da_moeda)
+    : null,
+)
+let ultimoParCambio = ''
+watch(
+  [parCambio, cambioGuardado],
+  () => {
+    if (!parCambio.value) {
+      ultimoParCambio = ''
+      return
+    }
+    // Outro par de moedas: usa o câmbio guardado (ou limpa o campo).
+    if (parCambio.value !== ultimoParCambio) {
+      ultimoParCambio = parCambio.value
+      transferencia.cambio = cambioGuardado.value
+      return
+    }
+    // Os câmbios chegaram depois: preenche se o campo estiver vazio.
+    if (!(Number(transferencia.cambio) > 0) && cambioGuardado.value) transferencia.cambio = cambioGuardado.value
+  },
+  { immediate: true },
+)
 
 /** Valor que entra na conta de destino (em cêntimos), já convertido. */
 const valorConvertido = computed(() => {
@@ -625,6 +657,12 @@ async function guardarTransferencia() {
                 destino: contaDestinoSelecionada.sigla_da_moeda,
               })
             }}
+          </small>
+          <small v-if="cambioGuardado === null" class="fraco" data-testid="trans-cambio-novo">
+            {{ t('cambios.seraGuardado') }}
+          </small>
+          <small v-else-if="Number(transferencia.cambio) === cambioGuardado" class="fraco" data-testid="trans-cambio-guardado">
+            {{ t('cambios.preenchido') }}
           </small>
           <p class="aviso aviso--info" data-testid="trans-cambio-resumo">
             {{

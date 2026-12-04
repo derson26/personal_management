@@ -193,6 +193,11 @@ describe('moeda das ações (posições)', () => {
     const corpo: Record<string, unknown> = { id_conta: id, sigla_da_moeda: 'usd', taxa_cambio: '0.92' }
     normalizarMoedaPosicao(ctx, corpo, null)
     expect(corpo).toMatchObject({ sigla_da_moeda: 'USD', taxa_cambio: 0.92 })
+    // A taxa fica nos câmbios (1 USD = 0,92 EUR), uma só vez.
+    normalizarMoedaPosicao(ctx, { id_conta: id, sigla_da_moeda: 'USD', taxa_cambio: 0.95 }, null)
+    expect(ctx.consultar('SELECT sigla_destino, sigla_moeda, valor FROM Taxa_Cambio')).toEqual([
+      { sigla_destino: 'USD', sigla_moeda: 'EUR', valor: 0.92 },
+    ])
   })
 
   it('ao editar usa a moeda e a taxa que a ação já tinha', () => {

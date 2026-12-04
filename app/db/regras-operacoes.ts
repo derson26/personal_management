@@ -13,6 +13,7 @@
  */
 import { ErroRecurso, type ContextoBD, type Linha } from './repositorio'
 import { ERRO_MOEDA_CONTA, siglaDaConta } from './regras-gastos'
+import { registarCambioSeNaoExistir } from './cambios'
 
 export const ERRO_RENDIMENTO_SEM_PLANO = 'Só podes registar rendimentos no plano ativo.'
 export const ERRO_TIPO_RENDIMENTO =
@@ -93,6 +94,9 @@ export function normalizarMoedaPosicao(ctx: ContextoBD, corpo: Record<string, un
   const taxa = Number(corpo.taxa_cambio !== undefined ? corpo.taxa_cambio : atual?.taxa_cambio)
   if (!Number.isFinite(taxa) || taxa <= 0) throw new ErroRecurso(ERRO_TAXA_CAMBIO_ACAO)
   corpo.taxa_cambio = taxa
+  // A taxa fica nos câmbios do utilizador, se o par ainda não existir (se a escrita
+  // da ação falhar, o servidor descarta a operação inteira).
+  registarCambioSeNaoExistir(ctx, sigla, siglaConta, taxa)
 }
 
 /** Depósitos (e acertos do formulário de depósito) não precisam de plano. */
