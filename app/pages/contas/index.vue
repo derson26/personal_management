@@ -580,8 +580,20 @@ async function apagarMovimento(mov: Movimento) {
   }
 }
 
+/** Motivo (texto) para a conta não se poder apagar, ou '' (regra do servidor: `regras-apagar.ts`). */
+function bloqueioApagar(conta: Conta): string {
+  const motivo = bloqueioApagarConta(conta.id_conta, listaMovimentos.value ?? [], listaPosicoes.value ?? [])
+  if (motivo === 'movimentos') return t('erros.contaComMovimentos')
+  if (motivo === 'acoes') return t('erros.contaComAcoes')
+  return ''
+}
+
 async function apagar(conta: Conta) {
   fecharMenu()
+  if (bloqueioApagar(conta)) {
+    erro.value = bloqueioApagar(conta)
+    return
+  }
   if (!(await confirmar(t('contas.confirmarApagarConta', { nome: conta.nome })))) return
   erro.value = ''
   sucesso.value = ''
@@ -786,7 +798,18 @@ function setaVariacao(valor: number): string {
                     {{ simboloDeMoeda(conta.sigla_da_moeda) }} {{ t('contas.transferir') }}
                   </span>
                 </template>
-                <button class="menu__perigo" @click="apagar(conta)">{{ t('comum.apagar') }}</button>
+                <button
+                  class="menu__perigo"
+                  data-testid="apagar-conta"
+                  :disabled="!!bloqueioApagar(conta)"
+                  :title="bloqueioApagar(conta)"
+                  @click="apagar(conta)"
+                >
+                  {{ t('comum.apagar') }}
+                </button>
+                <small v-if="bloqueioApagar(conta)" class="menu__nota" data-testid="apagar-conta-bloqueado">
+                  {{ bloqueioApagar(conta) }}
+                </small>
               </div>
               </div>
               </Teleport>
@@ -834,6 +857,11 @@ function setaVariacao(valor: number): string {
                   </span>
                   <small>
                     {{ mov.tipo_operacao }} · {{ formatarData(mov.data) }}
+                    <span
+                      v-if="formatarHoraUtc(mov.criado_em)"
+                      data-testid="movimento-hora"
+                      :title="t('contas.registadoEm', { quando: formatarDataHoraUtc(mov.criado_em) })"
+                    >{{ formatarHoraUtc(mov.criado_em) }}</span>
                     <template v-if="nomeContraparte(mov)">
                       · {{ mov.valor >= 0 ? t('contas.recebidoDe') : t('contas.enviadoPara') }}
                       {{ nomeContraparte(mov) }}
@@ -863,7 +891,7 @@ function setaVariacao(valor: number): string {
                       <div class="menu__cabecalho">
                         <span class="menu__titulo">
                           {{ mov.descricao || mov.tipo_operacao }}
-                          <small>{{ conta.nome }} · {{ formatarData(mov.data) }}</small>
+                          <small>{{ conta.nome }} · {{ formatarData(mov.data) }} {{ formatarHoraUtc(mov.criado_em) }}</small>
                         </span>
                         <button class="menu__fechar" :aria-label="t('comum.fechar')" @click="fecharMenu">✕</button>
                       </div>

@@ -513,6 +513,16 @@ into `main`.
   `Comissão` («Taxa de levantamento») na Ordem. Apagar uma das pernas no extrato
   anula as duas (`anularTransferencia`); a taxa fica. Não precisa de plano e não é
   um gasto (o dinheiro continua do utilizador, na carteira).
+- **Contas e planos com movimentos não se apagam** (`app/db/regras-apagar.ts`, aplicado
+  no servidor em cada `remover` de `contas`/`planos`; no cliente `app/utils/apagar.ts`):
+  uma conta com movimentos no extrato (também como contraparte de uma transferência),
+  gastos ou rendimentos (`ERRO_CONTA_COM_MOVIMENTOS`) ou com ações
+  (`ERRO_CONTA_COM_ACOES`) fica com o **Apagar** do menu Ações desativado
+  (`apagar-conta`) e a explicação por baixo (`apagar-conta-bloqueado`). Um plano com
+  gastos, rendimentos ou reforços (valores ou histórico, `ERRO_PLANO_COM_MOVIMENTOS`)
+  também (`apagar-plano`, `apagar-plano-bloqueado`). «Apagar dados» no backup não muda.
+- **Hora no extrato**: cada movimento mostra, a seguir à data, a hora local da gravação
+  (`Movimento.criado_em`, UTC) em HH:MM:SS (`formatarHoraUtc`, `movimento-hora`).
 - **Investir/resgatar**: investir cria movimento com `origem_investimento = 1`
   (trigger `trg_movimento_investimento_reverter` reverte `valor_investido` ao apagar).
 

@@ -770,6 +770,13 @@ optgroup {
   color: var(--texto-fraco);
 }
 
+.menu__lista .menu__nota {
+  display: block;
+  padding: 0 0.6rem 0.4rem;
+  color: var(--texto-fraco);
+  font-size: 0.78rem;
+}
+
 .menu__lista .menu__desabilitado {
   display: block;
   text-align: left;
