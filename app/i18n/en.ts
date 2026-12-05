@@ -328,6 +328,8 @@ export const en: Record<ChaveMensagem, string> = {
   'contas.variacaoPrecoMoeda': 'Price change ({sigla})',
   'contas.variacaoPrecoAjuda': 'Calculated: last price − average price (per unit), in value and %. Not editable.',
   'contas.variacaoPrecoVazio': 'Fill in the average price and the last price',
+  'contas.pdfTotaisNota': 'Average price, last price and change totals = price × quantity of each share, in {sigla}.',
+  'contas.pdfTotaisSemCambio': '{n} share(s) in another currency without an exchange rate were left out of the totals.',
   'contas.paqvh': 'Price I Would Sell At Today (PAQVH)',
   'contas.paqvhCurto': 'PAQVH',
   'contas.paqvhMoeda': 'Price I Would Sell At Today — PAQVH ({sigla})',

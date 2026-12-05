@@ -85,3 +85,63 @@ export function textoVariacaoPreco(variacao: VariacaoPreco | null, sigla: string
   if (variacao.percentagem === null) return valor
   return `${valor} (${sinal(variacao.percentagem)}${formatarNumero(variacao.percentagem, 2)}%)`
 }
+
+/** «↑» se subiu, «↓» se desceu, «→» sem variação (o PDF desenha-as como triângulos). */
+export function setaVariacao(valor: number): string {
+  return valor > 0 ? '↑' : valor < 0 ? '↓' : '→'
+}
+
+/** Totais das ações de uma conta (preço × quantidade), na moeda da conta. */
+export interface TotaisAcoes {
+  /** Soma de preço médio × quantidade (cêntimos). */
+  medio: number
+  /** Soma de último preço × quantidade (cêntimos). */
+  ultimo: number
+  /** Variação das ações com os dois preços: (último − médio) × quantidade; `null` se nenhuma tiver os dois. */
+  variacao: VariacaoPreco | null
+  /** Ações noutra moeda sem taxa de câmbio (ficam fora dos totais). */
+  semCambio: number
+}
+
+type PosicaoTotal = Pick<
+  PosicaoInvestimento,
+  'quantidade' | 'preco_medio' | 'preco_ultimo' | 'sigla_da_moeda' | 'taxa_cambio'
+>
+
+/**
+ * Totais do preço médio, do último preço e da variação das ações, ponderados pela
+ * quantidade e convertidos para a moeda da conta (as ações noutra moeda usam a sua
+ * taxa; sem taxa ficam de fora e contam em `semCambio`). A % da variação é sobre o
+ * total ao preço médio das ações que têm os dois preços.
+ */
+export function totaisAcoes(posicoes: readonly PosicaoTotal[], siglaConta: string): TotaisAcoes {
+  let medio = 0
+  let ultimo = 0
+  let variacao = 0
+  let baseVariacao = 0
+  let comVariacao = false
+  let semCambio = 0
+  for (const p of posicoes) {
+    const noutraMoeda = moedaDaAcao(p, siglaConta) !== siglaConta
+    const naConta = (centimos: number | null): number | null => {
+      if (centimos === null) return null
+      const total = centimos * p.quantidade
+      return noutraMoeda ? converterParaConta(total, p.taxa_cambio) : Math.round(total)
+    }
+    if (noutraMoeda && !(Number(p.taxa_cambio) > 0)) {
+      if (p.preco_medio !== null || p.preco_ultimo !== null) semCambio++
+      continue
+    }
+    const m = naConta(p.preco_medio)
+    const u = naConta(p.preco_ultimo)
+    if (m !== null) medio += m
+    if (u !== null) ultimo += u
+    if (m !== null && u !== null) {
+      variacao += u - m
+      baseVariacao += m
+      comVariacao = true
+    }
+  }
+  const percentagem = baseVariacao > 0 ? Math.round((variacao / baseVariacao) * 10000) / 100 : null
+  return { medio, ultimo, variacao: comVariacao ? { valor: variacao, percentagem } : null, semCambio }
+}

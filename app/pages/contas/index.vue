@@ -452,18 +452,30 @@ async function gerarPdfAcoes(conta: Conta): Promise<Uint8Array> {
     moeda: acaoNoutraMoeda(p) ? `${siglaDaAcao(p)} (${textoCambio(p)})` : siglaDaAcao(p),
     precoMedio: valorDaAcao(p.preco_medio, p),
     ultimo: valorDaAcao(p.preco_ultimo, p),
-    variacao: textoVariacaoAcao(p),
+    variacao: variacaoDaAcao(p) ? `${setaVariacao(variacaoDaAcao(p)!.valor)} ${textoVariacaoAcao(p)}` : '—',
     paqvh: valorDaAcao(p.preco_venda_hoje, p),
     estrategia: textoEstrategia(p.estrategia),
     capitalizacao: p.capitalizacao || '—',
   }))
   const total = formatarNumero(totalUnidades(conta.id_conta), 4)
+  // Totais do preço médio, do último preço e da variação: preço × quantidade, na
+  // moeda da conta (a variação com a seta de direção).
+  const totais = totaisAcoes(posicoes, conta.sigla_da_moeda)
   linhas.push(vazio, {
     ...vazio,
     nome: `${t('comum.total')} (${posicoes.length})`,
     quantidade: `${total} ${t('contas.unidades')}`,
+    precoMedio: formatarDinheiro(totais.medio, conta.sigla_da_moeda),
+    ultimo: formatarDinheiro(totais.ultimo, conta.sigla_da_moeda),
+    variacao: totais.variacao
+      ? `${setaVariacao(totais.variacao.valor)} ${textoVariacaoPreco(totais.variacao, conta.sigla_da_moeda)}`
+      : '—',
     _negrito: '1',
   })
+  linhas.push({ ...vazio, nome: t('contas.pdfTotaisNota', { sigla: conta.sigla_da_moeda }) })
+  if (totais.semCambio) {
+    linhas.push({ ...vazio, nome: t('contas.pdfTotaisSemCambio', { n: totais.semCambio }) })
+  }
   const iban = ibanVisivel(conta)
   return await gerarPdfAnalise(
     `${t('contas.acoesInseridas')} - ${conta.nome}`,
@@ -707,13 +719,6 @@ async function apagarPosicao(posicao: PosicaoInvestimento) {
   } catch (e) {
     erro.value = mensagemDeErro(e)
   }
-}
-
-/** Seta direcional da variação: ↑ positivo, ↓ negativo, → neutro. */
-function setaVariacao(valor: number): string {
-  if (valor > 0) return '↑'
-  if (valor < 0) return '↓'
-  return '→'
 }
 </script>
 

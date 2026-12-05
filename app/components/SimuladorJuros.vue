@@ -88,12 +88,6 @@ watch(
 const valorInicial = computed(() => props.desafio?.valor_base ?? 0)
 const valorAtual = computed(() => props.base)
 
-function setaVariacao(valor: number): string {
-  if (valor > 0) return '↑'
-  if (valor < 0) return '↓'
-  return '→'
-}
-
 /** Juros compostos: cada ano acumula sobre o valor do ano anterior (valor inicial). */
 const linhas = computed(() =>
   simularJurosCompostos(valorInicial.value, taxas.value, percentagem.value),

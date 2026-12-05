@@ -336,6 +336,8 @@ export const fr: Record<ChaveMensagem, string> = {
   'contas.variacaoPrecoMoeda': 'Variation de prix ({sigla})',
   'contas.variacaoPrecoAjuda': 'Calculée : dernier prix − prix moyen (par unité), en valeur et en %. Non modifiable.',
   'contas.variacaoPrecoVazio': 'Indiquez le prix moyen et le dernier prix',
+  'contas.pdfTotaisNota': 'Totaux du prix moyen, du dernier prix et de la variation = prix × quantité de chaque action, en {sigla}.',
+  'contas.pdfTotaisSemCambio': '{n} action(s) dans une autre devise sans taux de change exclue(s) des totaux.',
   'contas.paqvh': 'Prix auquel je vendrais aujourd\u2019hui (PAQVH)',
   'contas.paqvhCurto': 'PAQVH',
   'contas.paqvhMoeda': 'Prix auquel je vendrais aujourd\u2019hui — PAQVH ({sigla})',
