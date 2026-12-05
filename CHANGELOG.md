@@ -1,3 +1,10 @@
+# [0.74.0](https://github.com/derson26/personal_management/compare/v0.73.0...v0.74.0) (2026-12-05)
+
+
+### Features
+
+* **acoes:** ver ações num popup com cabeçalho fixo e editar ação num popup ([#88](https://github.com/derson26/personal_management/issues/88)) ([03361b8](https://github.com/derson26/personal_management/commit/03361b850348c4ead906bc01781ed3542158bc96))
+
 # [0.73.0](https://github.com/derson26/personal_management/compare/v0.72.1...v0.73.0) (2026-12-05)
 
 
