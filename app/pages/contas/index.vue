@@ -288,10 +288,12 @@ watch([filtroModo, filtroDia, filtroMes, filtroAno], () => {
 
 // --- ações inseridas (posições) das contas de investimento --------------------
 
-/** Conta cujas ações estão visíveis (só abrem pelo menu «Ações → Ver ações»). */
-// Em `useState`: ao voltar a `/contas` (ex.: depois de editar uma ação), a lista
-// continua aberta, na mesma página e com a mesma pesquisa.
-const acoesAbertas = useState<number | null>('pm.contas.acoesAbertas', () => null)
+/**
+ * Conta cujas ações estão abertas no popup «Ações inseridas» (abre pelo menu
+ * «Ações → Ver ações» ou com `/contas?acoes=<id_conta>`). Fica só nesta visita da
+ * página; a página e a pesquisa da lista ficam em `useState`.
+ */
+const acoesAbertas = ref<number | null>(null)
 const paginaAcoes = useState('pm.contas.paginaAcoes', () => 1)
 const porPaginaAcoes = useState('pm.contas.porPaginaAcoes', () => 5)
 /** Pesquisa nas ações abertas: nome do ativo, ISIN ou estratégia. */
@@ -301,10 +303,49 @@ watch(pesquisaAcoes, (novo, antigo) => {
 })
 /** Ação (posição) aberta no modal «Ver». */
 const acaoAVer = ref<PosicaoInvestimento | null>(null)
+/**
+ * Ação (posição) aberta no popup «Editar ação». Enquanto o Ver ou o Editar estão
+ * abertos, o popup da lista fica escondido; ao fechá-los (ou ao guardar) volta.
+ */
+const acaoAEditar = ref<number | null>(null)
+
+/** Conta do popup das ações (enquanto está aberto). */
+const contaDasAcoes = computed(() =>
+  acoesAbertas.value === null ? null : (lista.value ?? []).find((c) => c.id_conta === acoesAbertas.value) ?? null,
+)
+const popupAcoesVisivel = computed(
+  () => !!contaDasAcoes.value && temAcoes(contaDasAcoes.value.id_conta) && !acaoAVer.value && acaoAEditar.value === null,
+)
+
+function editarAcao(posicao: Pick<PosicaoInvestimento, 'id_posicao'>) {
+  acaoAVer.value = null
+  acaoAEditar.value = posicao.id_posicao
+}
+
+function fecharAcoes() {
+  acoesAbertas.value = null
+}
+
+// Escape fecha o popup que estiver por cima (Ver → lista; a edição tem Cancelar).
+function aoTeclar(evento: KeyboardEvent) {
+  if (evento.key !== 'Escape' || acaoAEditar.value !== null) return
+  if (acaoAVer.value) acaoAVer.value = null
+  else if (acoesAbertas.value !== null) fecharAcoes()
+}
+onMounted(() => window.addEventListener('keydown', aoTeclar))
+onBeforeUnmount(() => window.removeEventListener('keydown', aoTeclar))
 
 // Com um modal aberto, a página por trás não desliza (o modal ocupa o ecrã).
 useBloquearScroll(
-  () => !!(atualizandoValorAtual.value || investindo.value || resgatando.value || acaoAVer.value),
+  () =>
+    !!(
+      atualizandoValorAtual.value ||
+      investindo.value ||
+      resgatando.value ||
+      acaoAVer.value ||
+      acaoAEditar.value !== null ||
+      popupAcoesVisivel.value
+    ),
 )
 const contaDaAcaoAVer = computed(() =>
   acaoAVer.value ? (lista.value ?? []).find((c) => c.id_conta === acaoAVer.value!.id_conta) ?? null : null,
@@ -449,9 +490,9 @@ async function gerarPdfAcoes(conta: Conta): Promise<Uint8Array> {
   )
 }
 
-function alternarAcoes(idConta: number) {
+function abrirAcoes(idConta: number) {
   fecharMenu()
-  acoesAbertas.value = acoesAbertas.value === idConta ? null : idConta
+  acoesAbertas.value = idConta
   paginaAcoes.value = 1
   pesquisaAcoes.value = ''
 }
@@ -474,33 +515,25 @@ watch(posicoesPorConta, () => {
   if (paginaAcoes.value > paginas) paginaAcoes.value = paginas
 })
 
-// Ao voltar de editar uma ação (`/contas?acoes=<id_conta>`): abre as ações dessa
-// conta, desliza até elas e limpa o parâmetro do URL.
+// `/contas?acoes=<id_conta>` (ex.: depois de editar uma ação na página
+// `posicao-inserir`): abre o popup das ações dessa conta e limpa o parâmetro do URL.
+// A página e a pesquisa mantêm-se se forem da mesma conta.
 const route = useRoute()
-const acoesParaMostrar = ref<number | null>(null)
+const ultimaContaAcoes = useState<number | null>('pm.contas.acoesAbertas', () => null)
+watch(acoesAbertas, (id) => {
+  if (id !== null) ultimaContaAcoes.value = id
+})
 if (route.query.acoes) {
   const id = Number(route.query.acoes)
   if (Number.isInteger(id) && id > 0) {
-    if (acoesAbertas.value !== id) {
-      acoesAbertas.value = id
+    if (ultimaContaAcoes.value !== id) {
       paginaAcoes.value = 1
       pesquisaAcoes.value = ''
     }
-    acoesParaMostrar.value = id
+    acoesAbertas.value = id
+    navigateTo('/contas', { replace: true })
   }
 }
-watch(
-  [posicoesPorConta, lista],
-  async () => {
-    const id = acoesParaMostrar.value
-    if (id === null || listaPosicoes.value === null || !lista.value) return
-    acoesParaMostrar.value = null
-    await nextTick()
-    document.getElementById(`acoes-conta-${id}`)?.scrollIntoView({ block: 'start' })
-    await navigateTo('/contas', { replace: true })
-  },
-  { immediate: true },
-)
 
 // Ao voltar de editar uma conta ou um movimento (`/contas?conta=<id>`, com
 // `&extrato=1` para reabrir o extrato): desliza até essa conta (em vez de ficar no
@@ -793,9 +826,9 @@ function setaVariacao(valor: number): string {
                     data-testid="ver-acoes"
                     :disabled="!temAcoes(conta.id_conta)"
                     :title="temAcoes(conta.id_conta) ? '' : t('contas.semAcoesParaVer')"
-                    @click="alternarAcoes(conta.id_conta)"
+                    @click="abrirAcoes(conta.id_conta)"
                   >
-                    {{ acoesAbertas === conta.id_conta ? t('contas.ocultarAcoes') : t('contas.verAcoes') }}
+                    {{ t('contas.verAcoes') }}
                   </button>
                   <NuxtLink
                     v-if="temAcoes(conta.id_conta)"
@@ -985,127 +1018,7 @@ function setaVariacao(valor: number): string {
           </div>
 
           <div v-if="ehContaInvestimento(conta)" class="extrato">
-            <template v-if="acoesAbertas === conta.id_conta && temAcoes(conta.id_conta)">
-              <div :id="`acoes-conta-${conta.id_conta}`" class="extrato__barra">
-                <h3 style="margin: 0">
-                  {{ t('contas.acoesInseridas') }}
-                  <span class="badge" data-testid="total-acoes">{{ posicoesPorConta[conta.id_conta]?.length ?? 0 }}</span>
-                  <small class="fraco" data-testid="total-unidades">
-                    · {{ t('contas.totalUnidades', { quantidade: formatarNumero(totalUnidades(conta.id_conta), 4) }) }}
-                  </small>
-                </h3>
-                <div class="acoes">
-                  <BotoesPdf
-                    :gerar="() => gerarPdfAcoes(conta)"
-                    :nome="nomeAnalise(`acoes-${conta.id_conta}`)"
-                  />
-                  <button class="btn btn--pequeno" type="button" @click="alternarAcoes(conta.id_conta)">
-                    {{ t('comum.fechar') }}
-                  </button>
-                </div>
-              </div>
-              <div class="extrato__filtro">
-                <input
-                  v-model="pesquisaAcoes"
-                  type="search"
-                  data-testid="pesquisa-acoes"
-                  :aria-label="t('contas.pesquisarAcoes')"
-                  :placeholder="t('contas.pesquisarAcoes')"
-                />
-                <button v-if="pesquisaAcoes" class="btn btn--pequeno" type="button" @click="pesquisaAcoes = ''">
-                  {{ t('comum.limpar') }}
-                </button>
-              </div>
-              <p v-if="!acoesFiltradas.length" class="fraco" data-testid="acoes-sem-resultados">
-                {{ t('contas.semAcoesPesquisa') }}
-              </p>
-              <ul v-else class="lista" data-testid="lista-acoes">
-                <li
-                  v-for="posicao in acoesPaginadas"
-                  :key="posicao.id_posicao"
-                  class="item"
-                  data-testid="acao"
-                >
-                  <span class="item__principal">
-                    <span>
-                      {{ posicao.nome || posicao.ticker }}
-                      <span class="badge">{{ posicao.tipo }}</span>
-                      <span v-if="acaoNoutraMoeda(posicao)" class="badge" data-testid="acao-moeda">
-                        {{ siglaDaAcao(posicao) }}
-                      </span>
-                    </span>
-                    <small v-if="acaoNoutraMoeda(posicao)" class="fraco" data-testid="acao-cambio">
-                      {{ t('contas.taxaCambio') }}: {{ textoCambio(posicao) }}
-                    </small>
-                    <small>
-                      <template v-if="posicao.industria">{{ posicao.industria }} · </template>
-                      {{ formatarNumero(posicao.quantidade, 4) }} {{ t('contas.unidades') }}
-                    </small>
-                    <small
-                      v-if="
-                        posicao.preco_medio !== null ||
-                        posicao.preco_ultimo !== null ||
-                        posicao.preco_venda_hoje !== null ||
-                        posicao.estrategia ||
-                        posicao.capitalizacao
-                      "
-                      data-testid="acao-estrategia"
-                    >
-                      <template v-if="posicao.preco_medio !== null">
-                        {{ t('contas.precoMedio') }}: {{ valorDaAcao(posicao.preco_medio, posicao) }} ·
-                      </template>
-                      <template v-if="posicao.preco_ultimo !== null">
-                        <span data-testid="acao-preco-ultimo-lista">{{ t('contas.precoUltimo') }}: {{ valorDaAcao(posicao.preco_ultimo, posicao) }}</span> ·
-                      </template>
-                      <template v-if="variacaoDaAcao(posicao)">
-                        <span data-testid="acao-variacao-lista">
-                          {{ t('contas.variacaoPreco') }}:
-                          <span :class="classeVariacao(posicao)">{{ textoVariacaoAcao(posicao) }}</span>
-                        </span> ·
-                      </template>
-                      <template v-if="posicao.preco_venda_hoje !== null">
-                        {{ t('contas.paqvhCurto') }}: {{ valorDaAcao(posicao.preco_venda_hoje, posicao) }} ·
-                      </template>
-                      <span v-if="posicao.estrategia" class="badge">{{ textoEstrategia(posicao.estrategia) }}</span>
-                      <span v-if="posicao.capitalizacao" class="badge" data-testid="acao-capitalizacao">{{ posicao.capitalizacao }}</span>
-                    </small>
-                  </span>
-                  <div class="acoes">
-                    <button
-                      class="btn btn--pequeno"
-                      type="button"
-                      data-testid="ver-acao"
-                      @click="acaoAVer = posicao"
-                    >
-                      {{ t('comum.ver') }}
-                    </button>
-                    <NuxtLink
-                      class="btn btn--pequeno"
-                      :to="`/contas/posicao-inserir?id=${posicao.id_posicao}`"
-                    >
-                      {{ t('comum.editar') }}
-                    </NuxtLink>
-                    <NuxtLink
-                      class="btn btn--pequeno"
-                      :to="`/contas/transferir-acoes?id_conta=${conta.id_conta}&id_posicao=${posicao.id_posicao}`"
-                    >
-                      {{ t('contas.transferir') }}
-                    </NuxtLink>
-                    <button class="btn btn--pequeno btn--perigo" @click="apagarPosicao(posicao)">
-                      {{ t('comum.remover') }}
-                    </button>
-                  </div>
-                </li>
-              </ul>
-              <Paginacao
-                :id="`acoes-por-pagina-${conta.id_conta}`"
-                v-model:pagina="paginaAcoes"
-                v-model:por-pagina="porPaginaAcoes"
-                :total="acoesFiltradas.length"
-              />
-            </template>
-
-            <div class="grelha" style="margin-top: 0.75rem">
+            <div class="grelha">
               <div class="indicador">
                 <span class="indicador__rotulo">{{ t('contas.valorInvestido') }}</span>
                 <span class="indicador__valor">
@@ -1265,6 +1178,141 @@ function setaVariacao(valor: number): string {
     </form>
   </div>
   </Teleport>
+  <!-- Popup: ações inseridas de uma conta de investimento (cabeçalho fixo) -->
+  <Teleport to="body">
+    <div v-if="popupAcoesVisivel && contaDasAcoes" class="modal-fundo" @click.self="fecharAcoes">
+      <div
+        class="modal modal--acoes"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="acoes-popup-titulo"
+        data-testid="popup-acoes"
+      >
+        <div class="modal__cabecalho-fixo" data-testid="cabecalho-acoes">
+          <small class="fraco">{{ contaDasAcoes.nome }}</small>
+          <div class="extrato__barra">
+            <h3 id="acoes-popup-titulo" style="margin: 0">
+              {{ t('contas.acoesInseridas') }}
+              <span class="badge" data-testid="total-acoes">{{ posicoesPorConta[contaDasAcoes.id_conta]?.length ?? 0 }}</span>
+              <small class="fraco" data-testid="total-unidades">
+                · {{ t('contas.totalUnidades', { quantidade: formatarNumero(totalUnidades(contaDasAcoes.id_conta), 4) }) }}
+              </small>
+            </h3>
+            <div class="acoes">
+              <BotoesPdf
+                :gerar="() => gerarPdfAcoes(contaDasAcoes!)"
+                :nome="nomeAnalise(`acoes-${contaDasAcoes.id_conta}`)"
+              />
+              <button class="btn btn--pequeno" type="button" data-testid="fechar-acoes" @click="fecharAcoes">
+                {{ t('comum.fechar') }}
+              </button>
+            </div>
+          </div>
+          <div class="extrato__filtro">
+            <input
+              v-model="pesquisaAcoes"
+              type="search"
+              data-testid="pesquisa-acoes"
+              :aria-label="t('contas.pesquisarAcoes')"
+              :placeholder="t('contas.pesquisarAcoes')"
+            />
+            <button v-if="pesquisaAcoes" class="btn btn--pequeno" type="button" @click="pesquisaAcoes = ''">
+              {{ t('comum.limpar') }}
+            </button>
+          </div>
+        </div>
+        <p v-if="!acoesFiltradas.length" class="fraco" data-testid="acoes-sem-resultados">
+          {{ t('contas.semAcoesPesquisa') }}
+        </p>
+        <ul v-else class="lista" data-testid="lista-acoes">
+          <li
+            v-for="posicao in acoesPaginadas"
+            :key="posicao.id_posicao"
+            class="item"
+            data-testid="acao"
+          >
+            <span class="item__principal">
+              <span>
+                {{ posicao.nome || posicao.ticker }}
+                <span class="badge">{{ posicao.tipo }}</span>
+                <span v-if="acaoNoutraMoeda(posicao)" class="badge" data-testid="acao-moeda">
+                  {{ siglaDaAcao(posicao) }}
+                </span>
+              </span>
+              <small v-if="acaoNoutraMoeda(posicao)" class="fraco" data-testid="acao-cambio">
+                {{ t('contas.taxaCambio') }}: {{ textoCambio(posicao) }}
+              </small>
+              <small>
+                <template v-if="posicao.industria">{{ posicao.industria }} · </template>
+                {{ formatarNumero(posicao.quantidade, 4) }} {{ t('contas.unidades') }}
+              </small>
+              <small
+                v-if="
+                  posicao.preco_medio !== null ||
+                  posicao.preco_ultimo !== null ||
+                  posicao.preco_venda_hoje !== null ||
+                  posicao.estrategia ||
+                  posicao.capitalizacao
+                "
+                data-testid="acao-estrategia"
+              >
+                <template v-if="posicao.preco_medio !== null">
+                  {{ t('contas.precoMedio') }}: {{ valorDaAcao(posicao.preco_medio, posicao) }} ·
+                </template>
+                <template v-if="posicao.preco_ultimo !== null">
+                  <span data-testid="acao-preco-ultimo-lista">{{ t('contas.precoUltimo') }}: {{ valorDaAcao(posicao.preco_ultimo, posicao) }}</span> ·
+                </template>
+                <template v-if="variacaoDaAcao(posicao)">
+                  <span data-testid="acao-variacao-lista">
+                    {{ t('contas.variacaoPreco') }}:
+                    <span :class="classeVariacao(posicao)">{{ textoVariacaoAcao(posicao) }}</span>
+                  </span> ·
+                </template>
+                <template v-if="posicao.preco_venda_hoje !== null">
+                  {{ t('contas.paqvhCurto') }}: {{ valorDaAcao(posicao.preco_venda_hoje, posicao) }} ·
+                </template>
+                <span v-if="posicao.estrategia" class="badge">{{ textoEstrategia(posicao.estrategia) }}</span>
+                <span v-if="posicao.capitalizacao" class="badge" data-testid="acao-capitalizacao">{{ posicao.capitalizacao }}</span>
+              </small>
+            </span>
+            <div class="acoes">
+              <button
+                class="btn btn--pequeno"
+                type="button"
+                data-testid="ver-acao"
+                @click="acaoAVer = posicao"
+              >
+                {{ t('comum.ver') }}
+              </button>
+              <button
+                class="btn btn--pequeno"
+                type="button"
+                data-testid="editar-acao"
+                @click="editarAcao(posicao)"
+              >
+                {{ t('comum.editar') }}
+              </button>
+              <NuxtLink
+                class="btn btn--pequeno"
+                :to="`/contas/transferir-acoes?id_conta=${contaDasAcoes.id_conta}&id_posicao=${posicao.id_posicao}`"
+              >
+                {{ t('contas.transferir') }}
+              </NuxtLink>
+              <button class="btn btn--pequeno btn--perigo" @click="apagarPosicao(posicao)">
+                {{ t('comum.remover') }}
+              </button>
+            </div>
+          </li>
+        </ul>
+        <Paginacao
+          :id="`acoes-por-pagina-${contaDasAcoes.id_conta}`"
+          v-model:pagina="paginaAcoes"
+          v-model:por-pagina="porPaginaAcoes"
+          :total="acoesFiltradas.length"
+        />
+      </div>
+    </div>
+  </Teleport>
   <!-- Modal: ver ação (posição) -->
   <Teleport to="body">
     <div v-if="acaoAVer" class="modal-fundo" @click.self="acaoAVer = null">
@@ -1377,10 +1425,25 @@ function setaVariacao(valor: number): string {
           >
             {{ t('contas.transferir') }}
           </NuxtLink>
-          <NuxtLink class="btn btn--primario" :to="`/contas/posicao-inserir?id=${acaoAVer.id_posicao}`">
+          <button class="btn btn--primario" type="button" data-testid="editar-acao-detalhe" @click="editarAcao(acaoAVer)">
             {{ t('comum.editar') }}
-          </NuxtLink>
+          </button>
         </div>
+      </div>
+    </div>
+  </Teleport>
+  <!-- Popup: editar ação (ao guardar ou cancelar volta ao popup das ações) -->
+  <Teleport to="body">
+    <div v-if="acaoAEditar !== null" class="modal-fundo">
+      <div
+        class="modal modal--acao-editar"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="acao-editar-titulo"
+        data-testid="popup-editar-acao"
+      >
+        <h2 id="acao-editar-titulo">{{ t('contas.editarPosicao') }}</h2>
+        <FormPosicao :id="acaoAEditar" modal @guardado="acaoAEditar = null" @cancelar="acaoAEditar = null" />
       </div>
     </div>
   </Teleport>

@@ -61,13 +61,18 @@ test('ação noutra moeda: taxa de câmbio manual ao registar e ao editar', asyn
   // Editar a ação antiga: mudar a moeda faz aparecer a taxa.
   const antiga = page.getByTestId('acao').filter({ hasText: 'Antiga' })
   await expect(antiga.getByTestId('acao-moeda')).toHaveCount(0)
-  await antiga.getByRole('link', { name: 'Editar' }).click()
+  // Editar abre o popup de edição (o das ações fecha) e, ao guardar, volta ao das ações.
+  await antiga.getByTestId('editar-acao').click()
+  await expect(page.getByTestId('popup-editar-acao')).toBeVisible()
+  await expect(page.getByTestId('popup-acoes')).toHaveCount(0)
   await expect(page.locator('#posicao-moeda')).toHaveValue('EUR')
   await expect(page.getByTestId('posicao-cambio')).toHaveCount(0)
   await page.selectOption('#posicao-moeda', 'USD')
   await expect(page.getByTestId('posicao-cambio')).toBeVisible()
   await page.fill('#posicao-taxa-cambio', '0.95')
-  await page.locator('button[type="submit"]').click()
+  await page.getByTestId('popup-editar-acao').locator('button[type="submit"]').click()
+  await expect(page.getByTestId('popup-editar-acao')).toHaveCount(0)
+  await expect(page.getByTestId('popup-acoes')).toBeVisible()
   await expect(page).toHaveURL(/\/contas$/)
   await expect(page.getByTestId('acao').filter({ hasText: 'Antiga' }).getByTestId('acao-cambio')).toContainText(
     '1 USD = 0,95 EUR',

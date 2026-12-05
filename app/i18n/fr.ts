@@ -855,7 +855,6 @@ export const fr: Record<ChaveMensagem, string> = {
   'contas.pesquisarAcoes': "Rechercher par nom de l'actif, ISIN, stratégie ou capitalisation",
   'contas.semAcoesPesquisa': 'Aucune action ne correspond à la recherche.',
   'contas.verAcoes': 'Voir les actions',
-  'contas.ocultarAcoes': 'Masquer les actions',
   'contas.semAcoesParaVer': 'Aucune action n’a encore été ajoutée à ce compte.',
   'contas.acoesInseridas': 'Actions ajoutées',
   'rendimentos.alocadoEm': 'Crédité sur :',
