@@ -611,6 +611,12 @@ optgroup {
   flex-wrap: wrap;
 }
 
+/* Ao voltar a `/contas` depois de editar uma conta (`?conta=<id>`), a página
+   desliza até ela: a margem deixa-a por baixo da barra superior, não tapada. */
+.item--conta {
+  scroll-margin-top: calc(var(--altura-topo) + env(safe-area-inset-top, 0px) + 1rem);
+}
+
 /* Em ecrãs pequenos/médios, os botões de ação descem para a linha seguinte,
    deixando o valor (que pode ser grande) com mais espaço na linha de cima. */
 @media (max-width: 767px) {
