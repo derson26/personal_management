@@ -1,3 +1,10 @@
+## [0.72.1](https://github.com/derson26/personal_management/compare/v0.72.0...v0.72.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **contas:** voltar à conta editada em vez do topo após guardar alterações ([#86](https://github.com/derson26/personal_management/issues/86)) ([5b84730](https://github.com/derson26/personal_management/commit/5b847300a78a20204fd203bb8df922aefce70e27))
+
 # [0.72.0](https://github.com/derson26/personal_management/compare/v0.71.0...v0.72.0) (2026-12-04)
 
 
