@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { converterParaConta, filtrarAcoes, moedaDaAcao, ordenarAcoes } from '../../app/utils/acoes'
+import { converterParaConta, filtrarAcoes, moedaDaAcao, ordenarAcoes, textoVariacaoPreco, variacaoPreco } from '../../app/utils/acoes'
 
 const base = { isin: null, estrategia: null, tipo: 'Ação' }
 const acoes = [
@@ -50,5 +50,27 @@ describe('moeda da ação', () => {
     expect(converterParaConta(15025, null)).toBeNull()
     expect(converterParaConta(null, 0.92)).toBeNull()
     expect(converterParaConta(100, 0)).toBeNull()
+  })
+})
+
+describe('variacaoPreco / textoVariacaoPreco', () => {
+  it('último − médio por unidade, em cêntimos e %', () => {
+    expect(variacaoPreco(15025, 17010)).toEqual({ valor: 1985, percentagem: 13.21 })
+    expect(variacaoPreco(10000, 9000)).toEqual({ valor: -1000, percentagem: -10 })
+    expect(variacaoPreco(10000, 10000)).toEqual({ valor: 0, percentagem: 0 })
+  })
+
+  it('sem um dos preços não há variação; com preço médio 0 não há %', () => {
+    expect(variacaoPreco(null, 17010)).toBeNull()
+    expect(variacaoPreco(15025, null)).toBeNull()
+    expect(variacaoPreco(0, 500)).toEqual({ valor: 500, percentagem: null })
+  })
+
+  it('texto com sinal, moeda e %', () => {
+    const nb = (s: string) => s.replace(/\s/g, ' ')
+    expect(nb(textoVariacaoPreco(variacaoPreco(15025, 17010), 'EUR'))).toBe('+19,85 € (+13,21%)')
+    expect(nb(textoVariacaoPreco(variacaoPreco(10000, 9000), 'EUR'))).toBe('-10,00 € (-10%)')
+    expect(nb(textoVariacaoPreco(variacaoPreco(0, 500), 'EUR'))).toBe('+5,00 €')
+    expect(textoVariacaoPreco(null, 'EUR')).toBe('—')
   })
 })

@@ -3,7 +3,8 @@
  * Campos da moeda e da estratégia de uma ação (posição): a **moeda do ativo**
  * (por omissão, a da conta), a **taxa de câmbio** manual quando o ativo está
  * noutra moeda (1 {ativo} = ? {conta}, como na transferência entre moedas), o
- * preço médio, o último preço (last price) e o Preço Ao Qual Venderia Hoje (PAQVH) — por unidade, na moeda do
+ * preço médio, o último preço (last price), a **variação de preço** (só leitura:
+ * último − médio, em valor e %) e o Preço Ao Qual Venderia Hoje (PAQVH) — por unidade, na moeda do
  * ativo —, a estratégia (Manter/Acumular) e a capitalização (Nano Cap ... Mega Cap). Usado em `contas/posicao-inserir.vue`
  * e no formulário de ação de `contas/inserir.vue`. Os preços chegam em unidades
  * da moeda (o formulário converte para cêntimos com `paraCentimos`).
@@ -43,6 +44,7 @@ const ids = computed(() => ({
   medio: `${props.prefixo}-preco-medio`,
   venda: `${props.prefixo}-paqvh`,
   ultimo: `${props.prefixo}-preco-ultimo`,
+  variacao: `${props.prefixo}-variacao-preco`,
   estrategia: `${props.prefixo}-estrategia`,
   capitalizacao: `${props.prefixo}-capitalizacao`,
 }))
@@ -70,6 +72,15 @@ watch(
   },
   { immediate: true },
 )
+
+/** Variação de preço (último − médio), calculada; não é editável nem é gravada. */
+const variacao = computed(() =>
+  variacaoPreco(
+    precoMedio.value === null ? null : paraCentimos(precoMedio.value),
+    precoUltimo.value === null ? null : paraCentimos(precoUltimo.value),
+  ),
+)
+const textoVariacao = computed(() => (variacao.value ? textoVariacaoPreco(variacao.value, sigla.value) : ''))
 
 /** Preço convertido para a moeda da conta (texto), ou «—». */
 function convertido(valor: number | null): string {
@@ -123,6 +134,24 @@ function convertido(valor: number | null): string {
     </div>
   </div>
   <div class="linha">
+    <div class="campo">
+      <label :for="ids.variacao" :title="t('contas.variacaoPrecoAjuda')">{{ t('contas.variacaoPrecoMoeda', { sigla }) }}</label>
+      <input
+        :id="ids.variacao"
+        type="text"
+        readonly
+        tabindex="-1"
+        class="campo--calculado"
+        :class="{
+          'saldo-conta__valor--positivo': variacao && variacao.valor > 0,
+          'saldo-conta__valor--negativo': variacao && variacao.valor < 0,
+        }"
+        :value="textoVariacao"
+        :placeholder="t('contas.variacaoPrecoVazio')"
+        :title="t('contas.variacaoPrecoAjuda')"
+        :data-testid="ids.variacao"
+      />
+    </div>
     <div class="campo">
       <label :for="ids.venda" :title="t('contas.paqvh')">{{ t('contas.paqvhMoeda', { sigla }) }}</label>
       <CampoNumero :id="ids.venda" v-model="precoVendaHoje" min="0" />

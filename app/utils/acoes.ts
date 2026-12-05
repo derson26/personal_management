@@ -1,4 +1,5 @@
 import type { PosicaoInvestimento } from '~/types/dominio'
+import { formatarDinheiro, formatarNumero } from './formato'
 
 /** Nome mostrado de uma ação (posição): o nome do ativo ou, nas antigas, o ticker. */
 export function nomeDaAcao(posicao: Pick<PosicaoInvestimento, 'nome' | 'ticker'>): string {
@@ -55,4 +56,32 @@ export function moedaDaAcao(posicao: Pick<PosicaoInvestimento, 'sigla_da_moeda'>
 export function converterParaConta(centimos: number | null, taxa: number | null | undefined): number | null {
   if (centimos === null || !taxa || !Number.isFinite(taxa) || taxa <= 0) return null
   return Math.round(centimos * taxa)
+}
+
+/** Variação de preço de uma ação: último preço − preço médio (por unidade). */
+export interface VariacaoPreco {
+  /** Diferença por unidade, em cêntimos (moeda do ativo); negativa se desceu. */
+  valor: number
+  /** Variação em % do preço médio (ex.: 12.5); `null` com preço médio 0. */
+  percentagem: number | null
+}
+
+/**
+ * Variação entre o preço médio (de compra) e o último preço (o negociado
+ * atualmente), por unidade. Valores em cêntimos; `null` se faltar algum dos dois.
+ */
+export function variacaoPreco(precoMedio: number | null, precoUltimo: number | null): VariacaoPreco | null {
+  if (precoMedio === null || precoUltimo === null) return null
+  const valor = precoUltimo - precoMedio
+  const percentagem = precoMedio > 0 ? Math.round((valor / precoMedio) * 10000) / 100 : null
+  return { valor, percentagem }
+}
+
+/** «+1,50 € (+12,5%)» / «-0,40 US$ (-3,2%)» / «0,00 € (0%)»; «—» sem variação. */
+export function textoVariacaoPreco(variacao: VariacaoPreco | null, sigla: string): string {
+  if (!variacao) return '—'
+  const sinal = (n: number) => (n > 0 ? '+' : '')
+  const valor = `${sinal(variacao.valor)}${formatarDinheiro(variacao.valor, sigla)}`
+  if (variacao.percentagem === null) return valor
+  return `${valor} (${sinal(variacao.percentagem)}${formatarNumero(variacao.percentagem, 2)}%)`
 }

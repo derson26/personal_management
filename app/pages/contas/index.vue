@@ -355,6 +355,22 @@ function resultadoAtual(posicao: PosicaoInvestimento): number | null {
   return Math.round((posicao.preco_ultimo - posicao.preco_medio) * posicao.quantidade)
 }
 
+/** Variação de preço da ação (último − médio, por unidade), ou `null` sem os dois preços. */
+function variacaoDaAcao(posicao: PosicaoInvestimento) {
+  return variacaoPreco(posicao.preco_medio, posicao.preco_ultimo)
+}
+
+/** «+1,50 US$ (+12,5%)», na moeda do ativo (ou «—»). */
+function textoVariacaoAcao(posicao: PosicaoInvestimento): string {
+  return textoVariacaoPreco(variacaoDaAcao(posicao), siglaDaAcao(posicao))
+}
+
+/** Classe verde/vermelha da variação (nenhuma se for 0 ou não houver). */
+function classeVariacao(posicao: PosicaoInvestimento): string {
+  const v = variacaoDaAcao(posicao)?.valor ?? 0
+  return v > 0 ? 'saldo-conta__valor--positivo' : v < 0 ? 'saldo-conta__valor--negativo' : ''
+}
+
 function temAcoes(idConta: number): boolean {
   return (posicoesPorConta.value[idConta]?.length ?? 0) > 0
 }
@@ -380,6 +396,7 @@ async function gerarPdfAcoes(conta: Conta): Promise<Uint8Array> {
     moeda: '',
     precoMedio: '',
     ultimo: '',
+    variacao: '',
     paqvh: '',
     estrategia: '',
     capitalizacao: '',
@@ -394,6 +411,7 @@ async function gerarPdfAcoes(conta: Conta): Promise<Uint8Array> {
     moeda: acaoNoutraMoeda(p) ? `${siglaDaAcao(p)} (${textoCambio(p)})` : siglaDaAcao(p),
     precoMedio: valorDaAcao(p.preco_medio, p),
     ultimo: valorDaAcao(p.preco_ultimo, p),
+    variacao: textoVariacaoAcao(p),
     paqvh: valorDaAcao(p.preco_venda_hoje, p),
     estrategia: textoEstrategia(p.estrategia),
     capitalizacao: p.capitalizacao || '—',
@@ -418,6 +436,7 @@ async function gerarPdfAcoes(conta: Conta): Promise<Uint8Array> {
       { rotulo: t('comum.moeda'), chave: 'moeda', peso: 1.3, alinharDireita: false },
       { rotulo: t('contas.precoMedio'), chave: 'precoMedio', peso: 1.5, alinharDireita: true },
       { rotulo: t('contas.precoUltimo'), chave: 'ultimo', peso: 1.5, alinharDireita: true },
+      { rotulo: t('contas.variacaoPreco'), chave: 'variacao', peso: 1.5, alinharDireita: true },
       { rotulo: t('contas.paqvhCurto'), chave: 'paqvh', peso: 1.5, alinharDireita: true },
       { rotulo: t('contas.estrategia'), chave: 'estrategia', peso: 1.1, alinharDireita: false },
       { rotulo: t('contas.capitalizacao'), chave: 'capitalizacao', peso: 1.1, alinharDireita: false },
@@ -1038,6 +1057,12 @@ function setaVariacao(valor: number): string {
                       <template v-if="posicao.preco_ultimo !== null">
                         <span data-testid="acao-preco-ultimo-lista">{{ t('contas.precoUltimo') }}: {{ valorDaAcao(posicao.preco_ultimo, posicao) }}</span> ·
                       </template>
+                      <template v-if="variacaoDaAcao(posicao)">
+                        <span data-testid="acao-variacao-lista">
+                          {{ t('contas.variacaoPreco') }}:
+                          <span :class="classeVariacao(posicao)">{{ textoVariacaoAcao(posicao) }}</span>
+                        </span> ·
+                      </template>
                       <template v-if="posicao.preco_venda_hoje !== null">
                         {{ t('contas.paqvhCurto') }}: {{ valorDaAcao(posicao.preco_venda_hoje, posicao) }} ·
                       </template>
@@ -1295,6 +1320,10 @@ function setaVariacao(valor: number): string {
           <div class="detalhe__linha">
             <dt>{{ t('contas.precoUltimo') }} ({{ t('contas.porUnidade') }})</dt>
             <dd data-testid="acao-preco-ultimo">{{ valorDaAcao(acaoAVer.preco_ultimo, acaoAVer) }}</dd>
+          </div>
+          <div class="detalhe__linha">
+            <dt :title="t('contas.variacaoPrecoAjuda')">{{ t('contas.variacaoPreco') }} ({{ t('contas.porUnidade') }})</dt>
+            <dd data-testid="acao-variacao" :class="classeVariacao(acaoAVer)">{{ textoVariacaoAcao(acaoAVer) }}</dd>
           </div>
           <div v-if="resultadoAtual(acaoAVer) !== null" class="detalhe__linha">
             <dt>{{ t('contas.resultadoAtual') }}</dt>
