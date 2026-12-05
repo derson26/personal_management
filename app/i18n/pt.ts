@@ -339,8 +339,6 @@ export const pt = {
   'contas.variacaoPrecoMoeda': 'Variação de preço ({sigla})',
   'contas.variacaoPrecoAjuda': 'Calculada: último preço − preço médio (por unidade), em valor e %. Não é editável.',
   'contas.variacaoPrecoVazio': 'Preencha o preço médio e o último preço',
-  'contas.pdfTotaisNota': 'Totais do preço médio, último preço e variação = preço × quantidade de cada ação, em {sigla}.',
-  'contas.pdfTotaisSemCambio': '{n} ação(ões) noutra moeda sem taxa de câmbio ficaram fora dos totais.',
   'contas.paqvh': 'Preço Ao Qual Venderia Hoje (PAQVH)',
   'contas.paqvhCurto': 'PAQVH',
   'contas.paqvhMoeda': 'Preço Ao Qual Venderia Hoje — PAQVH ({sigla})',

@@ -482,12 +482,12 @@ into `main`.
   conta é paginado (10 por página). Ao lado do título «Ações inseridas» há
   `BotoesPdf` (Descarregar PDF / Imprimir, `gerarPdfAcoes`): **todas** as ações da
   conta (não só a página) com nome, tipo, indústria, quantidade, data de compra e
-  ISIN, e no fim o total (número de ações e de unidades) e os **totais do preço
-  médio, do último preço e da variação** (`totaisAcoes` em `app/utils/acoes.ts`:
-  preço × quantidade de cada ação, na moeda da conta — as ações noutra moeda pela
-  sua taxa; sem taxa ficam de fora, com uma nota —, variação das ações com os dois
-  preços e % sobre o seu total ao preço médio), com uma nota a explicar. A variação
-  (de cada ação e do total) leva a **seta de direção** (`setaVariacao`: ↑/↓/→): as
+  ISIN, e no fim o total (número de ações e de unidades) e, por baixo, a **carteira
+  da conta** (`resumoCarteira` em `app/utils/acoes.ts`, na moeda da conta, como no
+  cartão da conta): **Carteira de Investimento** (`valor_investido`), **Valor Atual
+  da Carteira** (`valor_atual`) e a **Variação** (atual − investido e % sobre o
+  investido). A variação
+  (de cada ação e da carteira) leva a **seta de direção** (`setaVariacao`: ↑/↓/→): as
   fontes do PDF não têm setas, por isso `gerarPdfAnalise` desenha um triângulo
   (verde/vermelho/cinzento) quando o texto da célula começa por ↑, ↓ ou →
   (`separarSeta`). Usa

@@ -91,57 +91,24 @@ export function setaVariacao(valor: number): string {
   return valor > 0 ? '↑' : valor < 0 ? '↓' : '→'
 }
 
-/** Totais das ações de uma conta (preço × quantidade), na moeda da conta. */
-export interface TotaisAcoes {
-  /** Soma de preço médio × quantidade (cêntimos). */
-  medio: number
-  /** Soma de último preço × quantidade (cêntimos). */
-  ultimo: number
-  /** Variação das ações com os dois preços: (último − médio) × quantidade; `null` se nenhuma tiver os dois. */
-  variacao: VariacaoPreco | null
-  /** Ações noutra moeda sem taxa de câmbio (ficam fora dos totais). */
-  semCambio: number
+/** Resumo da carteira de uma conta de investimento (cêntimos, na moeda da conta). */
+export interface ResumoCarteira {
+  /** Carteira de Investimento (`valor_investido`). */
+  investido: number
+  /** Valor Atual da Carteira (`valor_atual`). */
+  atual: number
+  /** Valor atual − carteira de investimento; % sobre a carteira de investimento (`null` se for 0). */
+  variacao: VariacaoPreco
 }
 
-type PosicaoTotal = Pick<
-  PosicaoInvestimento,
-  'quantidade' | 'preco_medio' | 'preco_ultimo' | 'sigla_da_moeda' | 'taxa_cambio'
->
-
 /**
- * Totais do preço médio, do último preço e da variação das ações, ponderados pela
- * quantidade e convertidos para a moeda da conta (as ações noutra moeda usam a sua
- * taxa; sem taxa ficam de fora e contam em `semCambio`). A % da variação é sobre o
- * total ao preço médio das ações que têm os dois preços.
+ * Carteira de Investimento, Valor Atual da Carteira e a variação entre os dois de
+ * uma conta de investimento (os mesmos valores do cartão da conta em `/contas`).
  */
-export function totaisAcoes(posicoes: readonly PosicaoTotal[], siglaConta: string): TotaisAcoes {
-  let medio = 0
-  let ultimo = 0
-  let variacao = 0
-  let baseVariacao = 0
-  let comVariacao = false
-  let semCambio = 0
-  for (const p of posicoes) {
-    const noutraMoeda = moedaDaAcao(p, siglaConta) !== siglaConta
-    const naConta = (centimos: number | null): number | null => {
-      if (centimos === null) return null
-      const total = centimos * p.quantidade
-      return noutraMoeda ? converterParaConta(total, p.taxa_cambio) : Math.round(total)
-    }
-    if (noutraMoeda && !(Number(p.taxa_cambio) > 0)) {
-      if (p.preco_medio !== null || p.preco_ultimo !== null) semCambio++
-      continue
-    }
-    const m = naConta(p.preco_medio)
-    const u = naConta(p.preco_ultimo)
-    if (m !== null) medio += m
-    if (u !== null) ultimo += u
-    if (m !== null && u !== null) {
-      variacao += u - m
-      baseVariacao += m
-      comVariacao = true
-    }
-  }
-  const percentagem = baseVariacao > 0 ? Math.round((variacao / baseVariacao) * 10000) / 100 : null
-  return { medio, ultimo, variacao: comVariacao ? { valor: variacao, percentagem } : null, semCambio }
+export function resumoCarteira(conta: { valor_investido: number | null; valor_atual: number | null }): ResumoCarteira {
+  const investido = conta.valor_investido ?? 0
+  const atual = conta.valor_atual ?? 0
+  const valor = atual - investido
+  const percentagem = investido > 0 ? Math.round((valor / investido) * 10000) / 100 : null
+  return { investido, atual, variacao: { valor, percentagem } }
 }

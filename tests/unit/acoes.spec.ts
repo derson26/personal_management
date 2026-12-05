@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { converterParaConta, filtrarAcoes, moedaDaAcao, ordenarAcoes, setaVariacao, textoVariacaoPreco, totaisAcoes, variacaoPreco } from '../../app/utils/acoes'
+import { converterParaConta, filtrarAcoes, moedaDaAcao, ordenarAcoes, resumoCarteira, setaVariacao, textoVariacaoPreco, variacaoPreco } from '../../app/utils/acoes'
 
 const base = { isin: null, estrategia: null, tipo: 'Ação' }
 const acoes = [
@@ -75,36 +75,19 @@ describe('variacaoPreco / textoVariacaoPreco', () => {
   })
 })
 
-describe('totaisAcoes / setaVariacao', () => {
-  const p = (quantidade: number, preco_medio: number | null, preco_ultimo: number | null, sigla_da_moeda: string | null = null, taxa_cambio: number | null = null) =>
-    ({ quantidade, preco_medio, preco_ultimo, sigla_da_moeda, taxa_cambio })
-
-  it('soma preço × quantidade e a variação das ações com os dois preços', () => {
-    // 10 × 150,25 = 1502,50 → 10 × 170,10 = 1701,00; 2 × 100 = 200 → 2 × 90 = 180
-    const t = totaisAcoes([p(10, 15025, 17010), p(2, 10000, 9000)], 'EUR')
-    expect(t.medio).toBe(170250)
-    expect(t.ultimo).toBe(188100)
-    expect(t.variacao).toEqual({ valor: 17850, percentagem: 10.48 })
-    expect(t.semCambio).toBe(0)
+describe('resumoCarteira / setaVariacao', () => {
+  it('carteira de investimento, valor atual e a variação entre os dois', () => {
+    expect(resumoCarteira({ valor_investido: 100000, valor_atual: 112550 })).toEqual({
+      investido: 100000,
+      atual: 112550,
+      variacao: { valor: 12550, percentagem: 12.55 },
+    })
+    expect(resumoCarteira({ valor_investido: 200000, valor_atual: 150000 }).variacao).toEqual({ valor: -50000, percentagem: -25 })
   })
 
-  it('ações só com um dos preços entram no total desse preço, não na variação', () => {
-    const t = totaisAcoes([p(1, 10000, 11000), p(3, 5000, null), p(2, null, 700)], 'EUR')
-    expect(t.medio).toBe(25000)
-    expect(t.ultimo).toBe(12400)
-    expect(t.variacao).toEqual({ valor: 1000, percentagem: 10 })
-  })
-
-  it('converte para a moeda da conta e deixa de fora as ações sem taxa', () => {
-    const t = totaisAcoes([p(10, 10000, 12000, 'USD', 0.9), p(1, 5000, 6000, 'GBP', null), p(1, 1000, 1000, 'EUR')], 'EUR')
-    expect(t.medio).toBe(90000 + 1000)
-    expect(t.ultimo).toBe(108000 + 1000)
-    expect(t.variacao).toEqual({ valor: 18000, percentagem: 19.78 })
-    expect(t.semCambio).toBe(1)
-  })
-
-  it('sem preços não há variação', () => {
-    expect(totaisAcoes([p(5, null, null)], 'EUR')).toEqual({ medio: 0, ultimo: 0, variacao: null, semCambio: 0 })
+  it('sem carteira de investimento não há percentagem', () => {
+    expect(resumoCarteira({ valor_investido: 0, valor_atual: 5000 }).variacao).toEqual({ valor: 5000, percentagem: null })
+    expect(resumoCarteira({ valor_investido: null, valor_atual: null })).toEqual({ investido: 0, atual: 0, variacao: { valor: 0, percentagem: null } })
   })
 
   it('setas', () => {
