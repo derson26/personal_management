@@ -189,10 +189,12 @@ async function guardarConta() {
   try {
     if (id.value !== null) {
       await contas.atualizar(id.value, corpo)
+      // Volta a `/contas` na conta editada (não no topo da página).
+      await navigateTo(retorno.value || `/contas?conta=${id.value}`)
     } else {
       await contas.criar(corpo)
+      await navigateTo(retorno.value || '/contas')
     }
-    await navigateTo(retorno.value || '/contas')
   } catch (e) {
     erro.value = mensagemDeErro(e)
   } finally {

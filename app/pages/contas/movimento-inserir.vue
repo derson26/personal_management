@@ -130,7 +130,8 @@ async function guardar() {
     } else {
       await movimentos.criar(corpo)
     }
-    await navigateTo('/contas')
+    // Volta a `/contas` na conta do movimento, com o extrato aberto.
+    await navigateTo(`/contas?conta=${corpo.id_conta}&extrato=1`)
   } catch (e) {
     erro.value = mensagemDeErro(e)
   } finally {

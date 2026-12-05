@@ -526,6 +526,12 @@ into `main`.
   (`apagar-conta`) e a explicação por baixo (`apagar-conta-bloqueado`). Um plano com
   gastos, rendimentos ou reforços (valores ou histórico, `ERRO_PLANO_COM_MOVIMENTOS`)
   também (`apagar-plano`, `apagar-plano-bloqueado`). «Apagar dados» no backup não muda.
+- **Voltar à conta depois de guardar** (`/contas?conta=<id>`, com `&extrato=1` para
+  reabrir o extrato): «Guardar alterações» numa conta (`contas/inserir.vue`, sem
+  `?return=`) ou num movimento (`contas/movimento-inserir.vue`) volta a `/contas`
+  deslizada até essa conta (`id="conta-<id>"` no cartão, `scroll-margin-top` para não
+  ficar por baixo da barra superior) em vez do topo, e limpa o parâmetro do URL
+  (teste `contas-scroll-editar.spec.ts`).
 - **Hora no extrato**: cada movimento mostra, a seguir à data, a hora local da gravação
   (`Movimento.criado_em`, UTC) em HH:MM:SS (`formatarHoraUtc`, `movimento-hora`).
 - **Investir/resgatar**: investir cria movimento com `origem_investimento = 1`

@@ -483,6 +483,35 @@ watch(
   { immediate: true },
 )
 
+// Ao voltar de editar uma conta ou um movimento (`/contas?conta=<id>`, com
+// `&extrato=1` para reabrir o extrato): desliza até essa conta (em vez de ficar no
+// topo) e limpa o parâmetro do URL.
+const contaParaMostrar = ref<number | null>(null)
+if (route.query.conta) {
+  const id = Number(route.query.conta)
+  if (Number.isInteger(id) && id > 0) {
+    contaParaMostrar.value = id
+    if (route.query.extrato === '1') extratoAberto.value = id
+  }
+}
+watch(
+  lista,
+  async () => {
+    const id = contaParaMostrar.value
+    if (id === null || !lista.value) return
+    contaParaMostrar.value = null
+    // A lista pode ainda não estar no DOM (a página monta depois do setup).
+    let elemento: HTMLElement | null = null
+    for (let i = 0; i < 60 && !elemento; i++) {
+      await new Promise((r) => requestAnimationFrame(r))
+      elemento = document.getElementById(`conta-${id}`)
+    }
+    elemento?.scrollIntoView({ block: 'start' })
+    await navigateTo('/contas', { replace: true })
+  },
+  { immediate: true },
+)
+
 // --- menu de ações da conta --------------------------------------------------
 
 const menuAbertoId = ref<number | null>(null)
@@ -682,7 +711,13 @@ function setaVariacao(valor: number): string {
       <h2>{{ TITULOS_TIPO[tipo] }}</h2>
 
       <ul v-if="contasPorTipo[tipo]?.length" class="lista">
-        <li v-for="conta in contasPorTipo[tipo]" :key="conta.id_conta" class="item item--conta" data-testid="conta">
+        <li
+          v-for="conta in contasPorTipo[tipo]"
+          :id="`conta-${conta.id_conta}`"
+          :key="conta.id_conta"
+          class="item item--conta"
+          data-testid="conta"
+        >
           <span class="item__principal">
             <span>
               {{ conta.nome }}
