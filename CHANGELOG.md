@@ -1,3 +1,10 @@
+# [0.73.0](https://github.com/derson26/personal_management/compare/v0.72.1...v0.73.0) (2026-12-05)
+
+
+### Features
+
+* **acoes:** campo Variação de Preço (último preço − preço médio), só leitura ([#87](https://github.com/derson26/personal_management/issues/87)) ([aa3988d](https://github.com/derson26/personal_management/commit/aa3988dc445fad810849da7ef5a00f8800972857))
+
 ## [0.72.1](https://github.com/derson26/personal_management/compare/v0.72.0...v0.72.1) (2026-12-05)
 
 
