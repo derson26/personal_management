@@ -464,20 +464,22 @@ async function gerarPdfAcoes(conta: Conta): Promise<Uint8Array> {
     quantidade: `${total} ${t('contas.unidades')}`,
     _negrito: '1',
   })
-  // Carteira da conta: Carteira de Investimento, Valor Atual da Carteira e a
-  // variação entre os dois (com a seta de direção), como no cartão da conta.
+  // Carteira da conta (tabela própria, no fim): Carteira de Investimento, Valor
+  // Atual da Carteira e a variação (com a seta) numa linha, os valores por baixo.
   const carteira = resumoCarteira(conta)
-  linhas.push(
-    vazio,
-    { ...vazio, nome: t('contas.valorInvestido'), industria: formatarDinheiro(carteira.investido, conta.sigla_da_moeda), _negrito: '1' },
-    { ...vazio, nome: t('contas.valorAtual'), industria: formatarDinheiro(carteira.atual, conta.sigla_da_moeda), _negrito: '1' },
-    {
-      ...vazio,
-      nome: t('contas.variacao'),
-      industria: `${setaVariacao(carteira.variacao.valor)} ${textoVariacaoPreco(carteira.variacao, conta.sigla_da_moeda)}`,
-      _negrito: '1',
-    },
-  )
+  const seccaoCarteira = {
+    titulo: t('contas.carteiraDaConta'),
+    colunas: [
+      { rotulo: t('contas.valorInvestido'), chave: 'investido', alinharDireita: true },
+      { rotulo: t('contas.valorAtual'), chave: 'atual', alinharDireita: true },
+      { rotulo: t('contas.variacao'), chave: 'variacao', alinharDireita: true },
+    ],
+    linhas: [{
+      investido: formatarDinheiro(carteira.investido, conta.sigla_da_moeda),
+      atual: formatarDinheiro(carteira.atual, conta.sigla_da_moeda),
+      variacao: `${setaVariacao(carteira.variacao.valor)} ${textoVariacaoPreco(carteira.variacao, conta.sigla_da_moeda)}`,
+    }],
+  }
   const iban = ibanVisivel(conta)
   return await gerarPdfAnalise(
     `${t('contas.acoesInseridas')} - ${conta.nome}`,
@@ -500,7 +502,7 @@ async function gerarPdfAcoes(conta: Conta): Promise<Uint8Array> {
     `${conta.nome}${iban ? ` · ${iban}` : ''} · ${conta.moeda} · ${posicoes.length} · ${t('contas.totalUnidades', { quantidade: total })}`,
     // Nome do ativo, indústria e títulos das colunas sempre completos; com as
     // colunas da estratégia, o A4 fica na horizontal.
-    { quebrarLinhas: true, paisagem: true },
+    { quebrarLinhas: true, paisagem: true, seccoes: [seccaoCarteira] },
   )
 }
 

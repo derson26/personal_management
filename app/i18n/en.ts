@@ -270,6 +270,7 @@ export const en: Record<ChaveMensagem, string> = {
   'contas.unidades': 'units',
   'contas.totalUnidades': '{quantidade} units in total',
   'contas.valorInvestido': 'Investment Portfolio',
+  'contas.carteiraDaConta': 'Account portfolio',
   'contas.valorAtual': 'Current Portfolio Value',
   'contas.variacao': 'Change',
   'contas.semContasTipo': 'No accounts of this type.',

@@ -275,6 +275,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'contas.unidades': 'unités',
   'contas.totalUnidades': '{quantidade} unités au total',
   'contas.valorInvestido': 'Portefeuille d\'investissement',
+  'contas.carteiraDaConta': 'Portefeuille du compte',
   'contas.valorAtual': 'Valeur actuelle du portefeuille',
   'contas.variacao': 'Variation',
   'contas.semContasTipo': 'Aucun compte de ce type.',
