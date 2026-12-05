@@ -1,3 +1,10 @@
+# [0.75.0](https://github.com/derson26/personal_management/compare/v0.74.0...v0.75.0) (2026-12-05)
+
+
+### Features
+
+* **acoes:** totais do preço médio, último preço e variação (com seta) no PDF das ações ([#89](https://github.com/derson26/personal_management/issues/89)) ([4d05481](https://github.com/derson26/personal_management/commit/4d0548106817273ab683d541b7f477ff7c723ecd))
+
 # [0.74.0](https://github.com/derson26/personal_management/compare/v0.73.0...v0.74.0) (2026-12-05)
 
 
