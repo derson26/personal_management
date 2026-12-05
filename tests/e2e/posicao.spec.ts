@@ -126,13 +126,13 @@ test('ação: preço médio, PAQVH e estratégia (gravar, ver e editar)', async 
   await expect(page.getByTestId('acao-preco-ultimo-lista')).toContainText('170,10')
   await expect(page.getByTestId('acao-variacao-lista')).toContainText('+19,85')
   await expect(page.getByTestId('acao-variacao-lista')).toContainText('(+13,21%)')
-  // PDF: a variação de cada ação e, no fim, a carteira da conta: Carteira de
-  // Investimento, Valor Atual da Carteira e a variação (1725,50 − 1500,00 = +225,50; 15,03%).
+  // PDF: a variação de cada ação e, no fim, a tabela «Carteira da conta»: Carteira
+  // de Investimento, Valor Atual da Carteira e Variação numa linha e os valores na
+  // linha de baixo (1725,50 − 1500,00 = +225,50; 15,03%).
   const pdf = await textoDoPdf(page, page.getByTestId('popup-acoes').getByTestId('pdf-descarregar'))
   expect(pdf).toContain('+19,85 \x80 (+13,21%)')
-  expect(pdf).toContain('Carteira de Investimento 1500,00 \x80')
-  expect(pdf).toContain('Valor Atual da Carteira 1725,50 \x80')
-  expect(pdf).toContain('Variação +225,50 \x80 (+15,03%)')
+  expect(pdf).toContain('Carteira da conta')
+  expect(pdf).toMatch(/Carteira de Investimento\s+Valor Atual da Carteira\s+Variação\s+1500,00 \x80\s+1725,50 \x80\s+\+225,50 \x80 \(\+15,03%\)/)
   expect(pdf).not.toContain('Totais do preço médio')
   expect(pdf).not.toMatch(/\? ?\+19,85/)
   await page.getByTestId('ver-acao').click()

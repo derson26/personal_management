@@ -280,6 +280,7 @@ export const pt = {
   'contas.unidades': 'un',
   'contas.totalUnidades': '{quantidade} un no total',
   'contas.valorInvestido': 'Carteira de Investimento',
+  'contas.carteiraDaConta': 'Carteira da conta',
   'contas.valorAtual': 'Valor Atual da Carteira',
   'contas.variacao': 'Variação',
   'contas.semContasTipo': 'Sem contas deste tipo.',
