@@ -458,24 +458,26 @@ async function gerarPdfAcoes(conta: Conta): Promise<Uint8Array> {
     capitalizacao: p.capitalizacao || '—',
   }))
   const total = formatarNumero(totalUnidades(conta.id_conta), 4)
-  // Totais do preço médio, do último preço e da variação: preço × quantidade, na
-  // moeda da conta (a variação com a seta de direção).
-  const totais = totaisAcoes(posicoes, conta.sigla_da_moeda)
   linhas.push(vazio, {
     ...vazio,
     nome: `${t('comum.total')} (${posicoes.length})`,
     quantidade: `${total} ${t('contas.unidades')}`,
-    precoMedio: formatarDinheiro(totais.medio, conta.sigla_da_moeda),
-    ultimo: formatarDinheiro(totais.ultimo, conta.sigla_da_moeda),
-    variacao: totais.variacao
-      ? `${setaVariacao(totais.variacao.valor)} ${textoVariacaoPreco(totais.variacao, conta.sigla_da_moeda)}`
-      : '—',
     _negrito: '1',
   })
-  linhas.push({ ...vazio, nome: t('contas.pdfTotaisNota', { sigla: conta.sigla_da_moeda }) })
-  if (totais.semCambio) {
-    linhas.push({ ...vazio, nome: t('contas.pdfTotaisSemCambio', { n: totais.semCambio }) })
-  }
+  // Carteira da conta: Carteira de Investimento, Valor Atual da Carteira e a
+  // variação entre os dois (com a seta de direção), como no cartão da conta.
+  const carteira = resumoCarteira(conta)
+  linhas.push(
+    vazio,
+    { ...vazio, nome: t('contas.valorInvestido'), industria: formatarDinheiro(carteira.investido, conta.sigla_da_moeda), _negrito: '1' },
+    { ...vazio, nome: t('contas.valorAtual'), industria: formatarDinheiro(carteira.atual, conta.sigla_da_moeda), _negrito: '1' },
+    {
+      ...vazio,
+      nome: t('contas.variacao'),
+      industria: `${setaVariacao(carteira.variacao.valor)} ${textoVariacaoPreco(carteira.variacao, conta.sigla_da_moeda)}`,
+      _negrito: '1',
+    },
+  )
   const iban = ibanVisivel(conta)
   return await gerarPdfAnalise(
     `${t('contas.acoesInseridas')} - ${conta.nome}`,

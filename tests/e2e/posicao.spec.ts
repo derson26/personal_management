@@ -83,6 +83,8 @@ test('ação: preço médio, PAQVH e estratégia (gravar, ver e editar)', async 
       tipo_de_conta: 'Investimento',
       iban_id: 'PT54',
       valor: 0,
+      valor_investido: 150000,
+      valor_atual: 172550,
       nome: 'Corretora',
     })
     return conta.id_conta
@@ -124,14 +126,14 @@ test('ação: preço médio, PAQVH e estratégia (gravar, ver e editar)', async 
   await expect(page.getByTestId('acao-preco-ultimo-lista')).toContainText('170,10')
   await expect(page.getByTestId('acao-variacao-lista')).toContainText('+19,85')
   await expect(page.getByTestId('acao-variacao-lista')).toContainText('(+13,21%)')
-  // PDF: a variação de cada ação e, no total, preço médio, último preço e variação
-  // (preço × quantidade: 10 × 150,25 = 1502,50; 10 × 170,10 = 1701,00; +198,50).
+  // PDF: a variação de cada ação e, no fim, a carteira da conta: Carteira de
+  // Investimento, Valor Atual da Carteira e a variação (1725,50 − 1500,00 = +225,50; 15,03%).
   const pdf = await textoDoPdf(page, page.getByTestId('popup-acoes').getByTestId('pdf-descarregar'))
   expect(pdf).toContain('+19,85 \x80 (+13,21%)')
-  expect(pdf).toContain('1502,50 \x80')
-  expect(pdf).toContain('1701,00 \x80')
-  expect(pdf).toContain('+198,50 \x80 (+13,21%)')
-  expect(pdf).toContain('Totais do preço médio, último preço e variação')
+  expect(pdf).toContain('Carteira de Investimento 1500,00 \x80')
+  expect(pdf).toContain('Valor Atual da Carteira 1725,50 \x80')
+  expect(pdf).toContain('Variação +225,50 \x80 (+15,03%)')
+  expect(pdf).not.toContain('Totais do preço médio')
   expect(pdf).not.toMatch(/\? ?\+19,85/)
   await page.getByTestId('ver-acao').click()
   const detalhe = page.getByTestId('acao-detalhe')
