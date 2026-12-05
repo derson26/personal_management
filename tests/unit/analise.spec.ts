@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { gerarPdfAnalise, quebrarTexto } from '../../app/utils/analise'
+import { gerarPdfAnalise, quebrarTexto, separarSeta, textoPdf } from '../../app/utils/analise'
 
 describe('análise PDF (gerarPdfAnalise)', () => {
   const colunas = [
@@ -53,5 +53,45 @@ describe('quebrarTexto (PDF sem «…»)', () => {
       { quebrarLinhas: true },
     )
     expect(String.fromCharCode(...bytes.slice(0, 5))).toBe('%PDF-')
+  })
+})
+
+describe('setas de direção no PDF', () => {
+  it('«≈» passa a «~» (não existe em WinAnsi)', () => {
+    expect(textoPdf('400,00 US$ (≈ 360,00 €)')).toBe('400,00 US$ (~ 360,00 €)')
+  })
+
+  it('separa a seta inicial do texto', () => {
+    expect(separarSeta('↑ +5,00 €')).toEqual({ seta: 'sobe', texto: '+5,00 €' })
+    expect(separarSeta('↓ -1,00 €')).toEqual({ seta: 'desce', texto: '-1,00 €' })
+    expect(separarSeta('→ 0,00 €')).toEqual({ seta: 'igual', texto: '0,00 €' })
+    expect(separarSeta('Total ↑')).toEqual({ seta: null, texto: 'Total ↑' })
+  })
+
+  it('desenha as setas como triângulos coloridos (não como «?»)', async () => {
+    const { inflateSync } = await import('node:zlib')
+    const bytes = await gerarPdfAnalise(
+      'Setas',
+      [{ rotulo: 'Ativo', chave: 'a' }, { rotulo: 'Variação', chave: 'v' }],
+      [{ a: 'X', v: '↑ +5,00 €' }, { a: 'Y', v: '↓ -1,00 €' }],
+    )
+    const bruto = Buffer.from(bytes).toString('latin1')
+    const conteudo = [...bruto.matchAll(/stream\r?\n/g)]
+      .map((m) => {
+        const inicio = m.index! + m[0].length
+        const fim = bruto.indexOf('endstream', inicio)
+        try {
+          return inflateSync(Buffer.from(bytes.subarray(inicio, fim))).toString('latin1')
+        } catch {
+          return ''
+        }
+      })
+      .join('\n')
+    const textos = [...conteudo.matchAll(/<([0-9A-Fa-f]+)> Tj/g)].map((x) => Buffer.from(x[1]!, 'hex').toString('latin1'))
+    expect(textos).toContain('+5,00 €'.replace('€', '\x80'))
+    expect(textos.join(' ')).not.toContain('?')
+    // Verde (a subir) e vermelho (a descer) como cor de preenchimento.
+    expect(conteudo).toMatch(/0\.09 0\.6 0\.3 rg/)
+    expect(conteudo).toMatch(/0\.8 0\.15 0\.15 rg/)
   })
 })

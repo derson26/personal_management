@@ -1,4 +1,4 @@
-import { expect, test } from './ajudantes'
+import { expect, test, textoDoPdf } from './ajudantes'
 
 test('registar ação: sem campo ticker e com o nome do ativo obrigatório', async ({ page }) => {
   await page.goto('/')
@@ -124,6 +124,15 @@ test('ação: preço médio, PAQVH e estratégia (gravar, ver e editar)', async 
   await expect(page.getByTestId('acao-preco-ultimo-lista')).toContainText('170,10')
   await expect(page.getByTestId('acao-variacao-lista')).toContainText('+19,85')
   await expect(page.getByTestId('acao-variacao-lista')).toContainText('(+13,21%)')
+  // PDF: a variação de cada ação e, no total, preço médio, último preço e variação
+  // (preço × quantidade: 10 × 150,25 = 1502,50; 10 × 170,10 = 1701,00; +198,50).
+  const pdf = await textoDoPdf(page, page.getByTestId('popup-acoes').getByTestId('pdf-descarregar'))
+  expect(pdf).toContain('+19,85 \x80 (+13,21%)')
+  expect(pdf).toContain('1502,50 \x80')
+  expect(pdf).toContain('1701,00 \x80')
+  expect(pdf).toContain('+198,50 \x80 (+13,21%)')
+  expect(pdf).toContain('Totais do preço médio, último preço e variação')
+  expect(pdf).not.toMatch(/\? ?\+19,85/)
   await page.getByTestId('ver-acao').click()
   const detalhe = page.getByTestId('acao-detalhe')
   await expect(detalhe.getByTestId('acao-preco-medio')).toContainText('150,25')

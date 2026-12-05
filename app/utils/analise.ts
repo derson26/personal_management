@@ -26,6 +26,23 @@ export type ColunaAnalise = {
 
 export type LinhaAnalise = Record<string, string>
 
+/**
+ * Setas de direção no início do texto de uma célula («↑ +5,00 €»): as fontes base
+ * não as têm, por isso são desenhadas como um triângulo (verde a subir, vermelho a
+ * descer, cinzento sem variação) antes do texto.
+ */
+const SETAS = { '↑': 'sobe', '↓': 'desce', '→': 'igual' } as const
+type Seta = (typeof SETAS)[keyof typeof SETAS]
+const LARGURA_SETA = 9
+const COR_SETA = { sobe: rgb(0.09, 0.6, 0.3), desce: rgb(0.8, 0.15, 0.15), igual: rgb(0.45, 0.47, 0.5) }
+
+/** Separa a seta inicial («↑ », «↓ », «→ ») do resto do texto da célula. */
+export function separarSeta(texto: string): { seta: Seta | null; texto: string } {
+  const primeiro = texto.charAt(0) as keyof typeof SETAS
+  if (primeiro in SETAS) return { seta: SETAS[primeiro], texto: texto.slice(1).trimStart() }
+  return { seta: null, texto }
+}
+
 /** Nome do ficheiro PDF da análise, com a data atual. */
 export function nomeAnalise(prefixo: string): string {
   return `analise-${prefixo}-${new Date().toISOString().slice(0, 10)}.pdf`
@@ -36,11 +53,12 @@ const WIN_ANSI_EXTRA = new Set('€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”�
 
 /**
  * As fontes base do PDF (Helvetica) só codificam WinAnsi: os outros caracteres
- * (emojis, setas, ...) passam a «?» para o PDF não falhar. Os espaços especiais
+ * (emojis, setas, ...) passam a «?» para o PDF não falhar («≈» passa a «~»). Os espaços especiais
  * dos números formatados (fino/sem quebra) passam a espaço normal.
  */
 export function textoPdf(texto: string): string {
-  return [...texto.replace(/[\u202f\u2009\u00a0]/g, ' ')]
+  // «≈» (preços convertidos, «(≈ 360,00 €)») não existe em WinAnsi: passa a «~».
+  return [...texto.replace(/[\u202f\u2009\u00a0]/g, ' ').replace(/≈/g, '~')]
     .map((c) => (c.charCodeAt(0) <= 0xff || WIN_ANSI_EXTRA.has(c) ? c : '?'))
     .join('')
 }
@@ -130,12 +148,33 @@ export async function gerarPdfAnalise(
     const inicios = larguras.map((_, i) => MARGEM + larguras.slice(0, i).reduce((soma, l) => soma + l, 0))
     const larguraUtil = (i: number) => larguras[i]! - 2 * PAD
 
+    /** Seta de cada célula de cada linha preparada por `celulas` (ver `SETAS`). */
+    const setasDe = new WeakMap<string[][], (Seta | null)[]>()
+
     /** As linhas de texto de cada célula de uma linha da tabela. */
-    const celulas = (textos: string[], f: PDFFont): string[][] =>
-      textos.map((bruto, i) => {
-        const texto = textoPdf(bruto)
-        return opcoes.quebrarLinhas ? quebrarTexto(texto, f, larguraUtil(i)) : [cortar(texto, f, larguraUtil(i))]
+    const celulas = (textos: string[], f: PDFFont): string[][] => {
+      const setas: (Seta | null)[] = []
+      const partes = textos.map((bruto, i) => {
+        const { seta, texto: semSeta } = separarSeta(bruto)
+        setas.push(seta)
+        const texto = textoPdf(semSeta)
+        const largura = larguraUtil(i) - (seta ? LARGURA_SETA : 0)
+        return opcoes.quebrarLinhas ? quebrarTexto(texto, f, largura) : [cortar(texto, f, largura)]
       })
+      setasDe.set(partes, setas)
+      return partes
+    }
+
+    /** Triângulo da seta com o lado esquerdo em `x`, ao meio da linha de texto `yTexto`. */
+    function desenharSeta(seta: Seta, x: number, yTexto: number) {
+      // Coordenadas SVG (y para baixo) a partir da origem (x, meio da letra).
+      const caminho = {
+        sobe: 'M 0 3 L 6 3 L 3 -3 Z',
+        desce: 'M 0 -3 L 6 -3 L 3 3 Z',
+        igual: 'M 0 -3 L 0 3 L 6 0 Z',
+      }[seta]
+      pagina.drawSvgPath(caminho, { x, y: yTexto + 3, color: COR_SETA[seta] })
+    }
 
     const alturaLinha = (partes: string[][]) =>
       ALTURA_LINHA + (Math.max(1, ...partes.map((p) => p.length)) - 1) * ALTURA_SUBLINHA
@@ -146,6 +185,7 @@ export async function gerarPdfAnalise(
      * totais) não têm bordas; o cabeçalho tem fundo cinzento.
      */
     function desenharLinha(yLinha: number, partes: string[][], f: PDFFont, cabecalho = false): number {
+      const setasLinha = setasDe.get(partes) ?? []
       const altura = alturaLinha(partes)
       const vazia = partes.every((p) => p.every((texto) => !texto))
       if (!vazia) {
@@ -163,11 +203,16 @@ export async function gerarPdfAnalise(
       }
       for (const [i, linhasCelula] of partes.entries()) {
         const direita = colunasT[i]!.alinharDireita ?? i > 0
+        const seta = setasLinha[i] ?? null
+        const recuo = seta ? LARGURA_SETA : 0
         for (const [k, texto] of linhasCelula.entries()) {
           const x = direita
             ? inicios[i]! + larguras[i]! - PAD - f.widthOfTextAtSize(texto, TAMANHO)
-            : inicios[i]! + PAD
-          pagina.drawText(texto, { x, y: yLinha - TOPO_TEXTO - k * ALTURA_SUBLINHA, size: TAMANHO, font: f })
+            : inicios[i]! + PAD + recuo
+          const yTexto = yLinha - TOPO_TEXTO - k * ALTURA_SUBLINHA
+          // A seta fica antes da primeira linha do texto.
+          if (seta && k === 0) desenharSeta(seta, x - LARGURA_SETA, yTexto)
+          pagina.drawText(texto, { x, y: yTexto, size: TAMANHO, font: f })
         }
       }
       return yLinha - altura
