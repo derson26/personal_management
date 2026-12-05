@@ -453,19 +453,30 @@ into `main`.
   na horizontal) e `transferirAcoes` copia-os para a parte transferida.
   Depois de **registar** uma ação (nos dois formulários) a página **não sai**: mostra
   «Ação «X» registada.», limpa os campos e mantém a conta e o tipo, para registar a
-  seguinte. Editar uma ação volta a `/contas` com as ações dessa conta abertas.
+  seguinte. O formulário é o componente `FormPosicao.vue` (props `id`, `idConta`,
+  `modal`; emite `guardado`/`cancelar`), usado pela página `posicao-inserir` e pelo
+  popup «Editar ação» de `/contas`. Na página, guardar a edição volta a
+  `/contas?acoes=<id_conta>` (abre o popup das ações).
 - **Ações inseridas e extrato em `/contas`**: as ações (posições) de uma conta de
   investimento ficam escondidas; abrem pelo menu **Ações → Ver ações** (desativado
-  quando a conta não tem ações) e são paginadas (5 por página), por **ordem
+  quando a conta não tem ações) num **popup** (`data-testid="popup-acoes"`,
+  `.modal--acoes`, Teleport, ecrã inteiro; não expande o cartão da conta). O
+  **cabeçalho do popup é fixo** (`.modal__cabecalho-fixo`, `cabecalho-acoes`: nome da
+  conta, «Ações inseridas» com o total de ações e de unidades, Descarregar PDF,
+  Imprimir, Fechar (`fechar-acoes`) e a pesquisa) enquanto a lista desliza por baixo.
+  Fecha no Fechar, no fundo ou com Escape. **Editar** (`editar-acao`, também no Ver,
+  `editar-acao-detalhe`) fecha o popup das ações e abre o popup **Editar ação**
+  (`popup-editar-acao`, `FormPosicao` com `modal`); Guardar ou Cancelar fecham-no e
+  voltam ao popup das ações (o Ver faz o mesmo ao fechar). As ações são paginadas (5 por página), por **ordem
   alfabética** do nome (ou ticker; `ordenarAcoes` em `app/utils/acoes.ts`, também no
   PDF). Por cima da lista há um campo de **pesquisa** (`data-testid="pesquisa-acoes"`,
   `filtrarAcoes`) pelo **nome do ativo** (parte ou todo; ticker nas antigas),
   **ISIN** ou **estratégia** (também o texto traduzido; sem acentos nem
   maiúsculas); sem resultados mostra `acoes-sem-resultados`. A paginação segue a
-  lista filtrada. A conta aberta, a página e a pesquisa ficam em `useState`
-  (`pm.contas.*`): ao voltar a `/contas` a lista continua aberta. **Editar** uma
-  ação volta a `/contas?acoes=<id_conta>`, que abre as ações dessa conta, desliza
-  até elas e limpa o parâmetro do URL; o título «Ações
+  lista filtrada. A página e a pesquisa ficam em `useState` (`pm.contas.*`); o popup
+  aberto fica só nessa visita a `/contas`. `/contas?acoes=<id_conta>` abre o popup
+  das ações dessa conta (mantém a página e a pesquisa se for a mesma conta) e limpa
+  o parâmetro do URL; o título «Ações
   inseridas» mostra o número total de ações da conta (`data-testid="total-acoes"`) e a soma das
   quantidades de todas elas («28 un no total», `data-testid="total-unidades"`). O extrato de cada
   conta é paginado (10 por página). Ao lado do título «Ações inseridas» há
@@ -479,8 +490,8 @@ into `main`.
   Remover; Ver abre um modal (`.modal--detalhe`, `data-testid="acao-detalhe"`) com
   nome do ativo (e ticker antigo, se diferente), tipo de produto, indústria,
   quantidade, data de compra, ISIN e conta, com Fechar, Transferir e Editar.
-- **Modais de `/contas`** (Atualizar valor atual, Investir/reforçar, Resgatar e Ver
-  ação): ficam em `<Teleport to="body">` e ocupam o ecrã inteiro (`.modal-fundo` com
+- **Modais de `/contas`** (Atualizar valor atual, Investir/reforçar, Resgatar, Ver
+  ação, Ações inseridas e Editar ação): ficam em `<Teleport to="body">` e ocupam o ecrã inteiro (`.modal-fundo` com
   `100dvh`); enquanto estão abertos a página por trás **não desliza**
   (`useBloquearScroll`, `app/composables/useBloquearScroll.ts`). Se o modal for mais
   alto do que o ecrã, só ele desliza (`.modal` com `max-height: 100%`,

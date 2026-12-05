@@ -1547,6 +1547,40 @@ optgroup {
   color: var(--texto-fraco);
 }
 
+/* Popup «Ações inseridas» de `/contas`: largo, com o cabeçalho (título, totais,
+   PDF, Fechar e pesquisa) fixo no topo enquanto a lista desliza por baixo. */
+.modal--acoes {
+  max-width: 52rem;
+  padding-top: 0;
+}
+
+.modal__cabecalho-fixo {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: 0 -1rem 0.75rem;
+  padding: 0.75rem 1rem 0.6rem;
+  background: var(--fundo-2);
+  border-bottom: 1px solid var(--borda);
+}
+
+.modal__cabecalho-fixo .extrato__barra {
+  margin-bottom: 0.5rem;
+}
+
+.modal__cabecalho-fixo .extrato__filtro {
+  margin-bottom: 0;
+}
+
+.modal__cabecalho-fixo .extrato__filtro input {
+  flex: 1 1 14rem;
+}
+
+/* Popup «Editar ação»: o formulário completo. */
+.modal--acao-editar {
+  max-width: 40rem;
+}
+
 /* Modal «Ver» (detalhe de um registo): rótulo à esquerda, valor à direita. */
 .modal--detalhe {
   max-width: 26rem;

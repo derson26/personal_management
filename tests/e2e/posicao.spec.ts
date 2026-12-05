@@ -138,7 +138,13 @@ test('ação: preço médio, PAQVH e estratégia (gravar, ver e editar)', async 
   await expect(detalhe.getByTestId('acao-estrategia-detalhe')).toContainText('Acumular')
   await expect(detalhe.getByTestId('acao-capitalizacao-detalhe')).toContainText('Large Cap')
 
-  await detalhe.getByRole('link', { name: 'Editar' }).click()
+  // Editar (no Ver) abre o popup de edição, sem sair de /contas.
+  await detalhe.getByTestId('editar-acao-detalhe').click()
+  const edicao = page.getByTestId('popup-editar-acao')
+  await expect(edicao).toBeVisible()
+  await expect(detalhe).toHaveCount(0)
+  await expect(page.getByTestId('popup-acoes')).toHaveCount(0)
+  await expect(page).toHaveURL(/\/contas$/)
   await expect(page.locator('#posicao-preco-medio')).toHaveValue('150,25')
   await expect(page.locator('#posicao-preco-ultimo')).toHaveValue('170,1')
   await expect(page.getByTestId('posicao-variacao-preco')).toHaveValue(/\+19,85/)
@@ -146,13 +152,49 @@ test('ação: preço médio, PAQVH e estratégia (gravar, ver e editar)', async 
   await expect(page.locator('#posicao-capitalizacao')).toHaveValue('Large Cap')
   await page.selectOption('#posicao-estrategia', 'Manter')
   await page.selectOption('#posicao-capitalizacao', 'Small Cap')
-  await page.locator('button[type="submit"]').click()
-  await expect(page).toHaveURL(/\/contas$/)
-  // Volta com a lista de ações da conta aberta.
+  await edicao.locator('button[type="submit"]').click()
+  // Ao guardar, o popup de edição fecha e volta o popup das ações.
+  await expect(edicao).toHaveCount(0)
+  await expect(page.getByTestId('popup-acoes')).toBeVisible()
   await expect(page.getByTestId('lista-acoes')).toBeVisible()
   await expect(page.getByTestId('acao-estrategia')).toContainText('Manter')
   await expect(page.getByTestId('acao-capitalizacao')).toHaveText('Small Cap')
   await expect
     .poll(async () => page.evaluate(async () => window.__db!.listar('posicoes-investimento')))
     .toMatchObject([{ preco_medio: 15025, preco_venda_hoje: 18050, estrategia: 'Manter', capitalizacao: 'Small Cap' }])
+})
+
+test('editar ação: Cancelar volta ao popup das ações sem gravar; a página posicao-inserir?id continua a funcionar', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  const ids = await page.evaluate(async () => {
+    const conta = await window.__db!.criar('contas', {
+      moeda: 'Euro', sigla_da_moeda: 'EUR', tipo_de_conta: 'Investimento', iban_id: 'PT54', valor: 0, nome: 'Corretora',
+    })
+    const p = await window.__db!.criar('posicoes-investimento', {
+      id_conta: conta.id_conta, tipo: 'Ação', ticker: 'Apple', nome: 'Apple', industria: 'Tecnologia', quantidade: 3,
+    })
+    return { conta: conta.id_conta as number, posicao: p.id_posicao as number }
+  })
+
+  await page.goto('/contas')
+  await page.locator('li.item', { hasText: 'Corretora' }).first().getByRole('button', { name: /Ações/ }).first().click()
+  await page.getByTestId('menu-acoes-conta').getByTestId('ver-acoes').click()
+  await page.getByTestId('editar-acao').click()
+  const edicao = page.getByTestId('popup-editar-acao')
+  await expect(page.locator('#posicao-nome')).toHaveValue('Apple')
+  await page.fill('#posicao-nome', 'Outro nome')
+  await edicao.getByRole('button', { name: 'Cancelar' }).click()
+  await expect(edicao).toHaveCount(0)
+  await expect(page.getByTestId('popup-acoes')).toBeVisible()
+  await expect(page.getByTestId('acao')).toContainText('Apple')
+
+  // Ligação direta à página de edição: ao guardar abre /contas com o popup das ações.
+  await page.goto(`/contas/posicao-inserir?id=${ids.posicao}`)
+  await expect(page.locator('#posicao-nome')).toHaveValue('Apple')
+  await page.fill('#posicao-quantidade', '4')
+  await page.locator('button[type="submit"]').click()
+  await expect(page).toHaveURL(/\/contas$/)
+  await expect(page.getByTestId('popup-acoes')).toBeVisible()
+  await expect(page.getByTestId('acao')).toContainText('4 un')
 })

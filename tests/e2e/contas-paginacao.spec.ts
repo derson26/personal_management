@@ -34,25 +34,47 @@ test('ações: só aparecem com «Ações → Ver ações» e são paginadas', a
 
   await corretora.getByRole('button', { name: /Ações/ }).first().click()
   await page.getByTestId('menu-acoes-conta').getByTestId('ver-acoes').click()
+  // As ações abrem num popup (não dentro do cartão da conta).
+  const popup = page.getByTestId('popup-acoes')
+  await expect(popup).toBeVisible()
+  await expect(corretora.getByTestId('acao')).toHaveCount(0)
   await expect(page.getByTestId('acao')).toHaveCount(5)
   await expect(page.getByTestId('total-acoes')).toHaveText('7')
   await expect(page.getByTestId('total-unidades')).toContainText('28 un no total')
   await expect(page.getByText('Página 1 de 2')).toBeVisible()
 
   // PDF das ações (todas, não só a página) e Imprimir.
-  const [download] = await Promise.all([page.waitForEvent('download'), corretora.getByTestId('pdf-descarregar').click()])
+  const [download] = await Promise.all([page.waitForEvent('download'), popup.getByTestId('pdf-descarregar').click()])
   expect(download.suggestedFilename()).toMatch(/analise-acoes-\d+-.*\.pdf/)
   const bytes = await (await import('node:fs/promises')).readFile((await download.path())!)
   expect(bytes.subarray(0, 4).toString()).toBe('%PDF')
-  await expect(corretora.getByTestId('pdf-imprimir')).toBeEnabled()
+  await expect(popup.getByTestId('pdf-imprimir')).toBeEnabled()
   await page.getByRole('button', { name: /Seguinte/ }).click()
   await expect(page.getByTestId('acao')).toHaveCount(2)
   await page.locator('[id^="acoes-por-pagina-"]').selectOption('0')
   await expect(page.getByTestId('acao')).toHaveCount(7)
 
-  // Fechar volta a esconder.
-  await page.getByTestId('lista-acoes').locator('..').getByRole('button', { name: 'Fechar' }).click()
+  // O cabeçalho (título, totais, PDF, Fechar e pesquisa) fica fixo ao deslizar a lista.
+  // (janela baixa para a lista de 7 ações ter de deslizar também no desktop)
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 480 })
+  const cabecalho = popup.getByTestId('cabecalho-acoes')
+  const topoAntes = (await cabecalho.boundingBox())!.y
+  await popup.evaluate((el) => el.scrollTo(0, el.scrollHeight))
+  await expect.poll(async () => popup.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
+  expect(Math.abs((await cabecalho.boundingBox())!.y - topoAntes)).toBeLessThan(2)
+  await expect(cabecalho.getByTestId('pesquisa-acoes')).toBeInViewport()
+
+  // Fechar fecha o popup.
+  await popup.getByTestId('fechar-acoes').click()
+  await expect(popup).toHaveCount(0)
   await expect(page.getByTestId('acao')).toHaveCount(0)
+
+  // Escape também fecha.
+  await corretora.getByRole('button', { name: /Ações/ }).first().click()
+  await page.getByTestId('menu-acoes-conta').getByTestId('ver-acoes').click()
+  await expect(popup).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(popup).toHaveCount(0)
 })
 
 test('extrato: paginado (10 por página)', async ({ page }) => {
@@ -125,7 +147,7 @@ test('ações: «Ver» abre o detalhe de uma ação', async ({ page }) => {
   await expect(detalhe).toContainText('Tecnologia')
   await expect(detalhe).toContainText('US0378331005')
   await expect(detalhe).toContainText('15/10/2026')
-  await expect(detalhe.getByRole('link', { name: 'Editar' })).toBeVisible()
+  await expect(detalhe.getByTestId('editar-acao-detalhe')).toBeVisible()
   await detalhe.getByRole('button', { name: 'Fechar' }).click()
   await expect(detalhe).toHaveCount(0)
 })

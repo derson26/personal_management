@@ -851,7 +851,6 @@ export const de: Record<ChaveMensagem, string> = {
   'contas.pesquisarAcoes': 'Nach Name, ISIN, Strategie oder Marktkapitalisierung suchen',
   'contas.semAcoesPesquisa': 'Keine Aktien entsprechen der Suche.',
   'contas.verAcoes': 'Aktien anzeigen',
-  'contas.ocultarAcoes': 'Aktien ausblenden',
   'contas.semAcoesParaVer': 'Diesem Konto wurden noch keine Aktien hinzugefügt.',
   'contas.acoesInseridas': 'Hinzugefügte Aktien',
   'rendimentos.alocadoEm': 'Gutgeschrieben auf:',
