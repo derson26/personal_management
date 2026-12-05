@@ -1,3 +1,10 @@
+# [0.76.0](https://github.com/derson26/personal_management/compare/v0.75.0...v0.76.0) (2026-12-05)
+
+
+### Features
+
+* **contas:** PDF das ações com a carteira da conta em vez dos totais de preços ([#90](https://github.com/derson26/personal_management/issues/90)) ([cd004a1](https://github.com/derson26/personal_management/commit/cd004a14a47371131b975286dc18533e6a3b6adf))
+
 # [0.75.0](https://github.com/derson26/personal_management/compare/v0.74.0...v0.75.0) (2026-12-05)
 
 
