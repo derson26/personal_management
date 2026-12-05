@@ -420,6 +420,13 @@ into `main`.
   opcional; aparece na lista (`acao-preco-ultimo-lista`), no Ver (`acao-preco-ultimo` e, com
   o preço médio, o **ganho/perda ao último preço** = (último − médio) × quantidade,
   `acao-resultado-atual`), na conversão de moeda e no PDF; `transferirAcoes` copia-o.
+  **Variação de preço** (calculada, **não editável** e não gravada na BD:
+  `variacaoPreco`/`textoVariacaoPreco` em `app/utils/acoes.ts`): último preço − preço
+  médio, por unidade, na moeda do ativo, em valor e % do preço médio
+  («+19,85 € (+13,21%)», verde/vermelho; sem % com preço médio 0; «—» sem os dois
+  preços). No formulário é um `<input readonly>` (`<prefixo>-variacao-preco`, classe
+  `.campo--calculado`) ao lado do PAQVH, que atualiza enquanto se escreve; aparece
+  também na lista (`acao-variacao-lista`), no Ver (`acao-variacao`) e no PDF.
   **Capitalização** (`capitalizacao`, select `<prefixo>-capitalizacao` no mesmo componente,
   ao lado da Estratégia; `CAPITALIZACOES_POSICAO`: Nano Cap, Micro Cap, Small Cap, Mid Cap,
   Large Cap, Mega Cap; NULL = sem; migração `migrarCapitalizacaoPosicao`): opcional;

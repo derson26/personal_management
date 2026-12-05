@@ -504,6 +504,20 @@ textarea:disabled {
   cursor: not-allowed;
 }
 
+/* Campo calculado (só leitura, ex.: Variação de preço das ações): não parece
+   editável — fundo do cartão, borda tracejada e sem cursor de texto. */
+input.campo--calculado {
+  background: transparent;
+  border-style: dashed;
+  cursor: default;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+input.campo--calculado:focus {
+  outline: none;
+}
+
 /* Em ecrãs pequenos, normaliza os inputs de data/mês — o iOS dá-lhes uma
    aparência nativa (com largura própria) que estoura a borda. */
 @media (max-width: 479px) {
