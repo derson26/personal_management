@@ -1,3 +1,10 @@
+# [0.77.0](https://github.com/derson26/personal_management/compare/v0.76.0...v0.77.0) (2026-12-05)
+
+
+### Features
+
+* **contas:** PDF das ações com a carteira numa tabela (títulos numa linha, valores por baixo) ([#91](https://github.com/derson26/personal_management/issues/91)) ([cf23ca8](https://github.com/derson26/personal_management/commit/cf23ca89012f6f95ece043a987db1d9792e4c4e5))
+
 # [0.76.0](https://github.com/derson26/personal_management/compare/v0.75.0...v0.76.0) (2026-12-05)
 
 
