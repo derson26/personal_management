@@ -1,3 +1,10 @@
+# [0.79.0](https://github.com/derson26/personal_management/compare/v0.78.0...v0.79.0) (2026-12-06)
+
+
+### Features
+
+* **contas:** PDF das contas e da análise integrada em formato de painel ([#93](https://github.com/derson26/personal_management/issues/93)) ([3a473fe](https://github.com/derson26/personal_management/commit/3a473fe80b80fe7a640b0bf537f7d12bb44bb029))
+
 # [0.78.0](https://github.com/derson26/personal_management/compare/v0.77.0...v0.78.0) (2026-12-06)
 
 
