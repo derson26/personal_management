@@ -331,8 +331,8 @@ into `main`.
   geral** com saldo e n.º de contas; **Poupança / Investimento** = Poupanças + Total
   investido, com essas duas linhas — `poupancaInvestimento`: Poupanças = contas do
   tipo Poupança, com a carteira das Poupança Investimento; Total investido = contas
-  do tipo Investimento, saldo + carteira; só com contas desses tipos; e a **maior
-  categoria** com n.º e %), `resumoCategorias` (as 5 categorias com n.º, valor e %
+  do tipo Investimento, saldo + carteira; só com contas desses tipos; e **Conta à
+  Ordem** — sempre esta, em todas as moedas, mesmo a 0 — com n.º e % do total), `resumoCategorias` (as 5 categorias com n.º, valor e %
   do total), `gruposPorTipo` (por nome) e as cores dos tipos (`CORES_TIPO_CONTA`,
   hex; o PDF converte com `hexParaRgb`).
 - **Ecrã em painel** (Análise de Contas e Análise integrada): o mesmo desenho do PDF,
