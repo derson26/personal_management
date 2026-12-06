@@ -607,6 +607,16 @@ into `main`.
   guardada (funciona sem internet) e, com internet, verifica `GET .../versao` a cada
   15 s e quando a app volta a ficar visível. **Sem internet a app é só de leitura**
   (o `cliente.ts` recusa escritas com a mensagem de só-leitura).
+- **Relatório de Saldos Bancários (PDF)** (`/backup`, `gerarRelatorio` em
+  `app/utils/relatorio.ts`): desenhado como um **painel** — banda de cabeçalho
+  (título, data, n.º de contas), **cartões por moeda** (total = saldo + valor atual
+  das carteiras de investimento, `totaisPorMoeda`; saldo, valor atual e n.º de
+  contas), tabela com bordas do **resumo por tipo de conta** (tipo, moeda, n.º,
+  saldo) e cada conta num **cartão com borda** e faixa da cor do tipo (nome,
+  subtipo · IBAN visível · moeda, saldo; nas de investimento também Carteira de
+  Investimento, Valor Atual da Carteira, variação e total). Secções continuam na
+  página seguinte com «(continuação)»; rodapé com «Página X de Y». Valores com
+  `formatarValorRelatorio` («1 234,56 EUR»), textos por `textoPdf`.
 - **Backups**: o servidor guarda automaticamente uma cópia por espaço no máximo a
   cada 10 minutos (as 10 mais recentes, `espacos_backups`). Descarregar o backup é a
   fotografia atual.
