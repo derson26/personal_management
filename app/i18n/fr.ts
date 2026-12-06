@@ -474,6 +474,16 @@ export const fr: Record<ChaveMensagem, string> = {
   'gastos.erroContaDebitar': 'Choisis le compte à débiter.',
   'gastos.analiseTitulo': 'Analyse des dépenses',
   'gastos.porPlano': 'Dépenses par plan',
+  'gastos.totalGasto': 'Total dépensé',
+  'gastos.mediaPorGasto': 'Moyenne par dépense',
+  'gastos.maiorGasto': 'Plus grande dépense',
+  'gastos.doTotal': '% du total',
+  'gastos.orcado': 'Budgété',
+  'gastos.disponivel': 'Disponible',
+  'gastos.numGastos': '{n} dépense(s)',
+  'gastos.planoAnalise': 'Plan',
+  'gastos.todosPlanos': 'Tous les plans',
+  'gastos.listaGastos': 'Dépenses',
   'gastos.semGastosAnalise':
     'Il n\u2019y a pas encore de dépenses à analyser.',
 

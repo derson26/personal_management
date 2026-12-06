@@ -92,3 +92,42 @@ test('análise de rendimentos e de gastos mostra também os cards de cada regist
   expect(pdfGastos).toContain('Supermercado')
   expect(pdfGastos).toContain('Alimenta')
 })
+
+test('análise de gastos: painel com select do plano (ecrã e PDF)', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  await page.evaluate(async () => {
+    const db = window.__db!
+    const base = { moeda: 'Euro', sigla_da_moeda: 'EUR' }
+    const conta = await db.criar('contas', { ...base, tipo_de_conta: 'Ordem', iban_id: 'PT50', nome: 'Banco', valor: 0 })
+    for (const mes of ['10-2026', '11-2026']) {
+      await db.criar('planos', { mes_ano: mes, ...base })
+      await db.criar('percentagens-plano', { mes_ano: mes, sigla_da_moeda: 'EUR', percentagem_necessidade: 50, percentagem_lazer: 30, percentagem_poupanca: 20 })
+    }
+    // Só o plano mais recente fica Ativo: os gastos de outubro entram enquanto é o único.
+    await db.criar('rendimentos', { mes_ano: '11-2026', id_conta: conta.id_conta, ...base, tipo_de_rendimento: 'Salario', valor: 200000, descricao: 'Salário' })
+    await db.criar('gastos', { mes_ano: '11-2026', id_conta: conta.id_conta, ...base, tipo_de_gasto: 'Necessidade', subtipo: 'Alimentação', valor: 5000, descricao: 'Mercado Novembro' })
+    await db.criar('gastos', { mes_ano: '11-2026', id_conta: conta.id_conta, ...base, tipo_de_gasto: 'Lazer', subtipo: 'Transporte', valor: 3000, descricao: 'Cinema Novembro' })
+  })
+  await page.goto('/gastos/analise')
+  await expect(page.getByTestId('painel-cabecalho')).toContainText('Análise de Gastos')
+  await expect(page.locator('#analise-plano')).toHaveValue('')
+  await expect(page.getByTestId('painel-indicador-total-gasto')).toContainText('80,00')
+  await expect(page.getByTestId('gastos-por-tipo')).toContainText('Necessidades')
+  await expect(page.getByTestId('gastos-por-subtipo')).toContainText('Alimentação')
+
+  // Um só plano: indicadores com orçado e disponível; a lista e o PDF só desse plano.
+  await page.selectOption('#analise-plano', '11-2026')
+  await expect(page.getByTestId('painel-indicador-necessidade')).toContainText('Disponível')
+  await expect(page.getByTestId('painel-indicador-necessidade')).toContainText('950,00')
+  await expect(page.getByTestId('analise-gastos-lista').locator('li.item')).toHaveCount(2)
+  const pdf = await textoDoPdf(page, page.getByTestId('pdf-descarregar'))
+  for (const texto of ['Análise de Gastos', 'Novembro', 'TOTAL GASTO', '80,00 EUR', 'Mercado Novembro', 'Total por tipo', 'Total por subtipo']) {
+    expect(pdf, texto).toContain(texto)
+  }
+
+  // Outro plano sem gastos: mensagem e PDF desativado.
+  await page.selectOption('#analise-plano', '10-2026')
+  await expect(page.getByText('Ainda não há gastos para analisar.')).toBeVisible()
+  await expect(page.getByTestId('pdf-descarregar')).toBeDisabled()
+})
