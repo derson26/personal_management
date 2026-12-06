@@ -931,6 +931,7 @@ export const de: Record<ChaveMensagem, string> = {
   'contas.integradaTaxa': 'Kurs',
   'contas.integradaEm': 'In {moeda}',
   'contas.integradaPatrimonio': 'Gesamtvermögen',
+  'contas.integradaTotaisMoeda': 'Summe je Währung',
   'erros.taxaCambioDuplicada': 'Für diese Währungen gibt es bereits einen Wechselkurs.',
   'comum.numeroInvalido': 'Gib eine Zahl ein (Komma oder Punkt möglich).',
   'comum.numeroMinimo': 'Der Mindestwert ist {valor}.',

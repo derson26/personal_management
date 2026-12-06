@@ -923,6 +923,7 @@ export const pt = {
   'contas.integradaTaxa': 'Taxa',
   'contas.integradaEm': 'Em {moeda}',
   'contas.integradaPatrimonio': 'Património total',
+  'contas.integradaTotaisMoeda': 'Total por moeda',
   'erros.taxaCambioDuplicada': 'Já existe uma taxa de câmbio para estas moedas.',
   'comum.numeroInvalido': 'Escreve um número (podes usar vírgula ou ponto).',
   'comum.numeroMinimo': 'O valor mínimo é {valor}.',
