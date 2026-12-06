@@ -15,6 +15,23 @@ test('páginas de análise renderizam', async ({ page }) => {
   }
 })
 
+test('análise de contas: PDF em painel (Descarregar PDF e Imprimir)', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  await page.evaluate(async () => {
+    const db = window.__db!
+    const base = { moeda: 'Euro', sigla_da_moeda: 'EUR' }
+    await db.criar('contas', { ...base, tipo_de_conta: 'Ordem', iban_id: 'PT50 0001', nome: 'Banco Principal', valor: 150000 })
+    await db.criar('contas', { ...base, tipo_de_conta: 'Investimento', iban_id: 'IB1', nome: 'Corretora', valor: 10000, valor_investido: 20000, valor_atual: 25000 })
+  })
+  await page.goto('/contas/analise')
+  await expect(page.getByTestId('pdf-imprimir')).toBeEnabled()
+  const pdf = await textoDoPdf(page, page.getByTestId('pdf-descarregar'))
+  for (const texto of ['Análise de Contas', 'Total geral', '1850,00 EUR', 'Resumo por categoria', 'Banco Principal', 'Corretora', 'Carteira de Investimento', '+50,00 EUR']) {
+    expect(pdf, texto).toContain(texto)
+  }
+})
+
 test('análise de rendimentos e de gastos mostra também os cards de cada registo', async ({ page }) => {
   await page.goto('/')
   await page.waitForLoadState('networkidle')

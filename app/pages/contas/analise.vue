@@ -2,15 +2,14 @@
 import type { Conta } from '~/types/dominio'
 import { formatarMontante } from '~/utils/formato'
 import { ehContaInvestimento } from '~/utils/dominio'
-import { gerarPdfAnalise, nomeAnalise, type ColunaAnalise, type LinhaAnalise } from '~/utils/analise'
-import { descarregar } from '~/utils/download'
+import { nomeAnalise, type ColunaAnalise, type LinhaAnalise } from '~/utils/analise'
+import { gerarPdfContas } from '~/utils/pdf-contas'
 
 const { t } = useI18n()
 
 useHead({ title: computed(() => `${t('contas.analiseTitulo')} — Personal Management`) })
 
 const { data: lista } = useDados<Conta>('contas')
-const aDescarregar = ref(false)
 
 const colunas = computed<ColunaAnalise[]>(() => [
   { rotulo: t('comum.conta'), chave: 'conta' },
@@ -58,17 +57,9 @@ const totais = computed<LinhaAnalise[]>(() => {
   }))
 })
 
-async function descarregarAnalise() {
-  aDescarregar.value = true
-  try {
-    const bytes = await gerarPdfAnalise(t('contas.analiseTitulo'), colunas.value, [
-      ...linhas.value,
-      ...totais.value,
-    ])
-    descarregar(bytes, nomeAnalise('contas'), 'application/pdf')
-  } finally {
-    aDescarregar.value = false
-  }
+/** PDF da análise (painel das contas da moeda escolhida): Descarregar PDF e Imprimir. */
+async function gerarPdf(): Promise<Uint8Array> {
+  return await gerarPdfContas(t('contas.analiseTitulo'), contas.value, sigla.value)
 }
 </script>
 
@@ -78,14 +69,7 @@ async function descarregarAnalise() {
       <h2>{{ t('contas.saldoPorConta') }}</h2>
       <div class="acoes">
         <NuxtLink class="btn" to="/contas">{{ t('contas.verContas') }}</NuxtLink>
-        <button
-          class="btn btn--primario"
-          type="button"
-          :disabled="aDescarregar || !contas.length"
-          @click="descarregarAnalise"
-        >
-          {{ aDescarregar ? t('comum.aGerar') : t('comum.descargarPdf') }}
-        </button>
+        <BotoesPdf :gerar="gerarPdf" :nome="nomeAnalise('contas')" :desativado="!contas.length" />
       </div>
     </div>
 

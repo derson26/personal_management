@@ -908,6 +908,7 @@ export const en: Record<ChaveMensagem, string> = {
   'contas.integradaTaxa': 'Rate',
   'contas.integradaEm': 'In {moeda}',
   'contas.integradaPatrimonio': 'Total net worth',
+  'contas.integradaTotaisMoeda': 'Total by currency',
   'erros.taxaCambioDuplicada': 'An exchange rate for these currencies already exists.',
   'comum.numeroInvalido': 'Enter a number (you can use a comma or a dot).',
   'comum.numeroMinimo': 'The minimum value is {valor}.',

@@ -9,7 +9,9 @@ import type { Conta, TaxaCambio } from '~/types/dominio'
 import { listarMoedas } from '~/utils/moedas'
 import { integrar, totaisPorMoeda } from '~/utils/integrada'
 import { arredondarTaxa, procurarCambio } from '~/utils/cambios'
-import { gerarPdfAnalise, nomeAnalise, type LinhaAnalise } from '~/utils/analise'
+import { nomeAnalise } from '~/utils/analise'
+import { COR_POSITIVO, corDoValor, criarPdfPainel, type LinhaPainel } from '~/utils/pdf-painel'
+import { ordenarContasPorTipo, rotulosConta } from '~/utils/pdf-contas'
 
 const { t } = useI18n()
 
@@ -132,43 +134,97 @@ function formatarTaxa(valor: number): string {
 }
 
 /**
- * PDF da análise integrada: o total de cada moeda e, com uma moeda escolhida, a
- * taxa, o convertido e o património total (com as taxas dos campos).
+ * PDF da análise integrada, em formato de painel: o património total (com uma
+ * moeda escolhida), um cartão por moeda (total, n.º de contas, taxa e
+ * convertido), a tabela da conversão e, por fim, as contas de cada moeda em
+ * cartões com borda. Usa as taxas dos campos (mesmo antes de guardar).
  */
 async function gerarPdf(): Promise<Uint8Array> {
   const dest = destino.value
   const r = resultado.value
-  const vazio = { moeda: '', total: '', taxa: '', convertido: '' }
-  const linhas: LinhaAnalise[] = totais.value.map((linha) => {
-    const conv = r?.linhas.find((l) => l.sigla === linha.sigla) ?? null
-    return {
-      moeda: `${linha.moeda} (${linha.sigla}) · ${t('contas.integradaNumContas', { n: linha.contas })}`,
-      total: formatarMontante(linha.total, linha.sigla),
-      taxa: !dest ? '' : conv?.taxa == null ? '—' : `1 ${dest} = ${formatarTaxa(conv.taxa)} ${linha.sigla}`,
-      convertido: !dest ? '' : conv?.convertido == null ? '—' : formatarMontante(conv.convertido, dest),
-    }
-  })
-  if (r && dest) {
-    linhas.push(vazio, { ...vazio, moeda: `${t('contas.integradaPatrimonio')} (${dest})`, convertido: formatarMontante(r.total, dest), _negrito: '1' })
-    if (r.semTaxa.length) linhas.push({ ...vazio, moeda: t('contas.integradaFaltaTaxa', { moedas: r.semTaxa.join(', ') }) })
+  const lista = contas.value ?? []
+  const conv = (sigla: string) => r?.linhas.find((l) => l.sigla === sigla) ?? null
+  const textoTaxa = (sigla: string) => {
+    const c = conv(sigla)
+    return c?.taxa == null ? '—' : `1 ${dest} = ${formatarTaxa(c.taxa)} ${sigla}`
   }
-  const colunas = dest
-    ? [
-        { rotulo: t('comum.moeda'), chave: 'moeda', peso: 2.4 },
-        { rotulo: t('comum.total'), chave: 'total', peso: 1.5 },
-        { rotulo: t('contas.integradaTaxa'), chave: 'taxa', peso: 1.8 },
-        { rotulo: t('contas.integradaEm', { moeda: dest }), chave: 'convertido', peso: 1.4 },
-      ]
-    : [
-        { rotulo: t('comum.moeda'), chave: 'moeda', peso: 2 },
-        { rotulo: t('comum.total'), chave: 'total', peso: 1 },
-      ]
-  return await gerarPdfAnalise(
-    t('contas.integradaTitulo'),
-    colunas,
-    linhas,
-    dest ? `${t('contas.integradaMoedaDestino')}: ${nomeDaMoeda(dest)} (${dest})` : undefined,
+
+  const painel = await criarPdfPainel(t('contas.integradaTitulo'), {
+    subtitulo: dest ? `${t('contas.integradaMoedaDestino')}: ${nomeDaMoeda(dest)} (${dest})` : t('contas.integradaDescricao'),
+    direita: t('contas.integradaNumContas', { n: lista.length }),
+    formatar: formatarMontante,
+  })
+
+  if (r && dest) {
+    painel.indicadores([
+      {
+        rotulo: `${t('contas.integradaPatrimonio')} (${dest})`,
+        valor: formatarMontante(r.total, dest),
+        corValor: corDoValor(r.total),
+        linhas: [{ rotulo: t('painel.contas'), valor: String(lista.length) }],
+      },
+    ])
+    if (r.semTaxa.length) painel.aviso(t('contas.integradaFaltaTaxa', { moedas: r.semTaxa.join(', ') }))
+  }
+
+  painel.seccao(t('contas.integradaTotaisMoeda'))
+  painel.indicadores(
+    totais.value.map((linha) => {
+      const c = conv(linha.sigla)
+      return {
+        rotulo: `${linha.moeda} (${linha.sigla})`,
+        valor: formatarMontante(linha.total, linha.sigla),
+        corValor: corDoValor(linha.total),
+        linhas: [
+          { rotulo: t('painel.contas'), valor: String(linha.contas) },
+          ...(dest && linha.sigla !== dest
+            ? [
+                { rotulo: t('contas.integradaTaxa'), valor: textoTaxa(linha.sigla) },
+                { rotulo: t('contas.integradaEm', { moeda: dest }), valor: c?.convertido == null ? '—' : formatarMontante(c.convertido, dest), cor: COR_POSITIVO },
+              ]
+            : []),
+        ],
+      }
+    }),
   )
+
+  if (r && dest) {
+    const linhas: LinhaPainel[] = totais.value.map((linha) => {
+      const c = conv(linha.sigla)
+      return {
+        celulas: [
+          `${linha.moeda} (${linha.sigla})`,
+          String(linha.contas),
+          formatarMontante(linha.total, linha.sigla),
+          textoTaxa(linha.sigla),
+          c?.convertido == null ? '—' : formatarMontante(c.convertido, dest),
+        ],
+        cores: { 2: corDoValor(linha.total) },
+      }
+    })
+    linhas.push({ celulas: [`${t('contas.integradaPatrimonio')} (${dest})`, String(lista.length), '', '', formatarMontante(r.total, dest)], total: true })
+    painel.tabela(
+      t('contas.integradaConverter'),
+      [
+        { titulo: t('comum.moeda'), peso: 2 },
+        { titulo: t('painel.contas'), peso: 0.8, direita: true },
+        { titulo: t('comum.total'), peso: 1.5, direita: true },
+        { titulo: t('contas.integradaTaxa'), peso: 1.7, direita: true },
+        { titulo: t('contas.integradaEm', { moeda: dest }), peso: 1.5, direita: true },
+      ],
+      linhas,
+    )
+  }
+
+  // As contas de cada moeda (ordenadas por categoria e nome), cada uma num cartão.
+  painel.contas(
+    totais.value.map((linha) => {
+      const daMoeda = ordenarContasPorTipo(lista.filter((c) => c.sigla_da_moeda === linha.sigla))
+      return { titulo: `${t('painel.contas')} · ${linha.moeda} (${linha.sigla}) (${daMoeda.length})`, contas: daMoeda }
+    }),
+    rotulosConta(),
+  )
+  return await painel.guardar()
 }
 
 async function guardarTaxas() {

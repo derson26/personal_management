@@ -1,4 +1,4 @@
-import { expect, test } from './ajudantes'
+import { expect, test, textoDoPdf } from './ajudantes'
 
 test('análise integrada: total por moeda e conversão com taxas guardadas', async ({ page }) => {
   await page.goto('/')
@@ -49,6 +49,11 @@ test('análise integrada: total por moeda e conversão com taxas guardadas', asy
   await expect(page.getByTestId('pdf-imprimir')).toBeEnabled()
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('pdf-descarregar').click()])
   expect(download.suggestedFilename()).toMatch(/analise-integrada-.*\.pdf/)
+  // Painel: património total, um cartão por moeda, a conversão e as contas de cada moeda.
+  const pdf = await textoDoPdf(page, page.getByTestId('pdf-descarregar'))
+  for (const texto of ['Património total (GBP)', '1800,00 GBP', 'Total por moeda', '1 GBP = 1,25 EUR', 'Corretora', 'BISTP', 'Valor Atual da Carteira', 'Página 1 de']) {
+    expect(pdf, texto).toContain(texto)
+  }
 
   // Guardar: as taxas ficam na BD e voltam ao reabrir (a moeda escolhida também).
   await page.getByTestId('integrada-guardar').click()

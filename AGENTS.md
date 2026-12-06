@@ -307,14 +307,29 @@ into `main`.
   destino nem sem taxa). A conversão
   atualiza com os campos antes de guardar; uma moeda sem taxa fica fora do total, com
   aviso; a própria moeda de destino não precisa de taxa. Funciona offline (leitura). Tem
-  `BotoesPdf` (Descarregar PDF / Imprimir): totais por moeda e, com moeda escolhida,
-  taxa, convertido e património total.
-- **PDF das contas** (`gerarPdfContas` em `app/utils/pdf-contas.ts`, usado em
-  Painel › Analisar › Contas e no **Resumo por categoria** de `/contas`, que tem
-  `BotoesPdf` — Descarregar PDF / Imprimir): primeiro o **resumo por categoria**
-  (Ordem, Carteira, Poupança, Investimento, Refeição: n.º de contas e total; e o
-  Total geral) e depois cada conta (nome completo, tipo · subtipo · IBAN e valor =
-  saldo + carteira nas de investimento), com `quebrarLinhas` (nunca «…»).
+  `BotoesPdf` (Descarregar PDF / Imprimir), em **painel** (`criarPdfPainel`): com
+  moeda escolhida, o cartão do património total (e o aviso das moedas sem taxa);
+  «Total por moeda» (um cartão por moeda: total, n.º de contas, taxa e convertido);
+  a tabela da conversão (moeda, contas, total, taxa, convertido e o património total)
+  e as contas de cada moeda em cartões com borda.
+- **PDF em painel** (`criarPdfPainel` em `app/utils/pdf-painel.ts`): o formato
+  partilhado pelos relatórios das contas (Backup, PDF das contas, Análise de Contas
+  e Análise integrada) — banda de cabeçalho (título, subtítulo, data e, à direita,
+  o n.º de contas), secções com barra de cor, **cartões de indicadores**
+  (`indicadores`, até 3 por linha), **tabelas com bordas** (`tabela`: cabeçalho
+  cinzento, bolinha da cor do tipo, linha de total), **avisos** e cada conta num
+  **cartão com borda** e faixa da cor do tipo (`contas`: nome, subtipo · IBAN
+  visível · moeda e saldo; nas de investimento a Carteira de Investimento, o Valor
+  Atual da Carteira, a variação e o total). Secções continuam na página seguinte
+  com «(continuação)»; rodapé «Página X de Y»; textos por `textoPdf`, nunca «…».
+- **PDF das contas** (`gerarPdfContas` em `app/utils/pdf-contas.ts`, em painel,
+  usado em Painel › Analisar › Contas, no **Resumo por categoria** de `/contas` e
+  na **Análise de Contas** (`contas/analise.vue`), todos com `BotoesPdf` —
+  Descarregar PDF / Imprimir; contas da moeda escolhida): indicadores (Total geral
+  com saldo e n.º de contas; Valor Atual da Carteira com a carteira e a variação,
+  se houver contas de investimento; a maior categoria com n.º e %), a tabela do
+  **resumo por categoria** (as 5 categorias com n.º de contas, valor e % do total, e
+  o Total geral) e as contas agrupadas por categoria (`gruposPorTipo`, por nome).
 - **PDF dos gastos** (`GastosLista.vue`: lista/painel e análise): depois dos gastos e
   do total, as secções **Total por tipo** e **Total por subtipo** (`totaisPdf()`:
   n.º de gastos e total de cada um, ordenados pelo valor, e o total).
@@ -608,7 +623,7 @@ into `main`.
   15 s e quando a app volta a ficar visível. **Sem internet a app é só de leitura**
   (o `cliente.ts` recusa escritas com a mensagem de só-leitura).
 - **Relatório de Saldos Bancários (PDF)** (`/backup`, `gerarRelatorio` em
-  `app/utils/relatorio.ts`): desenhado como um **painel** — banda de cabeçalho
+  `app/utils/relatorio.ts`): desenhado como um **painel** (`criarPdfPainel`) — banda de cabeçalho
   (título, data, n.º de contas), **cartões por moeda** (total = saldo + valor atual
   das carteiras de investimento, `totaisPorMoeda`; saldo, valor atual e n.º de
   contas), tabela com bordas do **resumo por tipo de conta** (tipo, moeda, n.º,

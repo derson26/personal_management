@@ -935,6 +935,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'contas.integradaTaxa': 'Taux',
   'contas.integradaEm': 'En {moeda}',
   'contas.integradaPatrimonio': 'Patrimoine total',
+  'contas.integradaTotaisMoeda': 'Total par devise',
   'erros.taxaCambioDuplicada': 'Un taux de change existe déjà pour ces devises.',
   'comum.numeroInvalido': 'Saisis un nombre (virgule ou point acceptés).',
   'comum.numeroMinimo': 'La valeur minimale est {valor}.',
