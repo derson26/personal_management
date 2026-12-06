@@ -1,3 +1,10 @@
+# [0.81.0](https://github.com/derson26/personal_management/compare/v0.80.1...v0.81.0) (2026-12-06)
+
+
+### Features
+
+* **gastos:** análise de gastos em painel com seletor de plano ([#96](https://github.com/derson26/personal_management/issues/96)) ([60861ae](https://github.com/derson26/personal_management/commit/60861aedb6ce88dac3dfc0606d6daa0d67089606))
+
 ## [0.80.1](https://github.com/derson26/personal_management/compare/v0.80.0...v0.80.1) (2026-12-06)
 
 
