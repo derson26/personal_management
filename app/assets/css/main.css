@@ -1693,3 +1693,295 @@ optgroup {
 .par-cambio__trocar:hover {
   border-color: var(--primaria);
 }
+
+/* --- Painel das contas (Análise de Contas e Análise integrada): o mesmo desenho
+   do PDF em painel (`criarPdfPainel`). --- */
+.painel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.painel-cabecalho {
+  background: linear-gradient(135deg, #1c3357, #24406b);
+  border: 1px solid #2e4a78;
+  border-radius: var(--raio);
+  padding: 1.1rem 1.2rem;
+  color: #fff;
+  box-shadow: var(--sombra);
+}
+
+.painel-cabecalho__topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.painel-cabecalho__titulo {
+  font-size: 1.35rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.painel-cabecalho__subtitulo {
+  margin: 0.25rem 0 0;
+  color: #cbd6e8;
+  font-size: 0.9rem;
+}
+
+.painel-cabecalho__direita {
+  white-space: nowrap;
+  font-size: 0.95rem;
+}
+
+.painel-cabecalho__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+}
+
+.painel-seccao {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.25rem 0 0.6rem;
+  color: var(--texto);
+  font-size: 1rem;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.painel-seccao::before {
+  content: '';
+  width: 4px;
+  height: 1.05em;
+  border-radius: 2px;
+  background: var(--cor-seccao, var(--primaria));
+}
+
+.painel-indicadores {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+}
+
+@media (min-width: 640px) {
+  .painel-indicadores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .painel-indicadores {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.painel-indicador {
+  position: relative;
+  background: var(--fundo-2);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  padding: 1rem 1rem 0.85rem;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.painel-indicador::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0.6rem;
+  right: 0.6rem;
+  height: 4px;
+  background: #3a5a92;
+  border-radius: 0 0 3px 3px;
+}
+
+.painel-indicador__rotulo {
+  display: block;
+  color: var(--texto-fraco);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.painel-indicador__valor {
+  display: block;
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-top: 0.2rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.painel-indicador__linhas {
+  margin: 0.6rem 0 0;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--borda);
+  font-size: 0.82rem;
+}
+
+.painel-indicador__linha {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+}
+
+.painel-indicador__linha dt {
+  color: var(--texto-fraco);
+}
+
+.painel-indicador__linha dd {
+  margin: 0 0 0 auto;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.tom--positivo {
+  color: var(--ok);
+}
+
+.tom--negativo {
+  color: var(--erro);
+}
+
+/* Tabela com bordas em cada célula (resumo por categoria e conversão). */
+.tabela--painel {
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.tabela--painel th,
+.tabela--painel td {
+  border: 1px solid var(--borda);
+}
+
+.tabela--painel thead th {
+  background: var(--fundo-3);
+}
+
+.tabela--painel tfoot td {
+  background: var(--fundo-3);
+  border-top: 1px solid var(--borda);
+}
+
+.painel-marca {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  margin-right: 0.45rem;
+  background: var(--cor-marca, var(--primaria));
+}
+
+.painel-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.painel-conta {
+  background: var(--fundo-2);
+  border: 1px solid var(--borda);
+  border-left: 5px solid var(--cor-conta, var(--primaria));
+  border-radius: var(--raio);
+  padding: 0.8rem 1rem;
+  min-width: 0;
+}
+
+.painel-conta__topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem 1rem;
+  flex-wrap: wrap;
+}
+
+.painel-conta__info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 12rem;
+}
+
+.painel-conta__nome {
+  overflow-wrap: anywhere;
+}
+
+.painel-conta__detalhe {
+  color: var(--texto-fraco);
+  overflow-wrap: anywhere;
+}
+
+.painel-conta__saldo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin-left: auto;
+}
+
+.painel-conta__saldo small {
+  color: var(--texto-fraco);
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.painel-conta__saldo strong {
+  font-size: 1.2rem;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.painel-conta__carteira {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 1rem;
+  margin: 0.7rem 0 0;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--borda);
+  font-size: 0.82rem;
+}
+
+@media (min-width: 640px) {
+  .painel-conta__carteira {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.painel-conta__carteira dt {
+  color: var(--texto-fraco);
+  font-size: 0.75rem;
+}
+
+.painel-conta__carteira dd {
+  margin: 0;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* No telemóvel a tabela do painel cabe no ecrã: o nome (1.ª coluna) quebra linha. */
+@media (max-width: 639px) {
+  .tabela--painel {
+    font-size: 0.8rem;
+  }
+
+  .tabela--painel th,
+  .tabela--painel td {
+    padding: 0.45rem 0.4rem;
+  }
+
+  .tabela--painel td:first-child,
+  .tabela--painel th {
+    white-space: normal;
+  }
+}

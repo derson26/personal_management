@@ -3,7 +3,7 @@ import { expect, test, textoDoPdf } from './ajudantes'
 test('páginas de análise renderizam', async ({ page }) => {
   const alvos = [
     { url: '/planos/analise', titulo: 'Plano por mês' },
-    { url: '/contas/analise', titulo: 'Saldo por conta' },
+    { url: '/contas/analise', titulo: 'Análise de Contas' },
     { url: '/gastos/analise', titulo: 'Gastos por plano' },
     { url: '/rendimentos/analise', titulo: 'Rendimento por plano' },
   ]
@@ -25,9 +25,19 @@ test('análise de contas: PDF em painel (Descarregar PDF e Imprimir)', async ({ 
     await db.criar('contas', { ...base, tipo_de_conta: 'Investimento', iban_id: 'IB1', nome: 'Corretora', valor: 10000, valor_investido: 20000, valor_atual: 25000 })
   })
   await page.goto('/contas/analise')
+  // O ecrã tem o mesmo desenho do PDF: indicadores, resumo por categoria e cartões das contas.
+  await expect(page.getByTestId('painel-cabecalho')).toContainText('Análise de Contas')
+  const pi = page.getByTestId('painel-indicador-poupanca-investimento')
+  await expect(pi).toContainText('Poupança / Investimento')
+  await expect(pi).toContainText('Poupanças')
+  await expect(pi).toContainText('Total investido')
+  await expect(pi.getByTestId('painel-indicador-valor')).toContainText('350,00') // 100 + 250 de carteira
+  await expect(page.getByTestId('analise-total-geral')).toContainText('1850,00')
+  await expect(page.getByTestId('painel-conta')).toHaveCount(2)
+  await expect(page.getByTestId('painel-conta-carteira')).toContainText('+50,00')
   await expect(page.getByTestId('pdf-imprimir')).toBeEnabled()
   const pdf = await textoDoPdf(page, page.getByTestId('pdf-descarregar'))
-  for (const texto of ['Análise de Contas', 'Total geral', '1850,00 EUR', 'Resumo por categoria', 'Banco Principal', 'Corretora', 'Carteira de Investimento', '+50,00 EUR']) {
+  for (const texto of ['Análise de Contas', 'Total geral', '1850,00 EUR', 'Resumo por categoria', 'Banco Principal', 'Corretora', 'Carteira de Investimento', '+50,00 EUR', 'POUPANÇA / INVESTIMENTO', 'Poupanças', 'Total investido']) {
     expect(pdf, texto).toContain(texto)
   }
 })
