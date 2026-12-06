@@ -105,8 +105,8 @@ export function poupancaInvestimento(contas: Conta[]): { poupancas: number; inve
 
 /**
  * Os cartões de indicadores das contas de uma moeda: Total geral (saldo e n.º de
- * contas), Poupança / Investimento (Poupanças e Total investido) e a categoria com
- * mais dinheiro (n.º de contas e % do total).
+ * contas), Poupança / Investimento (Poupanças e Total investido) e a Conta à Ordem
+ * (total, n.º de contas e % do total) — sempre esta, em todas as moedas.
  */
 export function indicadoresContas(contas: Conta[], sigla: string, fmt: Formatar): Indicador[] {
   const m = (v: number) => fmt(v, sigla)
@@ -139,19 +139,18 @@ export function indicadoresContas(contas: Conta[], sigla: string, fmt: Formatar)
       ],
     })
   }
-  const maior = ORDEM_TIPOS_CONTA.filter((tipo) => totais[tipo] !== 0).sort((a, b) => totais[b]! - totais[a]!)[0]
-  if (maior) {
-    cartoes.push({
-      id: 'maior-categoria',
-      rotulo: nomeDoTipoDeConta(maior),
-      valor: m(totais[maior]!),
-      tom: tomDoValor(totais[maior]!),
-      linhas: [
-        { rotulo: t('painel.contas'), valor: String(contas.filter((c) => c.tipo_de_conta === maior).length) },
-        { rotulo: '%', valor: percentagem(totais[maior]!, totalGeral) },
-      ],
-    })
-  }
+  // Sempre a Conta à Ordem (em todas as moedas, mesmo sem contas à Ordem).
+  const ordem = totais.Ordem ?? 0
+  cartoes.push({
+    id: 'conta-ordem',
+    rotulo: nomeDoTipoDeConta('Ordem'),
+    valor: m(ordem),
+    tom: tomDoValor(ordem),
+    linhas: [
+      { rotulo: t('painel.contas'), valor: String(contas.filter((c) => c.tipo_de_conta === 'Ordem').length) },
+      { rotulo: '%', valor: percentagem(ordem, totalGeral) },
+    ],
+  })
   return cartoes
 }
 

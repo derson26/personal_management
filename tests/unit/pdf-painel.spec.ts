@@ -47,6 +47,19 @@ describe('PDF em painel das contas', () => {
     expect(cartao.rotulo).toBe('Poupança / Investimento')
     expect(cartao.valor).toBe('70000 EUR')
     expect(cartao.linhas.map((l) => [l.rotulo, l.valor])).toEqual([['Poupanças', '60000 EUR'], ['Total investido', '10000 EUR']])
+    // O 3.º cartão é sempre a Conta à Ordem, mesmo quando a Poupança tem mais.
+    const stn = [
+      conta({ id_conta: 5, sigla_da_moeda: 'STN', valor: 130700 }),
+      conta({ id_conta: 6, sigla_da_moeda: 'STN', tipo_de_conta: 'Poupança', subtipo_de_conta: 'Poupança Normal', valor: 2000000 }),
+    ]
+    const cartoes = indicadoresContas(stn, 'STN', fmt)
+    expect(cartoes.map((c) => c.id)).toEqual(['total-geral', 'poupanca-investimento', 'conta-ordem'])
+    expect(cartoes[2]!.rotulo).toBe('Conta à Ordem')
+    expect(cartoes[2]!.valor).toBe('130700 STN')
+    expect(cartoes[2]!.linhas.map((l) => l.valor)).toEqual(['1', '6,1%'])
+    // Sem contas à Ordem, o cartão aparece a 0.
+    const semOrdem = indicadoresContas([stn[1]!], 'STN', fmt).find((c) => c.id === 'conta-ordem')!
+    expect(semOrdem.valor).toBe('0 STN')
     // Sem contas Poupança nem Investimento, não há cartão.
     expect(indicadoresContas([conta()], 'EUR', fmt).some((c) => c.id === 'poupanca-investimento')).toBe(false)
   })
