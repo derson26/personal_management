@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Conta } from '../../app/types/dominio'
-import { formatarValorRelatorio, gerarRelatorio, totaisPorMoeda } from '../../app/utils/relatorio'
+import { formatarValorRelatorio, gerarRelatorio, totaisRelatorioPorMoeda } from '../../app/utils/relatorio'
 
 function conta(campos: Partial<Conta> = {}): Conta {
   return {
@@ -43,7 +43,7 @@ describe('relatório PDF (gerarRelatorio)', () => {
   })
 
   it('totaliza por moeda: saldo + valor atual das contas de investimento', () => {
-    const totais = totaisPorMoeda([
+    const totais = totaisRelatorioPorMoeda([
       conta({ id_conta: 1, valor: 1000 }),
       conta({ id_conta: 2, tipo_de_conta: 'Investimento', valor: 500, valor_atual: 9000 }),
       conta({ id_conta: 3, tipo_de_conta: 'Poupança', subtipo_de_conta: 'Poupança Normal', valor: 200, valor_atual: 7777 }),

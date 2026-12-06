@@ -325,11 +325,30 @@ into `main`.
 - **PDF das contas** (`gerarPdfContas` em `app/utils/pdf-contas.ts`, em painel,
   usado em Painel › Analisar › Contas, no **Resumo por categoria** de `/contas` e
   na **Análise de Contas** (`contas/analise.vue`), todos com `BotoesPdf` —
-  Descarregar PDF / Imprimir; contas da moeda escolhida): indicadores (Total geral
-  com saldo e n.º de contas; Valor Atual da Carteira com a carteira e a variação,
-  se houver contas de investimento; a maior categoria com n.º e %), a tabela do
-  **resumo por categoria** (as 5 categorias com n.º de contas, valor e % do total, e
-  o Total geral) e as contas agrupadas por categoria (`gruposPorTipo`, por nome).
+  Descarregar PDF / Imprimir; contas da moeda escolhida): indicadores, a tabela do
+  **resumo por categoria** e as contas agrupadas por categoria. Os dados vêm de
+  `app/utils/painel-contas.ts`, partilhado com o ecrã: `indicadoresContas` (**Total
+  geral** com saldo e n.º de contas; **Poupança / Investimento** = Poupanças + Total
+  investido, com essas duas linhas — `poupancaInvestimento`: Poupanças = contas do
+  tipo Poupança, com a carteira das Poupança Investimento; Total investido = contas
+  do tipo Investimento, saldo + carteira; só com contas desses tipos; e a **maior
+  categoria** com n.º e %), `resumoCategorias` (as 5 categorias com n.º, valor e %
+  do total), `gruposPorTipo` (por nome) e as cores dos tipos (`CORES_TIPO_CONTA`,
+  hex; o PDF converte com `hexParaRgb`).
+- **Ecrã em painel** (Análise de Contas e Análise integrada): o mesmo desenho do PDF,
+  no tema escuro — `PainelCabecalho.vue` (banda azul com título, subtítulo, n.º de
+  contas e as ações: Ver contas, Descarregar PDF, Imprimir), `PainelIndicadores.vue`
+  (`painel-indicador-<id>`, até 3 por linha a partir de 900 px), a tabela com bordas
+  (`.tabela--painel`, bolinha `.painel-marca` da cor do tipo; no telemóvel cabe no
+  ecrã e o nome quebra linha) e `PainelContas.vue` (`painel-grupo-<chave>`, cada conta
+  um `painel-conta` com a faixa da cor do tipo e, nas de investimento,
+  `painel-conta-carteira`). Na **Análise de Contas**: cabeçalho, seletor de moeda,
+  indicadores, resumo por categoria (`analise-resumo`, `analise-total-geral`) e as
+  contas por categoria. Na **Análise integrada**: cabeçalho, o cartão do
+  **património total** (`integrada-patrimonio`, `integrada-total`), o aviso das
+  moedas sem taxa, «Total por moeda» (um cartão por moeda com n.º de contas, taxa e
+  convertido), o cartão da conversão (formulário das taxas e a tabela com o n.º de
+  contas) e as contas de cada moeda (`painel-grupo-<SIGLA>`).
 - **PDF dos gastos** (`GastosLista.vue`: lista/painel e análise): depois dos gastos e
   do total, as secções **Total por tipo** e **Total por subtipo** (`totaisPdf()`:
   n.º de gastos e total de cada um, ordenados pelo valor, e o total).
@@ -351,7 +370,7 @@ into `main`.
   **tudo**: a tabela por plano e, numa secção a seguir, cada registo (`detalhePdf()`
   exposto pela lista; `gerarPdfAnalise` com `seccoes` e `paisagem: true`, A4 na
   horizontal).
-- **Tabelas de análise** (`gastos`, `rendimentos` e `contas/analise.vue`):
+- **Tabelas de análise** (`gastos`, `rendimentos`; em `contas/analise.vue` a do resumo):
   a `.tabela` fica dentro de `.tabela-scroll`, que faz scroll horizontal quando a
   largura não chega (telemóvel ou desktop); as células não quebram linha.
 - **Tipos de rendimento** (`TIPOS_DE_RENDIMENTO`): `Salario`, `Por Categoria` e
@@ -625,7 +644,7 @@ into `main`.
 - **Relatório de Saldos Bancários (PDF)** (`/backup`, `gerarRelatorio` em
   `app/utils/relatorio.ts`): desenhado como um **painel** (`criarPdfPainel`) — banda de cabeçalho
   (título, data, n.º de contas), **cartões por moeda** (total = saldo + valor atual
-  das carteiras de investimento, `totaisPorMoeda`; saldo, valor atual e n.º de
+  das carteiras de investimento, `totaisRelatorioPorMoeda`; saldo, valor atual e n.º de
   contas), tabela com bordas do **resumo por tipo de conta** (tipo, moeda, n.º,
   saldo) e cada conta num **cartão com borda** e faixa da cor do tipo (nome,
   subtipo · IBAN visível · moeda, saldo; nas de investimento também Carteira de

@@ -1,107 +1,93 @@
 <script setup lang="ts">
+/**
+ * Análise de Contas: o mesmo desenho do PDF (painel das contas da moeda
+ * escolhida) — cabeçalho, indicadores (Total geral, Poupança / Investimento e a
+ * maior categoria), o resumo por categoria (tabela com bordas, n.º, valor e %) e
+ * cada conta num cartão, agrupadas por categoria. Descarregar PDF e Imprimir.
+ */
 import type { Conta } from '~/types/dominio'
-import { formatarMontante } from '~/utils/formato'
-import { ehContaInvestimento } from '~/utils/dominio'
-import { nomeAnalise, type ColunaAnalise, type LinhaAnalise } from '~/utils/analise'
+import { nomeAnalise } from '~/utils/analise'
 import { gerarPdfContas } from '~/utils/pdf-contas'
+import { gruposPorTipo, indicadoresContas, resumoCategorias, tomDoValor } from '~/utils/painel-contas'
 
 const { t } = useI18n()
 
 useHead({ title: computed(() => `${t('contas.analiseTitulo')} — Personal Management`) })
 
-const { data: lista } = useDados<Conta>('contas')
-
-const colunas = computed<ColunaAnalise[]>(() => [
-  { rotulo: t('comum.conta'), chave: 'conta' },
-  { rotulo: t('comum.tipo'), chave: 'tipo' },
-  { rotulo: t('comum.saldo'), chave: 'saldo', alinharDireita: true },
-])
-
-const ORDEM_TIPOS = ['Ordem', 'Carteira', 'Poupança', 'Investimento', 'Refeição']
-
-/** Valor total de uma conta: saldo líquido + valor atual (contas de investimento). */
-function valorTotalDaConta(conta: Conta): number {
-  return ehContaInvestimento(conta) ? conta.valor + (conta.valor_atual ?? 0) : conta.valor
-}
+const { data: lista, pending } = useDados<Conta>('contas')
 
 // Só as contas da moeda escolhida.
 const { sigla } = useMoedaAtiva()
+const contas = computed(() => (lista.value ?? []).filter((c) => c.sigla_da_moeda === sigla.value))
 
-const contas = computed(() =>
-  (lista.value ?? []).filter((c) => c.sigla_da_moeda === sigla.value).sort((a, b) => {
-    const ta = ORDEM_TIPOS.indexOf(a.tipo_de_conta)
-    const tb = ORDEM_TIPOS.indexOf(b.tipo_de_conta)
-    if (ta !== tb) return ta - tb
-    return a.nome.localeCompare(b.nome)
-  }),
-)
-
-const linhas = computed<LinhaAnalise[]>(() =>
-  contas.value.map((c) => ({
-    conta: c.nome,
-    tipo: c.tipo_de_conta,
-    saldo: formatarMontante(valorTotalDaConta(c), c.sigla_da_moeda),
-  })),
-)
-
-/** Totais por moeda (uma linha por moeda). */
-const totais = computed<LinhaAnalise[]>(() => {
-  const porMoeda = new Map<string, number>()
-  for (const c of contas.value) {
-    porMoeda.set(c.sigla_da_moeda, (porMoeda.get(c.sigla_da_moeda) ?? 0) + valorTotalDaConta(c))
-  }
-  return [...porMoeda.entries()].map(([sigla, total]) => ({
-    conta: `${t('comum.total')} ${sigla}`,
-    tipo: '',
-    saldo: formatarMontante(total, sigla),
-  }))
+const indicadores = computed(() => indicadoresContas(contas.value, sigla.value, formatarDinheiro))
+const resumo = computed(() => resumoCategorias(contas.value))
+const grupos = computed(() => gruposPorTipo(contas.value))
+const subtitulo = computed(() => {
+  const nome = contas.value[0]?.moeda
+  return `${t('comum.moeda')}: ${nome ? `${nome} (${sigla.value})` : sigla.value}`
 })
 
-/** PDF da análise (painel das contas da moeda escolhida): Descarregar PDF e Imprimir. */
+/** PDF da análise (o mesmo painel): Descarregar PDF e Imprimir. */
 async function gerarPdf(): Promise<Uint8Array> {
   return await gerarPdfContas(t('contas.analiseTitulo'), contas.value, sigla.value)
 }
 </script>
 
 <template>
-  <section class="cartao">
-    <div class="cartao__topo">
-      <h2>{{ t('contas.saldoPorConta') }}</h2>
-      <div class="acoes">
-        <NuxtLink class="btn" to="/contas">{{ t('contas.verContas') }}</NuxtLink>
-        <BotoesPdf :gerar="gerarPdf" :nome="nomeAnalise('contas')" :desativado="!contas.length" />
-      </div>
-    </div>
+  <div class="painel" data-testid="analise-contas">
+    <PainelCabecalho
+      :titulo="t('contas.analiseTitulo')"
+      :subtitulo="subtitulo"
+      :direita="t('contas.integradaNumContas', { n: contas.length })"
+    >
+      <NuxtLink class="btn btn--pequeno" to="/contas">{{ t('contas.verContas') }}</NuxtLink>
+      <BotoesPdf :gerar="gerarPdf" :nome="nomeAnalise('contas')" :desativado="!contas.length" />
+    </PainelCabecalho>
 
     <SeletorMoeda />
 
-    <p v-if="!contas.length" class="fraco">{{ t('contas.semContasAnalise') }}</p>
+    <Carregando v-if="pending && !lista" />
+    <p v-else-if="!contas.length" class="cartao fraco">{{ t('contas.semContasAnalise') }}</p>
+    <template v-else>
+      <PainelIndicadores :cartoes="indicadores" />
 
-    <!-- Tabela larga: scroll horizontal quando não cabe (telemóvel ou desktop). -->
-    <div v-else class="tabela-scroll" tabindex="0" role="region" :aria-label="t('comum.analise')">
-      <table class="tabela">
-        <thead>
-          <tr>
-            <th v-for="c in colunas" :key="c.chave" :class="{ 'tabela__num': c.alinharDireita }">
-              {{ c.rotulo }}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="(linha, i) in linhas" :key="i">
-            <td v-for="c in colunas" :key="c.chave" :class="{ 'tabela__num': c.alinharDireita }">
-              {{ linha[c.chave] }}
-            </td>
-          </tr>
-        </tbody>
-        <tfoot>
-          <tr v-for="(total, i) in totais" :key="i">
-            <td v-for="c in colunas" :key="c.chave" :class="{ 'tabela__num': c.alinharDireita }">
-              {{ total[c.chave] }}
-            </td>
-          </tr>
-        </tfoot>
-      </table>
-    </div>
-  </section>
+      <section data-testid="analise-resumo">
+        <h3 class="painel-seccao">{{ t('contas.resumoCategoria') }}</h3>
+        <!-- Tabela larga: scroll horizontal quando não cabe (telemóvel ou desktop). -->
+        <div class="tabela-scroll" tabindex="0" role="region" :aria-label="t('contas.resumoCategoria')">
+          <table class="tabela tabela--painel">
+            <thead>
+              <tr>
+                <th>{{ t('contas.tipoConta') }}</th>
+                <th class="tabela__num">{{ t('painel.contas') }}</th>
+                <th class="tabela__num">{{ t('comum.valor') }}</th>
+                <th class="tabela__num">%</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="l in resumo.linhas" :key="l.tipo">
+                <td><span class="painel-marca" :style="{ '--cor-marca': l.cor }" />{{ l.nome }}</td>
+                <td class="tabela__num">{{ l.contas }}</td>
+                <td class="tabela__num" :class="tomDoValor(l.valor) && `tom--${tomDoValor(l.valor)}`">
+                  {{ formatarDinheiro(l.valor, sigla) }}
+                </td>
+                <td class="tabela__num">{{ l.percentagem }}</td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr>
+                <td>{{ t('contas.totalGeral') }}</td>
+                <td class="tabela__num">{{ contas.length }}</td>
+                <td class="tabela__num" data-testid="analise-total-geral">{{ formatarDinheiro(resumo.total, sigla) }}</td>
+                <td class="tabela__num">{{ resumo.total ? '100%' : '—' }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+
+      <PainelContas :grupos="grupos" />
+    </template>
+  </div>
 </template>

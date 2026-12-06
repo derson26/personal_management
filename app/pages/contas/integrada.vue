@@ -11,7 +11,8 @@ import { integrar, totaisPorMoeda } from '~/utils/integrada'
 import { arredondarTaxa, procurarCambio } from '~/utils/cambios'
 import { nomeAnalise } from '~/utils/analise'
 import { COR_POSITIVO, corDoValor, criarPdfPainel, type LinhaPainel } from '~/utils/pdf-painel'
-import { ordenarContasPorTipo, rotulosConta } from '~/utils/pdf-contas'
+import { rotulosConta } from '~/utils/pdf-contas'
+import { ordenarContasPorTipo, type GrupoDeContas } from '~/utils/painel-contas'
 
 const { t } = useI18n()
 
@@ -133,6 +134,19 @@ function formatarTaxa(valor: number): string {
   return new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 6 }).format(valor)
 }
 
+/** As contas de cada moeda (por categoria e nome), como no PDF. */
+const gruposPorMoeda = computed<GrupoDeContas[]>(() =>
+  totais.value.map((linha) => {
+    const daMoeda = ordenarContasPorTipo((contas.value ?? []).filter((c) => c.sigla_da_moeda === linha.sigla))
+    return {
+      chave: linha.sigla,
+      titulo: `${t('painel.contas')} · ${linha.moeda} (${linha.sigla}) (${daMoeda.length})`,
+      cor: '#6366f1',
+      contas: daMoeda,
+    }
+  }),
+)
+
 /**
  * PDF da análise integrada, em formato de painel: o património total (com uma
  * moeda escolhida), um cartão por moeda (total, n.º de contas, taxa e
@@ -251,49 +265,85 @@ async function guardarTaxas() {
 <template>
   <Avisos :erro="erro" :sucesso="sucesso" />
 
-  <section class="cartao" data-testid="integrada-totais">
-    <div class="cartao__topo">
-      <h2>{{ t('contas.integradaTitulo') }}</h2>
-      <div class="acoes">
-        <NuxtLink class="btn btn--pequeno" to="/contas">{{ t('contas.verContas') }}</NuxtLink>
-      </div>
+  <!-- O mesmo desenho do PDF (painel): cabeçalho, património total, total por
+       moeda, conversão (com as taxas) e as contas de cada moeda. -->
+  <div class="painel" data-testid="integrada-painel">
+    <PainelCabecalho
+      :titulo="t('contas.integradaTitulo')"
+      :subtitulo="destino ? `${t('contas.integradaMoedaDestino')}: ${nomeDaMoeda(destino)} (${destino})` : t('contas.integradaDescricao')"
+      :direita="t('contas.integradaNumContas', { n: (contas ?? []).length })"
+    >
+      <NuxtLink class="btn btn--pequeno" to="/contas">{{ t('contas.verContas') }}</NuxtLink>
       <BotoesPdf :gerar="gerarPdf" :nome="nomeAnalise('integrada')" :desativado="!totais.length" />
-    </div>
-    <p class="fraco">{{ t('contas.integradaDescricao') }}</p>
+    </PainelCabecalho>
 
     <Carregando v-if="pending && !contas" />
-    <p v-else-if="!totais.length" class="vazio">{{ t('contas.semContasAnalise') }}</p>
-    <div v-else class="grelha grelha--categorias grelha--resumo">
-      <div v-for="linha in totais" :key="linha.sigla" class="indicador" :data-testid="`integrada-moeda-${linha.sigla}`">
-        <span class="indicador__rotulo">
-          {{ linha.moeda }} ({{ linha.sigla }}) · {{ t('contas.integradaNumContas', { n: linha.contas }) }}
-        </span>
-        <span class="indicador__valor">{{ formatarDinheiro(linha.total, linha.sigla) }}</span>
-        <!-- Resultado da conversão (a verde, por baixo do valor), quando há moeda e taxa. -->
-        <small
-          v-if="convertidoDe(linha.sigla) !== null"
-          class="indicador__convertido"
-          :data-testid="`integrada-convertido-${linha.sigla}`"
-        >
-          ≈ {{ formatarDinheiro(convertidoDe(linha.sigla), destino) }}
-        </small>
+    <p v-else-if="!totais.length" class="cartao vazio">{{ t('contas.semContasAnalise') }}</p>
+    <template v-else>
+      <!-- Património total (com uma moeda escolhida). -->
+      <div v-if="destino && resultado" class="painel-indicadores">
+        <div class="painel-indicador" data-testid="integrada-patrimonio">
+          <span class="painel-indicador__rotulo">{{ t('contas.integradaPatrimonio') }} ({{ destino }})</span>
+          <span class="painel-indicador__valor" :class="resultado.total < 0 && 'tom--negativo'" data-testid="integrada-total">
+            {{ formatarDinheiro(resultado.total, destino) }}
+          </span>
+          <dl class="painel-indicador__linhas">
+            <div class="painel-indicador__linha">
+              <dt>{{ t('painel.contas') }}</dt>
+              <dd>{{ (contas ?? []).length }}</dd>
+            </div>
+          </dl>
+        </div>
       </div>
-    </div>
-  </section>
+      <p v-if="destino && resultado?.semTaxa.length" class="aviso aviso--info" data-testid="integrada-falta-taxa">
+        {{ t('contas.integradaFaltaTaxa', { moedas: resultado.semTaxa.join(', ') }) }}
+      </p>
 
-  <section v-if="totais.length" class="cartao" data-testid="integrada-conversao">
-    <h2>{{ t('contas.integradaConverter') }}</h2>
-    <p class="fraco">{{ t('contas.integradaConverterDescricao') }}</p>
+      <section data-testid="integrada-totais">
+        <h3 class="painel-seccao">{{ t('contas.integradaTotaisMoeda') }}</h3>
+        <div class="painel-indicadores">
+          <div v-for="linha in totais" :key="linha.sigla" class="painel-indicador" :data-testid="`integrada-moeda-${linha.sigla}`">
+            <span class="painel-indicador__rotulo">{{ linha.moeda }} ({{ linha.sigla }})</span>
+            <span class="painel-indicador__valor" :class="linha.total < 0 && 'tom--negativo'">
+              {{ formatarDinheiro(linha.total, linha.sigla) }}
+            </span>
+            <dl class="painel-indicador__linhas">
+              <div class="painel-indicador__linha">
+                <dt>{{ t('painel.contas') }}</dt>
+                <dd>{{ linha.contas }}</dd>
+              </div>
+              <template v-if="destino && linha.sigla !== destino">
+                <div class="painel-indicador__linha">
+                  <dt>{{ t('contas.integradaTaxa') }}</dt>
+                  <dd>{{ taxasDoForm[linha.sigla] != null ? `1 ${destino} = ${formatarTaxa(taxasDoForm[linha.sigla]!)} ${linha.sigla}` : '—' }}</dd>
+                </div>
+                <div class="painel-indicador__linha">
+                  <dt>{{ t('contas.integradaEm', { moeda: destino }) }}</dt>
+                  <!-- Resultado da conversão (a verde), quando há taxa. -->
+                  <dd v-if="convertidoDe(linha.sigla) !== null" class="tom--positivo" :data-testid="`integrada-convertido-${linha.sigla}`">
+                    ≈ {{ formatarDinheiro(convertidoDe(linha.sigla), destino) }}
+                  </dd>
+                  <dd v-else>—</dd>
+                </div>
+              </template>
+            </dl>
+          </div>
+        </div>
+      </section>
 
-    <div class="campo">
-      <label for="integrada-destino">{{ t('contas.integradaMoedaDestino') }}</label>
-      <select id="integrada-destino" v-model="destino">
-        <option value="">{{ t('contas.integradaEscolheMoeda') }}</option>
-        <option v-for="m in moedas" :key="m.sigla" :value="m.sigla">{{ m.moeda }} ({{ m.sigla }})</option>
-      </select>
-    </div>
+      <section class="cartao" data-testid="integrada-conversao">
+        <h3 class="painel-seccao">{{ t('contas.integradaConverter') }}</h3>
+        <p class="fraco">{{ t('contas.integradaConverterDescricao') }}</p>
 
-    <template v-if="destino && resultado">
+        <div class="campo">
+          <label for="integrada-destino">{{ t('contas.integradaMoedaDestino') }}</label>
+          <select id="integrada-destino" v-model="destino">
+            <option value="">{{ t('contas.integradaEscolheMoeda') }}</option>
+            <option v-for="m in moedas" :key="m.sigla" :value="m.sigla">{{ m.moeda }} ({{ m.sigla }})</option>
+          </select>
+        </div>
+
+        <template v-if="destino && resultado">
       <form v-if="origens.length" @submit.prevent="guardarTaxas">
         <!-- Um par por moeda das contas: [moeda de destino] ⇄ [moeda das contas]. -->
         <div
@@ -342,44 +392,41 @@ async function guardarTaxas() {
         </div>
       </form>
 
-      <p v-if="resultado.semTaxa.length" class="aviso aviso--info" data-testid="integrada-falta-taxa">
-        {{ t('contas.integradaFaltaTaxa', { moedas: resultado.semTaxa.join(', ') }) }}
-      </p>
+          <div class="tabela-scroll" tabindex="0" role="region" :aria-label="t('contas.integradaConverter')">
+            <table class="tabela tabela--painel" data-testid="integrada-tabela">
+              <thead>
+                <tr>
+                  <th>{{ t('comum.moeda') }}</th>
+                  <th class="tabela__num">{{ t('painel.contas') }}</th>
+                  <th class="tabela__num">{{ t('comum.total') }}</th>
+                  <th class="tabela__num">{{ t('contas.integradaTaxa') }}</th>
+                  <th class="tabela__num">{{ t('contas.integradaEm', { moeda: destino }) }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="linha in resultado.linhas" :key="linha.sigla">
+                  <td>{{ linha.moeda }} ({{ linha.sigla }})</td>
+                  <td class="tabela__num">{{ linha.contas }}</td>
+                  <td class="tabela__num">{{ formatarDinheiro(linha.total, linha.sigla) }}</td>
+                  <td class="tabela__num">{{ linha.taxa === null ? '—' : `1 ${destino} = ${formatarTaxa(linha.taxa)} ${linha.sigla}` }}</td>
+                  <td class="tabela__num">{{ linha.convertido === null ? '—' : formatarDinheiro(linha.convertido, destino) }}</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td>{{ t('contas.integradaPatrimonio') }} ({{ destino }})</td>
+                  <td class="tabela__num">{{ (contas ?? []).length }}</td>
+                  <td />
+                  <td />
+                  <td class="tabela__num">{{ formatarDinheiro(resultado.total, destino) }}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </template>
+      </section>
 
-      <div class="tabela-scroll" tabindex="0" role="region" :aria-label="t('contas.integradaConverter')">
-        <table class="tabela" data-testid="integrada-tabela">
-          <thead>
-            <tr>
-              <th>{{ t('comum.moeda') }}</th>
-              <th class="tabela__num">{{ t('comum.total') }}</th>
-              <th class="tabela__num">{{ t('contas.integradaTaxa') }}</th>
-              <th class="tabela__num">{{ t('contas.integradaEm', { moeda: destino }) }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="linha in resultado.linhas" :key="linha.sigla">
-              <td>{{ linha.moeda }} ({{ linha.sigla }})</td>
-              <td class="tabela__num">{{ formatarDinheiro(linha.total, linha.sigla) }}</td>
-              <td class="tabela__num">{{ linha.taxa === null ? '—' : `1 ${destino} = ${formatarTaxa(linha.taxa)} ${linha.sigla}` }}</td>
-              <td class="tabela__num">{{ linha.convertido === null ? '—' : formatarDinheiro(linha.convertido, destino) }}</td>
-            </tr>
-          </tbody>
-          <tfoot>
-            <tr>
-              <td>{{ t('contas.integradaPatrimonio') }}</td>
-              <td />
-              <td />
-              <td class="tabela__num">{{ formatarDinheiro(resultado.total, destino) }}</td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-
-      <!-- Património geral em destaque (visível mesmo quando a tabela faz scroll). -->
-      <div class="resumo-total">
-        <span class="indicador__rotulo">{{ t('contas.integradaPatrimonio') }} ({{ destino }})</span>
-        <span class="resumo-total__valor" data-testid="integrada-total">{{ formatarDinheiro(resultado.total, destino) }}</span>
-      </div>
+      <PainelContas :grupos="gruposPorMoeda" cor-por-tipo />
     </template>
-  </section>
+  </div>
 </template>

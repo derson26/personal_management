@@ -32,11 +32,11 @@ export function nomeRelatorio(): string {
 }
 
 /** Totais de um conjunto de contas, por moeda (ordem de aparição). */
-export type TotalMoeda = { sigla: string; contas: number; saldo: number; atual: number; total: number }
+export type TotalMoedaRelatorio = { sigla: string; contas: number; saldo: number; atual: number; total: number }
 
 /** Saldo bancário, valor atual da carteira (investimento) e total, por moeda. */
-export function totaisPorMoeda(contas: Conta[]): TotalMoeda[] {
-  const porMoeda = new Map<string, TotalMoeda>()
+export function totaisRelatorioPorMoeda(contas: Conta[]): TotalMoedaRelatorio[] {
+  const porMoeda = new Map<string, TotalMoedaRelatorio>()
   for (const conta of contas) {
     const sigla = conta.sigla_da_moeda
     const t = porMoeda.get(sigla) ?? { sigla, contas: 0, saldo: 0, atual: 0, total: 0 }
@@ -75,7 +75,7 @@ export async function gerarRelatorio(contas: Conta[]): Promise<Uint8Array> {
 
   painel.seccao('Resumo por moeda')
   painel.indicadores(
-    totaisPorMoeda(contas).map((t) => ({
+    totaisRelatorioPorMoeda(contas).map((t) => ({
       rotulo: `Total ${t.sigla}`,
       valor: formatarValorRelatorio(t.total, t.sigla),
       corValor: corDoValor(t.total),
@@ -90,7 +90,7 @@ export async function gerarRelatorio(contas: Conta[]): Promise<Uint8Array> {
   const tipos = tiposOrdenados(contas)
   const linhas: LinhaPainel[] = []
   for (const tipo of tipos) {
-    for (const t of totaisPorMoeda(contas.filter((c) => c.tipo_de_conta === tipo))) {
+    for (const t of totaisRelatorioPorMoeda(contas.filter((c) => c.tipo_de_conta === tipo))) {
       linhas.push({
         celulas: [NOMES_TIPO[tipo] ?? tipo, t.sigla, String(t.contas), formatarValorRelatorio(t.saldo, t.sigla)],
         marca: corDoTipo(tipo),

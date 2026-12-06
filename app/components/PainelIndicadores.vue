@@ -1,0 +1,32 @@
+<script setup lang="ts">
+/**
+ * Cartões de indicadores do «painel das contas» (como no PDF): rótulo, valor em
+ * destaque e, por baixo de um traço, linhas «rótulo … valor». Até 3 por linha.
+ */
+import type { Indicador } from '~/utils/painel-contas'
+
+defineProps<{ cartoes: Indicador[] }>()
+</script>
+
+<template>
+  <div class="painel-indicadores">
+    <div
+      v-for="c in cartoes"
+      :key="c.id"
+      class="painel-indicador"
+      :data-testid="`painel-indicador-${c.id}`"
+    >
+      <span class="painel-indicador__rotulo">{{ c.rotulo }}</span>
+      <span class="painel-indicador__valor" :class="c.tom && `tom--${c.tom}`" data-testid="painel-indicador-valor">
+        {{ c.valor }}
+      </span>
+      <slot name="extra" :cartao="c" />
+      <dl v-if="c.linhas.length" class="painel-indicador__linhas">
+        <div v-for="l in c.linhas" :key="l.rotulo" class="painel-indicador__linha">
+          <dt>{{ l.rotulo }}</dt>
+          <dd :class="l.tom && `tom--${l.tom}`">{{ l.valor }}</dd>
+        </div>
+      </dl>
+    </div>
+  </div>
+</template>

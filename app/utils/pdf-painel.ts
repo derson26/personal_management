@@ -13,6 +13,7 @@ import type { PDFFont, PDFPage, RGB } from 'pdf-lib'
 import type { Conta } from '~/types/dominio'
 import { quebrarTexto, textoPdf } from '~/utils/analise'
 import { ehContaInvestimento, ibanVisivel } from '~/utils/dominio'
+import { corDoTipoHex, type Tom } from '~/utils/painel-contas'
 
 const LARGURA = 595.28 // A4
 const ALTURA = 841.89
@@ -33,17 +34,20 @@ const COR_BANDA_TEXTO = rgb(0.8, 0.85, 0.92)
 const COR_AVISO_FUNDO = rgb(1, 0.97, 0.9)
 const COR_AVISO_BORDA = rgb(0.9, 0.7, 0.3)
 
-const CORES_TIPO: Record<string, RGB> = {
-  Ordem: rgb(0.15, 0.39, 0.78),
-  Carteira: rgb(0.85, 0.55, 0.05),
-  Poupança: rgb(0.1, 0.6, 0.4),
-  Investimento: rgb(0.47, 0.27, 0.75),
-  Refeição: rgb(0.85, 0.33, 0.2),
+/** «#rrggbb» -> cor do pdf-lib. */
+export function hexParaRgb(hex: string): RGB {
+  const n = Number.parseInt(hex.replace('#', ''), 16)
+  return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255)
 }
 
-/** Cor de um tipo de conta (faixa dos cartões e marca nas tabelas). */
+/** Cor de um tipo de conta (faixa dos cartões e marca nas tabelas), a mesma do ecrã. */
 export function corDoTipo(tipo: string): RGB {
-  return CORES_TIPO[tipo] ?? COR_PRIMARIA
+  return hexParaRgb(corDoTipoHex(tipo))
+}
+
+/** Cor de um tom (`painel-contas.ts`): verde, vermelho ou a cor do texto. */
+export function corDoTom(tom: Tom): RGB {
+  return tom === 'positivo' ? COR_POSITIVO : tom === 'negativo' ? COR_NEGATIVO : COR_TEXTO
 }
 
 /** Cor de um valor: vermelho quando negativo. */

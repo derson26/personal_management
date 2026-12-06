@@ -45,6 +45,11 @@ test('análise integrada: total por moeda e conversão com taxas guardadas', asy
   await expect(page.getByTestId('integrada-convertido-EUR')).toContainText('1000,00')
   await expect(page.getByTestId('integrada-convertido-STN')).toContainText('800,00')
 
+  // O ecrã tem o mesmo desenho do PDF: património total e as contas de cada moeda.
+  await expect(page.getByTestId('integrada-patrimonio')).toContainText('Património total (GBP)')
+  await expect(page.getByTestId('painel-grupo-EUR').getByTestId('painel-conta')).toHaveCount(2)
+  await expect(page.getByTestId('painel-grupo-STN')).toContainText('BISTP')
+
   // PDF (descarregar e imprimir).
   await expect(page.getByTestId('pdf-imprimir')).toBeEnabled()
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('pdf-descarregar').click()])

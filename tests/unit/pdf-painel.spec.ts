@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { PDFDocument } from 'pdf-lib'
 import type { Conta } from '../../app/types/dominio'
-import { gerarPdfContas, gruposPorTipo, ordenarContasPorTipo } from '../../app/utils/pdf-contas'
+import { gerarPdfContas } from '../../app/utils/pdf-contas'
+import { gruposPorTipo, indicadoresContas, ordenarContasPorTipo, poupancaInvestimento } from '../../app/utils/painel-contas'
 import { criarPdfPainel } from '../../app/utils/pdf-painel'
 
 function conta(campos: Partial<Conta> = {}): Conta {
@@ -31,6 +32,23 @@ describe('PDF em painel das contas', () => {
     ]
     expect(ordenarContasPorTipo(contas).map((c) => c.nome)).toEqual(['A', 'B', 'Bolso', 'R'])
     expect(gruposPorTipo(contas).map((g) => g.contas.length)).toEqual([2, 1, 1])
+  })
+
+  it('Poupança / Investimento: soma das Poupanças e do total investido', () => {
+    const contas = [
+      conta({ id_conta: 1, valor: 100000 }),
+      conta({ id_conta: 2, tipo_de_conta: 'Poupança', subtipo_de_conta: 'Poupança Normal', valor: 50000 }),
+      conta({ id_conta: 3, tipo_de_conta: 'Poupança', subtipo_de_conta: 'Poupança Investimento', valor: 1000, valor_atual: 9000 }),
+      conta({ id_conta: 4, tipo_de_conta: 'Investimento', valor: 2000, valor_investido: 7000, valor_atual: 8000 }),
+    ]
+    expect(poupancaInvestimento(contas)).toEqual({ poupancas: 60000, investido: 10000, total: 70000, existe: true })
+    const fmt = (v: number, s: string) => `${v} ${s}`
+    const cartao = indicadoresContas(contas, 'EUR', fmt).find((c) => c.id === 'poupanca-investimento')!
+    expect(cartao.rotulo).toBe('Poupança / Investimento')
+    expect(cartao.valor).toBe('70000 EUR')
+    expect(cartao.linhas.map((l) => [l.rotulo, l.valor])).toEqual([['Poupanças', '60000 EUR'], ['Total investido', '10000 EUR']])
+    // Sem contas Poupança nem Investimento, não há cartão.
+    expect(indicadoresContas([conta()], 'EUR', fmt).some((c) => c.id === 'poupanca-investimento')).toBe(false)
   })
 
   it('gera o PDF das contas (várias páginas com muitas contas) e sem contas', async () => {
