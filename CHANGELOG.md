@@ -1,3 +1,10 @@
+# [0.78.0](https://github.com/derson26/personal_management/compare/v0.77.0...v0.78.0) (2026-12-06)
+
+
+### Features
+
+* **backup:** relatório de saldos bancários em formato de painel ([#92](https://github.com/derson26/personal_management/issues/92)) ([d87949f](https://github.com/derson26/personal_management/commit/d87949f523796848b859cf8f510b82101ad94c37))
+
 # [0.77.0](https://github.com/derson26/personal_management/compare/v0.76.0...v0.77.0) (2026-12-05)
 
 
