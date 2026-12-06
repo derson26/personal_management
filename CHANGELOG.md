@@ -1,3 +1,10 @@
+## [0.80.1](https://github.com/derson26/personal_management/compare/v0.80.0...v0.80.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **contas:** terceiro cartão da análise é sempre a Conta à Ordem ([#95](https://github.com/derson26/personal_management/issues/95)) ([628eda7](https://github.com/derson26/personal_management/commit/628eda7d3236aa86ab9ab00bf63ba361dac0acdb))
+
 # [0.80.0](https://github.com/derson26/personal_management/compare/v0.79.0...v0.80.0) (2026-12-06)
 
 
