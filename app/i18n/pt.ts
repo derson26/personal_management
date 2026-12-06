@@ -470,6 +470,16 @@ export const pt = {
   'gastos.erroContaDebitar': 'Escolhe a conta a debitar.',
   'gastos.analiseTitulo': 'Análise de Gastos',
   'gastos.porPlano': 'Gastos por plano',
+  'gastos.totalGasto': 'Total gasto',
+  'gastos.mediaPorGasto': 'Média por gasto',
+  'gastos.maiorGasto': 'Maior gasto',
+  'gastos.doTotal': '% do total',
+  'gastos.orcado': 'Orçado',
+  'gastos.disponivel': 'Disponível',
+  'gastos.numGastos': '{n} gasto(s)',
+  'gastos.planoAnalise': 'Plano',
+  'gastos.todosPlanos': 'Todos os planos',
+  'gastos.listaGastos': 'Gastos',
   'gastos.semGastosAnalise': 'Ainda não há gastos para analisar.',
 
   // Rendimentos

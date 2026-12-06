@@ -349,7 +349,18 @@ into `main`.
   moedas sem taxa, «Total por moeda» (um cartão por moeda com n.º de contas, taxa e
   convertido), o cartão da conversão (formulário das taxas e a tabela com o n.º de
   contas) e as contas de cada moeda (`painel-grupo-<SIGLA>`).
-- **PDF dos gastos** (`GastosLista.vue`: lista/painel e análise): depois dos gastos e
+- **Análise de Gastos em painel** (`gastos/analise.vue`, dados em
+  `app/utils/painel-gastos.ts`, PDF `gerarPdfGastos` em `app/utils/pdf-gastos.ts` com
+  `criarPdfPainel`): cabeçalho (`PainelCabecalho`, plano · moeda, n.º de gastos, Ver
+  gastos + `BotoesPdf`), seletor de moeda e o select **Plano** (`#analise-plano`:
+  «Todos os planos» ou um plano da moeda; `useState` `pm.gastos.analise.plano`). Tudo
+  — ecrã e PDF — segue o plano escolhido: indicadores (`indicadoresGastos`: Total gasto
+  com n.º, média e maior gasto; Necessidades e Lazer com % e n.º e, com um só plano,
+  Orçado e Disponível de `calcularPlanos`; Poupança só com gastos dela), «Gastos por
+  plano» (`gastos-por-plano`, com n.º), «Total por tipo»/«Total por subtipo»
+  (`gastos-por-tipo`/`-subtipo`, n.º, total e %) e os cards (`<GastosLista so-lista
+  :mes>`). O PDF acaba com a tabela de cada gasto (bolinha da cor da categoria).
+- **PDF dos gastos** (`GastosLista.vue`: lista e painel): depois dos gastos e
   do total, as secções **Total por tipo** e **Total por subtipo** (`totaisPdf()`:
   n.º de gastos e total de cada um, ordenados pelo valor, e o total).
 - **Painel › Analisar › Contas** (`app/pages/index.vue`): o cabeçalho mostra o
@@ -362,9 +373,9 @@ into `main`.
   Investimento, e o **total** = poupança atual + contas à Ordem); depois cada plano (rendimentos registados, reforços, gastos, saldo =
   rendimentos + reforços − gastos e a Poupança do plano); sem total dos planos. O PDF
   segue a mesma ordem, em duas colunas.
-- **Análise de rendimentos / gastos** (`rendimentos/analise.vue`, `gastos/analise.vue`):
+- **Análise de rendimentos** (`rendimentos/analise.vue`; a de gastos é o painel acima):
   por baixo da tabela de totais por plano aparecem **só os cards** de cada registo
-  (`<RendimentosLista so-lista />` / `<GastosLista so-lista />`: sem cabeçalho,
+  (`<RendimentosLista so-lista />`: sem cabeçalho,
   total, filtros, seletor de moeda nem o transferido; todos os meses da moeda do
   seletor de cima), com Ver/Editar/Apagar. O **Descarregar PDF** da análise leva
   **tudo**: a tabela por plano e, numa secção a seguir, cada registo (`detalhePdf()`

@@ -1,146 +1,215 @@
 <script setup lang="ts">
-import type { Gasto } from '~/types/dominio'
-import { formatarMontante, indiceMesAno, nomeDoMes } from '~/utils/formato'
-import { gerarPdfAnalise, nomeAnalise, type ColunaAnalise, type LinhaAnalise, type SeccaoPdfAnalise } from '~/utils/analise'
-import { descarregar } from '~/utils/download'
+/**
+ * Análise de Gastos em painel (o mesmo desenho do PDF): cabeçalho, seletor de
+ * moeda e **select do plano** («Todos os planos» ou um plano da moeda), os
+ * indicadores (Total gasto, Necessidades, Lazer e, se houver, Poupança), a
+ * tabela dos gastos por plano, os totais por tipo e por subtipo e os cards de
+ * cada gasto. Tudo (ecrã e PDF) segue o plano escolhido.
+ */
+import type { Conta, Gasto, Movimento, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
+import { nomeAnalise } from '~/utils/analise'
+import { gerarPdfGastos } from '~/utils/pdf-gastos'
+import { tomDoValor } from '~/utils/painel-contas'
+import { gastosPorPlano, indicadoresGastos, totaisPorCategoria, totaisPorSubtipo } from '~/utils/painel-gastos'
 
 const { t } = useI18n()
 
 useHead({ title: computed(() => `${t('gastos.analiseTitulo')} — Personal Management`) })
 
-const { data: lista } = useDados<Gasto>('gastos')
-const aDescarregar = ref(false)
-/** Lista dos cards (por baixo da tabela): dá o detalhe de cada registo ao PDF. */
-const detalheGastos = useTemplateRef<{ detalhePdf: () => SeccaoPdfAnalise; totaisPdf: () => SeccaoPdfAnalise[] }>('detalheGastos')
-
-const colunas = computed<ColunaAnalise[]>(() => [
-  { rotulo: t('comum.plano'), chave: 'plano' },
-  { rotulo: t('comum.necessidades'), chave: 'necessidade', alinharDireita: true },
-  { rotulo: t('comum.lazer'), chave: 'lazer', alinharDireita: true },
-  { rotulo: t('comum.poupanca'), chave: 'poupanca', alinharDireita: true },
-  { rotulo: t('comum.total'), chave: 'total', alinharDireita: true },
-])
-
-type GrupoGasto = { mes_ano: string; sigla: string; necessidade: number; lazer: number; poupanca: number }
+const { data: lista, pending } = useDados<Gasto>('gastos')
+const { data: planos } = useDados<Plano>('planos')
+const { data: contas } = useDados<Conta>('contas')
+const { data: percentagens } = useDados<PercentagensPlano>('percentagens-plano')
+const { data: rendimentos } = useDados<Rendimento>('rendimentos')
+const { data: movimentos } = useDados<Movimento>('movimentos')
 
 // Só os gastos da moeda escolhida (há um plano por mês e por moeda).
 const { sigla } = useMoedaAtiva()
+const daMoeda = computed(() => (lista.value ?? []).filter((g) => g.sigla_da_moeda === sigla.value))
 
-const grupos = computed<GrupoGasto[]>(() => {
-  const mapa = new Map<string, GrupoGasto>()
-  for (const g of (lista.value ?? []).filter((x) => x.sigla_da_moeda === sigla.value)) {
-    const e = mapa.get(g.mes_ano) ?? {
-      mes_ano: g.mes_ano,
-      sigla: g.sigla_da_moeda,
-      necessidade: 0,
-      lazer: 0,
-      poupanca: 0,
-    }
-    if (g.tipo_de_gasto === 'Necessidade') e.necessidade += g.valor
-    else if (g.tipo_de_gasto === 'Lazer') e.lazer += g.valor
-    else if (g.tipo_de_gasto === 'Poupanca') e.poupanca += g.valor
-    mapa.set(g.mes_ano, e)
-  }
-  return [...mapa.values()].sort((a, b) => indiceMesAno(a.mes_ano) - indiceMesAno(b.mes_ano))
+/** Plano escolhido (`mes_ano`); vazio = todos os planos. */
+const planoEscolhido = useState('pm.gastos.analise.plano', () => '')
+const opcoesPlano = computed(() => {
+  const meses = new Set([
+    ...(planos.value ?? []).filter((p) => p.sigla_da_moeda === sigla.value).map((p) => p.mes_ano),
+    ...daMoeda.value.map((g) => g.mes_ano),
+  ])
+  return [...meses].sort((a, b) => indiceMesAno(b) - indiceMesAno(a))
+})
+// Um plano que não existe nesta moeda volta a «Todos os planos».
+watch([sigla, opcoesPlano], () => {
+  if (planoEscolhido.value && !opcoesPlano.value.includes(planoEscolhido.value)) planoEscolhido.value = ''
 })
 
+const gastos = computed(() =>
+  planoEscolhido.value ? daMoeda.value.filter((g) => g.mes_ano === planoEscolhido.value) : daMoeda.value,
+)
 
-function linhaDe(g: GrupoGasto): LinhaAnalise {
-  return {
-    plano: nomeDoMes(g.mes_ano),
-    necessidade: formatarMontante(g.necessidade, g.sigla),
-    lazer: formatarMontante(g.lazer, g.sigla),
-    poupanca: formatarMontante(g.poupanca, g.sigla),
-    total: formatarMontante(g.necessidade + g.lazer + g.poupanca, g.sigla),
-  }
-}
-
-const linhas = computed<LinhaAnalise[]>(() => grupos.value.map(linhaDe))
-
-const totais = computed<LinhaAnalise>(() => {
-  const soma = (campo: 'necessidade' | 'lazer' | 'poupanca') =>
-    grupos.value.reduce((s, g) => s + g[campo], 0)
-  const n = soma('necessidade')
-  const l = soma('lazer')
-  const p = soma('poupanca')
-  return {
-    plano: t('comum.total'),
-    necessidade: formatarMontante(n, sigla.value),
-    lazer: formatarMontante(l, sigla.value),
-    poupanca: formatarMontante(p, sigla.value),
-    total: formatarMontante(n + l + p, sigla.value),
-  }
+/** Resumo do plano escolhido (orçado e disponível de cada categoria). */
+const resumo = computed(() => {
+  if (!planoEscolhido.value) return null
+  return (
+    calcularPlanos(
+      planos.value ?? [],
+      percentagens.value ?? [],
+      rendimentos.value ?? [],
+      lista.value ?? [],
+      transferenciasPoupancaPorMes(movimentos.value ?? [], contas.value ?? []),
+    )[chavePlano(planoEscolhido.value, sigla.value)] ?? null
+  )
 })
 
-async function descarregarAnalise() {
-  aDescarregar.value = true
-  try {
-    const bytes = await gerarPdfAnalise(t('gastos.analiseTitulo'), colunas.value, [
-      ...linhas.value,
-      totais.value,
-    ], undefined, {
-      quebrarLinhas: true,
-      paisagem: true,
-      // Tudo: a tabela por plano e, a seguir, cada registo.
-      seccoes: detalheGastos.value ? [detalheGastos.value.detalhePdf(), ...detalheGastos.value.totaisPdf()] : [],
-    })
-    descarregar(bytes, nomeAnalise('gastos'), 'application/pdf')
-  } finally {
-    aDescarregar.value = false
-  }
+const indicadores = computed(() => indicadoresGastos(gastos.value, sigla.value, formatarDinheiro, resumo.value))
+const porPlano = computed(() => gastosPorPlano(gastos.value))
+const somaPlanos = computed(() => {
+  const s = (k: 'necessidade' | 'lazer' | 'poupanca' | 'total') => porPlano.value.reduce((a, p) => a + p[k], 0)
+  return { necessidade: s('necessidade'), lazer: s('lazer'), poupanca: s('poupanca'), total: s('total') }
+})
+const porTipo = computed(() => totaisPorCategoria(gastos.value))
+const porSubtipo = computed(() => totaisPorSubtipo(gastos.value))
+
+const subtitulo = computed(() => {
+  const plano = planoEscolhido.value ? nomeDoMes(planoEscolhido.value) : t('gastos.todosPlanos')
+  return `${t('comum.plano')}: ${plano} · ${t('comum.moeda')}: ${sigla.value}`
+})
+
+const nomeDaConta = computed(() => {
+  const mapa = new Map((contas.value ?? []).map((c) => [c.id_conta, c.nome]))
+  return (id: number) => mapa.get(id) ?? '—'
+})
+
+/** PDF da análise (o mesmo painel, só o plano escolhido): Descarregar PDF e Imprimir. */
+async function gerarPdf(): Promise<Uint8Array> {
+  return await gerarPdfGastos({
+    titulo: t('gastos.analiseTitulo'),
+    subtitulo: subtitulo.value,
+    sigla: sigla.value,
+    gastos: gastos.value,
+    resumo: resumo.value,
+    nomeDaConta: nomeDaConta.value,
+  })
 }
+
+const nomePdf = computed(() =>
+  planoEscolhido.value ? nomeAnalise(`gastos-${planoEscolhido.value}-${sigla.value}`) : nomeAnalise('gastos'),
+)
 </script>
 
 <template>
-  <section class="cartao">
-    <div class="cartao__topo">
-      <h2>{{ t('gastos.porPlano') }}</h2>
-      <div class="acoes">
-        <NuxtLink class="btn" to="/gastos">{{ t('gastos.verGastos') }}</NuxtLink>
-        <button
-          class="btn btn--primario"
-          type="button"
-          :disabled="aDescarregar || !grupos.length"
-          @click="descarregarAnalise"
-        >
-          {{ aDescarregar ? t('comum.aGerar') : t('comum.descargarPdf') }}
-        </button>
-      </div>
-    </div>
+  <div class="painel" data-testid="analise-gastos">
+    <PainelCabecalho
+      :titulo="t('gastos.analiseTitulo')"
+      :subtitulo="subtitulo"
+      :direita="t('gastos.numGastos', { n: gastos.length })"
+    >
+      <NuxtLink class="btn btn--pequeno" to="/gastos">{{ t('gastos.verGastos') }}</NuxtLink>
+      <BotoesPdf :gerar="gerarPdf" :nome="nomePdf" :desativado="!gastos.length" />
+    </PainelCabecalho>
 
     <SeletorMoeda />
 
-    <p v-if="!grupos.length" class="fraco">{{ t('gastos.semGastosAnalise') }}</p>
-
-    <!-- Tabela larga: scroll horizontal quando não cabe (telemóvel ou desktop). -->
-    <div v-else class="tabela-scroll" tabindex="0" role="region" :aria-label="t('comum.analise')">
-      <table class="tabela">
-        <thead>
-          <tr>
-            <th v-for="c in colunas" :key="c.chave" :class="{ 'tabela__num': c.alinharDireita }">
-              {{ c.rotulo }}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="(linha, i) in linhas" :key="i">
-            <td v-for="c in colunas" :key="c.chave" :class="{ 'tabela__num': c.alinharDireita }">
-              {{ linha[c.chave] }}
-            </td>
-          </tr>
-        </tbody>
-        <tfoot>
-          <tr>
-            <td v-for="c in colunas" :key="c.chave" :class="{ 'tabela__num': c.alinharDireita }">
-              {{ totais[c.chave] }}
-            </td>
-          </tr>
-        </tfoot>
-      </table>
+    <div class="campo painel-filtro">
+      <label for="analise-plano">{{ t('gastos.planoAnalise') }}</label>
+      <select id="analise-plano" v-model="planoEscolhido" data-testid="analise-plano">
+        <option value="">{{ t('gastos.todosPlanos') }}</option>
+        <option v-for="m in opcoesPlano" :key="m" :value="m">{{ nomeDoMes(m) }}</option>
+      </select>
     </div>
-  </section>
 
-  <!-- Os cards de cada registo (descrição, conta, repartição, quem inseriu), com
-       Ver/Editar/Apagar. A moeda é a do seletor de cima; entram também no PDF. -->
-  <GastosLista ref="detalheGastos" so-lista />
+    <Carregando v-if="pending && !lista" />
+    <section v-else-if="!gastos.length" class="cartao">
+      <h2>{{ t('gastos.porPlano') }}</h2>
+      <p class="fraco">{{ t('gastos.semGastosAnalise') }}</p>
+    </section>
+    <template v-else>
+      <PainelIndicadores :cartoes="indicadores" />
+
+      <section class="cartao" data-testid="gastos-por-plano">
+        <h2 class="painel-seccao">{{ t('gastos.porPlano') }}</h2>
+        <!-- Tabela larga: scroll horizontal quando não cabe (telemóvel ou desktop). -->
+        <div class="tabela-scroll" tabindex="0" role="region" :aria-label="t('gastos.porPlano')">
+          <table class="tabela tabela--painel">
+            <thead>
+              <tr>
+                <th>{{ t('comum.plano') }}</th>
+                <th class="tabela__num">{{ t('gastos.numeroGastos') }}</th>
+                <th class="tabela__num">{{ t('comum.necessidades') }}</th>
+                <th class="tabela__num">{{ t('comum.lazer') }}</th>
+                <th class="tabela__num">{{ t('comum.poupanca') }}</th>
+                <th class="tabela__num">{{ t('comum.total') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="p in porPlano" :key="p.mes_ano">
+                <td>{{ p.nome }}</td>
+                <td class="tabela__num">{{ p.n }}</td>
+                <td class="tabela__num">{{ formatarDinheiro(p.necessidade, sigla) }}</td>
+                <td class="tabela__num">{{ formatarDinheiro(p.lazer, sigla) }}</td>
+                <td class="tabela__num">{{ formatarDinheiro(p.poupanca, sigla) }}</td>
+                <td class="tabela__num">{{ formatarDinheiro(p.total, sigla) }}</td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr>
+                <td>{{ t('comum.total') }}</td>
+                <td class="tabela__num">{{ gastos.length }}</td>
+                <td class="tabela__num">{{ formatarDinheiro(somaPlanos.necessidade, sigla) }}</td>
+                <td class="tabela__num">{{ formatarDinheiro(somaPlanos.lazer, sigla) }}</td>
+                <td class="tabela__num">{{ formatarDinheiro(somaPlanos.poupanca, sigla) }}</td>
+                <td class="tabela__num" data-testid="analise-gastos-total">{{ formatarDinheiro(somaPlanos.total, sigla) }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+
+      <section
+          v-for="bloco in [
+            { id: 'tipo', titulo: t('gastos.totalPorTipo'), rotulo: t('comum.tipo'), dados: porTipo },
+            { id: 'subtipo', titulo: t('gastos.totalPorSubtipo'), rotulo: t('comum.subtipo'), dados: porSubtipo },
+          ]"
+          :key="bloco.id"
+          class="cartao"
+          :data-testid="`gastos-por-${bloco.id}`"
+        >
+          <h3 class="painel-seccao">{{ bloco.titulo }}</h3>
+          <div class="tabela-scroll" tabindex="0" role="region" :aria-label="bloco.titulo">
+            <table class="tabela tabela--painel">
+              <thead>
+                <tr>
+                  <th>{{ bloco.rotulo }}</th>
+                  <th class="tabela__num">{{ t('gastos.numeroGastos') }}</th>
+                  <th class="tabela__num">{{ t('comum.total') }}</th>
+                  <th class="tabela__num">%</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="l in bloco.dados.linhas" :key="l.chave">
+                  <td><span v-if="l.cor" class="painel-marca" :style="{ '--cor-marca': l.cor }" />{{ l.nome }}</td>
+                  <td class="tabela__num">{{ l.n }}</td>
+                  <td class="tabela__num" :class="tomDoValor(l.valor) && `tom--${tomDoValor(l.valor)}`">
+                    {{ formatarDinheiro(l.valor, sigla) }}
+                  </td>
+                  <td class="tabela__num">{{ l.percentagem }}</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td>{{ t('comum.total') }}</td>
+                  <td class="tabela__num">{{ bloco.dados.n }}</td>
+                  <td class="tabela__num">{{ formatarDinheiro(bloco.dados.total, sigla) }}</td>
+                  <td class="tabela__num">{{ bloco.dados.total ? '100%' : '—' }}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </section>
+
+      <!-- Os cards de cada gasto do plano escolhido (ou de todos), com Ver/Editar/Apagar. -->
+      <div data-testid="analise-gastos-lista">
+        <h3 class="painel-seccao">{{ t('gastos.listaGastos') }}</h3>
+        <GastosLista so-lista :mes="planoEscolhido || undefined" />
+      </div>
+    </template>
+  </div>
 </template>

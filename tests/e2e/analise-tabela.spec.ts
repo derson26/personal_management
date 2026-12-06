@@ -43,10 +43,10 @@ test('análise dos gastos: tabela larga faz scroll na horizontal sem sair da pá
   })
 
   await page.goto('/gastos/analise')
-  const caixa = page.locator('.tabela-scroll')
+  const caixa = page.getByTestId('gastos-por-plano').locator('.tabela-scroll')
   await expect(caixa.locator('tbody tr')).toHaveCount(1)
   const medidas = await page.evaluate(() => {
-    const caixa = document.querySelector('.tabela-scroll') as HTMLElement
+    const caixa = document.querySelector('[data-testid="gastos-por-plano"] .tabela-scroll') as HTMLElement
     const cartao = caixa.closest('.cartao') as HTMLElement
     return {
       pagina: document.documentElement.scrollWidth,
@@ -64,6 +64,8 @@ test('análise dos gastos: tabela larga faz scroll na horizontal sem sair da pá
   expect(medidas.conteudo).toBeGreaterThan(medidas.visivel)
 
   // Com o scroll chega-se à última coluna (Total).
+  // (no painel a tabela fica por baixo dos indicadores)
+  await caixa.scrollIntoViewIfNeeded()
   await caixa.evaluate((el) => el.scrollTo({ left: el.scrollWidth }))
   await expect(caixa.locator('thead th').last()).toBeInViewport()
 })

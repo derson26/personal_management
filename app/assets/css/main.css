@@ -1985,3 +1985,8 @@ optgroup {
     white-space: normal;
   }
 }
+
+/* Análise de Gastos: select do plano. */
+.painel-filtro {
+  max-width: 22rem;
+}
