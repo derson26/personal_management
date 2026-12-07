@@ -17,6 +17,7 @@ import { CORES_CATEGORIA_GASTO, totaisAgrupados } from '~/utils/painel-gastos'
 export type RendimentosDoPlano = {
   mes_ano: string
   nome: string
+  /** N.º de rendimentos: os registados e o transferido do plano anterior (conta como 1). */
   n: number
   registados: number
   /** Transferido do plano anterior (sobra de Necessidade + Lazer). */
@@ -71,7 +72,11 @@ export function rendimentosPorPlano(
     g.registados += r.valor
   }
   for (const [mes_ano, v] of Object.entries(transferidos)) {
-    if (!mes || mes_ano === mes) grupo(mes_ano).transferido += v
+    if (!mes || mes_ano === mes) {
+      const g = grupo(mes_ano)
+      g.transferido += v
+      g.n += 1
+    }
   }
   const porPlano = percentagensPorPlano(percentagens)
   for (const plano of planos) {
@@ -158,15 +163,17 @@ export function seloDoPlano(plano: PlanoDoSelo, tipo: TipoCategoria): string {
   return `${t('comum.plano')} ${mes} ${formatarPercentagem(valor)}`
 }
 
+/** N.º de rendimentos do painel: os registados mais um por plano com transferido. */
+export const numeroDeRendimentos = (porPlano: RendimentosDoPlano[]): number => porPlano.reduce((s, p) => s + p.n, 0)
+
 /**
- * Cartões: **Total de rendimento** (registados + transferido + reforços, com o
- * n.º e o maior rendimento) e **Necessidades**, **Lazer** e **Poupança** (a
+ * Cartões: **Total de rendimento** (registados + transferido + reforços e o n.º,
+ * que conta o transferido do plano anterior) e **Necessidades**, **Lazer** e **Poupança** (a
  * repartição, com a parte registada, a transferida, o reforço e a % do total).
  * Com um só plano escolhido (`plano`), o cabeçalho das categorias leva à direita
  * a percentagem do plano («Plano Dezembro 65%»).
  */
 export function indicadoresRendimentos(
-  rendimentos: Rendimento[],
   porPlano: RendimentosDoPlano[],
   reparticao: Reparticao,
   sigla: string,
@@ -177,7 +184,6 @@ export function indicadoresRendimentos(
   const transferido = porPlano.reduce((s, p) => s + p.transferido, 0)
   const reforco = porPlano.reduce((s, p) => s + p.reforco, 0)
   const total = registados + transferido + reforco
-  const maior = rendimentos.reduce<Rendimento | null>((m, r) => (!m || r.valor > m.valor ? r : m), null)
   const cartoes: Indicador[] = [
     {
       id: 'total-rendimento',
@@ -187,8 +193,7 @@ export function indicadoresRendimentos(
         { rotulo: t('rendimentos.registadosCurto'), valor: fmt(registados, sigla) },
         { rotulo: t('rendimentos.transferidoCurto'), valor: fmt(transferido, sigla) },
         { rotulo: t('comum.reforco'), valor: fmt(reforco, sigla) },
-        { rotulo: t('rendimentos.numeroRendimentos'), valor: String(rendimentos.length) },
-        ...(maior ? [{ rotulo: t('rendimentos.maiorRendimento'), valor: `${maior.descricao} · ${fmt(maior.valor, sigla)}` }] : []),
+        { rotulo: t('rendimentos.numeroRendimentos'), valor: String(numeroDeRendimentos(porPlano)) },
       ],
     },
   ]

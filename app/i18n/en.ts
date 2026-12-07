@@ -507,7 +507,6 @@ export const en: Record<ChaveMensagem, string> = {
   'rendimentos.transferidoCurto': 'Carried over',
   'rendimentos.registadosCurto': 'Recorded',
   'rendimentos.numeroRendimentos': 'No. of incomes',
-  'rendimentos.maiorRendimento': 'Largest income',
   'rendimentos.numRendimentos': '{n} income(s)',
   'rendimentos.reparticao': 'Split by category',
   'rendimentos.totalPorTipo': 'Total by type',

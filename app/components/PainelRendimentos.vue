@@ -18,6 +18,7 @@ import type { TipoCategoria } from '~/utils/plano'
 import {
   corDaCategoriaRendimento,
   indicadoresRendimentos,
+  numeroDeRendimentos,
   reparticaoPorCategoria,
   rendimentosPorPlano,
   totaisPorConta,
@@ -73,7 +74,7 @@ const planoDoSelo = computed(() => {
   return perc ? { mes_ano: mes.value, percentagens: perc } : null
 })
 const indicadores = computed(() =>
-  indicadoresRendimentos(rendimentos.value, porPlano.value, reparticao.value, sigla.value, formatarDinheiro, planoDoSelo.value),
+  indicadoresRendimentos(porPlano.value, reparticao.value, sigla.value, formatarDinheiro, planoDoSelo.value),
 )
 const somaPlanos = computed(() => {
   const s = (k: 'n' | 'registados' | 'transferido' | 'reforco' | 'total') => porPlano.value.reduce((a, p) => a + p[k], 0)
@@ -136,7 +137,7 @@ const nomePdf = computed(() =>
     <PainelCabecalho
       :titulo="titulo"
       :subtitulo="subtitulo"
-      :direita="t('rendimentos.numRendimentos', { n: rendimentos.length })"
+      :direita="t('rendimentos.numRendimentos', { n: numeroDeRendimentos(porPlano) })"
     >
       <NuxtLink v-if="pagina === 'analise'" class="btn btn--pequeno" to="/rendimentos">{{ t('rendimentos.verRendimentos') }}</NuxtLink>
       <template v-else>

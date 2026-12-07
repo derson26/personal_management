@@ -36,7 +36,7 @@ export type LinhaIndicador = { rotulo: string; valor: string; tom?: Tom }
 export type Indicador = {
   id: string
   rotulo: string
-  /** Texto curto à direita do rótulo, no cabeçalho do cartão (ex.: «Plano Dezembro 65%»). */
+  /** Texto curto à direita do rótulo, a verde, no cabeçalho do cartão (ex.: «Plano Dezembro 65%»). */
   selo?: string
   valor: string
   tom?: Tom
