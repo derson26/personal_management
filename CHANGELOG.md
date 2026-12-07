@@ -1,3 +1,10 @@
+# [0.84.0](https://github.com/derson26/personal_management/compare/v0.83.0...v0.84.0) (2026-12-07)
+
+
+### Features
+
+* **rendimentos:** percentagem do plano no cabeçalho dos cartões ([#99](https://github.com/derson26/personal_management/issues/99)) ([166f9af](https://github.com/derson26/personal_management/commit/166f9af11839473a99da6392260a2e82a8280306))
+
 # [0.83.0](https://github.com/derson26/personal_management/compare/v0.82.0...v0.83.0) (2026-12-07)
 
 
