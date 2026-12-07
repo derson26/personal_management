@@ -1,0 +1,148 @@
+/**
+ * PDF da Análise de Rendimentos, em painel (`criarPdfPainel`), com os mesmos
+ * dados do ecrã (`app/utils/painel-rendimentos.ts`): indicadores, rendimento por
+ * plano, repartição por categoria, totais por tipo e por conta e a lista dos
+ * rendimentos — só do plano escolhido (ou de todos). Nunca corta com «…».
+ */
+import type { Conta, Rendimento } from '~/types/dominio'
+import { traduzir as t } from '~/composables/useI18n'
+import { formatarData, formatarMontante, nomeDoMes } from '~/utils/formato'
+import type { TipoCategoria } from '~/utils/plano'
+import { percentagem } from '~/utils/painel-contas'
+import {
+  corDaCategoriaRendimento,
+  indicadoresRendimentos,
+  totaisPorConta,
+  totaisPorTipoDeRendimento,
+  type RendimentosDoPlano,
+  type Reparticao,
+} from '~/utils/painel-rendimentos'
+import { corDoTom, criarPdfPainel, hexParaRgb, type LinhaPainel } from '~/utils/pdf-painel'
+
+export type OpcoesPdfRendimentos = {
+  titulo: string
+  subtitulo: string
+  sigla: string
+  /** Rendimentos já filtrados (moeda e plano escolhidos). */
+  rendimentos: Rendimento[]
+  porPlano: RendimentosDoPlano[]
+  reparticao: Reparticao
+  contas: Conta[]
+}
+
+export async function gerarPdfRendimentos(o: OpcoesPdfRendimentos): Promise<Uint8Array> {
+  const m = (valor: number) => formatarMontante(valor, o.sigla)
+  const painel = await criarPdfPainel(o.titulo, {
+    subtitulo: o.subtitulo,
+    direita: t('rendimentos.numRendimentos', { n: o.rendimentos.length }),
+    formatar: formatarMontante,
+  })
+
+  if (!o.porPlano.length) {
+    painel.vazio(t('rendimentos.semRendimentosAnalise'))
+    return await painel.guardar()
+  }
+
+  painel.indicadores(
+    indicadoresRendimentos(o.rendimentos, o.porPlano, o.reparticao, o.sigla, formatarMontante).map((c) => ({
+      rotulo: c.rotulo,
+      valor: c.valor,
+      corValor: corDoTom(c.tom),
+      linhas: c.linhas.map((l) => ({ rotulo: l.rotulo, valor: l.valor, cor: l.tom ? corDoTom(l.tom) : undefined })),
+    })),
+  )
+
+  const soma = (k: 'n' | 'registados' | 'reforco' | 'total') => o.porPlano.reduce((s, p) => s + p[k], 0)
+  const linhasPlano: LinhaPainel[] = o.porPlano.map((p) => ({
+    celulas: [p.nome, String(p.n), m(p.registados), m(p.reforco), m(p.total)],
+  }))
+  linhasPlano.push({
+    celulas: [t('comum.total'), String(soma('n')), m(soma('registados')), m(soma('reforco')), m(soma('total'))],
+    total: true,
+  })
+  painel.tabela(
+    t('rendimentos.porPlano'),
+    [
+      { titulo: t('comum.plano'), peso: 1.6 },
+      { titulo: t('rendimentos.numeroRendimentos'), peso: 1, direita: true },
+      { titulo: t('rendimentos.registados'), peso: 1.5, direita: true },
+      { titulo: t('comum.reforco'), peso: 1.3, direita: true },
+      { titulo: t('rendimentos.totalRendimento'), peso: 1.5, direita: true },
+    ],
+    linhasPlano,
+  )
+
+  // Repartição por categoria (registado, reforço, total e %).
+  const categorias: [TipoCategoria, string][] = [
+    ['Necessidade', t('comum.necessidades')],
+    ['Lazer', t('comum.lazer')],
+    ['Poupanca', t('comum.poupanca')],
+  ]
+  const totalRep = categorias.reduce((s, [c]) => s + o.reparticao[c].total, 0)
+  const linhasRep: LinhaPainel[] = categorias.map(([c, nome]) => ({
+    celulas: [nome, m(o.reparticao[c].registado), m(o.reparticao[c].reforco), m(o.reparticao[c].total), percentagem(o.reparticao[c].total, totalRep)],
+    marca: hexParaRgb(corDaCategoriaRendimento(c)),
+  }))
+  const somaRep = (k: 'registado' | 'reforco') => categorias.reduce((s, [c]) => s + o.reparticao[c][k], 0)
+  linhasRep.push({ celulas: [t('comum.total'), m(somaRep('registado')), m(somaRep('reforco')), m(totalRep), totalRep ? '100%' : '—'], total: true })
+  painel.tabela(
+    t('rendimentos.reparticao'),
+    [
+      { titulo: t('rendimentos.categoria'), peso: 1.6 },
+      { titulo: t('rendimentos.registados'), peso: 1.5, direita: true },
+      { titulo: t('comum.reforco'), peso: 1.3, direita: true },
+      { titulo: t('comum.total'), peso: 1.4, direita: true },
+      { titulo: '%', peso: 0.8, direita: true },
+    ],
+    linhasRep,
+  )
+
+  if (o.rendimentos.length) {
+    for (const [titulo, rotulo, dados] of [
+      [t('rendimentos.totalPorTipo'), t('comum.tipo'), totaisPorTipoDeRendimento(o.rendimentos)],
+      [t('rendimentos.totalPorConta'), t('comum.conta'), totaisPorConta(o.rendimentos, o.contas)],
+    ] as const) {
+      const linhas: LinhaPainel[] = dados.linhas.map((l) => ({ celulas: [l.nome, String(l.n), m(l.valor), l.percentagem] }))
+      linhas.push({ celulas: [t('comum.total'), String(dados.n), m(dados.total), dados.total ? '100%' : '—'], total: true })
+      painel.tabela(
+        titulo,
+        [
+          { titulo: rotulo, peso: 2.4 },
+          { titulo: t('rendimentos.numeroRendimentos'), peso: 1, direita: true },
+          { titulo: t('comum.total'), peso: 1.4, direita: true },
+          { titulo: '%', peso: 0.8, direita: true },
+        ],
+        linhas,
+      )
+    }
+
+    const nomes = new Map(o.contas.map((c) => [c.id_conta, c.nome]))
+    const ordenados = [...o.rendimentos].sort(
+      (a, b) => a.mes_ano.localeCompare(b.mes_ano) || (a.data ?? '').localeCompare(b.data ?? ''),
+    )
+    const linhas: LinhaPainel[] = ordenados.map((r) => ({
+      celulas: [
+        r.descricao,
+        r.tipo_de_rendimento,
+        nomeDoMes(r.mes_ano),
+        nomes.get(r.id_conta) ?? '—',
+        r.data ? formatarData(r.data) : '—',
+        m(r.valor),
+      ],
+    }))
+    linhas.push({ celulas: [`${t('comum.total')} (${o.rendimentos.length})`, '', '', '', '', m(soma('registados'))], total: true })
+    painel.tabela(
+      t('rendimentos.registados'),
+      [
+        { titulo: t('comum.descricao'), peso: 1.9 },
+        { titulo: t('comum.tipo'), peso: 1.3 },
+        { titulo: t('comum.plano'), peso: 1.1 },
+        { titulo: t('comum.conta'), peso: 1.4 },
+        { titulo: t('comum.data'), peso: 1 },
+        { titulo: t('comum.valor'), peso: 1.2, direita: true },
+      ],
+      linhas,
+    )
+  }
+  return await painel.guardar()
+}

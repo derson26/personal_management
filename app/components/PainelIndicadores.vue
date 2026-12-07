@@ -9,7 +9,7 @@ defineProps<{ cartoes: Indicador[] }>()
 </script>
 
 <template>
-  <div class="painel-indicadores">
+  <div class="painel-indicadores" :class="{ 'painel-indicadores--4': cartoes.length === 4 }">
     <div
       v-for="c in cartoes"
       :key="c.id"

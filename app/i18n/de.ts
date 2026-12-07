@@ -515,6 +515,14 @@ export const de: Record<ChaveMensagem, string> = {
   'rendimentos.analiseTitulo': 'Einnahmen-Analyse',
   'rendimentos.totalRendimento': 'Gesamteinnahmen',
   'rendimentos.porPlano': 'Einnahme pro Plan',
+  'rendimentos.registadosCurto': 'Erfasst',
+  'rendimentos.numeroRendimentos': 'Anzahl Einnahmen',
+  'rendimentos.maiorRendimento': 'Größte Einnahme',
+  'rendimentos.numRendimentos': '{n} Einnahme(n)',
+  'rendimentos.reparticao': 'Aufteilung nach Kategorie',
+  'rendimentos.totalPorTipo': 'Summe nach Typ',
+  'rendimentos.totalPorConta': 'Summe nach Konto',
+  'rendimentos.listaRendimentos': 'Einnahmen',
   'rendimentos.semRendimentosAnalise':
     'Es gibt noch keine Einnahmen zu analysieren.',
 

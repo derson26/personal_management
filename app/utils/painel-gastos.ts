@@ -65,9 +65,9 @@ export function gastosPorPlano(gastos: Gasto[]): GastosDoPlano[] {
 export type TotalAgrupado = { chave: string; nome: string; cor?: string; n: number; valor: number; percentagem: string }
 
 /** Totais (n.º, valor e % do total) por uma chave, do maior para o menor. */
-export function totaisAgrupados(
-  gastos: Gasto[],
-  chave: (g: Gasto) => string,
+export function totaisAgrupados<T extends { valor: number }>(
+  gastos: T[],
+  chave: (g: T) => string,
   nome: (k: string) => string = (k) => k || '—',
   cor?: (k: string) => string,
 ): { linhas: TotalAgrupado[]; total: number; n: number } {

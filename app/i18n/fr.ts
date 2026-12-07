@@ -518,6 +518,14 @@ export const fr: Record<ChaveMensagem, string> = {
   'rendimentos.analiseTitulo': 'Analyse des revenus',
   'rendimentos.totalRendimento': 'Total des revenus',
   'rendimentos.porPlano': 'Revenu par plan',
+  'rendimentos.registadosCurto': 'Enregistrés',
+  'rendimentos.numeroRendimentos': 'Nb de revenus',
+  'rendimentos.maiorRendimento': 'Plus grand revenu',
+  'rendimentos.numRendimentos': '{n} revenu(s)',
+  'rendimentos.reparticao': 'Répartition par catégorie',
+  'rendimentos.totalPorTipo': 'Total par type',
+  'rendimentos.totalPorConta': 'Total par compte',
+  'rendimentos.listaRendimentos': 'Revenus',
   'rendimentos.semRendimentosAnalise':
     'Il n\u2019y a pas encore de revenus à analyser.',
 
