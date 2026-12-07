@@ -1,3 +1,10 @@
+# [0.82.0](https://github.com/derson26/personal_management/compare/v0.81.0...v0.82.0) (2026-12-07)
+
+
+### Features
+
+* **rendimentos:** análise de rendimentos em painel com seletor de plano ([#97](https://github.com/derson26/personal_management/issues/97)) ([f4cce85](https://github.com/derson26/personal_management/commit/f4cce85e1f2e057635ecf28984ef259d5a9442d7))
+
 # [0.81.0](https://github.com/derson26/personal_management/compare/v0.80.1...v0.81.0) (2026-12-06)
 
 
