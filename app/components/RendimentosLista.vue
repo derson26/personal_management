@@ -10,13 +10,16 @@
 import type { Conta, Gasto, Movimento, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
 import { calcularMovimentosProtegidos } from '~/utils/dominio'
 import { calcularPlanos, chavePlano, distribuirPorPercentagens, percentagensPorPlano } from '~/utils/plano'
-import { gerarPdfAnalise, nomeAnalise, type LinhaAnalise, type SeccaoPdfAnalise } from '~/utils/analise'
+import { gerarPdfAnalise, nomeAnalise, type LinhaAnalise } from '~/utils/analise'
 
 /**
- * `soLista` (páginas de análise): só os cards, sem cabeçalho, filtros, seletor de
- * moeda nem o transferido (que não entra nas análises).
+ * `soLista` (Análise de Rendimentos): só os cards (com o transferido do plano
+ * anterior), sem cabeçalho, filtros nem seletor de moeda. `comPainel` (página
+ * Rendimentos, por baixo do painel): o mês vem de `mes` (o plano do painel) e o
+ * painel já tem o seletor de moeda, a Análise e o Inserir rendimento; ficam o
+ * título, o total e os filtros de conta e tipo.
  */
-const props = defineProps<{ mes?: string; painel?: boolean; soLista?: boolean }>()
+const props = defineProps<{ mes?: string; painel?: boolean; soLista?: boolean; comPainel?: boolean }>()
 const { t } = useI18n()
 
 const rendimentos = useRecursos<Rendimento>('rendimentos')
@@ -55,7 +58,10 @@ const contaDoRendimento = computed(() => {
 // Rendimento aberto no modal «Ver» (detalhe só de leitura).
 const aVer = ref<Rendimento | null>(null)
 
-const total = computed(() => daMoeda.value.reduce((soma, item) => soma + item.valor, 0))
+// Total da lista: os rendimentos registados e o transferido do plano anterior.
+const total = computed(
+  () => daMoeda.value.reduce((soma, item) => soma + item.valor, 0) + transferidos.value.reduce((soma, l) => soma + l.valor, 0),
+)
 // Só a moeda escolhida (há um plano por mês e por moeda).
 const { sigla } = useMoedaAtiva()
 const daMoeda = computed(() => (lista.value ?? []).filter((x) => x.sigla_da_moeda === sigla.value))
@@ -97,7 +103,7 @@ function subdividir(valor: number, perc: PercentagensPlano): Subdivisao[] {
  * Escondidos quando se filtra por conta ou tipo.
  */
 const transferidos = computed(() => {
-  if (props.soLista || filtroConta.value || filtroTipo.value) return []
+  if (filtroConta.value || filtroTipo.value) return []
   const resumos = calcularPlanos(
     planos.value ?? [],
     listaPercentagens.value ?? [],
@@ -214,51 +220,6 @@ async function gerarPdf(): Promise<Uint8Array> {
   )
 }
 
-/**
- * Detalhe de todos os rendimentos da lista para o PDF da análise: descrição,
- * tipo, plano, conta, repartição pelas categorias, valor e quem inseriu.
- */
-function detalhePdf(): SeccaoPdfAnalise {
-  const montante = (v: number | undefined, siglaR: string) => (v === undefined ? '—' : formatarMontante(v, siglaR))
-  const linhas: LinhaAnalise[] = daMoeda.value.map((r) => {
-    const partes = subdivisoes.value[r.id_rendimento] ?? []
-    // «Por Categoria»: uma só parte, a da categoria escolhida.
-    const parte = (categoria: string, indice: number) =>
-      r.categoria ? (r.categoria === categoria ? r.valor : 0) : partes[indice]?.valor
-    const conta = contaDoRendimento.value(r.id_conta)
-    const iban = conta ? ibanVisivel(conta) : ''
-    return {
-      descricao: r.descricao,
-      tipo: tipoDoRendimento(r),
-      plano: nomeDoMes(r.mes_ano),
-      conta: conta ? `${conta.nome}${iban ? ` · ${iban}` : ''}` : '—',
-      necessidade: partes.length || r.categoria ? montante(parte('Necessidade', 0), r.sigla_da_moeda) : '—',
-      lazer: partes.length || r.categoria ? montante(parte('Lazer', 1), r.sigla_da_moeda) : '—',
-      poupanca: partes.length || r.categoria ? montante(parte('Poupanca', 2), r.sigla_da_moeda) : '—',
-      valor: formatarMontante(r.valor, r.sigla_da_moeda),
-      autor: r.inserido_por ? `${r.inserido_por}${r.inserido_em ? ` · ${formatarDataHoraUtc(r.inserido_em)}` : ''}` : '—',
-    }
-  })
-  const vazio = { descricao: '', tipo: '', plano: '', conta: '', necessidade: '', lazer: '', poupanca: '', valor: '', autor: '' }
-  linhas.push(vazio, { ...vazio, descricao: `${t('comum.total')} (${daMoeda.value.length})`, valor: formatarMontante(total.value, sigla.value), _negrito: '1' })
-  return {
-    titulo: t('rendimentos.registados'),
-    colunas: [
-      { rotulo: t('comum.descricao'), chave: 'descricao', peso: 1.8, alinharDireita: false },
-      { rotulo: t('comum.tipo'), chave: 'tipo', peso: 1, alinharDireita: false },
-      { rotulo: t('comum.plano'), chave: 'plano', peso: 1.1, alinharDireita: false },
-      { rotulo: t('comum.conta'), chave: 'conta', peso: 1.6, alinharDireita: false },
-      { rotulo: t('comum.necessidades'), chave: 'necessidade', peso: 1.1, alinharDireita: true },
-      { rotulo: t('comum.lazer'), chave: 'lazer', peso: 1, alinharDireita: true },
-      { rotulo: t('comum.poupanca'), chave: 'poupanca', peso: 1, alinharDireita: true },
-      { rotulo: t('comum.valor'), chave: 'valor', peso: 1.1, alinharDireita: true },
-      { rotulo: t('comum.inseridoPor').replace(/:\s*$/, ''), chave: 'autor', peso: 1.3, alinharDireita: false },
-    ],
-    linhas,
-  }
-}
-
-defineExpose({ detalhePdf })
 
 async function apagar(rendimento: Rendimento) {
   if (ehProtegido(rendimento)) return
@@ -282,7 +243,7 @@ async function apagar(rendimento: Rendimento) {
     <template v-if="!soLista">
     <div class="cartao__topo">
       <h2>{{ t('rendimentos.registados') }}</h2>
-      <div class="acoes">
+      <div v-if="!comPainel" class="acoes">
         <button class="btn btn--pequeno" @click="navigateTo('/rendimentos/analise')">
           {{ t('comum.analise') }}
         </button>
@@ -296,10 +257,10 @@ async function apagar(rendimento: Rendimento) {
       <BotoesPdf v-if="painel" :gerar="gerarPdf" :nome="nomeAnalise('rendimentos')" />
     </div>
 
-    <SeletorMoeda v-if="!painel" />
+    <SeletorMoeda v-if="!painel && !comPainel" />
 
     <div class="linha">
-      <div class="campo">
+      <div v-if="!comPainel" class="campo">
         <label for="filtro-rend-mes">{{ t('rendimentos.filtrarMes') }}</label>
         <select id="filtro-rend-mes" v-model="filtroMes">
           <option value="">{{ t('comum.todos') }}</option>

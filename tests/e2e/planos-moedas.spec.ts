@@ -72,8 +72,8 @@ test('dois planos no mesmo mês em moedas diferentes, com seletor de moeda', asy
 
   // A escolha fica memorizada entre páginas: /rendimentos mostra só os de USD.
   await page.goto('/rendimentos')
-  await expect(page.getByText('Salário USD')).toBeVisible()
-  await expect(page.getByText('Salário EUR')).toHaveCount(0)
+  await expect(page.locator('li.item', { hasText: 'Salário USD' })).toBeVisible()
+  await expect(page.locator('li.item', { hasText: 'Salário EUR' })).toHaveCount(0)
 
   // Gastos e rendimentos: o mês mostra os planos Ativos de todas as moedas; as
   // contas são as da moeda do plano escolhido.
