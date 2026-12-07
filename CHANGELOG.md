@@ -1,3 +1,10 @@
+# [0.83.0](https://github.com/derson26/personal_management/compare/v0.82.0...v0.83.0) (2026-12-07)
+
+
+### Features
+
+* **rendimentos:** painel com o transferido também na página Rendimentos ([#98](https://github.com/derson26/personal_management/issues/98)) ([6d5c401](https://github.com/derson26/personal_management/commit/6d5c401755c172a0ce0f829820574285f757b31d))
+
 # [0.82.0](https://github.com/derson26/personal_management/compare/v0.81.0...v0.82.0) (2026-12-07)
 
 
