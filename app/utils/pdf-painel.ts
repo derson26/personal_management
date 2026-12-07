@@ -214,7 +214,8 @@ export async function criarPdfPainel(titulo: string, opcoes: OpcoesPainel): Prom
 
   function indicadores(cartoes: CartaoIndicador[]) {
     if (!cartoes.length) return
-    const porLinha = Math.min(3, cartoes.length)
+    // 4 cartões: 2 por linha (2 × 2), para nenhum ficar sozinho.
+    const porLinha = cartoes.length === 4 ? 2 : Math.min(3, cartoes.length)
     const espaco = 12
     const w = (LARGURA_UTIL - espaco * (porLinha - 1)) / porLinha
     const nLinhas = Math.max(0, ...cartoes.map((c) => c.linhas?.length ?? 0))

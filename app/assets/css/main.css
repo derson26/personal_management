@@ -1777,6 +1777,11 @@ optgroup {
   .painel-indicadores {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+
+  /* 4 cartões: 2 × 2, para nenhum ficar sozinho numa linha. */
+  .painel-indicadores--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .painel-indicador {

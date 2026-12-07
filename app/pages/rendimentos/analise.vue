@@ -1,149 +1,260 @@
 <script setup lang="ts">
-import type { PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
-import { percentagensPorPlano } from '~/utils/plano'
-import { formatarMontante, indiceMesAno, nomeDoMes } from '~/utils/formato'
-import { gerarPdfAnalise, nomeAnalise, type ColunaAnalise, type LinhaAnalise, type SeccaoPdfAnalise } from '~/utils/analise'
-import { descarregar } from '~/utils/download'
+/**
+ * Análise de Rendimentos em painel (o mesmo desenho do PDF): cabeçalho, seletor
+ * de moeda e **select do plano** («Todos os planos» ou um plano da moeda), os
+ * indicadores (Total de rendimento e a repartição por Necessidades, Lazer e
+ * Poupança), o rendimento por plano (registados + reforços), a repartição por
+ * categoria, os totais por tipo e por conta e os cards de cada rendimento. Tudo
+ * (ecrã e PDF) segue o plano escolhido.
+ */
+import type { Conta, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
+import { nomeAnalise } from '~/utils/analise'
+import { percentagem } from '~/utils/painel-contas'
+import { gerarPdfRendimentos } from '~/utils/pdf-rendimentos'
+import type { TipoCategoria } from '~/utils/plano'
+import {
+  corDaCategoriaRendimento,
+  indicadoresRendimentos,
+  reparticaoPorCategoria,
+  rendimentosPorPlano,
+  totaisPorConta,
+  totaisPorTipoDeRendimento,
+} from '~/utils/painel-rendimentos'
 
 const { t } = useI18n()
 
 useHead({ title: computed(() => `${t('rendimentos.analiseTitulo')} — Personal Management`) })
 
-const { data: lista } = useDados<Rendimento>('rendimentos')
+const { data: lista, pending } = useDados<Rendimento>('rendimentos')
 const { data: planos } = useDados<Plano>('planos')
-const { data: listaPercentagens } = useDados<PercentagensPlano>('percentagens-plano')
-const aDescarregar = ref(false)
-/** Lista dos cards (por baixo da tabela): dá o detalhe de cada registo ao PDF. */
-const detalheRendimentos = useTemplateRef<{ detalhePdf: () => SeccaoPdfAnalise }>('detalheRendimentos')
-
-const colunas = computed<ColunaAnalise[]>(() => [
-  { rotulo: t('comum.plano'), chave: 'plano' },
-  { rotulo: t('rendimentos.registados'), chave: 'registados', alinharDireita: true },
-  { rotulo: t('comum.reforco'), chave: 'reforco', alinharDireita: true },
-  { rotulo: t('rendimentos.totalRendimento'), chave: 'total', alinharDireita: true },
-])
+const { data: contas } = useDados<Conta>('contas')
+const { data: percentagens } = useDados<PercentagensPlano>('percentagens-plano')
 
 // Só os rendimentos da moeda escolhida (há um plano por mês e por moeda).
 const { sigla } = useMoedaAtiva()
 const daMoeda = computed(() => (lista.value ?? []).filter((r) => r.sigla_da_moeda === sigla.value))
 
-/**
- * Por plano: rendimentos registados + reforços do plano (Necessidade e Lazer,
- * `Percentagem_Plano.reforco_*`), como em Ver > Rendimentos. Os reforços são
- * calculados (não são linhas da BD); um plano só com reforço também aparece.
- */
-const grupos = computed(() => {
-  const mapa = new Map<string, { registados: number; reforco: number }>()
-  const grupo = (mes_ano: string) => {
-    let g = mapa.get(mes_ano)
-    if (!g) {
-      g = { registados: 0, reforco: 0 }
-      mapa.set(mes_ano, g)
-    }
-    return g
-  }
-  for (const r of daMoeda.value) grupo(r.mes_ano).registados += r.valor
-  const percentagens = percentagensPorPlano(listaPercentagens.value ?? [])
-  for (const plano of planos.value ?? []) {
-    if (plano.sigla_da_moeda !== sigla.value) continue
-    const perc = percentagens[plano.id_plano]
-    if (!perc) continue
-    const reforco = Math.max(perc.reforco_necessidade ?? 0, 0) + Math.max(perc.reforco_lazer ?? 0, 0)
-    if (reforco > 0) grupo(plano.mes_ano).reforco += reforco
-  }
-  return [...mapa.entries()]
-    .map(([mes_ano, g]) => ({ mes_ano, ...g, total: g.registados + g.reforco }))
-    .sort((a, b) => indiceMesAno(a.mes_ano) - indiceMesAno(b.mes_ano))
+/** Plano escolhido (`mes_ano`); vazio = todos os planos. */
+const planoEscolhido = useState('pm.rendimentos.analise.plano', () => '')
+const opcoesPlano = computed(() => {
+  const meses = new Set([
+    ...(planos.value ?? []).filter((p) => p.sigla_da_moeda === sigla.value).map((p) => p.mes_ano),
+    ...daMoeda.value.map((r) => r.mes_ano),
+  ])
+  return [...meses].sort((a, b) => indiceMesAno(b) - indiceMesAno(a))
+})
+// Um plano que não existe nesta moeda volta a «Todos os planos».
+watch([sigla, opcoesPlano], () => {
+  if (planoEscolhido.value && !opcoesPlano.value.includes(planoEscolhido.value)) planoEscolhido.value = ''
 })
 
-const soma = (campo: 'registados' | 'reforco' | 'total') =>
-  grupos.value.reduce((s, g) => s + g[campo], 0)
-
-const linhas = computed<LinhaAnalise[]>(() =>
-  grupos.value.map((g) => ({
-    plano: nomeDoMes(g.mes_ano),
-    registados: formatarMontante(g.registados, sigla.value),
-    reforco: formatarMontante(g.reforco, sigla.value),
-    total: formatarMontante(g.total, sigla.value),
-  })),
+const mes = computed(() => planoEscolhido.value || undefined)
+const rendimentos = computed(() =>
+  mes.value ? daMoeda.value.filter((r) => r.mes_ano === mes.value) : daMoeda.value,
 )
+const porPlano = computed(() =>
+  rendimentosPorPlano(rendimentos.value, planos.value ?? [], percentagens.value ?? [], sigla.value, mes.value),
+)
+const reparticao = computed(() =>
+  reparticaoPorCategoria(rendimentos.value, planos.value ?? [], percentagens.value ?? [], sigla.value, mes.value),
+)
+const indicadores = computed(() =>
+  indicadoresRendimentos(rendimentos.value, porPlano.value, reparticao.value, sigla.value, formatarDinheiro),
+)
+const somaPlanos = computed(() => {
+  const s = (k: 'n' | 'registados' | 'reforco' | 'total') => porPlano.value.reduce((a, p) => a + p[k], 0)
+  return { n: s('n'), registados: s('registados'), reforco: s('reforco'), total: s('total') }
+})
 
-const totais = computed<LinhaAnalise>(() => ({
-  plano: t('comum.total'),
-  registados: formatarMontante(soma('registados'), sigla.value),
-  reforco: formatarMontante(soma('reforco'), sigla.value),
-  total: formatarMontante(soma('total'), sigla.value),
-}))
-
-async function descarregarAnalise() {
-  aDescarregar.value = true
-  try {
-    const bytes = await gerarPdfAnalise(t('rendimentos.analiseTitulo'), colunas.value, [
-      ...linhas.value,
-      totais.value,
-    ], undefined, {
-      quebrarLinhas: true,
-      paisagem: true,
-      // Tudo: a tabela por plano e, a seguir, cada registo.
-      seccoes: detalheRendimentos.value ? [detalheRendimentos.value.detalhePdf()] : [],
-    })
-    descarregar(bytes, nomeAnalise('rendimentos'), 'application/pdf')
-  } finally {
-    aDescarregar.value = false
+const categorias = computed(() => {
+  const lista: [TipoCategoria, string][] = [
+    ['Necessidade', t('comum.necessidades')],
+    ['Lazer', t('comum.lazer')],
+    ['Poupanca', t('comum.poupanca')],
+  ]
+  const total = lista.reduce((s, [c]) => s + reparticao.value[c].total, 0)
+  return {
+    linhas: lista.map(([c, nome]) => ({ tipo: c, nome, cor: corDaCategoriaRendimento(c), ...reparticao.value[c], percentagem: percentagem(reparticao.value[c].total, total) })),
+    registado: lista.reduce((s, [c]) => s + reparticao.value[c].registado, 0),
+    reforco: lista.reduce((s, [c]) => s + reparticao.value[c].reforco, 0),
+    total,
   }
+})
+
+const blocos = computed(() => [
+  { id: 'tipo', titulo: t('rendimentos.totalPorTipo'), rotulo: t('comum.tipo'), dados: totaisPorTipoDeRendimento(rendimentos.value) },
+  { id: 'conta', titulo: t('rendimentos.totalPorConta'), rotulo: t('comum.conta'), dados: totaisPorConta(rendimentos.value, contas.value ?? []) },
+])
+
+const subtitulo = computed(() => {
+  const plano = planoEscolhido.value ? nomeDoMes(planoEscolhido.value) : t('gastos.todosPlanos')
+  return `${t('comum.plano')}: ${plano} · ${t('comum.moeda')}: ${sigla.value}`
+})
+
+/** PDF da análise (o mesmo painel, só o plano escolhido): Descarregar PDF e Imprimir. */
+async function gerarPdf(): Promise<Uint8Array> {
+  return await gerarPdfRendimentos({
+    titulo: t('rendimentos.analiseTitulo'),
+    subtitulo: subtitulo.value,
+    sigla: sigla.value,
+    rendimentos: rendimentos.value,
+    porPlano: porPlano.value,
+    reparticao: reparticao.value,
+    contas: contas.value ?? [],
+  })
 }
+
+const nomePdf = computed(() =>
+  planoEscolhido.value
+    ? nomeAnalise(`rendimentos-${planoEscolhido.value}-${sigla.value}`)
+    : nomeAnalise('rendimentos'),
+)
 </script>
 
 <template>
-  <section class="cartao">
-    <div class="cartao__topo">
-      <h2>{{ t('rendimentos.porPlano') }}</h2>
-      <div class="acoes">
-        <NuxtLink class="btn" to="/rendimentos">{{ t('rendimentos.verRendimentos') }}</NuxtLink>
-        <button
-          class="btn btn--primario"
-          type="button"
-          :disabled="aDescarregar || !grupos.length"
-          @click="descarregarAnalise"
-        >
-          {{ aDescarregar ? t('comum.aGerar') : t('comum.descargarPdf') }}
-        </button>
-      </div>
-    </div>
+  <div class="painel" data-testid="analise-rendimentos">
+    <PainelCabecalho
+      :titulo="t('rendimentos.analiseTitulo')"
+      :subtitulo="subtitulo"
+      :direita="t('rendimentos.numRendimentos', { n: rendimentos.length })"
+    >
+      <NuxtLink class="btn btn--pequeno" to="/rendimentos">{{ t('rendimentos.verRendimentos') }}</NuxtLink>
+      <BotoesPdf :gerar="gerarPdf" :nome="nomePdf" :desativado="!porPlano.length" />
+    </PainelCabecalho>
 
     <SeletorMoeda />
 
-    <p v-if="!grupos.length" class="fraco">{{ t('rendimentos.semRendimentosAnalise') }}</p>
-
-    <!-- Tabela larga: scroll horizontal quando não cabe (telemóvel ou desktop). -->
-    <div v-else class="tabela-scroll" tabindex="0" role="region" :aria-label="t('comum.analise')">
-      <table class="tabela">
-        <thead>
-          <tr>
-            <th v-for="c in colunas" :key="c.chave" :class="{ 'tabela__num': c.alinharDireita }">
-              {{ c.rotulo }}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="(linha, i) in linhas" :key="i">
-            <td v-for="c in colunas" :key="c.chave" :class="{ 'tabela__num': c.alinharDireita }">
-              {{ linha[c.chave] }}
-            </td>
-          </tr>
-        </tbody>
-        <tfoot>
-          <tr>
-            <td v-for="c in colunas" :key="c.chave" :class="{ 'tabela__num': c.alinharDireita }">
-              {{ totais[c.chave] }}
-            </td>
-          </tr>
-        </tfoot>
-      </table>
+    <div class="campo painel-filtro">
+      <label for="analise-plano">{{ t('gastos.planoAnalise') }}</label>
+      <select id="analise-plano" v-model="planoEscolhido" data-testid="analise-plano">
+        <option value="">{{ t('gastos.todosPlanos') }}</option>
+        <option v-for="m in opcoesPlano" :key="m" :value="m">{{ nomeDoMes(m) }}</option>
+      </select>
     </div>
-  </section>
 
-  <!-- Os cards de cada registo (descrição, conta, repartição, quem inseriu), com
-       Ver/Editar/Apagar. A moeda é a do seletor de cima; entram também no PDF. -->
-  <RendimentosLista ref="detalheRendimentos" so-lista />
+    <Carregando v-if="pending && !lista" />
+    <section v-else-if="!porPlano.length" class="cartao">
+      <h2>{{ t('rendimentos.porPlano') }}</h2>
+      <p class="fraco">{{ t('rendimentos.semRendimentosAnalise') }}</p>
+    </section>
+    <template v-else>
+      <PainelIndicadores :cartoes="indicadores" />
+
+      <section class="cartao" data-testid="rendimentos-por-plano">
+        <h2 class="painel-seccao">{{ t('rendimentos.porPlano') }}</h2>
+        <!-- Tabela larga: scroll horizontal quando não cabe (telemóvel ou desktop). -->
+        <div class="tabela-scroll" tabindex="0" role="region" :aria-label="t('rendimentos.porPlano')">
+          <table class="tabela tabela--painel">
+            <thead>
+              <tr>
+                <th>{{ t('comum.plano') }}</th>
+                <th class="tabela__num">{{ t('rendimentos.numeroRendimentos') }}</th>
+                <th class="tabela__num">{{ t('rendimentos.registados') }}</th>
+                <th class="tabela__num">{{ t('comum.reforco') }}</th>
+                <th class="tabela__num">{{ t('rendimentos.totalRendimento') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="p in porPlano" :key="p.mes_ano">
+                <td>{{ p.nome }}</td>
+                <td class="tabela__num">{{ p.n }}</td>
+                <td class="tabela__num">{{ formatarDinheiro(p.registados, sigla) }}</td>
+                <td class="tabela__num">{{ formatarDinheiro(p.reforco, sigla) }}</td>
+                <td class="tabela__num">{{ formatarDinheiro(p.total, sigla) }}</td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr>
+                <td>{{ t('comum.total') }}</td>
+                <td class="tabela__num">{{ somaPlanos.n }}</td>
+                <td class="tabela__num">{{ formatarDinheiro(somaPlanos.registados, sigla) }}</td>
+                <td class="tabela__num">{{ formatarDinheiro(somaPlanos.reforco, sigla) }}</td>
+                <td class="tabela__num" data-testid="analise-rendimentos-total">{{ formatarDinheiro(somaPlanos.total, sigla) }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+
+      <section class="cartao" data-testid="rendimentos-reparticao">
+        <h3 class="painel-seccao">{{ t('rendimentos.reparticao') }}</h3>
+        <div class="tabela-scroll" tabindex="0" role="region" :aria-label="t('rendimentos.reparticao')">
+          <table class="tabela tabela--painel">
+            <thead>
+              <tr>
+                <th>{{ t('rendimentos.categoria') }}</th>
+                <th class="tabela__num">{{ t('rendimentos.registados') }}</th>
+                <th class="tabela__num">{{ t('comum.reforco') }}</th>
+                <th class="tabela__num">{{ t('comum.total') }}</th>
+                <th class="tabela__num">%</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="c in categorias.linhas" :key="c.tipo">
+                <td><span class="painel-marca" :style="{ '--cor-marca': c.cor }" />{{ c.nome }}</td>
+                <td class="tabela__num">{{ formatarDinheiro(c.registado, sigla) }}</td>
+                <td class="tabela__num">{{ formatarDinheiro(c.reforco, sigla) }}</td>
+                <td class="tabela__num">{{ formatarDinheiro(c.total, sigla) }}</td>
+                <td class="tabela__num">{{ c.percentagem }}</td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr>
+                <td>{{ t('comum.total') }}</td>
+                <td class="tabela__num">{{ formatarDinheiro(categorias.registado, sigla) }}</td>
+                <td class="tabela__num">{{ formatarDinheiro(categorias.reforco, sigla) }}</td>
+                <td class="tabela__num">{{ formatarDinheiro(categorias.total, sigla) }}</td>
+                <td class="tabela__num">{{ categorias.total ? '100%' : '—' }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+
+      <template v-if="rendimentos.length">
+        <section
+          v-for="bloco in blocos"
+          :key="bloco.id"
+          class="cartao"
+          :data-testid="`rendimentos-por-${bloco.id}`"
+        >
+          <h3 class="painel-seccao">{{ bloco.titulo }}</h3>
+          <div class="tabela-scroll" tabindex="0" role="region" :aria-label="bloco.titulo">
+            <table class="tabela tabela--painel">
+              <thead>
+                <tr>
+                  <th>{{ bloco.rotulo }}</th>
+                  <th class="tabela__num">{{ t('rendimentos.numeroRendimentos') }}</th>
+                  <th class="tabela__num">{{ t('comum.total') }}</th>
+                  <th class="tabela__num">%</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="l in bloco.dados.linhas" :key="l.chave">
+                  <td>{{ l.nome }}</td>
+                  <td class="tabela__num">{{ l.n }}</td>
+                  <td class="tabela__num">{{ formatarDinheiro(l.valor, sigla) }}</td>
+                  <td class="tabela__num">{{ l.percentagem }}</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td>{{ t('comum.total') }}</td>
+                  <td class="tabela__num">{{ bloco.dados.n }}</td>
+                  <td class="tabela__num">{{ formatarDinheiro(bloco.dados.total, sigla) }}</td>
+                  <td class="tabela__num">{{ bloco.dados.total ? '100%' : '—' }}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </section>
+
+        <!-- Os cards de cada rendimento do plano escolhido (ou de todos), com Ver/Editar/Apagar. -->
+        <div data-testid="analise-rendimentos-lista">
+          <h3 class="painel-seccao">{{ t('rendimentos.listaRendimentos') }}</h3>
+          <RendimentosLista so-lista :mes="mes" />
+        </div>
+      </template>
+    </template>
+  </div>
 </template>

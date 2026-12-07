@@ -373,14 +373,21 @@ into `main`.
   Investimento, e o **total** = poupança atual + contas à Ordem); depois cada plano (rendimentos registados, reforços, gastos, saldo =
   rendimentos + reforços − gastos e a Poupança do plano); sem total dos planos. O PDF
   segue a mesma ordem, em duas colunas.
-- **Análise de rendimentos** (`rendimentos/analise.vue`; a de gastos é o painel acima):
-  por baixo da tabela de totais por plano aparecem **só os cards** de cada registo
-  (`<RendimentosLista so-lista />`: sem cabeçalho,
-  total, filtros, seletor de moeda nem o transferido; todos os meses da moeda do
-  seletor de cima), com Ver/Editar/Apagar. O **Descarregar PDF** da análise leva
-  **tudo**: a tabela por plano e, numa secção a seguir, cada registo (`detalhePdf()`
-  exposto pela lista; `gerarPdfAnalise` com `seccoes` e `paisagem: true`, A4 na
-  horizontal).
+- **Análise de Rendimentos em painel** (`rendimentos/analise.vue`, dados em
+  `app/utils/painel-rendimentos.ts`, PDF `gerarPdfRendimentos` em
+  `app/utils/pdf-rendimentos.ts`): o mesmo desenho e o mesmo select **Plano**
+  (`#analise-plano`, `useState` `pm.rendimentos.analise.plano`) da Análise de Gastos;
+  ecrã e PDF seguem o plano escolhido. Indicadores (`indicadoresRendimentos`): **Total
+  de rendimento** (registados + reforços, n.º e maior rendimento) e **Necessidades**,
+  **Lazer** e **Poupança** (`reparticaoPorCategoria`: os registados repartidos pelas
+  percentagens do plano — os «Por Categoria» inteiros na sua categoria — mais os
+  reforços de Necessidade/Lazer). Tabelas: «Rendimento por plano»
+  (`rendimentos-por-plano`: n.º, registados, reforço, total; `rendimentosPorPlano`, um
+  plano só com reforço também aparece), «Repartição por categoria»
+  (`rendimentos-reparticao`), «Total por tipo» e «Total por conta»
+  (`rendimentos-por-tipo`/`-conta`) e os cards (`<RendimentosLista so-lista :mes>`,
+  sem o transferido, que não entra nas análises). Com **4 cartões** de indicadores, o
+  ecrã (`.painel-indicadores--4`) e o PDF põem-nos 2 × 2.
 - **Tabelas de análise** (`gastos`, `rendimentos`; em `contas/analise.vue` a do resumo):
   a `.tabela` fica dentro de `.tabela-scroll`, que faz scroll horizontal quando a
   largura não chega (telemóvel ou desktop); as células não quebram linha.

@@ -513,6 +513,14 @@ export const pt = {
   'rendimentos.analiseTitulo': 'Análise de Rendimentos',
   'rendimentos.totalRendimento': 'Total de rendimento',
   'rendimentos.porPlano': 'Rendimento por plano',
+  'rendimentos.registadosCurto': 'Registados',
+  'rendimentos.numeroRendimentos': 'N.º de rendimentos',
+  'rendimentos.maiorRendimento': 'Maior rendimento',
+  'rendimentos.numRendimentos': '{n} rendimento(s)',
+  'rendimentos.reparticao': 'Repartição por categoria',
+  'rendimentos.totalPorTipo': 'Total por tipo',
+  'rendimentos.totalPorConta': 'Total por conta',
+  'rendimentos.listaRendimentos': 'Rendimentos',
   'rendimentos.semRendimentosAnalise': 'Ainda não há rendimentos para analisar.',
 
   // Desafios
