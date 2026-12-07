@@ -1,3 +1,10 @@
+# [0.85.0](https://github.com/derson26/personal_management/compare/v0.84.0...v0.85.0) (2026-12-07)
+
+
+### Features
+
+* **rendimentos:** selo do plano a verde e n.º de rendimentos com o transferido ([#100](https://github.com/derson26/personal_management/issues/100)) ([3faff6e](https://github.com/derson26/personal_management/commit/3faff6e82105514293ac3a139ff98ef7599a0c27))
+
 # [0.84.0](https://github.com/derson26/personal_management/compare/v0.83.0...v0.84.0) (2026-12-07)
 
 
