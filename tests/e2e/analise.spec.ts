@@ -163,6 +163,8 @@ test('análise de rendimentos: painel com select do plano (ecrã e PDF)', async 
   await expect(page.getByTestId('analise-rendimentos-lista').locator('li.item')).toHaveCount(2)
   // Com um plano: a percentagem do plano à direita do título de cada categoria.
   await expect(page.getByTestId('painel-indicador-necessidade').getByTestId('painel-indicador-selo')).toHaveText('Plano Novembro 50%')
+  // A verde (--ok), para dar destaque.
+  await expect(page.getByTestId('painel-indicador-necessidade').getByTestId('painel-indicador-selo')).toHaveCSS('color', 'rgb(34, 197, 94)')
   await expect(page.getByTestId('painel-indicador-lazer').getByTestId('painel-indicador-selo')).toHaveText('Plano Novembro 30%')
   await expect(page.getByTestId('painel-indicador-poupanca').getByTestId('painel-indicador-selo')).toHaveText('Plano Novembro 20%')
   await expect(page.getByTestId('painel-indicador-total-rendimento').getByTestId('painel-indicador-selo')).toHaveCount(0)
@@ -199,6 +201,10 @@ test('rendimentos: o painel conta o transferido do plano anterior (Rendimentos e
     const total = page.getByTestId('painel-indicador-total-rendimento')
     await expect(total, url).toContainText('205,00')
     await expect(total, url).toContainText('160,00')
+    // N.º de rendimentos: 1 registado + o transferido do plano anterior; sem «Maior rendimento».
+    await expect(total.locator('.painel-indicador__linha', { hasText: 'N.º de rendimentos' }), url).toContainText('2')
+    await expect(total, url).not.toContainText('Maior rendimento')
+    await expect(page.getByTestId('painel-cabecalho'), url).toContainText('2 rendimento')
     // Necessidades: 45 € (Por Categoria) + 80 € (50% do transferido).
     await expect(page.getByTestId('painel-indicador-necessidade'), url).toContainText('125,00')
     await expect(page.getByTestId('rendimentos-por-plano'), url).toContainText('160,00')

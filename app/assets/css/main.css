@@ -1815,7 +1815,7 @@ optgroup {
 
 .painel-indicador__selo {
   margin-left: auto;
-  color: var(--texto);
+  color: var(--ok);
   font-size: 0.78rem;
   font-weight: 600;
   white-space: nowrap;

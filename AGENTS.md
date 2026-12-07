@@ -382,12 +382,13 @@ into `main`.
   pelas duas páginas (`usePlanoRendimentos`, `useState` `pm.rendimentos.plano`) e
   ecrã, PDF e lista seguem-no. **Inclui o transferido do plano anterior**
   (`transferidoPorPlano`, de `calcularPlanos`). Indicadores (`indicadoresRendimentos`):
-  **Total de rendimento** (registados + transferido + reforços, n.º e maior
-  rendimento) e **Necessidades**, **Lazer** e **Poupança** (`reparticaoPorCategoria`:
+  **Total de rendimento** (registados + transferido + reforços e o **N.º de
+  rendimentos**, que conta o transferido do plano anterior como um — `numeroDeRendimentos`,
+  também no cabeçalho e na coluna N.º por plano; sem «Maior rendimento») e **Necessidades**, **Lazer** e **Poupança** (`reparticaoPorCategoria`:
   os registados repartidos pelas percentagens do plano — os «Por Categoria» inteiros
   na sua categoria —, o transferido pelas percentagens do plano que o recebe e os
   reforços de Necessidade/Lazer). Com **um plano escolhido**, o cabeçalho dos cartões
-  das categorias leva à direita a percentagem do plano («Plano Dezembro 65%»,
+  das categorias leva à direita, **a verde**, a percentagem do plano («Plano Dezembro 65%»,
   `seloDoPlano`; campo `selo` de `Indicador`/`CartaoIndicador`,
   `painel-indicador-selo`), no ecrã e no PDF. Tabelas: «Rendimento por plano»
   (`rendimentos-por-plano`: N.º, registados, transferido, reforço, total;

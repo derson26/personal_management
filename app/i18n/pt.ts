@@ -518,7 +518,6 @@ export const pt = {
   'rendimentos.transferidoCurto': 'Transferido',
   'rendimentos.registadosCurto': 'Registados',
   'rendimentos.numeroRendimentos': 'N.º de rendimentos',
-  'rendimentos.maiorRendimento': 'Maior rendimento',
   'rendimentos.numRendimentos': '{n} rendimento(s)',
   'rendimentos.reparticao': 'Repartição por categoria',
   'rendimentos.totalPorTipo': 'Total por tipo',

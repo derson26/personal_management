@@ -520,7 +520,6 @@ export const de: Record<ChaveMensagem, string> = {
   'rendimentos.transferidoCurto': 'Übertragen',
   'rendimentos.registadosCurto': 'Erfasst',
   'rendimentos.numeroRendimentos': 'Anzahl Einnahmen',
-  'rendimentos.maiorRendimento': 'Größte Einnahme',
   'rendimentos.numRendimentos': '{n} Einnahme(n)',
   'rendimentos.reparticao': 'Aufteilung nach Kategorie',
   'rendimentos.totalPorTipo': 'Summe nach Typ',

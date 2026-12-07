@@ -12,6 +12,7 @@ import { percentagem } from '~/utils/painel-contas'
 import {
   corDaCategoriaRendimento,
   indicadoresRendimentos,
+  numeroDeRendimentos,
   totaisPorConta,
   totaisPorTipoDeRendimento,
   type PlanoDoSelo,
@@ -37,7 +38,7 @@ export async function gerarPdfRendimentos(o: OpcoesPdfRendimentos): Promise<Uint
   const m = (valor: number) => formatarMontante(valor, o.sigla)
   const painel = await criarPdfPainel(o.titulo, {
     subtitulo: o.subtitulo,
-    direita: t('rendimentos.numRendimentos', { n: o.rendimentos.length }),
+    direita: t('rendimentos.numRendimentos', { n: numeroDeRendimentos(o.porPlano) }),
     formatar: formatarMontante,
   })
 
@@ -47,7 +48,7 @@ export async function gerarPdfRendimentos(o: OpcoesPdfRendimentos): Promise<Uint
   }
 
   painel.indicadores(
-    indicadoresRendimentos(o.rendimentos, o.porPlano, o.reparticao, o.sigla, formatarMontante, o.plano).map((c) => ({
+    indicadoresRendimentos(o.porPlano, o.reparticao, o.sigla, formatarMontante, o.plano).map((c) => ({
       rotulo: c.rotulo,
       ...(c.selo ? { selo: c.selo } : {}),
       valor: c.valor,

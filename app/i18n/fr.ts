@@ -523,7 +523,6 @@ export const fr: Record<ChaveMensagem, string> = {
   'rendimentos.transferidoCurto': 'Reporté',
   'rendimentos.registadosCurto': 'Enregistrés',
   'rendimentos.numeroRendimentos': 'Nb de revenus',
-  'rendimentos.maiorRendimento': 'Plus grand revenu',
   'rendimentos.numRendimentos': '{n} revenu(s)',
   'rendimentos.reparticao': 'Répartition par catégorie',
   'rendimentos.totalPorTipo': 'Total par type',
