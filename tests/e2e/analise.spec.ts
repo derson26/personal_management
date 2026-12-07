@@ -76,7 +76,7 @@ test('análise de rendimentos e de gastos mostra também os cards de cada regist
   await expect(page.getByTestId('pdf-descarregar')).toHaveCount(1)
   // O PDF da análise leva tudo: a tabela por plano e cada rendimento.
   const pdfRend = await textoDoPdf(page, page.getByRole('button', { name: 'Descarregar PDF' }))
-  expect(pdfRend).toContain('Rendimentos registados')
+  expect(pdfRend).toContain('Registados')
   expect(pdfRend).toContain('Salarie Autocars Meyers')
   await rendimento.getByTestId('ver-rendimento').click()
   await expect(page.getByTestId('rendimento-detalhe')).toBeVisible()
@@ -167,4 +167,46 @@ test('análise de rendimentos: painel com select do plano (ecrã e PDF)', async 
   await page.selectOption('#analise-plano', '10-2026')
   await expect(page.getByText('Ainda não há rendimentos para analisar.')).toBeVisible()
   await expect(page.getByTestId('pdf-descarregar')).toBeDisabled()
+})
+
+test('rendimentos: o painel conta o transferido do plano anterior (Rendimentos e Análise)', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  await page.evaluate(async () => {
+    const db = window.__db!
+    const base = { moeda: 'Euro', sigla_da_moeda: 'EUR' }
+    const conta = await db.criar('contas', { ...base, tipo_de_conta: 'Ordem', iban_id: 'PT50', nome: 'Banco', valor: 0 })
+    await db.criar('planos', { mes_ano: '10-2026', ...base })
+    await db.criar('percentagens-plano', { mes_ano: '10-2026', sigla_da_moeda: 'EUR', percentagem_necessidade: 50, percentagem_lazer: 30, percentagem_poupanca: 20 })
+    // 200 € em outubro sem gastos: sobram 100 € + 60 € = 160 € para novembro.
+    await db.criar('rendimentos', { mes_ano: '10-2026', id_conta: conta.id_conta, ...base, tipo_de_rendimento: 'Salario', valor: 20000, descricao: 'Salário Outubro' })
+    await db.criar('planos', { mes_ano: '11-2026', ...base })
+    await db.criar('percentagens-plano', { mes_ano: '11-2026', sigla_da_moeda: 'EUR', percentagem_necessidade: 50, percentagem_lazer: 30, percentagem_poupanca: 20 })
+    await db.criar('rendimentos', { mes_ano: '11-2026', id_conta: conta.id_conta, ...base, tipo_de_rendimento: 'Por Categoria', categoria: 'Necessidade', valor: 4500, descricao: 'Renda recebida' })
+  })
+
+  for (const url of ['/rendimentos', '/rendimentos/analise']) {
+    await page.goto(url)
+    await page.selectOption('#analise-plano', '11-2026')
+    // 45 € registados + 160 € transferidos.
+    const total = page.getByTestId('painel-indicador-total-rendimento')
+    await expect(total, url).toContainText('205,00')
+    await expect(total, url).toContainText('160,00')
+    // Necessidades: 45 € (Por Categoria) + 80 € (50% do transferido).
+    await expect(page.getByTestId('painel-indicador-necessidade'), url).toContainText('125,00')
+    await expect(page.getByTestId('rendimentos-por-plano'), url).toContainText('160,00')
+    // A lista mostra o transferido e os rendimentos do plano.
+    await expect(page.getByTestId('rendimento-transferido'), url).toHaveCount(1)
+    await expect(page.locator('li.item', { hasText: 'Renda recebida' }), url).toBeVisible()
+    await expect(page.locator('li.item', { hasText: 'Salário Outubro' }), url).toHaveCount(0)
+  }
+  // Na página Rendimentos o total da lista também inclui o transferido.
+  await page.goto('/rendimentos')
+  await expect(page.getByTestId('rendimentos-total')).toContainText('405,00')
+  await page.selectOption('#analise-plano', '11-2026')
+  await expect(page.getByTestId('rendimentos-total')).toContainText('205,00')
+  const pdf = await textoDoPdf(page, page.getByTestId('pdf-descarregar'))
+  for (const texto of ['Transferido', '160,00 EUR', '205,00 EUR', 'Rendimento transferido do plano anterior', 'Renda recebida']) {
+    expect(pdf, texto).toContain(texto)
+  }
 })

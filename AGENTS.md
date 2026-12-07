@@ -183,9 +183,8 @@ into `main`.
   `/rendimentos` aparece uma só linha por plano que recebeu sobra (> 0), com as
   percentagens desse plano. Os **reforços** de Necessidade/Lazer do plano já **não
   aparecem em `/rendimentos`**: veem-se em `/planos/reforcar` (ver «Reforços do
-  plano»). Na análise (`rendimentos/analise.vue`) cada plano
-  mostra os rendimentos registados, o reforço e o total (registados + reforço); um
-  plano só com reforço também aparece. O transferido não entra nas análises.
+  plano»). Na análise de rendimentos e no painel de `/rendimentos` cada plano mostra
+  os registados, o transferido, o reforço e o total (ver «Painel dos rendimentos»).
 - **Gastos e plano** (`app/db/regras-gastos.ts`, aplicado no servidor em cada
   criar/atualizar de `gastos`): o gasto tem de pertencer ao plano **Ativo**, com
   percentagens, e caber no **disponível da sua categoria** (base + transferido +
@@ -373,20 +372,30 @@ into `main`.
   Investimento, e o **total** = poupança atual + contas à Ordem); depois cada plano (rendimentos registados, reforços, gastos, saldo =
   rendimentos + reforços − gastos e a Poupança do plano); sem total dos planos. O PDF
   segue a mesma ordem, em duas colunas.
-- **Análise de Rendimentos em painel** (`rendimentos/analise.vue`, dados em
+- **Painel dos rendimentos** (`PainelRendimentos.vue`, prop `pagina`; dados em
   `app/utils/painel-rendimentos.ts`, PDF `gerarPdfRendimentos` em
-  `app/utils/pdf-rendimentos.ts`): o mesmo desenho e o mesmo select **Plano**
-  (`#analise-plano`, `useState` `pm.rendimentos.analise.plano`) da Análise de Gastos;
-  ecrã e PDF seguem o plano escolhido. Indicadores (`indicadoresRendimentos`): **Total
-  de rendimento** (registados + reforços, n.º e maior rendimento) e **Necessidades**,
-  **Lazer** e **Poupança** (`reparticaoPorCategoria`: os registados repartidos pelas
-  percentagens do plano — os «Por Categoria» inteiros na sua categoria — mais os
+  `app/utils/pdf-rendimentos.ts`): usado na **Análise de Rendimentos**
+  (`rendimentos/analise.vue`, título «Análise de Rendimentos», ação Ver rendimentos)
+  e na página **Rendimentos** (`rendimentos/index.vue`, título «Resumo dos
+  Rendimentos», ações Análise e Inserir rendimento). O mesmo desenho e o mesmo select
+  **Plano** (`#analise-plano`) da Análise de Gastos; o plano escolhido é partilhado
+  pelas duas páginas (`usePlanoRendimentos`, `useState` `pm.rendimentos.plano`) e
+  ecrã, PDF e lista seguem-no. **Inclui o transferido do plano anterior**
+  (`transferidoPorPlano`, de `calcularPlanos`). Indicadores (`indicadoresRendimentos`):
+  **Total de rendimento** (registados + transferido + reforços, n.º e maior
+  rendimento) e **Necessidades**, **Lazer** e **Poupança** (`reparticaoPorCategoria`:
+  os registados repartidos pelas percentagens do plano — os «Por Categoria» inteiros
+  na sua categoria —, o transferido pelas percentagens do plano que o recebe e os
   reforços de Necessidade/Lazer). Tabelas: «Rendimento por plano»
-  (`rendimentos-por-plano`: n.º, registados, reforço, total; `rendimentosPorPlano`, um
-  plano só com reforço também aparece), «Repartição por categoria»
-  (`rendimentos-reparticao`), «Total por tipo» e «Total por conta»
-  (`rendimentos-por-tipo`/`-conta`) e os cards (`<RendimentosLista so-lista :mes>`,
-  sem o transferido, que não entra nas análises). Com **4 cartões** de indicadores, o
+  (`rendimentos-por-plano`: N.º, registados, transferido, reforço, total;
+  `rendimentosPorPlano`, um plano só com transferido ou reforço também aparece),
+  «Repartição por categoria» (`rendimentos-reparticao`), «Total por tipo» e «Total
+  por conta» (`rendimentos-por-tipo`/`-conta`, só os registados). Por baixo: na
+  análise os cards (`<RendimentosLista so-lista :mes>`, `analise-rendimentos-lista`);
+  em Rendimentos a lista com `com-painel` (sem seletor de moeda, filtro de mês nem
+  Análise/Inserir; mantém o título, o total e os filtros de conta e tipo). Nas duas,
+  a lista mostra o transferido e o **total da lista inclui-o**. O PDF acaba com a
+  lista dos rendimentos (o transferido primeiro). Com **4 cartões** de indicadores, o
   ecrã (`.painel-indicadores--4`) e o PDF põem-nos 2 × 2.
 - **Tabelas de análise** (`gastos`, `rendimentos`; em `contas/analise.vue` a do resumo):
   a `.tabela` fica dentro de `.tabela-scroll`, que faz scroll horizontal quando a

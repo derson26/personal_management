@@ -3,12 +3,14 @@
  * ecrã e pelo PDF: indicadores, rendimentos por plano (registados + reforços),
  * repartição por categoria e totais por tipo e por conta. Os valores são
  * formatados com `fmt` (no ecrã `formatarDinheiro`, no PDF `formatarMontante`).
- * O rendimento transferido do plano anterior não entra (como nas análises).
+ * Inclui o rendimento **transferido do plano anterior** (a sobra de Necessidade +
+ * Lazer, calculada por `calcularPlanos`; não é uma linha da BD), repartido pelas
+ * percentagens do plano que o recebe.
  */
-import type { Conta, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
+import type { Conta, Gasto, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
 import { traduzir as t } from '~/composables/useI18n'
 import { indiceMesAno, nomeDoMes } from '~/utils/formato'
-import { distribuirPorPercentagens, percentagensPorPlano, type TipoCategoria } from '~/utils/plano'
+import { calcularPlanos, distribuirPorPercentagens, percentagensPorPlano, type TipoCategoria } from '~/utils/plano'
 import { percentagem, type Formatar, type Indicador } from '~/utils/painel-contas'
 import { CORES_CATEGORIA_GASTO, totaisAgrupados } from '~/utils/painel-gastos'
 
@@ -17,27 +19,48 @@ export type RendimentosDoPlano = {
   nome: string
   n: number
   registados: number
+  /** Transferido do plano anterior (sobra de Necessidade + Lazer). */
+  transferido: number
   reforco: number
   total: number
 }
 
+/** Transferido do plano anterior, por `mes_ano`, dos planos da moeda `sigla` (só > 0). */
+export function transferidoPorPlano(
+  planos: Plano[],
+  percentagens: PercentagensPlano[],
+  rendimentos: Rendimento[],
+  gastos: Gasto[],
+  sigla: string,
+): Record<string, number> {
+  const resumos = calcularPlanos(planos, percentagens, rendimentos, gastos)
+  const r: Record<string, number> = {}
+  for (const plano of planos) {
+    if (plano.sigla_da_moeda !== sigla) continue
+    const v = resumos[plano.id_plano]?.rendimentoTransferido ?? 0
+    if (v > 0) r[plano.mes_ano] = v
+  }
+  return r
+}
+
 /**
- * Por plano (só os da moeda `sigla`): rendimentos registados + reforços de
- * Necessidade e Lazer (`Percentagem_Plano.reforco_*`). Um plano só com reforço
- * também aparece. Com `mes`, só esse plano.
+ * Por plano (só os da moeda `sigla`): rendimentos registados + transferido do
+ * plano anterior + reforços de Necessidade e Lazer (`Percentagem_Plano.reforco_*`).
+ * Um plano só com transferido ou reforço também aparece. Com `mes`, só esse plano.
  */
 export function rendimentosPorPlano(
   rendimentos: Rendimento[],
   planos: Plano[],
   percentagens: PercentagensPlano[],
   sigla: string,
-  mes?: string,
+  mes: string | undefined,
+  transferidos: Record<string, number> = {},
 ): RendimentosDoPlano[] {
   const mapa = new Map<string, RendimentosDoPlano>()
   const grupo = (mes_ano: string) => {
     let g = mapa.get(mes_ano)
     if (!g) {
-      g = { mes_ano, nome: nomeDoMes(mes_ano), n: 0, registados: 0, reforco: 0, total: 0 }
+      g = { mes_ano, nome: nomeDoMes(mes_ano), n: 0, registados: 0, transferido: 0, reforco: 0, total: 0 }
       mapa.set(mes_ano, g)
     }
     return g
@@ -47,6 +70,9 @@ export function rendimentosPorPlano(
     g.n += 1
     g.registados += r.valor
   }
+  for (const [mes_ano, v] of Object.entries(transferidos)) {
+    if (!mes || mes_ano === mes) grupo(mes_ano).transferido += v
+  }
   const porPlano = percentagensPorPlano(percentagens)
   for (const plano of planos) {
     if (plano.sigla_da_moeda !== sigla || (mes && plano.mes_ano !== mes)) continue
@@ -55,28 +81,30 @@ export function rendimentosPorPlano(
     const reforco = Math.max(perc.reforco_necessidade ?? 0, 0) + Math.max(perc.reforco_lazer ?? 0, 0)
     if (reforco > 0) grupo(plano.mes_ano).reforco += reforco
   }
-  for (const g of mapa.values()) g.total = g.registados + g.reforco
+  for (const g of mapa.values()) g.total = g.registados + g.transferido + g.reforco
   return [...mapa.values()].sort((a, b) => indiceMesAno(a.mes_ano) - indiceMesAno(b.mes_ano))
 }
 
-export type Reparticao = Record<TipoCategoria, { registado: number; reforco: number; total: number }>
+export type Reparticao = Record<TipoCategoria, { registado: number; transferido: number; reforco: number; total: number }>
 
 /**
  * Repartição por categoria: os rendimentos registados divididos pelas
  * percentagens do seu plano (os «Por Categoria» vão inteiros para a categoria
- * escolhida) e os reforços de Necessidade e Lazer dos planos.
+ * escolhida), o transferido do plano anterior (pelas percentagens do plano que
+ * o recebe) e os reforços de Necessidade e Lazer dos planos.
  */
 export function reparticaoPorCategoria(
   rendimentos: Rendimento[],
   planos: Plano[],
   percentagens: PercentagensPlano[],
   sigla: string,
-  mes?: string,
+  mes: string | undefined,
+  transferidos: Record<string, number> = {},
 ): Reparticao {
   const r: Reparticao = {
-    Necessidade: { registado: 0, reforco: 0, total: 0 },
-    Lazer: { registado: 0, reforco: 0, total: 0 },
-    Poupanca: { registado: 0, reforco: 0, total: 0 },
+    Necessidade: { registado: 0, transferido: 0, reforco: 0, total: 0 },
+    Lazer: { registado: 0, transferido: 0, reforco: 0, total: 0 },
+    Poupanca: { registado: 0, transferido: 0, reforco: 0, total: 0 },
   }
   const porPlano = percentagensPorPlano(percentagens)
   for (const x of rendimentos) {
@@ -97,8 +125,15 @@ export function reparticaoPorCategoria(
     if (!perc) continue
     r.Necessidade.reforco += Math.max(perc.reforco_necessidade ?? 0, 0)
     r.Lazer.reforco += Math.max(perc.reforco_lazer ?? 0, 0)
+    const transferido = transferidos[plano.mes_ano] ?? 0
+    if (transferido > 0) {
+      const [n, l, p] = distribuirPorPercentagens(transferido, [perc.percentagem_necessidade, perc.percentagem_lazer, perc.percentagem_poupanca])
+      r.Necessidade.transferido += n!
+      r.Lazer.transferido += l!
+      r.Poupanca.transferido += p!
+    }
   }
-  for (const c of Object.values(r)) c.total = c.registado + c.reforco
+  for (const c of Object.values(r)) c.total = c.registado + c.transferido + c.reforco
   return r
 }
 
@@ -113,9 +148,9 @@ export function totaisPorConta(rendimentos: Rendimento[], contas: Conta[]) {
 }
 
 /**
- * Cartões: **Total de rendimento** (registados + reforços, com o n.º e o maior
- * rendimento) e **Necessidades**, **Lazer** e **Poupança** (a repartição, com a
- * parte registada, o reforço e a % do total).
+ * Cartões: **Total de rendimento** (registados + transferido + reforços, com o
+ * n.º e o maior rendimento) e **Necessidades**, **Lazer** e **Poupança** (a
+ * repartição, com a parte registada, a transferida, o reforço e a % do total).
  */
 export function indicadoresRendimentos(
   rendimentos: Rendimento[],
@@ -125,8 +160,9 @@ export function indicadoresRendimentos(
   fmt: Formatar,
 ): Indicador[] {
   const registados = porPlano.reduce((s, p) => s + p.registados, 0)
+  const transferido = porPlano.reduce((s, p) => s + p.transferido, 0)
   const reforco = porPlano.reduce((s, p) => s + p.reforco, 0)
-  const total = registados + reforco
+  const total = registados + transferido + reforco
   const maior = rendimentos.reduce<Rendimento | null>((m, r) => (!m || r.valor > m.valor ? r : m), null)
   const cartoes: Indicador[] = [
     {
@@ -135,6 +171,7 @@ export function indicadoresRendimentos(
       valor: fmt(total, sigla),
       linhas: [
         { rotulo: t('rendimentos.registadosCurto'), valor: fmt(registados, sigla) },
+        { rotulo: t('rendimentos.transferidoCurto'), valor: fmt(transferido, sigla) },
         { rotulo: t('comum.reforco'), valor: fmt(reforco, sigla) },
         { rotulo: t('rendimentos.numeroRendimentos'), valor: String(rendimentos.length) },
         ...(maior ? [{ rotulo: t('rendimentos.maiorRendimento'), valor: `${maior.descricao} · ${fmt(maior.valor, sigla)}` }] : []),
@@ -154,6 +191,7 @@ export function indicadoresRendimentos(
       valor: fmt(v.total, sigla),
       linhas: [
         { rotulo: t('rendimentos.registadosCurto'), valor: fmt(v.registado, sigla) },
+        { rotulo: t('rendimentos.transferidoCurto'), valor: fmt(v.transferido, sigla) },
         ...(c.tipo !== 'Poupanca' ? [{ rotulo: t('comum.reforco'), valor: fmt(v.reforco, sigla) }] : []),
         { rotulo: t('gastos.doTotal'), valor: percentagem(v.total, total) },
       ],

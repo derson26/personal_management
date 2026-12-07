@@ -1995,3 +1995,8 @@ optgroup {
 .painel-filtro {
   max-width: 22rem;
 }
+
+/* Lista por baixo de um painel (Rendimentos e Análise de Rendimentos). */
+.painel-lista {
+  margin-top: 1rem;
+}
