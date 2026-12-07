@@ -66,8 +66,14 @@ const porPlano = computed(() =>
 const reparticao = computed(() =>
   reparticaoPorCategoria(rendimentos.value, planos.value ?? [], percentagens.value ?? [], sigla.value, mes.value, transferidos.value),
 )
+/** O plano escolhido e as suas percentagens (selo «Plano Dezembro 65%» nos cartões das categorias). */
+const planoDoSelo = computed(() => {
+  if (!mes.value) return null
+  const perc = percentagensPorPlano(percentagens.value ?? [])[chavePlano(mes.value, sigla.value)]
+  return perc ? { mes_ano: mes.value, percentagens: perc } : null
+})
 const indicadores = computed(() =>
-  indicadoresRendimentos(rendimentos.value, porPlano.value, reparticao.value, sigla.value, formatarDinheiro),
+  indicadoresRendimentos(rendimentos.value, porPlano.value, reparticao.value, sigla.value, formatarDinheiro, planoDoSelo.value),
 )
 const somaPlanos = computed(() => {
   const s = (k: 'n' | 'registados' | 'transferido' | 'reforco' | 'total') => porPlano.value.reduce((a, p) => a + p[k], 0)
@@ -114,6 +120,7 @@ async function gerarPdf(): Promise<Uint8Array> {
     porPlano: porPlano.value,
     reparticao: reparticao.value,
     contas: contas.value ?? [],
+    plano: planoDoSelo.value,
   })
 }
 

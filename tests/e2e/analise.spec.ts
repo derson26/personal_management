@@ -156,11 +156,18 @@ test('análise de rendimentos: painel com select do plano (ecrã e PDF)', async 
   await expect(page.getByTestId('painel-indicador-lazer')).toContainText('700,00')
   await expect(page.getByTestId('rendimentos-por-tipo')).toContainText('Por Categoria')
   await expect(page.getByTestId('rendimentos-por-conta')).toContainText('Banco')
+  // Sem plano escolhido não há percentagem no cabeçalho dos cartões.
+  await expect(page.getByTestId('painel-indicador-selo')).toHaveCount(0)
 
   await page.selectOption('#analise-plano', '11-2026')
   await expect(page.getByTestId('analise-rendimentos-lista').locator('li.item')).toHaveCount(2)
+  // Com um plano: a percentagem do plano à direita do título de cada categoria.
+  await expect(page.getByTestId('painel-indicador-necessidade').getByTestId('painel-indicador-selo')).toHaveText('Plano Novembro 50%')
+  await expect(page.getByTestId('painel-indicador-lazer').getByTestId('painel-indicador-selo')).toHaveText('Plano Novembro 30%')
+  await expect(page.getByTestId('painel-indicador-poupanca').getByTestId('painel-indicador-selo')).toHaveText('Plano Novembro 20%')
+  await expect(page.getByTestId('painel-indicador-total-rendimento').getByTestId('painel-indicador-selo')).toHaveCount(0)
   const pdf = await textoDoPdf(page, page.getByTestId('pdf-descarregar'))
-  for (const texto of ['Análise de Rendimentos', 'Novembro', 'TOTAL DE RENDIMENTO', '2100,00 EUR', 'Salário Novembro', 'Repartição por categoria', 'Total por conta']) {
+  for (const texto of ['Análise de Rendimentos', 'Novembro', 'TOTAL DE RENDIMENTO', '2100,00 EUR', 'Salário Novembro', 'Repartição por categoria', 'Total por conta', 'Plano Novembro 50%', 'Plano Novembro 30%', 'Plano Novembro 20%']) {
     expect(pdf, texto).toContain(texto)
   }
 

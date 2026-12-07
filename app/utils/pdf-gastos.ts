@@ -45,6 +45,7 @@ export async function gerarPdfGastos(o: OpcoesPdfGastos): Promise<Uint8Array> {
   painel.indicadores(
     indicadoresGastos(o.gastos, o.sigla, formatarMontante, o.resumo).map((c) => ({
       rotulo: c.rotulo,
+      ...(c.selo ? { selo: c.selo } : {}),
       valor: c.valor,
       corValor: corDoTom(c.tom),
       linhas: c.linhas.map((l) => ({ rotulo: l.rotulo, valor: l.valor, cor: l.tom ? corDoTom(l.tom) : undefined })),

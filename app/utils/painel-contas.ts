@@ -33,7 +33,15 @@ export const tomDoValor = (centimos: number): Tom => (centimos < 0 ? 'negativo' 
 export const tomDaVariacao = (centimos: number): Tom => (centimos > 0 ? 'positivo' : centimos < 0 ? 'negativo' : undefined)
 
 export type LinhaIndicador = { rotulo: string; valor: string; tom?: Tom }
-export type Indicador = { id: string; rotulo: string; valor: string; tom?: Tom; linhas: LinhaIndicador[] }
+export type Indicador = {
+  id: string
+  rotulo: string
+  /** Texto curto à direita do rótulo, no cabeçalho do cartão (ex.: «Plano Dezembro 65%»). */
+  selo?: string
+  valor: string
+  tom?: Tom
+  linhas: LinhaIndicador[]
+}
 
 export type Formatar = (centimos: number, sigla: string) => string
 

@@ -77,6 +77,8 @@ function caminhoArredondado(w: number, h: number, r = RAIO): string {
 /** Cartão de indicador: rótulo, valor em destaque e linhas «rótulo … valor» por baixo. */
 export type CartaoIndicador = {
   rotulo: string
+  /** Texto curto à direita do rótulo (ex.: «Plano Dezembro 65%»). */
+  selo?: string
   valor: string
   corValor?: RGB
   linhas?: { rotulo: string; valor: string; cor?: RGB }[]
@@ -228,7 +230,13 @@ export async function criarPdfPainel(titulo: string, opcoes: OpcoesPainel): Prom
         pagina.drawRectangle({ x: x + RAIO, y: y - 3, width: w - 2 * RAIO, height: 3, color: COR_PRIMARIA })
         const dentro = x + 12
         const direita = x + w - 12
-        const rotulo = quebrarTexto(textoPdf(c.rotulo.toUpperCase()), negrito, w - 24, 8)[0] ?? ''
+        let larguraSelo = 0
+        if (c.selo) {
+          const tamanhoSelo = tamanhoQueCabe(c.selo, negrito, (w - 24) * 0.6, 8, 5.5)
+          larguraSelo = negrito.widthOfTextAtSize(textoPdf(c.selo), tamanhoSelo) + 8
+          textoDireita(c.selo, direita, y - 20, tamanhoSelo, negrito, COR_TEXTO)
+        }
+        const rotulo = quebrarTexto(textoPdf(c.rotulo.toUpperCase()), negrito, w - 24 - larguraSelo, 8)[0] ?? ''
         texto(rotulo, dentro, y - 20, 8, negrito, COR_SUAVE)
         texto(c.valor, dentro, y - 42, tamanhoQueCabe(c.valor, negrito, w - 24, 17, 9), negrito, c.corValor ?? COR_TEXTO)
         if (c.linhas?.length) {
