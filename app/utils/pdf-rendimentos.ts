@@ -14,6 +14,7 @@ import {
   indicadoresRendimentos,
   totaisPorConta,
   totaisPorTipoDeRendimento,
+  type PlanoDoSelo,
   type RendimentosDoPlano,
   type Reparticao,
 } from '~/utils/painel-rendimentos'
@@ -28,6 +29,8 @@ export type OpcoesPdfRendimentos = {
   porPlano: RendimentosDoPlano[]
   reparticao: Reparticao
   contas: Conta[]
+  /** Plano escolhido (um só), para a percentagem no cabeçalho das categorias. */
+  plano?: PlanoDoSelo | null
 }
 
 export async function gerarPdfRendimentos(o: OpcoesPdfRendimentos): Promise<Uint8Array> {
@@ -44,8 +47,9 @@ export async function gerarPdfRendimentos(o: OpcoesPdfRendimentos): Promise<Uint
   }
 
   painel.indicadores(
-    indicadoresRendimentos(o.rendimentos, o.porPlano, o.reparticao, o.sigla, formatarMontante).map((c) => ({
+    indicadoresRendimentos(o.rendimentos, o.porPlano, o.reparticao, o.sigla, formatarMontante, o.plano).map((c) => ({
       rotulo: c.rotulo,
+      ...(c.selo ? { selo: c.selo } : {}),
       valor: c.valor,
       corValor: corDoTom(c.tom),
       linhas: c.linhas.map((l) => ({ rotulo: l.rotulo, valor: l.valor, cor: l.tom ? corDoTom(l.tom) : undefined })),

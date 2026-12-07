@@ -16,7 +16,11 @@ defineProps<{ cartoes: Indicador[] }>()
       class="painel-indicador"
       :data-testid="`painel-indicador-${c.id}`"
     >
-      <span class="painel-indicador__rotulo">{{ c.rotulo }}</span>
+      <div v-if="c.selo" class="painel-indicador__topo">
+        <span class="painel-indicador__rotulo">{{ c.rotulo }}</span>
+        <span class="painel-indicador__selo" data-testid="painel-indicador-selo">{{ c.selo }}</span>
+      </div>
+      <span v-else class="painel-indicador__rotulo">{{ c.rotulo }}</span>
       <span class="painel-indicador__valor" :class="c.tom && `tom--${c.tom}`" data-testid="painel-indicador-valor">
         {{ c.valor }}
       </span>

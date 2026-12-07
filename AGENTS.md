@@ -386,7 +386,10 @@ into `main`.
   rendimento) e **Necessidades**, **Lazer** e **Poupança** (`reparticaoPorCategoria`:
   os registados repartidos pelas percentagens do plano — os «Por Categoria» inteiros
   na sua categoria —, o transferido pelas percentagens do plano que o recebe e os
-  reforços de Necessidade/Lazer). Tabelas: «Rendimento por plano»
+  reforços de Necessidade/Lazer). Com **um plano escolhido**, o cabeçalho dos cartões
+  das categorias leva à direita a percentagem do plano («Plano Dezembro 65%»,
+  `seloDoPlano`; campo `selo` de `Indicador`/`CartaoIndicador`,
+  `painel-indicador-selo`), no ecrã e no PDF. Tabelas: «Rendimento por plano»
   (`rendimentos-por-plano`: N.º, registados, transferido, reforço, total;
   `rendimentosPorPlano`, um plano só com transferido ou reforço também aparece),
   «Repartição por categoria» (`rendimentos-reparticao`), «Total por tipo» e «Total

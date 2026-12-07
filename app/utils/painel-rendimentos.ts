@@ -9,7 +9,7 @@
  */
 import type { Conta, Gasto, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
 import { traduzir as t } from '~/composables/useI18n'
-import { indiceMesAno, nomeDoMes } from '~/utils/formato'
+import { formatarPercentagem, indiceMesAno, nomeDoMes } from '~/utils/formato'
 import { calcularPlanos, distribuirPorPercentagens, percentagensPorPlano, type TipoCategoria } from '~/utils/plano'
 import { percentagem, type Formatar, type Indicador } from '~/utils/painel-contas'
 import { CORES_CATEGORIA_GASTO, totaisAgrupados } from '~/utils/painel-gastos'
@@ -147,10 +147,23 @@ export function totaisPorConta(rendimentos: Rendimento[], contas: Conta[]) {
   return totaisAgrupados(rendimentos, (x) => String(x.id_conta), (k) => nomes.get(k) ?? '—')
 }
 
+/** O plano escolhido (um só) e as suas percentagens, para o selo dos cartões. */
+export type PlanoDoSelo = { mes_ano: string; percentagens: PercentagensPlano }
+
+/** «Plano Dezembro 65%»: o mês do plano (sem o ano) e a percentagem da categoria. */
+export function seloDoPlano(plano: PlanoDoSelo, tipo: TipoCategoria): string {
+  const p = plano.percentagens
+  const valor = tipo === 'Necessidade' ? p.percentagem_necessidade : tipo === 'Lazer' ? p.percentagem_lazer : p.percentagem_poupanca
+  const mes = nomeDoMes(plano.mes_ano).replace(/\s*\d{4}$/, '')
+  return `${t('comum.plano')} ${mes} ${formatarPercentagem(valor)}`
+}
+
 /**
  * Cartões: **Total de rendimento** (registados + transferido + reforços, com o
  * n.º e o maior rendimento) e **Necessidades**, **Lazer** e **Poupança** (a
  * repartição, com a parte registada, a transferida, o reforço e a % do total).
+ * Com um só plano escolhido (`plano`), o cabeçalho das categorias leva à direita
+ * a percentagem do plano («Plano Dezembro 65%»).
  */
 export function indicadoresRendimentos(
   rendimentos: Rendimento[],
@@ -158,6 +171,7 @@ export function indicadoresRendimentos(
   reparticao: Reparticao,
   sigla: string,
   fmt: Formatar,
+  plano?: PlanoDoSelo | null,
 ): Indicador[] {
   const registados = porPlano.reduce((s, p) => s + p.registados, 0)
   const transferido = porPlano.reduce((s, p) => s + p.transferido, 0)
@@ -188,6 +202,7 @@ export function indicadoresRendimentos(
     cartoes.push({
       id: c.id,
       rotulo: c.rotulo,
+      ...(plano ? { selo: seloDoPlano(plano, c.tipo) } : {}),
       valor: fmt(v.total, sigla),
       linhas: [
         { rotulo: t('rendimentos.registadosCurto'), valor: fmt(v.registado, sigla) },
