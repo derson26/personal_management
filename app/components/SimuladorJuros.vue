@@ -105,6 +105,16 @@ const rotuloVariacao = computed(() => {
   return linha ? t('desafios.variacaoAno', { ano: rotuloAno(linha.ano) }) : t('desafios.variacao')
 })
 
+/**
+ * Juros do ano em curso (acumulado do ano − início do ano) e o que falta para os
+ * alcançar (acumulado − valor atual; 0 quando já alcançado).
+ */
+const jurosDoAno = computed(() => {
+  const linha = emCurso.value ? linhas.value[emCurso.value.indice] : undefined
+  if (!linha) return null
+  return { juros: linha.juros, falta: Math.max(0, linha.acumulado - valorAtual.value) }
+})
+
 /** Progresso (0 a 1) de cada ano: do acumulado do ano anterior ao deste ano. */
 const progressos = computed(() =>
   linhas.value.map((linha, i) =>
@@ -292,21 +302,22 @@ async function rebasar() {
             {{ setaVariacao(variacao) }}
             {{ formatarDinheiro(Math.abs(variacao), sigla) }}
           </span>
+          <!-- Juros do mesmo ano e o que falta para os alcançar. -->
+          <template v-if="jurosDoAno">
+            <div class="variacao__linha" data-testid="desafio-juros-ano">
+              <span class="variacao__rotulo">{{ t('desafios.jurosDoAno') }}</span>
+              <strong>{{ formatarDinheiro(jurosDoAno.juros, sigla) }}</strong>
+            </div>
+            <div class="variacao__linha" data-testid="desafio-falta">
+              <span class="variacao__rotulo">{{ t('desafios.faltaJuros') }}</span>
+              <strong :class="jurosDoAno.falta > 0 ? 'tom--negativo' : 'tom--positivo'">
+                {{ jurosDoAno.falta > 0 ? formatarDinheiro(jurosDoAno.falta, sigla) : t('desafios.jurosAlcancados') }}
+              </strong>
+            </div>
+          </template>
         </div>
       </div>
 
-      <ul class="contas-desafio">
-        <li v-for="conta in contas" :key="conta.id_conta" data-testid="desafio-conta">
-          {{ conta.nome }} {{ formatarDinheiro(conta.base, sigla) }}
-          <!-- Sempre visível: pode ser a totalidade da conta ou 0 €. -->
-          <span class="conta-valor conta-valor--disponivel">
-            - {{ t('desafios.valorDisponivel', { valor: formatarDinheiro(conta.disponivel, sigla) }) }}
-          </span>
-          <span v-if="conta.carteira" class="conta-valor conta-valor--carteira">
-            - {{ t('desafios.valorCarteira', { valor: formatarDinheiro(conta.carteira, sigla) }) }}
-          </span>
-        </li>
-      </ul>
 
       <div class="juros">
         <div v-for="(linha, i) in linhas" :key="linha.ano" class="juros__ano">
@@ -381,6 +392,20 @@ async function rebasar() {
           </span>
         </div>
       </div>
+
+      <!-- Por último: as contas, com o valor disponível e a carteira de investimento. -->
+      <ul class="contas-desafio">
+        <li v-for="conta in contas" :key="conta.id_conta" data-testid="desafio-conta">
+          {{ conta.nome }} {{ formatarDinheiro(conta.base, sigla) }}
+          <!-- Sempre visível: pode ser a totalidade da conta ou 0 €. -->
+          <span class="conta-valor conta-valor--disponivel">
+            - {{ t('desafios.valorDisponivel', { valor: formatarDinheiro(conta.disponivel, sigla) }) }}
+          </span>
+          <span v-if="conta.carteira" class="conta-valor conta-valor--carteira">
+            - {{ t('desafios.valorCarteira', { valor: formatarDinheiro(conta.carteira, sigla) }) }}
+          </span>
+        </li>
+      </ul>
     </template>
   </section>
 
@@ -442,6 +467,26 @@ async function rebasar() {
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--borda);
   border-radius: 10px;
+}
+
+/* Juros do ano em curso e o que falta, no cartão da variação. */
+.variacao__linha {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+}
+
+.variacao__linha:first-of-type {
+  margin-top: 0.6rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--borda);
+}
+
+.variacao__rotulo {
+  color: var(--texto-fraco);
 }
 
 /* Valor disponível e carteira de investimento, por baixo de cada conta (mais pequeno). */

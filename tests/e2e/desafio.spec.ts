@@ -64,6 +64,16 @@ test('desafio: data de início + anos dão a data de fim e a data de cada ano; m
   // Card Variação: ano em curso (o 1) e a variação desde o início desse ano.
   await expect(page.getByTestId('desafio-variacao-rotulo')).toHaveText('Variação Ano 1 - 30 Out 2027')
   await expect(page.getByTestId('desafio-variacao')).toContainText('0,00')
+  // No mesmo cartão: os juros do ano (1980 − 1800) e o que falta para os alcançar.
+  await expect(page.getByTestId('desafio-juros-ano')).toContainText('180,00')
+  await expect(page.getByTestId('desafio-falta')).toContainText('180,00')
+  // Ordem: os anos (juros) antes das contas, que ficam no fim.
+  const ordem = await page.evaluate(() => {
+    const juros = document.querySelector('.juros')!
+    const contas = document.querySelector('.contas-desafio')!
+    return juros.compareDocumentPosition(contas) & Node.DOCUMENT_POSITION_FOLLOWING
+  })
+  expect(ordem).toBeTruthy()
   // Depósito de 300 € na Poupança: atual 2100 € ≥ 1980 € (ano 1), mas < 2178 € (ano 2).
   await page.evaluate(async () => {
     const db = window.__db!
@@ -86,6 +96,9 @@ test('desafio: data de início + anos dão a data de fim e a data de cada ano; m
   // O ano 1 foi alcançado: o card passa ao ano 2 e a variação conta desde 1980 €.
   await expect(page.getByTestId('desafio-variacao-rotulo')).toHaveText('Variação Ano 2 - 30 Out 2028')
   await expect(page.getByTestId('desafio-variacao')).toContainText('120,00')
+  // Juros do ano 2: 2178 − 1980 = 198 €; faltam 2178 − 2100 = 78 €.
+  await expect(page.getByTestId('desafio-juros-ano')).toContainText('198,00')
+  await expect(page.getByTestId('desafio-falta')).toContainText('78,00')
 
   // Levantar 200 € da Poupança (atual 1900 € < 1980 €): volta ao ano 1.
   await page.evaluate(async () => {
@@ -101,6 +114,7 @@ test('desafio: data de início + anos dão a data de fim e a data de cada ano; m
   })
   await expect(page.getByTestId('desafio-variacao-rotulo')).toHaveText('Variação Ano 1 - 30 Out 2027')
   await expect(page.getByTestId('desafio-variacao')).toContainText('100,00')
+  await expect(page.getByTestId('desafio-falta')).toContainText('80,00')
   await expect(page.locator('.juros__ano').first().getByTestId('objetivo-em-andamento')).toBeVisible()
   await expect(page.locator('.juros__ano').nth(1).getByTestId('objetivo-por-alcancar')).toBeVisible()
 
