@@ -49,6 +49,9 @@ export function regraPara(caminho: string): { grupo: string; regra: RegraLimite 
   if (caminho.startsWith('/api/conta/recuperar')) {
     return { grupo: 'recuperar', regra: { maximo: 10, janelaMs: 60 * 60_000 } }
   }
+  if (caminho.startsWith('/api/conta/enviar-pdf')) {
+    return { grupo: 'email', regra: { maximo: 30, janelaMs: 60 * 60_000 } }
+  }
   if (caminho.startsWith('/api/conta/registar') || caminho.startsWith('/api/conta/password')) {
     return { grupo: 'registar', regra: { maximo: 10, janelaMs: 60 * 60_000 } }
   }

@@ -122,7 +122,7 @@ const nomePdf = computed(() =>
         <NuxtLink class="btn btn--pequeno btn--primario" to="/gastos/inserir">{{ t('gastos.inserirGasto') }}</NuxtLink>
       </template>
       <NuxtLink v-else class="btn btn--pequeno" to="/gastos">{{ t('gastos.verGastos') }}</NuxtLink>
-      <BotoesPdf :gerar="gerarPdf" :nome="nomePdf" :desativado="!gastos.length" />
+      <BotoesPdf :gerar="gerarPdf" :nome="nomePdf" :desativado="!gastos.length" :email="`${titulo} · ${subtitulo}`" />
     </PainelCabecalho>
 
     <SeletorMoeda v-if="pagina !== 'painel'" />

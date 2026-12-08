@@ -10,7 +10,8 @@
  * Sem `RESEND_API_KEY` (desenvolvimento/testes) o email não é enviado: fica no
  * registo do servidor. Os testes trocam o envio com `definirEnvioEmail`.
  */
-export type Email = { para: string; assunto: string; texto: string; html: string }
+export type Anexo = { nome: string; conteudo: Uint8Array }
+export type Email = { para: string; assunto: string; texto: string; html: string; anexos?: Anexo[] }
 export type EnvioEmail = (email: Email) => Promise<void>
 
 const REMETENTE_PADRAO = 'Personal Management <onboarding@resend.dev>'
@@ -30,6 +31,9 @@ async function enviarResend(email: Email): Promise<void> {
       subject: email.assunto,
       text: email.texto,
       html: email.html,
+      ...(email.anexos?.length
+        ? { attachments: email.anexos.map((a) => ({ filename: a.nome, content: Buffer.from(a.conteudo).toString('base64') })) }
+        : {}),
     }),
   })
   if (!resposta.ok) {
