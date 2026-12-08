@@ -41,8 +41,12 @@ test('o painel mostra quem inseriu os gastos e os rendimentos', async ({ page })
   await expect(autorGasto).toContainText('Inserido por')
   await expect(autorGasto.locator('strong')).not.toBeEmpty()
 
-  // As mesmas listas (e filtros) de /gastos: o mês vem do plano escolhido.
-  await expect(page.locator('#filtro-mes')).toHaveValue('11-2026')
+  // O painel da Análise de Gastos (do plano escolhido, sem select próprio) e, por
+  // baixo, a lista de /gastos com os filtros de conta, tipo e subtipo.
+  await expect(page.getByTestId('analise-gastos')).toBeVisible()
+  await expect(page.getByTestId('analise-gastos').locator('#analise-plano')).toHaveCount(0)
+  await expect(page.getByTestId('gastos-por-plano')).toContainText('Novembro')
+  await expect(page.locator('#filtro-mes')).toHaveCount(0)
   await expect(page.locator('#filtro-subtipo')).toBeVisible()
   await expect(page.getByTestId('gastos-total')).toContainText('5,00')
   // Filtrar por tipo: Necessidade esconde o café (Lazer).
@@ -50,6 +54,8 @@ test('o painel mostra quem inseriu os gastos e os rendimentos', async ({ page })
   await expect(page.locator('.item', { hasText: 'Café' })).toHaveCount(0)
 
   await page.selectOption('#p-modo', 'Rendimento')
+  await expect(page.getByTestId('analise-rendimentos')).toBeVisible()
+  await expect(page.getByTestId('rendimentos-por-plano')).toContainText('Novembro')
   const autorRendimento = page.locator('.item', { hasText: 'Salário' }).getByTestId('inserido-por')
   await expect(autorRendimento).toContainText('Inserido por')
   // Como em /rendimentos: repartição pelas percentagens e banco onde foi creditado.

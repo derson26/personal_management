@@ -10,7 +10,12 @@ import type { Conta, Gasto, Plano } from '~/types/dominio'
 import { gerarPdfAnalise, nomeAnalise, type LinhaAnalise, type SeccaoPdfAnalise } from '~/utils/analise'
 
 /** `soLista` (página de análise): só os cards, sem cabeçalho, filtros nem seletor de moeda. */
-const props = defineProps<{ mes?: string; painel?: boolean; soLista?: boolean }>()
+/**
+ * `comPainel` (página Gastos, por baixo do painel): o mês vem de `mes` (o plano do
+ * painel) e o painel já tem o seletor de moeda, a Análise e o Inserir gasto;
+ * ficam o título, o total e os filtros de conta, tipo e subtipo.
+ */
+const props = defineProps<{ mes?: string; painel?: boolean; soLista?: boolean; comPainel?: boolean }>()
 const { t } = useI18n()
 
 const gastos = useRecursos<Gasto>('gastos')
@@ -190,7 +195,7 @@ async function apagar(gasto: Gasto) {
     <template v-if="!soLista">
     <div class="cartao__topo">
       <h2>{{ t('gastos.movimentos') }}</h2>
-      <div class="acoes">
+      <div v-if="!comPainel" class="acoes">
         <button class="btn btn--pequeno" @click="navigateTo('/gastos/analise')">
           {{ t('comum.analise') }}
         </button>
@@ -204,10 +209,10 @@ async function apagar(gasto: Gasto) {
       <BotoesPdf v-if="painel" :gerar="gerarPdf" :nome="nomeAnalise('gastos')" />
     </div>
 
-    <SeletorMoeda v-if="!painel" />
+    <SeletorMoeda v-if="!painel && !comPainel" />
 
     <div class="linha">
-      <div class="campo">
+      <div v-if="!comPainel" class="campo">
         <label for="filtro-mes">{{ t('gastos.filtrarMes') }}</label>
         <select id="filtro-mes" v-model="filtroMes">
           <option value="">{{ t('comum.todos') }}</option>

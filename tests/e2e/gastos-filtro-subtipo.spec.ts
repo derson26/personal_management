@@ -43,4 +43,18 @@ test('em Ver Gastos pode filtrar-se por subtipo', async ({ page }) => {
 
   await page.selectOption('#filtro-subtipo', '')
   await expect(lista.locator('.item')).toHaveCount(2)
+
+  // Por cima da lista: o painel dos gastos (o mesmo desenho da Análise), com o
+  // select do plano partilhado com a Análise de Gastos.
+  const painel = page.getByTestId('painel-gastos')
+  await expect(painel).toContainText('Resumo dos Gastos')
+  await expect(painel.getByTestId('painel-indicador-total-gasto')).toContainText('20,00')
+  await expect(painel.getByRole('link', { name: 'Análise' })).toBeVisible()
+  await expect(painel.getByRole('link', { name: 'Inserir gasto' })).toBeVisible()
+  await expect(page.locator('#filtro-mes')).toHaveCount(0)
+  await page.selectOption('#analise-plano', '11-2026')
+  await expect(page.getByTestId('gastos-por-plano')).toContainText('Novembro')
+  await painel.getByRole('link', { name: 'Análise' }).click()
+  await expect(page).toHaveURL(/\/gastos\/analise$/)
+  await expect(page.locator('#analise-plano')).toHaveValue('11-2026')
 })

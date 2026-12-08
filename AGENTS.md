@@ -259,10 +259,21 @@ into `main`.
   saldo fica na linha de baixo; o resumo por categoria (`.grelha--resumo`, 2 × 2 a
   partir de 640 px) e o Total geral nunca partem o número: se não couber passa inteiro
   para baixo, à direita.
-- **Painel › Analisar › Rendimento / Gastos**: as mesmas listas de `/rendimentos` e
-  `/gastos` (componentes `RendimentosLista.vue` e `GastosLista.vue`, com filtros,
-  Ver/Editar/Apagar; as páginas só os incluem). No painel recebem `mes` (o mês do
-  plano escolhido, filtro inicial) e `painel` (sem seletor de moeda; com PDF).
+- **Painel › Analisar › Rendimento / Gastos / Contas**: o mesmo desenho em painel das
+  análises — `PainelRendimentos pagina="painel"`, `PainelGastos pagina="painel"` (o
+  plano vem de `mes`, o do Painel; sem seletor de moeda nem select do plano; com Ver
+  rendimentos/gastos e `BotoesPdf`) e `AnaliseContas painel` (o componente da Análise
+  de Contas, sem seletor de moeda). Por baixo dos rendimentos e dos gastos, as listas
+  de `/rendimentos` e `/gastos` com `com-painel` (filtros de conta e tipo/subtipo,
+  total, Ver/Editar/Apagar). `RendimentosLista`/`GastosLista` com `painel` (seletor
+  escondido, com PDF) continuam disponíveis.
+- **Página Gastos** (`gastos/index.vue`): como a de Rendimentos — `PainelGastos
+  pagina="lista"` (título «Resumo dos Gastos», ações Análise e Inserir gasto) e por
+  baixo `<GastosLista com-painel :mes>` (sem seletor de moeda, filtro de mês nem
+  Análise/Inserir). O plano escolhido é partilhado com a Análise de Gastos
+  (`usePlanoGastos`, `useState` `pm.gastos.plano`). Os painéis só repõem «Todos os
+  planos» depois de a lista de planos carregar (senão a lista vazia apagava o plano
+  escolhido ao mudar de página).
 - **PDF no painel**: cada modo do Analisar (Rendimento, Gastos, Contas, Dados do
   plano) tem `BotoesPdf.vue` («Descarregar PDF» e «Imprimir»). Os PDF usam
   `gerarPdfAnalise` (`app/utils/analise.ts`: tabelas com **bordas** em cada célula e
@@ -357,7 +368,8 @@ into `main`.
   `app/utils/painel-gastos.ts`, PDF `gerarPdfGastos` em `app/utils/pdf-gastos.ts` com
   `criarPdfPainel`): cabeçalho (`PainelCabecalho`, plano · moeda, n.º de gastos, Ver
   gastos + `BotoesPdf`), seletor de moeda e o select **Plano** (`#analise-plano`:
-  «Todos os planos» ou um plano da moeda; `useState` `pm.gastos.analise.plano`). Tudo
+  «Todos os planos» ou um plano da moeda; `usePlanoGastos`). Componente
+  `PainelGastos.vue` (prop `pagina`: `analise`, `lista` ou `painel`). Tudo
   — ecrã e PDF — segue o plano escolhido: indicadores (`indicadoresGastos`: Total gasto
   com n.º, média e maior gasto; Necessidades e Lazer com % e n.º e, com um só plano,
   Orçado e Disponível de `calcularPlanos`; Poupança só com gastos dela), «Gastos por
@@ -367,9 +379,9 @@ into `main`.
 - **PDF dos gastos** (`GastosLista.vue`: lista e painel): depois dos gastos e
   do total, as secções **Total por tipo** e **Total por subtipo** (`totaisPdf()`:
   n.º de gastos e total de cada um, ordenados pelo valor, e o total).
-- **Painel › Analisar › Contas** (`app/pages/index.vue`): o cabeçalho mostra o
-  **somatório das contas** da moeda do plano (`totalContas`, `data-testid="painel-total-contas"`):
-  saldo + carteira nas contas de investimento, como o Total geral de `/contas`.
+- **Painel › Analisar › Contas** (`app/pages/index.vue`): o painel da Análise de Contas
+  (`AnaliseContas.vue`, também usado em `contas/analise.vue`) da moeda do plano; o
+  Total geral (`analise-total-geral`) soma saldo + carteira nas contas de investimento.
 - **Análise dos planos** (`planos/analise.vue` + `AnalisePlanoBloco.vue`): na
   **vertical** (um bloco por plano, uma linha por valor), da moeda escolhida.
   Primeiro a «Situação atual» (poupança atual = `valor_base` de `agruparValorBase`,
