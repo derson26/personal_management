@@ -651,6 +651,16 @@ into `main`.
   a conta. `validar` diz se o link ainda serve (`recuperar-link-invalido`);
   `concluir` grava a nova password, tira a `password_temporaria` e **termina todas
   as sessões** da conta. A página abre sem sessão (middleware).
+- **Nova password sem a atual, com sessão** (`/conta`, link «Não me lembro da password
+  atual», `esqueci-password-atual`; `server/lib/codigo-password.ts`, API
+  `server/api/conta/password-codigo/*`): para quem está sempre autenticado e já não se
+  lembra da password. `POST /api/conta/password-codigo` envia para o email da conta
+  (Resend, na língua da app) um **código de 6 dígitos** (tabela `codigos_password`, só o
+  SHA-256; válido 15 min, um uso; só o mais recente funciona; no máximo 3 por hora —
+  429). `POST .../confirmar` (`codigo`, `nova`) grava a nova password, tira a
+  `password_temporaria` e termina as **outras** sessões (como mudar a password). Cada
+  código aceita no máximo 5 tentativas erradas («Código errado.»; depois «inválido ou
+  expirou»). Limite por IP no grupo `registar` (prefixo `/api/conta/password`).
 - **Sessão**: token aleatório num cookie **httpOnly + SameSite=Strict** (`pm_sessao`);
   o servidor guarda só o SHA-256. Mudar a password termina as outras sessões.
   Limite de tentativas em `/api/conta/entrar` e `/api/conta/registar` (desligado
