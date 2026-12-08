@@ -1,3 +1,10 @@
+# [0.86.0](https://github.com/derson26/personal_management/compare/v0.85.0...v0.86.0) (2026-12-08)
+
+
+### Features
+
+* **menu:** um só submenu «Ver / Inserir» com as secções ([#101](https://github.com/derson26/personal_management/issues/101)) ([6d3c48e](https://github.com/derson26/personal_management/commit/6d3c48e83a93e5247a2a63ce956f4f2a8b9d7e1c))
+
 # [0.85.0](https://github.com/derson26/personal_management/compare/v0.84.0...v0.85.0) (2026-12-07)
 
 
