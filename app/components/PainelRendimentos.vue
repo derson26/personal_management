@@ -8,7 +8,8 @@
  * (registados + transferido do plano anterior + reforços), a repartição por
  * categoria e os totais por tipo e por conta. Tudo (ecrã e PDF) segue o plano
  * escolhido. `pagina`: as ações do cabeçalho (na análise, Ver rendimentos; na
- * lista, Análise e Inserir rendimento).
+ * lista, Análise e Inserir rendimento; no `painel` — Painel › Analisar ›
+ * Rendimento — o plano vem de `mes`, sem seletor de moeda nem select do plano).
  */
 import type { Conta, Gasto, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
 import { nomeAnalise } from '~/utils/analise'
@@ -26,7 +27,7 @@ import {
   transferidoPorPlano,
 } from '~/utils/painel-rendimentos'
 
-const props = defineProps<{ pagina: 'analise' | 'lista' }>()
+const props = defineProps<{ pagina: 'analise' | 'lista' | 'painel'; mes?: string }>()
 const { t } = useI18n()
 
 const { data: lista, pending } = useDados<Rendimento>('rendimentos')
@@ -39,8 +40,14 @@ const { data: gastos } = useDados<Gasto>('gastos')
 const { sigla } = useMoedaAtiva()
 const daMoeda = computed(() => (lista.value ?? []).filter((r) => r.sigla_da_moeda === sigla.value))
 
-/** Plano escolhido (`mes_ano`); vazio = todos os planos. */
-const planoEscolhido = usePlanoRendimentos()
+/** Plano escolhido (`mes_ano`); vazio = todos os planos. No Painel vem de `mes`. */
+const planoPartilhado = usePlanoRendimentos()
+const planoEscolhido = computed({
+  get: () => (props.pagina === 'painel' ? (props.mes ?? '') : planoPartilhado.value),
+  set: (valor: string) => {
+    if (props.pagina !== 'painel') planoPartilhado.value = valor
+  },
+})
 const opcoesPlano = computed(() => {
   const meses = new Set([
     ...(planos.value ?? []).filter((p) => p.sigla_da_moeda === sigla.value).map((p) => p.mes_ano),
@@ -48,30 +55,31 @@ const opcoesPlano = computed(() => {
   ])
   return [...meses].sort((a, b) => indiceMesAno(b) - indiceMesAno(a))
 })
-// Um plano que não existe nesta moeda volta a «Todos os planos».
+// Um plano que não existe nesta moeda volta a «Todos os planos» (não enquanto os
+// dados ainda carregam: a lista vazia apagaria o plano escolhido noutra página).
 watch([sigla, opcoesPlano], () => {
-  if (planoEscolhido.value && !opcoesPlano.value.includes(planoEscolhido.value)) planoEscolhido.value = ''
+  if (props.pagina !== 'painel' && opcoesPlano.value.length && planoEscolhido.value && !opcoesPlano.value.includes(planoEscolhido.value)) planoEscolhido.value = ''
 })
 
-const mes = computed(() => planoEscolhido.value || undefined)
+const mesEscolhido = computed(() => planoEscolhido.value || undefined)
 const rendimentos = computed(() =>
-  mes.value ? daMoeda.value.filter((r) => r.mes_ano === mes.value) : daMoeda.value,
+  mesEscolhido.value ? daMoeda.value.filter((r) => r.mes_ano === mesEscolhido.value) : daMoeda.value,
 )
 /** Transferido do plano anterior (sobra de Necessidade + Lazer), por plano. */
 const transferidos = computed(() =>
   transferidoPorPlano(planos.value ?? [], percentagens.value ?? [], lista.value ?? [], gastos.value ?? [], sigla.value),
 )
 const porPlano = computed(() =>
-  rendimentosPorPlano(rendimentos.value, planos.value ?? [], percentagens.value ?? [], sigla.value, mes.value, transferidos.value),
+  rendimentosPorPlano(rendimentos.value, planos.value ?? [], percentagens.value ?? [], sigla.value, mesEscolhido.value, transferidos.value),
 )
 const reparticao = computed(() =>
-  reparticaoPorCategoria(rendimentos.value, planos.value ?? [], percentagens.value ?? [], sigla.value, mes.value, transferidos.value),
+  reparticaoPorCategoria(rendimentos.value, planos.value ?? [], percentagens.value ?? [], sigla.value, mesEscolhido.value, transferidos.value),
 )
 /** O plano escolhido e as suas percentagens (selo «Plano Dezembro 65%» nos cartões das categorias). */
 const planoDoSelo = computed(() => {
-  if (!mes.value) return null
-  const perc = percentagensPorPlano(percentagens.value ?? [])[chavePlano(mes.value, sigla.value)]
-  return perc ? { mes_ano: mes.value, percentagens: perc } : null
+  if (!mesEscolhido.value) return null
+  const perc = percentagensPorPlano(percentagens.value ?? [])[chavePlano(mesEscolhido.value, sigla.value)]
+  return perc ? { mes_ano: mesEscolhido.value, percentagens: perc } : null
 })
 const indicadores = computed(() =>
   indicadoresRendimentos(porPlano.value, reparticao.value, sigla.value, formatarDinheiro, planoDoSelo.value),
@@ -103,7 +111,7 @@ const blocos = computed(() => [
 ])
 
 const titulo = computed(() =>
-  props.pagina === 'analise' ? t('rendimentos.analiseTitulo') : t('rendimentos.painelTitulo'),
+  props.pagina === 'lista' ? t('rendimentos.painelTitulo') : t('rendimentos.analiseTitulo'),
 )
 
 const subtitulo = computed(() => {
@@ -133,13 +141,13 @@ const nomePdf = computed(() =>
 </script>
 
 <template>
-  <div class="painel" :data-testid="pagina === 'analise' ? 'analise-rendimentos' : 'painel-rendimentos'">
+  <div class="painel" :data-testid="pagina === 'lista' ? 'painel-rendimentos' : 'analise-rendimentos'">
     <PainelCabecalho
       :titulo="titulo"
       :subtitulo="subtitulo"
       :direita="t('rendimentos.numRendimentos', { n: numeroDeRendimentos(porPlano) })"
     >
-      <NuxtLink v-if="pagina === 'analise'" class="btn btn--pequeno" to="/rendimentos">{{ t('rendimentos.verRendimentos') }}</NuxtLink>
+      <NuxtLink v-if="pagina !== 'lista'" class="btn btn--pequeno" to="/rendimentos">{{ t('rendimentos.verRendimentos') }}</NuxtLink>
       <template v-else>
         <NuxtLink class="btn btn--pequeno" to="/rendimentos/analise">{{ t('comum.analise') }}</NuxtLink>
         <NuxtLink class="btn btn--pequeno btn--primario" to="/rendimentos/inserir">{{ t('rendimentos.inserirRendimento') }}</NuxtLink>
@@ -147,9 +155,9 @@ const nomePdf = computed(() =>
       <BotoesPdf :gerar="gerarPdf" :nome="nomePdf" :desativado="!porPlano.length" />
     </PainelCabecalho>
 
-    <SeletorMoeda />
+    <SeletorMoeda v-if="pagina !== 'painel'" />
 
-    <div class="campo painel-filtro">
+    <div v-if="pagina !== 'painel'" class="campo painel-filtro">
       <label for="analise-plano">{{ t('gastos.planoAnalise') }}</label>
       <select id="analise-plano" v-model="planoEscolhido" data-testid="analise-plano">
         <option value="">{{ t('gastos.todosPlanos') }}</option>

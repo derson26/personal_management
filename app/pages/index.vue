@@ -7,20 +7,14 @@ import type {
   Plano,
   Rendimento,
 } from '~/types/dominio'
-import { ehContaInvestimento } from '~/utils/dominio'
 import { calcularPlanos, transferenciasPoupancaPorMes, type TipoCategoria } from '~/utils/plano'
 import { gerarPdfAnalise, nomeAnalise, type LinhaAnalise } from '~/utils/analise'
 import { composicaoPoupanca } from '~/utils/poupanca-plano'
-import { gerarPdfContas } from '~/utils/pdf-contas'
 
 const { t } = useI18n()
 
 useHead({ title: computed(() => `${t('painel.titulo')} — Personal Management`) })
 
-/** Valor total de uma conta: saldo líquido + valor atual (contas de investimento). */
-function valorTotalDaConta(conta: Conta): number {
-  return ehContaInvestimento(conta) ? conta.valor + (conta.valor_atual ?? 0) : conta.valor
-}
 
 const { data: planos, pending } = useDados<Plano>('planos')
 const { data: percentagens } = useDados<PercentagensPlano>('percentagens-plano')
@@ -60,14 +54,6 @@ const planoSelecionado = computed(() =>
 )
 
 const mesAnoSelecionado = computed(() => planoSelecionado.value?.mes_ano ?? '')
-const moedaAtiva = computed(() => planoSelecionado.value?.sigla_da_moeda ?? MOEDA_PADRAO)
-
-
-/** Contas na moeda do plano escolhido. */
-const contasDaMoeda = computed(() => (contas.value ?? []).filter((c) => c.sigla_da_moeda === moedaAtiva.value))
-
-/** Somatório das contas na moeda do plano (saldo + carteira nas de investimento), como o Total geral de /contas. */
-const totalContas = computed(() => contasDaMoeda.value.reduce((soma, conta) => soma + valorTotalDaConta(conta), 0))
 
 
 /** Resumo do plano selecionado (inclui o rendimento transferido do plano anterior). */
@@ -113,11 +99,6 @@ const rendimentoTransferido = computed(() => resumoSelecionado.value?.rendimento
 
 // --- PDF (Analisar › Contas e Dados do plano) ------------------------------
 const linhaVazia: LinhaAnalise = { rotulo: '', detalhe: '', valor: '' }
-
-/** PDF das contas da moeda do plano: resumo por categoria e cada conta (nomes completos). */
-async function gerarPdfContasPainel(): Promise<Uint8Array> {
-  return await gerarPdfContas(t('painel.contas'), contasDaMoeda.value, moedaAtiva.value)
-}
 
 /** PDF dos dados do plano: rendimento, cada categoria (gasto, reforço, total) e a Poupança. */
 async function gerarPdfPlano(): Promise<Uint8Array> {
@@ -218,24 +199,26 @@ async function gerarPdfPlano(): Promise<Uint8Array> {
     <p class="vazio">{{ t('painel.escolhePretendes') }}</p>
   </section>
 
-  <!-- Rendimento e Gastos: as mesmas listas (e filtros) de /rendimentos e /gastos. -->
-  <RendimentosLista v-else-if="planoSelecionado && modo === 'Rendimento'" :mes="mesAnoSelecionado" painel />
-  <GastosLista v-else-if="planoSelecionado && modo === 'Gastos'" :mes="mesAnoSelecionado" painel />
+  <!--
+    Rendimento, Gastos e Contas: o mesmo painel das análises (indicadores, tabelas e
+    PDF), do plano escolhido, e por baixo as listas de /rendimentos e /gastos.
+  -->
+  <template v-else-if="planoSelecionado && modo === 'Rendimento'">
+    <PainelRendimentos pagina="painel" :mes="mesAnoSelecionado" />
+    <div class="painel-lista">
+      <RendimentosLista :mes="mesAnoSelecionado" com-painel />
+    </div>
+  </template>
+  <template v-else-if="planoSelecionado && modo === 'Gastos'">
+    <PainelGastos pagina="painel" :mes="mesAnoSelecionado" />
+    <div class="painel-lista">
+      <GastosLista :mes="mesAnoSelecionado" com-painel />
+    </div>
+  </template>
+  <AnaliseContas v-else-if="planoSelecionado && modo === 'Contas'" painel />
 
   <section v-else-if="planoSelecionado && modo" class="cartao">
-    <div v-if="modo === 'Contas'" class="cartao__topo">
-      <h2>{{ t('painel.contas') }}</h2>
-      <span
-        v-if="contasDaMoeda.length"
-        class="item__valor"
-        :class="{ 'item__valor--debito': totalContas < 0 }"
-        data-testid="painel-total-contas"
-      >
-        {{ formatarDinheiro(totalContas, moedaAtiva) }}
-      </span>
-      <BotoesPdf :gerar="gerarPdfContasPainel" :nome="nomeAnalise('contas')" :desativado="!contasDaMoeda.length" />
-    </div>
-    <div v-else class="cartao__topo">
+    <div class="cartao__topo">
       <h2>{{ t('painel.dadosPlano') }}</h2>
       <BotoesPdf :gerar="gerarPdfPlano" :nome="nomeAnalise('plano')" />
     </div>
@@ -325,21 +308,5 @@ async function gerarPdfPlano(): Promise<Uint8Array> {
       </div>
     </template>
 
-    <template v-else>
-      <ul v-if="contasDaMoeda.length" class="lista">
-        <li v-for="conta in contasDaMoeda" :key="conta.id_conta" class="item item--conta">
-          <span class="item__principal">
-            <span>{{ conta.nome }}</span>
-            <small>
-              {{ conta.tipo_de_conta }}
-              <template v-if="conta.subtipo_de_conta"> · {{ conta.subtipo_de_conta }}</template>
-              <template v-if="ibanVisivel(conta)"> · {{ ibanVisivel(conta) }}</template>
-            </small>
-          </span>
-          <span class="item__valor">{{ formatarDinheiro(valorTotalDaConta(conta), conta.sigla_da_moeda) }}</span>
-        </li>
-      </ul>
-      <p v-else class="vazio">{{ t('painel.semContas') }}</p>
-    </template>
   </section>
 </template>
