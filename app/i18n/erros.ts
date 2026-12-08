@@ -100,6 +100,8 @@ export const MAPA_ERROS: Record<string, ChaveMensagem> = {
   'Email inválido.': 'erros.emailInvalido',
   'A password tem de ter pelo menos 8 caracteres.': 'erros.passwordCurta',
   'Password atual incorreta.': 'erros.passwordAtualIncorreta',
+  'O link de recuperação é inválido ou expirou. Pede um novo.': 'erros.linkRecuperacao',
+  'Não foi possível enviar o email. Tenta mais tarde.': 'erros.envioEmail',
   'Sessão expirada. Entra outra vez.': 'erros.sessaoExpirada',
   'Espaço não encontrado.': 'erros.espacoNaoEncontrado',
   'Só o dono do espaço pode fazer isto.': 'erros.soDono',

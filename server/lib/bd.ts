@@ -144,6 +144,19 @@ async function prepararSchema(bd: ExecutorPg): Promise<void> {
       dados BYTEA NOT NULL,
       criado_em TIMESTAMPTZ NOT NULL DEFAULT now()
     )`)
+  // Recuperação da password por email: só o SHA-256 do token, válido 30 min, um uso.
+  await bd.consulta(`
+    CREATE TABLE IF NOT EXISTS recuperacoes_password (
+      id BIGSERIAL PRIMARY KEY,
+      id_utilizador BIGINT NOT NULL REFERENCES utilizadores(id) ON DELETE CASCADE,
+      token_hash TEXT NOT NULL UNIQUE,
+      expira_em TIMESTAMPTZ NOT NULL,
+      usado_em TIMESTAMPTZ,
+      criado_em TIMESTAMPTZ NOT NULL DEFAULT now()
+    )`)
+  await bd.consulta(
+    'CREATE INDEX IF NOT EXISTS recuperacoes_utilizador ON recuperacoes_password (id_utilizador, criado_em)',
+  )
   // Papel da conta na app (admin/user) e password temporária (dada por um admin).
   await bd.consulta(
     `ALTER TABLE utilizadores ADD COLUMN IF NOT EXISTS papel TEXT NOT NULL DEFAULT 'user' CHECK (papel IN ('admin', 'user'))`,

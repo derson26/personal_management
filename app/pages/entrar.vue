@@ -172,6 +172,9 @@ async function naoImportar() {
           }}
         </button>
       </form>
+      <p v-if="modo === 'entrar'" class="entrar__esqueci">
+        <NuxtLink to="/recuperar" data-testid="esqueci-password">{{ t('entrar.esqueciPassword') }}</NuxtLink>
+      </p>
       <p class="fraco entrar__nota">
         <NuxtLink to="/informacao">{{ t('nav.informacao') }}</NuxtLink>
       </p>
@@ -213,6 +216,12 @@ async function naoImportar() {
 
 .entrar__abas .btn {
   flex: 1;
+}
+
+.entrar__esqueci {
+  margin-top: 0.75rem;
+  text-align: right;
+  font-size: 0.9rem;
 }
 
 .entrar__nota {
