@@ -823,7 +823,7 @@ export const en: Record<ChaveMensagem, string> = {
   'informacao.guia.login.2': 'Choose <strong>Create account</strong> and enter your name, email, a password (at least 8 characters, twice) and a name for this device. Tap <strong>Create account</strong>.',
   'informacao.guia.login.3': 'You land on the <strong>Dashboard</strong>. It is still empty: follow the next steps.',
   'informacao.guia.contas.titulo': 'Create the bank accounts',
-  'informacao.guia.contas.1': 'Open the <strong>Menu</strong> → <strong>Add</strong> → <strong>Accounts</strong>.',
+  'informacao.guia.contas.1': 'Open the <strong>Menu</strong> → <strong>View / Add</strong> and tap <strong>＋ Add</strong> next to <strong>Accounts</strong>.',
   'informacao.guia.contas.2': 'Choose the <strong>Current account</strong> type and the currency and enter the name, IBAN and current balance. Tap <strong>Create account</strong>.',
   'informacao.guia.contas.3': 'The account appears in <strong>Bank accounts</strong>, with the summary by category. Repeat for the other accounts (Savings, Investment, Meal or Wallet).',
   'informacao.guia.plano.titulo': 'Create the monthly plan',

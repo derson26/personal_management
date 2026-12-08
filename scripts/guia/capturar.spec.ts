@@ -42,7 +42,7 @@ async function capturarTopo(page: Page, nome: string) {
 async function abrirInserir(page: Page) {
   const botao = page.locator('.topo__botao')
   if ((await botao.getAttribute('aria-expanded')) !== 'true') await botao.click()
-  const inserir = page.locator('#menu-principal .menu__link--botao', { hasText: 'Inserir' })
+  const inserir = page.getByTestId('menu-ver-inserir')
   if ((await inserir.getAttribute('aria-expanded')) !== 'true') await inserir.click()
 }
 

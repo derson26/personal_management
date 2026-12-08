@@ -6,25 +6,22 @@ type Seccao = { rotulo: ChaveMensagem; to: string; icone: string }
 const { t, lingua, definirLingua } = useI18n()
 const route = useRoute()
 
-// Submenu "Inserir".
-const inserir: Seccao[] = [
-  { rotulo: 'nav.plano', to: '/planos/inserir', icone: '📅' },
-  { rotulo: 'nav.contas', to: '/contas/inserir', icone: '🏦' },
-  { rotulo: 'nav.rendimentos', to: '/rendimentos/inserir', icone: '💰' },
-  { rotulo: 'nav.gastos', to: '/gastos/inserir', icone: '💸' },
-  { rotulo: 'nav.cambios', to: '/cambios/inserir', icone: '💱' },
+// Submenu "Ver / Inserir": cada secção abre o Ver e, ao lado, tem o atalho
+// «＋ Inserir» (os Desafios veem-se e inserem-se na mesma página).
+type SeccaoDados = Seccao & { inserir?: string }
+const seccoes: SeccaoDados[] = [
+  { rotulo: 'nav.plano', to: '/planos', inserir: '/planos/inserir', icone: '📅' },
+  { rotulo: 'nav.contas', to: '/contas', inserir: '/contas/inserir', icone: '🏦' },
+  { rotulo: 'nav.rendimentos', to: '/rendimentos', inserir: '/rendimentos/inserir', icone: '💰' },
+  { rotulo: 'nav.gastos', to: '/gastos', inserir: '/gastos/inserir', icone: '💸' },
+  { rotulo: 'nav.cambios', to: '/cambios', inserir: '/cambios/inserir', icone: '💱' },
   { rotulo: 'nav.desafios', to: '/desafios', icone: '🎯' },
 ]
 
-// Submenu "Ver".
-const ver: Seccao[] = [
-  { rotulo: 'nav.plano', to: '/planos', icone: '📅' },
-  { rotulo: 'nav.contas', to: '/contas', icone: '🏦' },
-  { rotulo: 'nav.rendimentos', to: '/rendimentos', icone: '💰' },
-  { rotulo: 'nav.gastos', to: '/gastos', icone: '💸' },
-  { rotulo: 'nav.cambios', to: '/cambios', icone: '💱' },
-  { rotulo: 'nav.desafios', to: '/desafios', icone: '🎯' },
-]
+/** Ativa a secção (Ver) só fora do Inserir dela; o «＋ Inserir» fica ativo no Inserir. */
+function verAtivo(s: SeccaoDados): boolean {
+  return estaAtiva(s.to) && !(s.inserir && estaAtiva(s.inserir))
+}
 
 // Submenu "Conta" (ligações; o botão "Terminar sessão" é adicionado no template).
 const seguranca: Seccao[] = [
@@ -41,10 +38,10 @@ const aberto = ref(false)
 const topoRef = ref<HTMLElement | null>(null)
 
 /**
- * Submenu aberto (Idioma, Inserir, Ver ou Conta): só um de cada vez — abrir
+ * Submenu aberto (Idioma, Ver / Inserir ou Conta): só um de cada vez — abrir
  * um fecha o que estava aberto; carregar no aberto fecha-o.
  */
-type Submenu = '' | 'lingua' | 'inserir' | 'ver' | 'seguranca'
+type Submenu = '' | 'lingua' | 'seccoes' | 'seguranca'
 const submenu = ref<Submenu>('')
 const menuGlobal = useMenuAberto('nav', () => (submenu.value = ''))
 function alternar(nome: Exclude<Submenu, ''>) {
@@ -159,56 +156,42 @@ function escolherLingua(nova: Lingua) {
           <span>{{ t('nav.painel') }}</span>
         </NuxtLink>
 
-        <!-- Inserir (submenu) -->
+        <!-- Ver / Inserir (submenu): as secções, cada uma com o atalho «＋ Inserir». -->
         <button
           class="menu__link menu__link--botao"
           type="button"
-          :aria-expanded="submenu === 'inserir'"
-          @click="alternar('inserir')"
+          :aria-expanded="submenu === 'seccoes'"
+          data-testid="menu-ver-inserir"
+          @click="alternar('seccoes')"
         >
-          <span aria-hidden="true">➕</span>
-          <span>{{ t('nav.inserir') }}</span>
-          <span class="menu__seta" :class="{ 'menu__seta--aberta': submenu === 'inserir' }" aria-hidden="true">▾</span>
+          <span aria-hidden="true">🗂️</span>
+          <span>{{ t('nav.ver') }} / {{ t('nav.inserir') }}</span>
+          <span class="menu__seta" :class="{ 'menu__seta--aberta': submenu === 'seccoes' }" aria-hidden="true">▾</span>
         </button>
 
-        <div v-if="submenu === 'inserir'" class="menu__submenu">
-          <NuxtLink
-            v-for="seccao in inserir"
-            :key="seccao.to"
-            :to="seccao.to"
-            class="menu__link"
-            :class="{ 'menu__link--ativo': estaAtiva(seccao.to) }"
-            @click="fecharTudo"
-          >
-            <span aria-hidden="true">{{ seccao.icone }}</span>
-            <span>{{ t(seccao.rotulo) }}</span>
-          </NuxtLink>
-        </div>
-
-        <!-- Ver (submenu) -->
-        <button
-          class="menu__link menu__link--botao"
-          type="button"
-          :aria-expanded="submenu === 'ver'"
-          @click="alternar('ver')"
-        >
-          <span aria-hidden="true">👁️</span>
-          <span>{{ t('nav.ver') }}</span>
-          <span class="menu__seta" :class="{ 'menu__seta--aberta': submenu === 'ver' }" aria-hidden="true">▾</span>
-        </button>
-
-        <div v-if="submenu === 'ver'" class="menu__submenu">
-          <NuxtLink
-            v-for="seccao in ver"
-            :key="seccao.to"
-            :to="seccao.to"
-            class="menu__link"
-            :class="{ 'menu__link--ativo': estaAtiva(seccao.to) }"
-            @click="fecharTudo"
-          >
-            <span aria-hidden="true">{{ seccao.icone }}</span>
-            <span>{{ t(seccao.rotulo) }}</span>
-          </NuxtLink>
+        <div v-if="submenu === 'seccoes'" class="menu__submenu">
+          <div v-for="seccao in seccoes" :key="seccao.to" class="menu__seccao">
+            <NuxtLink
+              :to="seccao.to"
+              class="menu__link"
+              :class="{ 'menu__link--ativo': verAtivo(seccao) }"
+              @click="fecharTudo"
+            >
+              <span aria-hidden="true">{{ seccao.icone }}</span>
+              <span>{{ t(seccao.rotulo) }}</span>
+            </NuxtLink>
+            <NuxtLink
+              v-if="seccao.inserir"
+              :to="seccao.inserir"
+              class="menu__inserir"
+              :class="{ 'menu__inserir--ativo': estaAtiva(seccao.inserir) }"
+              :aria-label="`${t('nav.inserir')}: ${t(seccao.rotulo)}`"
+              @click="fecharTudo"
+            >
+              <span aria-hidden="true">＋</span>
+              <span>{{ t('nav.inserir') }}</span>
+            </NuxtLink>
+          </div>
         </div>
 
         <!-- Segurança (submenu) -->

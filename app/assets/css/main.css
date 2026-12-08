@@ -192,6 +192,37 @@ code {
   border-left: 1px solid var(--borda);
 }
 
+.menu__seccao {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.menu__seccao > .menu__link {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Atalho «＋ Inserir» à direita de cada secção do submenu «Ver / Inserir». */
+.menu__inserir {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  color: var(--texto-fraco);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.menu__inserir:hover,
+.menu__inserir--ativo {
+  background: var(--fundo-3);
+  color: var(--texto);
+}
+
 .menu__seta {
   margin-left: auto;
   font-size: 0.8rem;
@@ -214,7 +245,7 @@ code {
   .menu {
     left: auto;
     right: 0;
-    width: 16rem;
+    width: 18rem;
     border: 1px solid var(--borda);
     border-radius: 12px;
     box-shadow: var(--sombra);
