@@ -10,3 +10,6 @@ services:
         value: 22.14.0
       - key: DATABASE_URL
         sync: false
+      # Chave de encriptação dos dados (openssl rand -hex 32). Guarda uma cópia.
+      - key: PM_CHAVE_DADOS
+        sync: false

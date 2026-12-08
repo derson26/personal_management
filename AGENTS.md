@@ -694,8 +694,20 @@ into `main`.
   dados viviam só no dispositivo (`pm.db`, possivelmente protegida com PIN v2/v3) e
   o espaço estiver vazio, `/entrar` oferece a importação (pede o PIN antigo).
   Depois fica arquivada em `pm.legado-importado.db`.
-- **Privacidade**: o servidor vê os dados financeiros em claro (necessário para a
-  partilha e para os ter em qualquer dispositivo). Não guarda IPs. A fotografia no
+- **Encriptação em repouso** (`server/lib/cifra-dados.ts`): os dados dos espaços
+  (`espacos.dados`) e os backups (`espacos_backups.dados`) são guardados no
+  Postgres cifrados com **AES-256-GCM** (formato `PMC1` + impressão da chave + IV +
+  tag; o id do espaço é AAD). A chave vem de `PM_CHAVE_DADOS` (64 hex,
+  `openssl rand -hex 32`) e **nunca** vai para a base de dados: quem só tiver acesso
+  ao Postgres/Neon vê bytes cifrados. `carregar`/`gravar`/restaurar em
+  `server/lib/espaco.ts` decifram/cifram; ao arrancar, `cifrarDadosPendentes`
+  (`server/lib/bd.ts`) cifra o que estiver em claro ou com uma chave anterior
+  (`PM_CHAVES_DADOS_ANTERIORES`, para trocar de chave) sem mudar a versão. Sem chave
+  (desenvolvimento/testes) grava em claro; dados em claro continuam a ler-se.
+  Perder a chave = perder os dados (guardar uma cópia fora do servidor).
+- **Privacidade**: o servidor (com a chave) vê os dados financeiros em claro
+  (necessário para a partilha e para os ter em qualquer dispositivo); a base de
+  dados não. Não guarda IPs. A fotografia no
   browser não é cifrada; terminar sessão apaga-a.
 - **CSP/hardening** (`nuxt.config.ts` → `nitro.routeRules`): CSP estrita onde dá
   (`object-src none`, `frame-ancestors none`, `connect-src 'self'`), mantendo o

@@ -10,6 +10,7 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { Pool } from 'pg'
+import { cifrarDados, decifrarDados, impressaoAtual } from './cifra-dados'
 
 export type Linha = Record<string, unknown>
 export type Consulta = (sql: string, params?: unknown[]) => Promise<{ rows: Linha[] }>
@@ -166,6 +167,39 @@ async function prepararSchema(bd: ExecutorPg): Promise<void> {
   await bd.consulta('CREATE INDEX IF NOT EXISTS membros_utilizador ON membros (id_utilizador)')
   await bd.consulta('CREATE INDEX IF NOT EXISTS convites_email ON convites (email)')
   await bd.consulta('CREATE INDEX IF NOT EXISTS backups_espaco ON espacos_backups (id_espaco, criado_em)')
+  await cifrarDadosPendentes(bd)
+}
+
+/**
+ * Com `PM_CHAVE_DADOS` definida, cifra os dados que ainda estão em claro (ou
+ * cifrados com uma chave anterior) nos espaços e nos backups. Uma linha de cada
+ * vez; a versão do espaço não muda (o conteúdo é o mesmo). Uma linha que não se
+ * consiga decifrar fica como está (e fica no registo do servidor).
+ */
+export async function cifrarDadosPendentes(bd: ExecutorPg): Promise<number> {
+  const impressao = impressaoAtual()
+  if (!impressao) return 0
+  const pendente = `dados IS NOT NULL AND (substring(dados from 1 for 4) <> $1 OR substring(dados from 5 for 4) <> $2)`
+  const params = [Buffer.from('PMC1'), impressao]
+  let n = 0
+  for (const tabela of ['espacos', 'espacos_backups'] as const) {
+    const idEspaco = tabela === 'espacos' ? 'id' : 'id_espaco'
+    const { rows } = await bd.consulta(`SELECT id, ${idEspaco} AS id_espaco, versao FROM ${tabela} WHERE ${pendente}`, params)
+    for (const linha of rows) {
+      try {
+        const { rows: r } = await bd.consulta(`SELECT dados FROM ${tabela} WHERE id = $1`, [linha.id])
+        const atual = new Uint8Array(r[0]!.dados as Uint8Array)
+        const espaco = Number(linha.id_espaco)
+        const cifrado = cifrarDados(decifrarDados(atual, espaco), espaco)
+        await bd.consulta(`UPDATE ${tabela} SET dados = $1 WHERE id = $2 AND versao = $3`, [cifrado, linha.id, linha.versao])
+        n++
+      } catch (erro) {
+        console.error(`[cifra] não foi possível cifrar ${tabela} ${String(linha.id)}:`, (erro as Error).message)
+      }
+    }
+  }
+  if (n) console.info(`[cifra] ${n} registo(s) cifrado(s) com a chave atual.`)
+  return n
 }
 
 /** Executor pronto a usar (schema criado). */
