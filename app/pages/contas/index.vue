@@ -747,6 +747,7 @@ async function apagarPosicao(posicao: PosicaoInvestimento) {
         :gerar="() => gerarPdfContas(t('contas.titulo'), contasDaMoeda, sigla)"
         :nome="nomeAnalise('contas-resumo')"
         :desativado="!contasDaMoeda.length"
+        :email="`${t('contas.titulo')} (${sigla})`"
       />
     </div>
 

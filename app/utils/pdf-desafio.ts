@@ -30,14 +30,14 @@ export type DadosPdfDesafio = {
 
 /** Estado do objetivo de um ano, como a bola do ecrã. */
 function estadoDoAno(progresso: number): string {
-  if (progresso >= 1) return t('desafios.objetivoConseguido')
-  if (progresso > 0) return t('desafios.objetivoEmAndamento', { pct: Math.floor(progresso * 100) })
-  return t('desafios.objetivoPorAlcancar')
+  if (progresso >= 1) return t('desafios.estadoConseguido')
+  if (progresso > 0) return t('desafios.estadoEmAndamento', { pct: Math.floor(progresso * 100) })
+  return t('desafios.estadoPorAlcancar')
 }
 
 export async function gerarPdfDesafio(d: DadosPdfDesafio): Promise<Uint8Array> {
   const m = (valor: number) => formatarMontante(valor, d.sigla)
-  const painel = await criarPdfPainel(`${t('desafios.titulo')} — ${d.moeda} (${d.sigla})`, {
+  const painel = await criarPdfPainel(`${t('desafios.titulo')} · ${d.moeda} (${d.sigla})`, {
     subtitulo: d.subtitulo,
     formatar: formatarMontante,
   })

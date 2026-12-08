@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import type { ContaBase, Desafio } from '~/types/dominio'
+import { nomeAnalise } from '~/utils/analise'
+import { gerarPdfDesafio } from '~/utils/pdf-desafio'
 
 const { t, lingua } = useI18n()
 
@@ -141,6 +143,32 @@ const totalFinal = computed(() => {
 
 const jurosTotal = computed(() => totalFinal.value - valorInicial.value)
 
+// --- PDF do desafio (Descarregar, Imprimir e Enviar por email) -------------
+const tituloPdf = computed(() => `${t('desafios.titulo')} · ${props.moeda} (${props.sigla})`)
+
+async function gerarPdf(): Promise<Uint8Array> {
+  const fim = form.data_inicio ? somarAnos(form.data_inicio, anosValidos(form.anos)) : ''
+  return await gerarPdfDesafio({
+    moeda: props.moeda,
+    sigla: props.sigla,
+    subtitulo: t('desafios.subtituloPdf', {
+      pct: `${String(percentagem.value).replace('.', ',')}%`,
+      inicio: form.data_inicio ? formatarDiaMesAno(form.data_inicio, lingua.value) : '—',
+      fim: fim ? formatarDiaMesAno(fim, lingua.value) : '—',
+    }),
+    valorInicial: valorInicial.value,
+    valorAtual: valorAtual.value,
+    liquido: props.liquido,
+    rotuloVariacao: rotuloVariacao.value,
+    variacao: variacao.value,
+    jurosDoAno: jurosDoAno.value,
+    linhas: linhas.value.map((linha, i) => ({ ...linha, rotulo: rotuloAno(linha.ano), progresso: progressos.value[i] ?? 0 })),
+    totalFinal: totalFinal.value,
+    jurosTotal: jurosTotal.value,
+    contas: props.contas,
+  })
+}
+
 // --- criar/editar o desafio inline ------------------------------------------
 async function guardar() {
   erro.value = ''
@@ -228,6 +256,12 @@ async function rebasar() {
   <section class="cartao">
     <div class="cartao__topo">
       <h2>{{ moeda }} <span class="badge">{{ sigla }}</span></h2>
+      <BotoesPdf
+        v-if="desafio"
+        :gerar="gerarPdf"
+        :nome="nomeAnalise(`desafio-${sigla}`)"
+        :email="tituloPdf"
+      />
     </div>
 
     <Avisos :erro="erro" :sucesso="sucesso" />
