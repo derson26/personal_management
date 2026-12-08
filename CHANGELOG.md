@@ -1,3 +1,10 @@
+# [0.88.0](https://github.com/derson26/personal_management/compare/v0.87.0...v0.88.0) (2026-12-08)
+
+
+### Features
+
+* **conta:** recuperar a password por email (Resend) ([#103](https://github.com/derson26/personal_management/issues/103)) ([2b96a6d](https://github.com/derson26/personal_management/commit/2b96a6d2a621fe2010b6aaffe7fa0a9e5a974ffb))
+
 # [0.87.0](https://github.com/derson26/personal_management/compare/v0.86.0...v0.87.0) (2026-12-08)
 
 
