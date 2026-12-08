@@ -565,6 +565,9 @@ export const pt = {
   'desafios.valorAtual': 'Valor atual',
   'desafios.variacao': 'Variação',
   'desafios.variacaoAno': 'Variação {ano}',
+  'desafios.jurosDoAno': "Juros do ano",
+  'desafios.faltaJuros': "Falta para os juros",
+  'desafios.jurosAlcancados': "Alcançados",
   'desafios.rebasar': 'Atualizar valor inicial',
   'desafios.rebasarDescricao':
     'Define o valor inicial igual à poupança atual. O total e os juros são recalculados.',

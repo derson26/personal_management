@@ -461,7 +461,12 @@ into `main`.
   `desafio-variacao-rotulo`) e a variação desde o início desse ano (`desafio-variacao`,
   `anoEmCurso`): ao chegar ao acumulado passa para o ano seguinte (variação 0); se o
   valor descer abaixo do início do ano volta ao anterior; alcançados todos fica o
-  último. Quando a
+  último. No mesmo cartão, por baixo da variação: os **juros do ano** em curso
+  (`desafio-juros-ano`, acumulado − início do ano) e o que **falta** para os alcançar
+  (`desafio-falta`, acumulado − valor atual, a vermelho; «Alcançados» a verde quando
+  chega). **Ordem** do cartão do desafio: formulário, indicadores (valor inicial,
+  atual, variação), os anos (juros), Total no final / Juros acumulados e, **por
+  último**, as contas (`desafio-conta`, valor disponível e carteira). Quando a
   data de um ano já chegou (`anoAtingido`), a percentagem desse ano fica **bloqueada**
   (campo desativado, com a explicação no `title`); a do ano 1 é sempre a do desafio. O valor atual soma as contas Poupança/Investimento e, por
   baixo, o **valor total líquido** (`liquido` em `agruparValorBase`: a soma do

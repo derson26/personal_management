@@ -569,6 +569,9 @@ export const de: Record<ChaveMensagem, string> = {
   'desafios.valorAtual': 'Aktueller Wert',
   'desafios.variacao': 'Veränderung',
   'desafios.variacaoAno': 'Veränderung {ano}',
+  'desafios.jurosDoAno': "Zinsen des Jahres",
+  'desafios.faltaJuros': "Fehlt bis zu den Zinsen",
+  'desafios.jurosAlcancados': "Erreicht",
   'desafios.rebasar': 'Anfangswert aktualisieren',
   'desafios.rebasarDescricao':
     'Setzt den Anfangswert gleich dem aktuellen Guthaben. Gesamt und Zinsen werden neu berechnet.',

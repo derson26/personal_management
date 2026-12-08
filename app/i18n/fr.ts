@@ -572,6 +572,9 @@ export const fr: Record<ChaveMensagem, string> = {
   'desafios.valorAtual': 'Valeur actuelle',
   'desafios.variacao': 'Variation',
   'desafios.variacaoAno': 'Variation {ano}',
+  'desafios.jurosDoAno': "Intérêts de l'année",
+  'desafios.faltaJuros': "Reste pour atteindre les intérêts",
+  'desafios.jurosAlcancados': "Atteints",
   'desafios.rebasar': 'Mettre à jour la valeur initiale',
   'desafios.rebasarDescricao':
     'Définit la valeur initiale égale à l\u2019épargne actuelle. Le total et les intérêts sont recalculés.',
