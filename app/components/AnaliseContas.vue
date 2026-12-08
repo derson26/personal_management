@@ -43,7 +43,7 @@ async function gerarPdf(): Promise<Uint8Array> {
       :direita="t('contas.integradaNumContas', { n: contas.length })"
     >
       <NuxtLink class="btn btn--pequeno" to="/contas">{{ t('contas.verContas') }}</NuxtLink>
-      <BotoesPdf :gerar="gerarPdf" :nome="nomeAnalise('contas')" :desativado="!contas.length" />
+      <BotoesPdf :gerar="gerarPdf" :nome="nomeAnalise('contas')" :desativado="!contas.length" :email="`${t('contas.analiseTitulo')} · ${subtitulo}`" />
     </PainelCabecalho>
 
     <SeletorMoeda v-if="!painel" />

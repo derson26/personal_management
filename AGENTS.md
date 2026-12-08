@@ -274,6 +274,22 @@ into `main`.
   (`usePlanoGastos`, `useState` `pm.gastos.plano`). Os painéis só repõem «Todos os
   planos» depois de a lista de planos carregar (senão a lista vazia apagava o plano
   escolhido ao mudar de página).
+- **Enviar o dashboard por email** (`BotoesPdf.vue`, prop `email` = título do
+  relatório, usado no assunto; botão `pdf-email`, estado `pdf-email-estado`): gera o
+  mesmo PDF e envia-o (base64) para `POST /api/conta/enviar-pdf`
+  (`server/lib/enviar-pdf.ts`), que o manda pelo Resend **só para o email da própria
+  conta**, em anexo (`Email.anexos` em `server/lib/email.ts`), na língua da app.
+  O servidor confirma que é um PDF (`%PDF-`), no máximo 8 MB, nome de ficheiro
+  limpo (`nomeSeguro`) e no máximo 20 envios por conta por hora (429; mais o limite por
+  IP do grupo `email`, 30/h). Precisa de internet (desativado offline). Ativo em:
+  Desafio, Rendimentos (página, Análise e Painel), Gastos (página, Análise e Painel),
+  Análise de Contas (e Painel › Contas) e o Resumo por categoria de `/contas`.
+- **PDF do Desafio** (`gerarPdfDesafio` em `app/utils/pdf-desafio.ts`, `criarPdfPainel`;
+  `BotoesPdf` no topo do cartão de cada moeda, só com desafio criado): na ordem do
+  ecrã — indicadores (valor inicial, atual com o líquido, variação com os juros do
+  ano e o que falta), «Anos e juros» (ano, %, juros, acumulado e o estado: Conseguido /
+  Em andamento (x%) / Por alcançar), Total no final / Juros acumulados e, por
+  último, «Contas do desafio» (valor, disponível, carteira).
 - **PDF no painel**: cada modo do Analisar (Rendimento, Gastos, Contas, Dados do
   plano) tem `BotoesPdf.vue` («Descarregar PDF» e «Imprimir»). Os PDF usam
   `gerarPdfAnalise` (`app/utils/analise.ts`: tabelas com **bordas** em cada célula e

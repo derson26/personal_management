@@ -48,3 +48,29 @@ test('contas: o resumo por categoria também envia o PDF por email', async ({ pa
   await resumo.getByTestId('pdf-email').click()
   await expect(resumo.getByTestId('pdf-email-estado')).toContainText(conta)
 })
+
+test('gastos e rendimentos (página e Painel): «Enviar por email» no cabeçalho do painel', async ({ page, conta }) => {
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  await page.evaluate(async () => {
+    const db = window.__db!
+    const base = { moeda: 'Euro', sigla_da_moeda: 'EUR' }
+    const c = await db.criar('contas', { ...base, valor: 0, tipo_de_conta: 'Ordem', iban_id: 'PT50', nome: 'Ordem' })
+    await db.criar('planos', { mes_ano: '11-2026', ...base })
+    await db.criar('percentagens-plano', { mes_ano: '11-2026', sigla_da_moeda: 'EUR', percentagem_necessidade: 50, percentagem_lazer: 30, percentagem_poupanca: 20 })
+    await db.criar('rendimentos', { mes_ano: '11-2026', id_conta: c.id_conta, ...base, tipo_de_rendimento: 'Salario', valor: 100000, descricao: 'Salário' })
+    await db.criar('gastos', { mes_ano: '11-2026', id_conta: c.id_conta, ...base, tipo_de_gasto: 'Lazer', subtipo: 'Outros', valor: 500, descricao: 'Café' })
+  })
+  for (const url of ['/gastos', '/rendimentos']) {
+    await page.goto(url)
+    await page.getByTestId('pdf-email').click()
+    await expect(page.getByTestId('pdf-email-estado')).toContainText(conta)
+  }
+  await page.goto('/')
+  await page.selectOption('#p-plano', '11-2026|EUR')
+  for (const modo of ['Gastos', 'Rendimento', 'Contas']) {
+    await page.selectOption('#p-modo', modo)
+    await page.getByTestId('pdf-email').click()
+    await expect(page.getByTestId('pdf-email-estado')).toContainText(conta)
+  }
+})
