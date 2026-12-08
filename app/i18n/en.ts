@@ -546,6 +546,9 @@ export const en: Record<ChaveMensagem, string> = {
   'desafios.valorAtual': 'Current value',
   'desafios.variacao': 'Variation',
   'desafios.variacaoAno': 'Variation {ano}',
+  'desafios.jurosDoAno': "Interest for the year",
+  'desafios.faltaJuros': "Left to reach the interest",
+  'desafios.jurosAlcancados': "Reached",
   'desafios.rebasar': 'Update initial value',
   'desafios.rebasarDescricao':
     'Sets the initial value equal to the current savings. The total and interest are recalculated.',
