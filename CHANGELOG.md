@@ -1,3 +1,10 @@
+# [0.89.0](https://github.com/derson26/personal_management/compare/v0.88.0...v0.89.0) (2026-12-08)
+
+
+### Features
+
+* **conta:** nova password sem a atual, com código de 6 dígitos por email ([#104](https://github.com/derson26/personal_management/issues/104)) ([598a32d](https://github.com/derson26/personal_management/commit/598a32d9c44ef5998132437e268880cf392003bd))
+
 # [0.88.0](https://github.com/derson26/personal_management/compare/v0.87.0...v0.88.0) (2026-12-08)
 
 
