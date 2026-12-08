@@ -639,6 +639,18 @@ into `main`.
 - **Conta**: email + password (mínimo 8 caracteres, guardada com **scrypt**). O nome
   do dispositivo (definido no ecrã de entrada) fica associado à sessão e aparece em
   `/conta` (dispositivos com sessão iniciada, com opção de terminar cada um).
+- **Recuperar a password por email** (`/recuperar`, link «Esqueci-me da password»
+  em `/entrar`, `esqueci-password`; `server/lib/recuperar.ts`, API
+  `server/api/conta/recuperar/*`): `POST /api/conta/recuperar` gera um token de 32
+  bytes (na tabela `recuperacoes_password` só o SHA-256; válido 30 min, um uso; só o
+  mais recente funciona; no máximo 3 pedidos por conta por hora; limite por IP no
+  grupo `recuperar`) e envia o link `<PM_URL_APP>/recuperar?token=…` pelo **Resend**
+  (`server/lib/email.ts`: `RESEND_API_KEY`, remetente `PM_EMAIL_REMETENTE`; sem
+  chave só fica no registo do servidor; os testes trocam o envio com
+  `definirEnvioEmail`), na língua da app. A resposta é sempre a mesma, exista ou não
+  a conta. `validar` diz se o link ainda serve (`recuperar-link-invalido`);
+  `concluir` grava a nova password, tira a `password_temporaria` e **termina todas
+  as sessões** da conta. A página abre sem sessão (middleware).
 - **Sessão**: token aleatório num cookie **httpOnly + SameSite=Strict** (`pm_sessao`);
   o servidor guarda só o SHA-256. Mudar a password termina as outras sessões.
   Limite de tentativas em `/api/conta/entrar` e `/api/conta/registar` (desligado
