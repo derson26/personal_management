@@ -846,7 +846,7 @@ export const de: Record<ChaveMensagem, string> = {
   'informacao.guia.login.2': 'Wähle <strong>Konto erstellen</strong> und gib deinen Namen, deine E-Mail, ein Passwort (mindestens 8 Zeichen, zweimal) und einen Namen für dieses Gerät ein. Tippe auf <strong>Konto erstellen</strong>.',
   'informacao.guia.login.3': 'Du landest im <strong>Dashboard</strong>. Es ist noch leer: folge den nächsten Schritten.',
   'informacao.guia.contas.titulo': 'Die Bankkonten anlegen',
-  'informacao.guia.contas.1': 'Öffne das <strong>Menü</strong> → <strong>Hinzufügen</strong> → <strong>Konten</strong>.',
+  'informacao.guia.contas.1': 'Öffne das <strong>Menü</strong> → <strong>Anzeigen / Hinzufügen</strong> und tippe neben <strong>Konten</strong> auf <strong>＋ Hinzufügen</strong>.',
   'informacao.guia.contas.2': 'Wähle den Typ <strong>Girokonto</strong> und die Währung und gib Namen, IBAN und aktuellen Saldo ein. Tippe auf <strong>Konto erstellen</strong>.',
   'informacao.guia.contas.3': 'Das Konto erscheint unter <strong>Bankkonten</strong>, mit der Übersicht nach Kategorie. Wiederhole das für die anderen Konten (Sparen, Investment, Essen oder Geldbörse).',
   'informacao.guia.plano.titulo': 'Den Monatsplan erstellen',

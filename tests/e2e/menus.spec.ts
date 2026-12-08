@@ -19,17 +19,18 @@ test('só um menu aberto de cada vez (menu principal e Ações das contas)', asy
   }
   const submenu = (nome: string) => menu.locator('.menu__link--botao', { hasText: nome })
 
-  // Abrir «Inserir» e depois «Ver»: o «Inserir» fecha.
+  // Abrir «Ver / Inserir» e depois «Conta»: o «Ver / Inserir» fecha.
+  const verInserir = menu.getByTestId('menu-ver-inserir')
   await abrirMenuPrincipal()
-  await submenu('Inserir').click()
-  await expect(submenu('Inserir')).toHaveAttribute('aria-expanded', 'true')
-  await submenu('Ver').click()
-  await expect(submenu('Ver')).toHaveAttribute('aria-expanded', 'true')
-  await expect(submenu('Inserir')).toHaveAttribute('aria-expanded', 'false')
+  await verInserir.click()
+  await expect(verInserir).toHaveAttribute('aria-expanded', 'true')
+  await submenu('Conta').click()
+  await expect(submenu('Conta')).toHaveAttribute('aria-expanded', 'true')
+  await expect(verInserir).toHaveAttribute('aria-expanded', 'false')
   await expect(menu.locator('.menu__submenu')).toHaveCount(1)
-  // «Idioma» também fecha o «Ver».
+  // «Idioma» também fecha a «Conta».
   await submenu('Idioma').click()
-  await expect(submenu('Ver')).toHaveAttribute('aria-expanded', 'false')
+  await expect(submenu('Conta')).toHaveAttribute('aria-expanded', 'false')
   await expect(menu.locator('.menu__submenu')).toHaveCount(1)
 
   // Fechar o painel do menu (o submenu «Idioma» fica marcado como aberto) e abrir
@@ -42,9 +43,47 @@ test('só um menu aberto de cada vez (menu principal e Ações das contas)', asy
 
   // E abrir um submenu do menu principal fecha o menu «Ações».
   await abrirMenuPrincipal()
-  await submenu('Inserir').click()
-  await expect(submenu('Inserir')).toHaveAttribute('aria-expanded', 'true')
+  await verInserir.click()
+  await expect(verInserir).toHaveAttribute('aria-expanded', 'true')
   await expect(page.locator('.menu__lista')).toHaveCount(0)
+})
+
+test('menu «Ver / Inserir»: cada secção abre o Ver e tem o atalho «＋ Inserir»', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  const menu = page.locator('#menu-principal')
+  const abrir = async () => {
+    await page.locator('.topo__botao').click()
+    await menu.getByTestId('menu-ver-inserir').click()
+  }
+  await abrir()
+  // Um só submenu com as secções (já não há «Ver» e «Inserir» separados).
+  await expect(menu.getByTestId('menu-ver-inserir')).toContainText('Ver / Inserir')
+  await expect(menu.locator('.menu__link--botao', { hasText: /^\s*Inserir\s*$/ })).toHaveCount(0)
+  const seccoes = menu.locator('.menu__seccao')
+  await expect(seccoes).toHaveCount(6)
+  for (const [nome, ver, inserir] of [
+    ['Plano', '/planos', '/planos/inserir'],
+    ['Contas', '/contas', '/contas/inserir'],
+    ['Rendimentos', '/rendimentos', '/rendimentos/inserir'],
+    ['Gastos', '/gastos', '/gastos/inserir'],
+    ['Câmbios', '/cambios', '/cambios/inserir'],
+  ] as const) {
+    const linha = seccoes.filter({ hasText: nome })
+    await expect(linha.locator(`a[href="${ver}"]`), nome).toBeVisible()
+    await expect(linha.locator(`a[href="${inserir}"]`), nome).toContainText('Inserir')
+  }
+  // Desafios: ver e inserir na mesma página, sem atalho.
+  await expect(seccoes.filter({ hasText: 'Desafio' }).locator('.menu__inserir')).toHaveCount(0)
+
+  // O atalho abre o Inserir; o nome da secção abre o Ver.
+  await seccoes.filter({ hasText: 'Gastos' }).locator('.menu__inserir').click()
+  await expect(page).toHaveURL(/\/gastos\/inserir$/)
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  await abrir()
+  await seccoes.filter({ hasText: 'Contas' }).locator('a[href="/contas"]').click()
+  await expect(page).toHaveURL(/\/contas$/)
 })
 
 test('menu «Ações» de uma conta abre ao centro, com o nome da conta, e fecha ao clicar fora', async ({ page }) => {

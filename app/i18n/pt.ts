@@ -838,7 +838,7 @@ export const pt = {
   'informacao.guia.login.2': 'Escolhe <strong>Criar conta</strong> e escreve o teu nome, o email, uma password (mínimo 8 caracteres, duas vezes) e um nome para este dispositivo. Carrega em <strong>Criar conta</strong>.',
   'informacao.guia.login.3': 'Entras no <strong>Painel</strong>. Ainda está vazio: segue os passos seguintes.',
   'informacao.guia.contas.titulo': 'Criar as contas bancárias',
-  'informacao.guia.contas.1': 'Abre o <strong>Menu</strong> → <strong>Inserir</strong> → <strong>Contas</strong>.',
+  'informacao.guia.contas.1': 'Abre o <strong>Menu</strong> → <strong>Ver / Inserir</strong> e toca em <strong>＋ Inserir</strong> ao lado de <strong>Contas</strong>.',
   'informacao.guia.contas.2': 'Escolhe o tipo <strong>Ordem</strong> e a moeda e escreve o nome, o IBAN e o saldo atual. Carrega em <strong>Criar conta</strong>.',
   'informacao.guia.contas.3': 'A conta aparece em <strong>Contas bancárias</strong>, com o resumo por categoria. Repete para as outras contas (Poupança, Investimento, Refeição ou Carteira).',
   'informacao.guia.plano.titulo': 'Criar o plano do mês',
