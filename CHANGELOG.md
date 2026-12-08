@@ -1,3 +1,10 @@
+# [0.92.0](https://github.com/derson26/personal_management/compare/v0.91.0...v0.92.0) (2026-12-08)
+
+
+### Features
+
+* enviar o dashboard por email e PDF do Desafio ([#107](https://github.com/derson26/personal_management/issues/107)) ([6151314](https://github.com/derson26/personal_management/commit/61513146de07d023404adb21859785cf5390381b))
+
 # [0.91.0](https://github.com/derson26/personal_management/compare/v0.90.0...v0.91.0) (2026-12-08)
 
 
