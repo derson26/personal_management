@@ -478,6 +478,7 @@ export const de: Record<ChaveMensagem, string> = {
   'gastos.erroMes': 'Wähle den Monat der Ausgabe.',
   'gastos.erroContaDebitar': 'Wähle das zu belastende Konto.',
   'gastos.analiseTitulo': 'Ausgaben-Analyse',
+  'gastos.painelTitulo': "Ausgaben im Überblick",
   'gastos.porPlano': 'Ausgaben pro Plan',
   'gastos.totalGasto': 'Gesamtausgaben',
   'gastos.mediaPorGasto': 'Durchschnitt pro Ausgabe',

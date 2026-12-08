@@ -480,6 +480,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'gastos.erroMes': 'Choisis le mois de la dépense.',
   'gastos.erroContaDebitar': 'Choisis le compte à débiter.',
   'gastos.analiseTitulo': 'Analyse des dépenses',
+  'gastos.painelTitulo': "Résumé des dépenses",
   'gastos.porPlano': 'Dépenses par plan',
   'gastos.totalGasto': 'Total dépensé',
   'gastos.mediaPorGasto': 'Moyenne par dépense',

@@ -1,6 +1,6 @@
 import { expect, test } from './ajudantes'
 
-test('painel › Analisar › Contas: o cabeçalho mostra o total das contas da moeda', async ({ page }) => {
+test('painel › Analisar › Contas: o painel da Análise de Contas, com o total das contas da moeda', async ({ page }) => {
   await page.goto('/')
   await page.waitForLoadState('networkidle')
   await page.evaluate(async () => {
@@ -27,5 +27,10 @@ test('painel › Analisar › Contas: o cabeçalho mostra o total das contas da 
   await page.selectOption('#p-plano', '11-2026|EUR')
   await page.selectOption('#p-modo', 'Contas')
   // 1000 + 500 + 200 + 300 = 2000 €.
-  await expect(page.getByTestId('painel-total-contas')).toContainText('2000,00')
+  const painel = page.getByTestId('analise-contas')
+  await expect(painel.getByTestId('analise-total-geral')).toContainText('2000,00')
+  await expect(painel.getByTestId('painel-indicador-total-geral')).toBeVisible()
+  // Sem seletor de moeda próprio (o Painel já o tem) e com Descarregar PDF / Imprimir.
+  await expect(painel.locator('.seletor-moeda')).toHaveCount(0)
+  await expect(painel.getByTestId('pdf-imprimir')).toBeVisible()
 })
