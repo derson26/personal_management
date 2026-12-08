@@ -1,3 +1,10 @@
+# [0.90.0](https://github.com/derson26/personal_management/compare/v0.89.0...v0.90.0) (2026-12-08)
+
+
+### Features
+
+* **desafio:** juros do ano e o que falta no cartão da variação; contas no fim ([#105](https://github.com/derson26/personal_management/issues/105)) ([83c046a](https://github.com/derson26/personal_management/commit/83c046aafa46b71cf5d59921dcfa3136c4af315e))
+
 # [0.89.0](https://github.com/derson26/personal_management/compare/v0.88.0...v0.89.0) (2026-12-08)
 
 
