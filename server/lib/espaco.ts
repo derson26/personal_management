@@ -11,6 +11,7 @@
  * confirma a versão (`WHERE versao = $anterior`), por isso duas instâncias do
  * servidor nunca se sobrepõem em silêncio.
  */
+import { cifrarDados, decifrarDados } from './cifra-dados'
 import initSqlJs, { type Database, type SqlJsStatic } from 'sql.js'
 import { SCHEMA_SQL } from '../../app/db/schema'
 import { criarContextoSqlJs } from '../../app/db/contexto-sqljs'
@@ -117,14 +118,17 @@ async function carregar(idEspaco: number): Promise<EmCache> {
   const { rows } = await ligacao.consulta('SELECT dados FROM espacos WHERE id = $1', [idEspaco])
   const dados = rows[0]?.dados as Uint8Array | null
   emCache?.db.close()
-  const { db, alterado } = abrirComMigracoes(await obterSql(), dados ? new Uint8Array(dados) : null)
+  const { db, alterado } = abrirComMigracoes(
+    await obterSql(),
+    dados ? decifrarDados(new Uint8Array(dados), idEspaco) : null,
+  )
   const novo = { db, versao }
   // As migrações mudaram dados (ex.: a fotografia «Antes» da poupança do plano):
   // grava já como nova versão, para ficar fixa e o browser descarregar a fotografia.
   if (alterado && dados) {
     const { rows: r } = await ligacao.consulta(
       'UPDATE espacos SET dados = $1, versao = versao + 1, atualizado_em = now() WHERE id = $2 AND versao = $3 RETURNING versao',
-      [exportar(db), idEspaco, versao],
+      [cifrarDados(exportar(db), idEspaco), idEspaco, versao],
     )
     if (r[0]) novo.versao = Number(r[0].versao)
   }
@@ -134,7 +138,8 @@ async function carregar(idEspaco: number): Promise<EmCache> {
 
 /** Grava a nova versão (com verificação otimista) e faz um backup automático se for altura. */
 async function gravar(idEspaco: number, atual: EmCache, idUtilizador: number): Promise<number> {
-  const bytes = exportar(atual.db)
+  // Cifrado com a chave do servidor (PM_CHAVE_DADOS): no Postgres nunca fica em claro.
+  const bytes = cifrarDados(exportar(atual.db), idEspaco)
   const ligacao = await bd()
   const novaVersao = await ligacao.transacao(async (consulta) => {
     const { rows } = await consulta(
@@ -385,7 +390,7 @@ export async function restaurarBackup(idEspaco: number, idUtilizador: number, id
     idEspaco,
   ])
   if (!rows[0]) throw new ErroHttp(404, 'Backup não encontrado.')
-  return substituirDados(idEspaco, idUtilizador, new Uint8Array(rows[0].dados as Uint8Array))
+  return substituirDados(idEspaco, idUtilizador, decifrarDados(new Uint8Array(rows[0].dados as Uint8Array), idEspaco))
 }
 
 /** Valida e normaliza o corpo de uma operação vinda do cliente. */
