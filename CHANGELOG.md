@@ -1,3 +1,10 @@
+# [0.87.0](https://github.com/derson26/personal_management/compare/v0.86.0...v0.87.0) (2026-12-08)
+
+
+### Features
+
+* **seguranca:** encriptar em repouso os dados dos espaços (AES-256-GCM) ([#102](https://github.com/derson26/personal_management/issues/102)) ([6a799e3](https://github.com/derson26/personal_management/commit/6a799e32954a55d05da91a24fb06827ff6cab527))
+
 # [0.86.0](https://github.com/derson26/personal_management/compare/v0.85.0...v0.86.0) (2026-12-08)
 
 
