@@ -91,6 +91,62 @@ async function mudarPassword() {
   }
 }
 
+/**
+ * Sem a password atual: envia um código de 6 dígitos para o email da conta e
+ * define a nova password com ele (`/api/conta/password-codigo`).
+ */
+const modoCodigo = ref(false)
+const codigoEnviado = ref(false)
+const formCodigo = reactive({ codigo: '', nova: '', confirmar: '' })
+
+function abrirModoCodigo(abrir: boolean) {
+  limparAvisos()
+  modoCodigo.value = abrir
+  codigoEnviado.value = false
+  formCodigo.codigo = ''
+  formCodigo.nova = ''
+  formCodigo.confirmar = ''
+}
+
+async function enviarCodigo() {
+  limparAvisos()
+  aProcessar.value = true
+  try {
+    await $fetch('/api/conta/password-codigo', { method: 'POST', body: { lingua: lingua.value } })
+    codigoEnviado.value = true
+    sucesso.value = t('conta.codigoEnviado', { email: conta.value?.utilizador.email ?? '' })
+  } catch (e) {
+    erro.value = mensagemDeErro(e)
+  } finally {
+    aProcessar.value = false
+  }
+}
+
+async function confirmarCodigo() {
+  limparAvisos()
+  if (formCodigo.nova !== formCodigo.confirmar) {
+    erro.value = t('entrar.erroPasswordsDiferentes')
+    return
+  }
+  aProcessar.value = true
+  try {
+    await $fetch('/api/conta/password-codigo/confirmar', {
+      method: 'POST',
+      body: { codigo: formCodigo.codigo, nova: formCodigo.nova },
+    })
+    const eraTemporaria = conta.value?.utilizador.passwordTemporaria === true
+    abrirModoCodigo(false)
+    sucesso.value = t('conta.passwordAlterada')
+    await atualizarConta()
+    await carregarSessoes()
+    if (eraTemporaria) await escolherEspaco()
+  } catch (e) {
+    erro.value = mensagemDeErro(e)
+  } finally {
+    aProcessar.value = false
+  }
+}
+
 async function terminar(sessao: SessaoDispositivo) {
   limparAvisos()
   if (!(await confirmar(t('conta.confirmarTerminar', { dispositivo: sessao.dispositivo || sessao.browser })))) return
@@ -114,7 +170,7 @@ async function terminarSessao() {
     <p class="fraco">{{ conta?.utilizador.email }}</p>
   </section>
 
-  <Avisos :erro="erro" :sucesso="sucesso" />
+  <Avisos v-if="!modoCodigo" :erro="erro" :sucesso="sucesso" />
 
   <p v-if="conta?.utilizador.passwordTemporaria" class="aviso aviso--erro" data-testid="aviso-temporaria">
     {{ t('conta.passwordTemporaria') }}
@@ -133,25 +189,85 @@ async function terminarSessao() {
   <section class="cartao">
     <h2>{{ t('conta.mudarPassword') }}</h2>
     <p class="fraco">{{ t('conta.mudarPasswordDescricao') }}</p>
-    <form @submit.prevent="mudarPassword">
-      <div class="campo">
-        <label for="conta-atual">{{ t('conta.passwordAtual') }}</label>
-        <input id="conta-atual" v-model="formPassword.atual" type="password" autocomplete="current-password" required />
-      </div>
-      <div class="linha">
+    <template v-if="!modoCodigo">
+      <form @submit.prevent="mudarPassword">
         <div class="campo">
-          <label for="conta-nova">{{ t('conta.passwordNova') }}</label>
-          <input id="conta-nova" v-model="formPassword.nova" type="password" autocomplete="new-password" minlength="8" required />
+          <label for="conta-atual">{{ t('conta.passwordAtual') }}</label>
+          <input id="conta-atual" v-model="formPassword.atual" type="password" autocomplete="current-password" required />
         </div>
-        <div class="campo">
-          <label for="conta-confirmar">{{ t('entrar.confirmarPassword') }}</label>
-          <input id="conta-confirmar" v-model="formPassword.confirmar" type="password" autocomplete="new-password" minlength="8" required />
+        <div class="linha">
+          <div class="campo">
+            <label for="conta-nova">{{ t('conta.passwordNova') }}</label>
+            <input id="conta-nova" v-model="formPassword.nova" type="password" autocomplete="new-password" minlength="8" required />
+          </div>
+          <div class="campo">
+            <label for="conta-confirmar">{{ t('entrar.confirmarPassword') }}</label>
+            <input id="conta-confirmar" v-model="formPassword.confirmar" type="password" autocomplete="new-password" minlength="8" required />
+          </div>
         </div>
-      </div>
-      <button class="btn btn--primario" type="submit" :disabled="aProcessar || !online">
-        {{ t('conta.mudarPassword') }}
+        <button class="btn btn--primario" type="submit" :disabled="aProcessar || !online">
+          {{ t('conta.mudarPassword') }}
+        </button>
+      </form>
+      <p class="conta__esqueci">
+        <button class="btn-link" type="button" :disabled="!online" data-testid="esqueci-password-atual" @click="abrirModoCodigo(true)">
+          {{ t('conta.esqueciPasswordAtual') }}
+        </button>
+      </p>
+    </template>
+    <div v-else data-testid="password-por-codigo">
+      <Avisos :erro="erro" :sucesso="sucesso" />
+      <p class="fraco">{{ t('conta.codigoDescricao', { email: conta?.utilizador.email ?? '' }) }}</p>
+      <button
+        v-if="!codigoEnviado"
+        class="btn btn--primario"
+        type="button"
+        :disabled="aProcessar || !online"
+        data-testid="enviar-codigo"
+        @click="enviarCodigo"
+      >
+        {{ aProcessar ? t('entrar.aProcessar') : t('conta.enviarCodigo') }}
       </button>
-    </form>
+      <form v-else @submit.prevent="confirmarCodigo">
+        <div class="campo">
+          <label for="conta-codigo">{{ t('conta.codigo') }}</label>
+          <input
+            id="conta-codigo"
+            v-model="formCodigo.codigo"
+            class="conta__codigo"
+            type="text"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            pattern="[0-9 ]{6,7}"
+            maxlength="7"
+            required
+          />
+        </div>
+        <div class="linha">
+          <div class="campo">
+            <label for="conta-codigo-nova">{{ t('conta.passwordNova') }}</label>
+            <input id="conta-codigo-nova" v-model="formCodigo.nova" type="password" autocomplete="new-password" minlength="8" required />
+          </div>
+          <div class="campo">
+            <label for="conta-codigo-confirmar">{{ t('entrar.confirmarPassword') }}</label>
+            <input id="conta-codigo-confirmar" v-model="formCodigo.confirmar" type="password" autocomplete="new-password" minlength="8" required />
+          </div>
+        </div>
+        <div class="acoes">
+          <button class="btn btn--primario" type="submit" :disabled="aProcessar || !online" data-testid="confirmar-codigo">
+            {{ aProcessar ? t('entrar.aProcessar') : t('conta.definirPassword') }}
+          </button>
+          <button class="btn" type="button" :disabled="aProcessar || !online" data-testid="reenviar-codigo" @click="enviarCodigo">
+            {{ t('conta.reenviarCodigo') }}
+          </button>
+        </div>
+      </form>
+      <p class="conta__esqueci">
+        <button class="btn-link" type="button" data-testid="cancelar-codigo" @click="abrirModoCodigo(false)">
+          {{ t('conta.usarPasswordAtual') }}
+        </button>
+      </p>
+    </div>
   </section>
 
   <section class="cartao">
@@ -193,5 +309,31 @@ async function terminarSessao() {
 <style scoped>
 .badge {
   margin-left: 0.4rem;
+}
+
+.conta__esqueci {
+  margin: 0.75rem 0 0;
+}
+
+.btn-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--primaria);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+
+.btn-link:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.conta__codigo {
+  max-width: 10rem;
+  font-family: monospace;
+  font-size: 1.25rem;
+  letter-spacing: 0.3em;
 }
 </style>
