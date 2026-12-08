@@ -1,3 +1,10 @@
+# [0.91.0](https://github.com/derson26/personal_management/compare/v0.90.0...v0.91.0) (2026-12-08)
+
+
+### Features
+
+* **gastos:** página Gastos e Painel com o desenho em painel das análises ([#106](https://github.com/derson26/personal_management/issues/106)) ([6e61749](https://github.com/derson26/personal_management/commit/6e61749dcdb2196fef67a6a4d3f0fcdf1405d3c7))
+
 # [0.90.0](https://github.com/derson26/personal_management/compare/v0.89.0...v0.90.0) (2026-12-08)
 
 
