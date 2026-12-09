@@ -1,3 +1,10 @@
+# [0.95.0](https://github.com/derson26/personal_management/compare/v0.94.2...v0.95.0) (2026-12-09)
+
+
+### Features
+
+* **acoes:** país da cotação, bolsa e código em selects encadeados ([#113](https://github.com/derson26/personal_management/issues/113)) ([4782854](https://github.com/derson26/personal_management/commit/478285497b68c3b57056e24a20b58e581060af42))
+
 ## [0.94.2](https://github.com/derson26/personal_management/compare/v0.94.1...v0.94.2) (2026-12-09)
 
 
