@@ -13,7 +13,7 @@ test('sem sessão, o menu mostra só o idioma e a Informação, que tem o botão
   const menu = page.locator('#menu-principal')
   await expect(menu.getByText('Informação')).toBeVisible()
   await expect(menu.getByText('Idioma')).toBeVisible()
-  for (const escondido of ['Painel', 'Ver / Inserir', 'Atualizar']) {
+  for (const escondido of ['Painel', 'Finanças', 'Atualizar']) {
     await expect(menu.getByText(escondido, { exact: true })).toHaveCount(0)
   }
   // A secção "O que é" explica a ordem de utilização (6 passos, a começar pelo login).

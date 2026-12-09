@@ -29,15 +29,17 @@ into `main`.
     sessão, o menu mostra só o idioma e a Informação (que tem um botão **Login** no
     topo, para `/entrar`).
   - `app/components/SubNav.vue` - abas Ver/Inserir de cada secção.
-  - **Menu «Ver / Inserir»** (`NavApp.vue`, `data-testid="menu-ver-inserir"`): um só
-    submenu com as secções (Plano, Contas, Rendimentos, Gastos, Câmbios, Desafios;
+  - **Menu «Finanças»** (antes «Ver / Inserir»; `NavApp.vue`, chave `nav.financas`,
+    ícone 💼, `data-testid="menu-ver-inserir"`): um só submenu com as secções (Plano, Contas, Rendimentos, Gastos, Câmbios, Desafios;
     `.menu__seccao`). O nome abre o Ver da secção e, ao lado, os botões **👁 Ver**
     (`.menu__ver`, `data-testid="menu-ver"`, também abre o Ver — só para ser mais
     evidente) e **＋ Inserir** (`.menu__inserir`) abre o Inserir; os Desafios só têm o
     Ver (Ver e Inserir na mesma página; um `.menu__inserir--vazio` invisível mantém os
-    botões alinhados). Substitui os antigos submenus «Ver» e «Inserir».
+    botões alinhados). O nome de cada secção nunca passa por baixo dos botões (menu de
+    22rem a partir de 768 px; «…» se ainda assim não couber; teste em `menus.spec.ts`
+    a 320/375/768/1280 px). Substitui os antigos submenus «Ver» e «Inserir».
   - **Um menu aberto de cada vez**: os submenus do menu principal (Idioma,
-    Ver / Inserir, Conta — estado único `submenu` em `NavApp.vue`) e os menus «Ações» de
+    Finanças, Conta — estado único `submenu` em `NavApp.vue`) e os menus «Ações» de
     `/contas` registam-se em `useMenuAberto(grupo, fechar)`
     (`app/composables/useMenuAberto.ts`): abrir um fecha o que estava aberto, mesmo
     noutro componente. Clicar fora do cabeçalho fecha o submenu aberto.
@@ -304,7 +306,7 @@ into `main`.
   `gastos/analise.vue`, `rendimentos/analise.vue`) e o das ações usam
   `{ quebrarLinhas: true }`: textos e títulos das colunas aparecem completos
   (continuam na linha seguinte), sem «…».
-- **Câmbios** (`/cambios`, menu Ver / Inserir › Câmbios; `cambios.vue` +
+- **Câmbios** (`/cambios`, menu Finanças › Câmbios; `cambios.vue` +
   `cambios/index.vue` e `cambios/inserir.vue`): as taxas de câmbio do utilizador, na
   mesma tabela `Taxa_Cambio` da Análise integrada («1 `sigla_destino` = `valor`
   `sigla_moeda`»). **Ver** lista cada câmbio (`cambio-texto`, com o inverso e a data)

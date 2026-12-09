@@ -19,7 +19,7 @@ test('só um menu aberto de cada vez (menu principal e Ações das contas)', asy
   }
   const submenu = (nome: string) => menu.locator('.menu__link--botao', { hasText: nome })
 
-  // Abrir «Ver / Inserir» e depois «Conta»: o «Ver / Inserir» fecha.
+  // Abrir «Finanças» e depois «Conta»: o «Finanças» fecha.
   const verInserir = menu.getByTestId('menu-ver-inserir')
   await abrirMenuPrincipal()
   await verInserir.click()
@@ -48,7 +48,7 @@ test('só um menu aberto de cada vez (menu principal e Ações das contas)', asy
   await expect(page.locator('.menu__lista')).toHaveCount(0)
 })
 
-test('menu «Ver / Inserir»: cada secção abre o Ver e tem o atalho «＋ Inserir»', async ({ page }) => {
+test('menu «Finanças»: cada secção abre o Ver e tem o atalho «＋ Inserir»', async ({ page }) => {
   await page.goto('/')
   await page.waitForLoadState('networkidle')
   const menu = page.locator('#menu-principal')
@@ -58,7 +58,9 @@ test('menu «Ver / Inserir»: cada secção abre o Ver e tem o atalho «＋ Inse
   }
   await abrir()
   // Um só submenu com as secções (já não há «Ver» e «Inserir» separados).
-  await expect(menu.getByTestId('menu-ver-inserir')).toContainText('Ver / Inserir')
+  // O submenu chama-se «Finanças» (antes «Ver / Inserir»).
+  await expect(menu.getByTestId('menu-ver-inserir')).toHaveText(/Finanças/)
+  await expect(menu.getByTestId('menu-ver-inserir')).not.toContainText('Ver / Inserir')
   await expect(menu.locator('.menu__link--botao', { hasText: /^\s*Inserir\s*$/ })).toHaveCount(0)
   const seccoes = menu.locator('.menu__seccao')
   await expect(seccoes).toHaveCount(6)
@@ -131,7 +133,7 @@ test('menu «Ações» de uma conta abre ao centro, com o nome da conta, e fecha
 })
 
 for (const largura of [320, 375, 768, 1280]) {
-  test(`menu «Ver / Inserir» a ${largura}px: o nome da secção não passa por baixo dos botões`, async ({ page }) => {
+  test(`menu «Finanças» a ${largura}px: o nome da secção não passa por baixo dos botões`, async ({ page }) => {
     await page.setViewportSize({ width: largura, height: 900 })
     await page.goto('/')
     await page.waitForLoadState('networkidle')
