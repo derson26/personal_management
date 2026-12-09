@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { converterParaConta, filtrarAcoes, moedaDaAcao, ordenarAcoes, resumoCarteira, setaVariacao, textoVariacaoPreco, variacaoPreco } from '../../app/utils/acoes'
+import { converterParaConta, filtrarAcoes, moedaDaAcao, ordenarAcoes, resumoCarteira, setaVariacao, textoBolsa, textoVariacaoPreco, variacaoPreco } from '../../app/utils/acoes'
 
 const base = { isin: null, estrategia: null, tipo: 'Ação' }
 const acoes = [
-  { ...base, id_posicao: 1, nome: 'zeta', ticker: 'Z' },
+  { ...base, id_posicao: 1, nome: 'zeta', ticker: 'Z', pais: 'Portugal', bolsa_nome: 'Euronext Lisboa', bolsa_codigo: 'XLIS' },
   { ...base, id_posicao: 2, nome: 'Água', ticker: 'A', tipo: 'ETF', isin: 'IE00B4L5Y983', estrategia: 'Manter' },
   { ...base, id_posicao: 3, nome: null, ticker: 'MSFT', estrategia: 'Acumular' },
   { ...base, id_posicao: 4, nome: 'apple', ticker: 'AAPL', tipo: 'Obrigação', capitalizacao: 'Mega Cap' },
@@ -23,6 +23,11 @@ describe('filtrarAcoes', () => {
     expect(filtrarAcoes(acoes, 'agua').map((a) => a.id_posicao)).toEqual([2])
     expect(filtrarAcoes(acoes, 'PL').map((a) => a.id_posicao)).toEqual([4])
     expect(filtrarAcoes(acoes, 'msf').map((a) => a.id_posicao)).toEqual([3])
+  })
+  it('pesquisa pelo país e pela bolsa (nome ou código)', () => {
+    expect(filtrarAcoes(acoes, 'portugal').map((a) => a.id_posicao)).toEqual([1])
+    expect(filtrarAcoes(acoes, 'euronext').map((a) => a.id_posicao)).toEqual([1])
+    expect(filtrarAcoes(acoes, 'xlis').map((a) => a.id_posicao)).toEqual([1])
   })
   it('pesquisa pelo ISIN', () => {
     expect(filtrarAcoes(acoes, 'ie00b4').map((a) => a.id_posicao)).toEqual([2])
@@ -92,5 +97,14 @@ describe('resumoCarteira / setaVariacao', () => {
 
   it('setas', () => {
     expect([setaVariacao(5), setaVariacao(-1), setaVariacao(0)]).toEqual(['↑', '↓', '→'])
+  })
+})
+
+describe('textoBolsa', () => {
+  it('junta o nome e o código da bolsa, ou mostra o que houver', () => {
+    expect(textoBolsa({ bolsa_nome: 'NASDAQ', bolsa_codigo: 'XNAS' })).toBe('NASDAQ (XNAS)')
+    expect(textoBolsa({ bolsa_nome: 'NASDAQ', bolsa_codigo: null })).toBe('NASDAQ')
+    expect(textoBolsa({ bolsa_nome: ' ', bolsa_codigo: 'XNAS' })).toBe('XNAS')
+    expect(textoBolsa({})).toBe('')
   })
 })

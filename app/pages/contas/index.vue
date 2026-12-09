@@ -4,7 +4,7 @@ import { investir, resgatar, anularTransferencia } from '~/db/cliente'
 import { calcularMovimentosProtegidos } from '~/utils/dominio'
 import { gerarPdfAnalise, nomeAnalise, type LinhaAnalise } from '~/utils/analise'
 import { gerarPdfContas } from '~/utils/pdf-contas'
-import { converterParaConta, filtrarAcoes, moedaDaAcao, ordenarAcoes } from '~/utils/acoes'
+import { converterParaConta, filtrarAcoes, moedaDaAcao, ordenarAcoes, textoBolsa } from '~/utils/acoes'
 import { corDoTipoHex, indicadoresContas, tomDaVariacao, tomDoValor } from '~/utils/painel-contas'
 
 const { t } = useI18n()
@@ -430,6 +430,7 @@ async function gerarPdfAcoes(conta: Conta): Promise<Uint8Array> {
     paqvh: '',
     estrategia: '',
     capitalizacao: '',
+    bolsa: '',
   }
   const linhas: LinhaAnalise[] = posicoes.map((p) => ({
     nome: p.nome || p.ticker,
@@ -445,6 +446,8 @@ async function gerarPdfAcoes(conta: Conta): Promise<Uint8Array> {
     paqvh: valorDaAcao(p.preco_venda_hoje, p),
     estrategia: textoEstrategia(p.estrategia),
     capitalizacao: p.capitalizacao || '—',
+    // País e bolsa numa só coluna (o A4 na horizontal já vai cheio).
+    bolsa: [p.pais, textoBolsa(p)].filter(Boolean).join(' · ') || '—',
   }))
   const total = formatarNumero(totalUnidades(conta.id_conta), 4)
   linhas.push(vazio, {
@@ -482,10 +485,11 @@ async function gerarPdfAcoes(conta: Conta): Promise<Uint8Array> {
       { rotulo: t('comum.moeda'), chave: 'moeda', peso: 1.3, alinharDireita: false },
       { rotulo: t('contas.precoMedio'), chave: 'precoMedio', peso: 1.5, alinharDireita: true },
       { rotulo: t('contas.precoUltimo'), chave: 'ultimo', peso: 1.5, alinharDireita: true },
-      { rotulo: t('contas.variacaoPreco'), chave: 'variacao', peso: 1.5, alinharDireita: true },
+      { rotulo: t('contas.variacaoPreco'), chave: 'variacao', peso: 1.9, alinharDireita: true },
       { rotulo: t('contas.paqvhCurto'), chave: 'paqvh', peso: 1.5, alinharDireita: true },
       { rotulo: t('contas.estrategia'), chave: 'estrategia', peso: 1.1, alinharDireita: false },
       { rotulo: t('contas.capitalizacao'), chave: 'capitalizacao', peso: 1.1, alinharDireita: false },
+      { rotulo: `${t('contas.pais')} · ${t('contas.bolsa')}`, chave: 'bolsa', peso: 1.6, alinharDireita: false },
     ],
     linhas,
     `${conta.nome}${iban ? ` · ${iban}` : ''} · ${conta.moeda} · ${posicoes.length} · ${t('contas.totalUnidades', { quantidade: total })}`,
@@ -1239,6 +1243,11 @@ async function apagarPosicao(posicao: PosicaoInvestimento) {
                 <template v-if="posicao.industria">{{ posicao.industria }} · </template>
                 {{ formatarNumero(posicao.quantidade, 4) }} {{ t('contas.unidades') }}
               </small>
+              <small v-if="posicao.pais || textoBolsa(posicao)" class="fraco" data-testid="acao-bolsa">
+                <template v-if="posicao.pais">{{ t('contas.pais') }}: {{ posicao.pais }}</template>
+                <template v-if="posicao.pais && textoBolsa(posicao)"> · </template>
+                <template v-if="textoBolsa(posicao)">{{ t('contas.bolsa') }}: {{ textoBolsa(posicao) }}</template>
+              </small>
               <small
                 v-if="
                   posicao.preco_medio !== null ||
@@ -1401,6 +1410,18 @@ async function apagarPosicao(posicao: PosicaoInvestimento) {
               <span v-if="acaoAVer.capitalizacao" class="badge">{{ acaoAVer.capitalizacao }}</span>
               <template v-else>—</template>
             </dd>
+          </div>
+          <div class="detalhe__linha">
+            <dt>{{ t('contas.pais') }}</dt>
+            <dd data-testid="acao-pais">{{ acaoAVer.pais || '—' }}</dd>
+          </div>
+          <div class="detalhe__linha">
+            <dt>{{ t('contas.bolsaNome') }}</dt>
+            <dd data-testid="acao-bolsa-nome">{{ acaoAVer.bolsa_nome || '—' }}</dd>
+          </div>
+          <div class="detalhe__linha">
+            <dt>{{ t('contas.bolsaCodigo') }}</dt>
+            <dd data-testid="acao-bolsa-codigo">{{ acaoAVer.bolsa_codigo || '—' }}</dd>
           </div>
           <div v-if="contaDaAcaoAVer" class="detalhe__linha">
             <dt>{{ t('contas.contaInvestimento') }}</dt>

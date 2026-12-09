@@ -31,9 +31,11 @@ into `main`.
   - `app/components/SubNav.vue` - abas Ver/Inserir de cada secção.
   - **Menu «Ver / Inserir»** (`NavApp.vue`, `data-testid="menu-ver-inserir"`): um só
     submenu com as secções (Plano, Contas, Rendimentos, Gastos, Câmbios, Desafios;
-    `.menu__seccao`). O nome abre o Ver da secção e, ao lado, o atalho **＋ Inserir**
-    (`.menu__inserir`) abre o Inserir; os Desafios não têm atalho (Ver e Inserir na
-    mesma página). Substitui os antigos submenus «Ver» e «Inserir».
+    `.menu__seccao`). O nome abre o Ver da secção e, ao lado, os botões **👁 Ver**
+    (`.menu__ver`, `data-testid="menu-ver"`, também abre o Ver — só para ser mais
+    evidente) e **＋ Inserir** (`.menu__inserir`) abre o Inserir; os Desafios só têm o
+    Ver (Ver e Inserir na mesma página; um `.menu__inserir--vazio` invisível mantém os
+    botões alinhados). Substitui os antigos submenus «Ver» e «Inserir».
   - **Um menu aberto de cada vez**: os submenus do menu principal (Idioma,
     Ver / Inserir, Conta — estado único `submenu` em `NavApp.vue`) e os menus «Ações» de
     `/contas` registam-se em `useMenuAberto(grupo, fechar)`
@@ -546,6 +548,13 @@ into `main`.
   Large Cap, Mega Cap; NULL = sem; migração `migrarCapitalizacaoPosicao`): opcional;
   aparece na lista (`acao-capitalizacao`), no Ver (`acao-capitalizacao-detalhe`), no PDF
   e na pesquisa; `transferirAcoes` copia-a.
+  **País e bolsa de negociação** (`pais`, `bolsa_nome`, `bolsa_codigo`, texto livre,
+  todos opcionais; migração `migrarBolsaPosicao`): componente `CamposBolsaAcao.vue`
+  (ids `<prefixo>-pais`, `<prefixo>-bolsa-nome`, `<prefixo>-bolsa-codigo`), nos dois
+  formulários de ação, a seguir à data de compra/ISIN. Aparecem na lista
+  (`acao-bolsa`: «País: … · Bolsa: NASDAQ (XNAS)», `textoBolsa` em
+  `app/utils/acoes.ts`), no Ver (`acao-pais`, `acao-bolsa-nome`, `acao-bolsa-codigo`),
+  no PDF (coluna «País · Bolsa») e na pesquisa; `transferirAcoes` copia-os.
   **Moeda do ativo** (`Posicao_Investimento.sigla_da_moeda` e `taxa_cambio`, migração
   `migrarMoedaPosicao`): o mesmo componente tem o select `<prefixo>-moeda` (lista de
   moedas como no plano; por omissão a da conta). Se a moeda for diferente da conta

@@ -186,7 +186,11 @@ CREATE TABLE IF NOT EXISTS Posicao_Investimento (
   sigla_da_moeda TEXT,
   taxa_cambio REAL CHECK (taxa_cambio IS NULL OR taxa_cambio > 0),
   -- Capitalização de mercado do ativo (opcional).
-  capitalizacao TEXT CHECK (capitalizacao IS NULL OR capitalizacao IN ('Nano Cap', 'Micro Cap', 'Small Cap', 'Mid Cap', 'Large Cap', 'Mega Cap'))
+  capitalizacao TEXT CHECK (capitalizacao IS NULL OR capitalizacao IN ('Nano Cap', 'Micro Cap', 'Small Cap', 'Mid Cap', 'Large Cap', 'Mega Cap')),
+  -- País do ativo e bolsa de negociação (nome e código, ex.: NASDAQ / XNAS); opcionais.
+  pais TEXT,
+  bolsa_nome TEXT,
+  bolsa_codigo TEXT
 );
 
 -- Extrato de movimentos bancários de uma Conta (livro-razão).

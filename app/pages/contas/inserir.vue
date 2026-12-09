@@ -46,6 +46,9 @@ const formAcao = reactive({
   preco_ultimo: null as number | null,
   estrategia: '',
   capitalizacao: '',
+  pais: '',
+  bolsa_nome: '',
+  bolsa_codigo: '',
   /** Moeda do ativo ('' = a da conta) e taxa de câmbio manual para a moeda da conta. */
   sigla_da_moeda: '',
   taxa_cambio: null as number | null,
@@ -243,6 +246,9 @@ async function guardarAcao() {
     preco_ultimo: formAcao.preco_ultimo === null ? null : paraCentimos(formAcao.preco_ultimo),
     estrategia: formAcao.estrategia || null,
     capitalizacao: formAcao.capitalizacao || null,
+    pais: formAcao.pais.trim() || null,
+    bolsa_nome: formAcao.bolsa_nome.trim() || null,
+    bolsa_codigo: formAcao.bolsa_codigo.trim() || null,
     sigla_da_moeda: siglaAtivo,
     taxa_cambio: outraMoeda ? Number(formAcao.taxa_cambio) : null,
   }
@@ -261,6 +267,9 @@ async function guardarAcao() {
     formAcao.preco_ultimo = null
     formAcao.estrategia = ''
     formAcao.capitalizacao = ''
+    formAcao.pais = ''
+    formAcao.bolsa_nome = ''
+    formAcao.bolsa_codigo = ''
   } catch (e) {
     erro.value = mensagemDeErro(e)
   } finally {
@@ -390,6 +399,13 @@ async function guardarAcao() {
             <input id="acao-data" v-model="formAcao.data_compra" type="date" :max="dataHoje()" />
           </div>
         </div>
+
+        <CamposBolsaAcao
+          v-model:pais="formAcao.pais"
+          v-model:bolsa-nome="formAcao.bolsa_nome"
+          v-model:bolsa-codigo="formAcao.bolsa_codigo"
+          prefixo="acao"
+        />
 
         <CamposEstrategiaAcao
           v-model:preco-medio="formAcao.preco_medio"

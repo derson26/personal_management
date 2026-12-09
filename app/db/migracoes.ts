@@ -425,6 +425,15 @@ export function migrarUltimoPrecoPosicao(db: Database): void {
   db.run('ALTER TABLE Posicao_Investimento ADD COLUMN preco_ultimo INTEGER CHECK (preco_ultimo IS NULL OR preco_ultimo >= 0)')
 }
 
+/** País do ativo e bolsa de negociação (nome e código) de cada ação; opcionais (NULL = sem). */
+export function migrarBolsaPosicao(db: Database): void {
+  const nomes = colunas(db, 'Posicao_Investimento')
+  if (!nomes.length) return
+  for (const coluna of ['pais', 'bolsa_nome', 'bolsa_codigo']) {
+    if (!nomes.includes(coluna)) db.run(`ALTER TABLE Posicao_Investimento ADD COLUMN ${coluna} TEXT`)
+  }
+}
+
 /** Tipos de rendimento que deixaram de ser rendimentos do plano (passam a movimentos do extrato). */
 export const TIPOS_RENDIMENTO_PARA_EXTRATO = ['Deposito', 'Transferência Bancária'] as const
 
@@ -478,6 +487,7 @@ export function garantirSchemaSync(db: Database, schemaSql: string): boolean {
   migrarMoedaPosicao(db)
   migrarCapitalizacaoPosicao(db)
   migrarUltimoPrecoPosicao(db)
+  migrarBolsaPosicao(db)
   const extrato = migrarRendimentosParaExtrato(db)
   const dadosAlterados = migrarPoupancaPlano(db) || planoMoeda || extrato
 

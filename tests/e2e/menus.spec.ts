@@ -70,20 +70,28 @@ test('menu «Ver / Inserir»: cada secção abre o Ver e tem o atalho «＋ Inse
     ['Câmbios', '/cambios', '/cambios/inserir'],
   ] as const) {
     const linha = seccoes.filter({ hasText: nome })
-    await expect(linha.locator(`a[href="${ver}"]`), nome).toBeVisible()
+    await expect(linha.locator(`a.menu__link[href="${ver}"]`), nome).toBeVisible()
     await expect(linha.locator(`a[href="${inserir}"]`), nome).toContainText('Inserir')
+    await expect(linha.getByTestId('menu-ver'), nome).toHaveAttribute('href', ver)
+    await expect(linha.getByTestId('menu-ver'), nome).toContainText('Ver')
   }
-  // Desafios: ver e inserir na mesma página, sem atalho.
-  await expect(seccoes.filter({ hasText: 'Desafio' }).locator('.menu__inserir')).toHaveCount(0)
+  // Desafios: ver e inserir na mesma página — só o botão «Ver», sem atalho.
+  const desafios = seccoes.filter({ hasText: 'Desafio' })
+  await expect(desafios.getByTestId('menu-ver')).toHaveAttribute('href', '/desafios')
+  await expect(desafios.locator('a.menu__inserir:not(.menu__ver)')).toHaveCount(0)
 
   // O atalho abre o Inserir; o nome da secção abre o Ver.
-  await seccoes.filter({ hasText: 'Gastos' }).locator('.menu__inserir').click()
+  await seccoes.filter({ hasText: 'Gastos' }).locator('a[href="/gastos/inserir"]').click()
   await expect(page).toHaveURL(/\/gastos\/inserir$/)
   await page.goto('/')
   await page.waitForLoadState('networkidle')
   await abrir()
-  await seccoes.filter({ hasText: 'Contas' }).locator('a[href="/contas"]').click()
+  await seccoes.filter({ hasText: 'Contas' }).locator('a.menu__link[href="/contas"]').click()
   await expect(page).toHaveURL(/\/contas$/)
+  // O botão «Ver» também abre o Ver.
+  await abrir()
+  await seccoes.filter({ hasText: 'Rendimentos' }).getByTestId('menu-ver').click()
+  await expect(page).toHaveURL(/\/rendimentos$/)
 })
 
 test('menu «Ações» de uma conta abre ao centro, com o nome da conta, e fecha ao clicar fora', async ({ page }) => {

@@ -550,6 +550,9 @@ describe('transferir ações entre contas de investimento', () => {
       preco_venda_hoje: 18000,
       estrategia: 'Acumular',
       capitalizacao: 'Large Cap',
+      pais: 'Estados Unidos',
+      bolsa_nome: 'NASDAQ',
+      bolsa_codigo: 'XNAS',
       preco_ultimo: 17000,
     }) as { id_posicao: number }
   }
@@ -583,12 +586,12 @@ describe('transferir ações entre contas de investimento', () => {
     // A parte que passa leva o preço médio, o último preço, o PAQVH, a estratégia e a capitalização.
     expect(
       ctx.consultar(
-        'SELECT preco_medio, preco_venda_hoje, preco_ultimo, estrategia, capitalizacao FROM Posicao_Investimento WHERE id_conta = ?',
+        'SELECT preco_medio, preco_venda_hoje, preco_ultimo, estrategia, capitalizacao, pais, bolsa_nome, bolsa_codigo FROM Posicao_Investimento WHERE id_conta = ?',
         [destino.id_conta],
       ),
     ).toEqual([
-      { preco_medio: 15000, preco_venda_hoje: 18000, preco_ultimo: 17000, estrategia: 'Acumular', capitalizacao: 'Large Cap' },
-      { preco_medio: 15000, preco_venda_hoje: 18000, preco_ultimo: 17000, estrategia: 'Acumular', capitalizacao: 'Large Cap' },
+      { preco_medio: 15000, preco_venda_hoje: 18000, preco_ultimo: 17000, estrategia: 'Acumular', capitalizacao: 'Large Cap', pais: 'Estados Unidos', bolsa_nome: 'NASDAQ', bolsa_codigo: 'XNAS' },
+      { preco_medio: 15000, preco_venda_hoje: 18000, preco_ultimo: 17000, estrategia: 'Acumular', capitalizacao: 'Large Cap', pais: 'Estados Unidos', bolsa_nome: 'NASDAQ', bolsa_codigo: 'XNAS' },
     ])
     // Não mexe em dinheiro.
     expect(ctx.consultar('SELECT COUNT(*) AS n FROM Movimento')[0]!.n).toBe(0)

@@ -530,6 +530,9 @@ export function transferirAcoes(
     preco_ultimo: number | null
     estrategia: string | null
     capitalizacao: string | null
+    pais: string | null
+    bolsa_nome: string | null
+    bolsa_codigo: string | null
     sigla_da_moeda: string | null
     taxa_cambio: number | null
   }
@@ -599,6 +602,9 @@ export function transferirAcoes(
         preco_ultimo: posicao.preco_ultimo,
         estrategia: posicao.estrategia,
         capitalizacao: posicao.capitalizacao,
+        pais: posicao.pais,
+        bolsa_nome: posicao.bolsa_nome,
+        bolsa_codigo: posicao.bolsa_codigo,
         ...moeda,
       })
     }

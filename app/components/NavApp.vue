@@ -156,7 +156,7 @@ function escolherLingua(nova: Lingua) {
           <span>{{ t('nav.painel') }}</span>
         </NuxtLink>
 
-        <!-- Ver / Inserir (submenu): as secções, cada uma com o atalho «＋ Inserir». -->
+        <!-- Ver / Inserir (submenu): as secções, cada uma com os botões «Ver» e «＋ Inserir». -->
         <button
           class="menu__link menu__link--botao"
           type="button"
@@ -180,6 +180,18 @@ function escolherLingua(nova: Lingua) {
               <span aria-hidden="true">{{ seccao.icone }}</span>
               <span>{{ t(seccao.rotulo) }}</span>
             </NuxtLink>
+            <!-- Botão «Ver» (o nome também abre o Ver; o botão torna-o evidente). -->
+            <NuxtLink
+              :to="seccao.to"
+              class="menu__inserir menu__ver"
+              :class="{ 'menu__inserir--ativo': verAtivo(seccao) }"
+              :aria-label="`${t('nav.ver')}: ${t(seccao.rotulo)}`"
+              data-testid="menu-ver"
+              @click="fecharTudo"
+            >
+              <span aria-hidden="true">👁</span>
+              <span>{{ t('nav.ver') }}</span>
+            </NuxtLink>
             <NuxtLink
               v-if="seccao.inserir"
               :to="seccao.inserir"
@@ -191,6 +203,11 @@ function escolherLingua(nova: Lingua) {
               <span aria-hidden="true">＋</span>
               <span>{{ t('nav.inserir') }}</span>
             </NuxtLink>
+            <!-- Sem Inserir (Desafios): espaço vazio para os botões ficarem alinhados. -->
+            <span v-else class="menu__inserir menu__inserir--vazio" aria-hidden="true">
+              <span>＋</span>
+              <span>{{ t('nav.inserir') }}</span>
+            </span>
           </div>
         </div>
 
