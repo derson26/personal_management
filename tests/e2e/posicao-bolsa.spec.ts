@@ -33,11 +33,11 @@ test('ação: país e bolsa de negociação (nome e código), opcionais — grav
   await page.selectOption('#posicao-pais', 'Portugal')
   await expect(page.locator('#posicao-bolsa-nome')).toHaveValue('Euronext Lisbon')
   await expect(page.locator('#posicao-bolsa-codigo')).toHaveValue('XLIS')
-  // Alemanha: uma bolsa com dois códigos (Xetra e Frankfurt) — o código fica por escolher.
+  // Alemanha: uma bolsa com três códigos (Xetra, Frankfurt e Tradegate) — o código fica por escolher.
   await page.selectOption('#posicao-pais', 'Alemanha')
   await expect(page.locator('#posicao-bolsa-nome')).toHaveValue('Bolsa de Frankfurt (Deutsche Börse / Xetra)')
   await expect(page.locator('#posicao-bolsa-codigo')).toHaveValue('')
-  await expect(page.locator('#posicao-bolsa-codigo option')).toHaveText(['— Escolha o código —', 'XETR — Xetra', 'XFRA — Börse Frankfurt'])
+  await expect(page.locator('#posicao-bolsa-codigo option')).toHaveText(['— Escolha o código —', 'XETR — Xetra', 'XFRA — Börse Frankfurt', 'XGAT — Tradegate'])
   // Estados Unidos: duas bolsas; o código segue a bolsa.
   await page.selectOption('#posicao-pais', 'Estados Unidos')
   await expect(page.locator('#posicao-bolsa-nome')).toHaveValue('')

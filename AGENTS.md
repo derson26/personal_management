@@ -558,7 +558,8 @@ into `main`.
   (`PAISES_BOLSAS`: país em português + ISO, região, bolsas e códigos MIC): «País da
   Cotação» (agrupado por região, nome na língua da app com `Intl.DisplayNames`,
   `nomePais`; grava-se sempre o nome em português) → «Nome da Bolsa» (as bolsas desse
-  país) → «Código da Bolsa» (os códigos dessa bolsa; ex.: Alemanha → XETR/XFRA). Só
+  país) → «Código da Bolsa» (os códigos dessa bolsa; ex.: Alemanha → XETR/XFRA/XGAT (Xetra, Börse Frankfurt, Tradegate); bolsas regionais
+  BRVM e ECSE repetidas em cada país que as partilha). Só
   mudam ao escolher (`aoEscolherPais`/`aoEscolherBolsa`): com uma só bolsa/código
   ficam escolhidos sozinhos e uma bolsa/código que não seja do país/bolsa novo é
   limpo. Sem país, os outros dois ficam desativados. Um valor antigo (texto livre)
