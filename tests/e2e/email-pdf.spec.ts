@@ -44,7 +44,7 @@ test('contas: o resumo por categoria também envia o PDF por email', async ({ pa
     await window.__db!.criar('contas', { moeda: 'Euro', sigla_da_moeda: 'EUR', tipo_de_conta: 'Ordem', iban_id: 'PT50', nome: 'Ordem', valor: 5000 })
   })
   await page.goto('/contas')
-  const resumo = page.locator('section.cartao', { hasText: 'Resumo por categoria' })
+  const resumo = page.getByTestId('painel-cabecalho')
   await resumo.getByTestId('pdf-email').click()
   await expect(resumo.getByTestId('pdf-email-estado')).toContainText(conta)
 })

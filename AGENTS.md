@@ -395,6 +395,16 @@ into `main`.
 - **PDF dos gastos** (`GastosLista.vue`: lista e painel): depois dos gastos e
   do total, as secções **Total por tipo** e **Total por subtipo** (`totaisPdf()`:
   n.º de gastos e total de cada um, ordenados pelo valor, e o total).
+- **Página das contas em painel** (`contas/index.vue`, como a Análise de Contas):
+  `PainelCabecalho` (título «Contas bancárias», moeda, n.º de contas e as ações Nova
+  conta, Análise, Análise integrada, Descarregar PDF, Imprimir e Enviar por email),
+  seletor de moeda, `PainelIndicadores` (`indicadoresContas`), o resumo por categoria
+  (`PainelResumoContas.vue`, partilhado com a Análise; `prefixo` dá os testids
+  `contas-resumo`/`contas-total-geral` e `analise-resumo`/`analise-total-geral`) e as
+  contas por tipo (`contas-grupo-<tipo>`, título `.painel-seccao` da cor do tipo com o
+  n.º): cada conta é um `.item--conta` com a faixa da cor do tipo (`--cor-conta`), o
+  saldo com o rótulo «Saldo» (`.painel-conta__saldo`), Extrato e Ações e, nas de
+  investimento, `painel-conta-carteira` (Carteira, Valor Atual, Variação e Total).
 - **Painel › Analisar › Contas** (`app/pages/index.vue`): o painel da Análise de Contas
   (`AnaliseContas.vue`, também usado em `contas/analise.vue`) da moeda do plano; o
   Total geral (`analise-total-geral`) soma saldo + carteira nas contas de investimento.

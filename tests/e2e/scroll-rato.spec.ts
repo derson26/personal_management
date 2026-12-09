@@ -13,9 +13,9 @@ test('a roda do rato desliza a página com o rato no centro do conteúdo', async
   await page.goto('/contas')
   await expect(page.getByTestId('conta')).toHaveCount(12)
 
-  // O ponto ao centro do ecrã está dentro de um cartão.
+  // O ponto ao centro do ecrã está dentro do conteúdo (cartão ou painel).
   const dentroDeCartao = await page.evaluate(
-    () => !!document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('.cartao'),
+    () => !!document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('.cartao, .painel'),
   )
   expect(dentroDeCartao).toBe(true)
 

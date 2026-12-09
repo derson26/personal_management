@@ -5,6 +5,7 @@ import { calcularMovimentosProtegidos } from '~/utils/dominio'
 import { gerarPdfAnalise, nomeAnalise, type LinhaAnalise } from '~/utils/analise'
 import { gerarPdfContas } from '~/utils/pdf-contas'
 import { converterParaConta, filtrarAcoes, moedaDaAcao, ordenarAcoes } from '~/utils/acoes'
+import { corDoTipoHex, indicadoresContas, tomDaVariacao, tomDoValor } from '~/utils/painel-contas'
 
 const { t } = useI18n()
 
@@ -36,28 +37,16 @@ const TITULOS_TIPO = computed<Record<string, string>>(() => ({
   Refeição: t('contas.tipoRefeicao'),
 }))
 
-/** Valor total de uma conta: saldo + valor atual (contas de investimento incluem a carteira). */
-function valorTotalDaConta(conta: Conta): number {
-  return ehContaInvestimento(conta) ? conta.valor + (conta.valor_atual ?? 0) : conta.valor
-}
-
 // Só as contas da moeda escolhida: os totais nunca misturam moedas.
 const { sigla } = useMoedaAtiva()
 const contasDaMoeda = computed(() => (lista.value ?? []).filter((c) => c.sigla_da_moeda === sigla.value))
 
-/** Total por tipo de conta (0 quando não existem contas dessa categoria). */
-const totalPorTipo = computed(() => {
-  const totais: Record<string, number> = {}
-  for (const tipo of ORDEM_TIPOS) totais[tipo] = 0
-  for (const conta of contasDaMoeda.value) {
-    totais[conta.tipo_de_conta] = (totais[conta.tipo_de_conta] ?? 0) + valorTotalDaConta(conta)
-  }
-  return totais
+/** Indicadores do painel (os mesmos da Análise de Contas e do PDF). */
+const indicadores = computed(() => indicadoresContas(contasDaMoeda.value, sigla.value, formatarDinheiro))
+const subtitulo = computed(() => {
+  const nome = contasDaMoeda.value[0]?.moeda
+  return `${t('comum.moeda')}: ${nome ? `${nome} (${sigla.value})` : sigla.value}`
 })
-
-const totalGeral = computed(() =>
-  contasDaMoeda.value.reduce((soma, conta) => soma + valorTotalDaConta(conta), 0),
-)
 
 /** Contas (da moeda escolhida) agrupadas por tipo. */
 const contasPorTipo = computed(() => {
@@ -729,48 +718,45 @@ async function apagarPosicao(posicao: PosicaoInvestimento) {
 <template>
   <Avisos :erro="erro" :sucesso="sucesso" />
 
-  <section class="cartao">
-    <div class="cartao__topo">
-      <h2>{{ t('contas.resumoCategoria') }}</h2>
-      <div class="acoes">
-        <NuxtLink class="btn btn--pequeno btn--primario" to="/contas/inserir">
-          {{ t('contas.novaConta') }}
-        </NuxtLink>
-        <button class="btn btn--pequeno" @click="navigateTo('/contas/analise')">
-          {{ t('comum.analise') }}
-        </button>
-        <button class="btn btn--pequeno" data-testid="abrir-integrada" @click="navigateTo('/contas/integrada')">
-          {{ t('contas.integradaTitulo') }}
-        </button>
-      </div>
-      <BotoesPdf
-        :gerar="() => gerarPdfContas(t('contas.titulo'), contasDaMoeda, sigla)"
-        :nome="nomeAnalise('contas-resumo')"
-        :desativado="!contasDaMoeda.length"
-        :email="`${t('contas.titulo')} (${sigla})`"
-      />
-    </div>
+  <div class="painel" data-testid="contas-painel">
+  <PainelCabecalho
+    :titulo="t('contas.titulo')"
+    :subtitulo="subtitulo"
+    :direita="t('contas.integradaNumContas', { n: contasDaMoeda.length })"
+  >
+    <NuxtLink class="btn btn--pequeno btn--primario" to="/contas/inserir">
+      {{ t('contas.novaConta') }}
+    </NuxtLink>
+    <NuxtLink class="btn btn--pequeno" to="/contas/analise">
+      {{ t('comum.analise') }}
+    </NuxtLink>
+    <NuxtLink class="btn btn--pequeno" data-testid="abrir-integrada" to="/contas/integrada">
+      {{ t('contas.integradaTitulo') }}
+    </NuxtLink>
+    <BotoesPdf
+      :gerar="() => gerarPdfContas(t('contas.titulo'), contasDaMoeda, sigla)"
+      :nome="nomeAnalise('contas-resumo')"
+      :desativado="!contasDaMoeda.length"
+      :email="`${t('contas.titulo')} (${sigla})`"
+    />
+  </PainelCabecalho>
 
-    <SeletorMoeda />
+  <SeletorMoeda />
 
-    <div class="grelha grelha--categorias grelha--resumo">
-      <div v-for="tipo in ORDEM_TIPOS" :key="tipo" class="indicador">
-        <span class="indicador__rotulo">{{ tipo }}</span>
-        <span class="indicador__valor">{{ formatarDinheiro(totalPorTipo[tipo] ?? 0, sigla) }}</span>
-      </div>
-    </div>
+  <Carregando v-if="pending && !lista" />
+  <template v-else>
+    <PainelIndicadores v-if="contasDaMoeda.length" :cartoes="indicadores" />
+    <PainelResumoContas :contas="contasDaMoeda" :sigla="sigla" prefixo="contas" />
 
-    <div class="resumo-total">
-      <span class="indicador__rotulo">{{ t('contas.totalGeral') }}</span>
-      <span class="resumo-total__valor">{{ formatarDinheiro(totalGeral, sigla) }}</span>
-    </div>
-  </section>
-
-  <section class="cartao">
-    <Carregando v-if="pending && !lista" />
-    <template v-else>
-    <div v-for="tipo in ORDEM_TIPOS" :key="tipo" class="grupo-contas">
-      <h2>{{ TITULOS_TIPO[tipo] }}</h2>
+    <section
+      v-for="tipo in ORDEM_TIPOS"
+      :key="tipo"
+      class="painel-grupo"
+      :data-testid="`contas-grupo-${tipo}`"
+    >
+      <h2 class="painel-seccao" :style="{ '--cor-seccao': corDoTipoHex(tipo) }">
+        {{ TITULOS_TIPO[tipo] }} ({{ contasPorTipo[tipo]?.length ?? 0 }})
+      </h2>
 
       <ul v-if="contasPorTipo[tipo]?.length" class="lista">
         <li
@@ -778,6 +764,7 @@ async function apagarPosicao(posicao: PosicaoInvestimento) {
           :id="`conta-${conta.id_conta}`"
           :key="conta.id_conta"
           class="item item--conta"
+          :style="{ '--cor-conta': corDoTipoHex(conta.tipo_de_conta) }"
           data-testid="conta"
         >
           <span class="item__principal">
@@ -792,7 +779,12 @@ async function apagarPosicao(posicao: PosicaoInvestimento) {
               </template>
             </small>
           </span>
-          <span class="item__valor">{{ formatarDinheiro(conta.valor, conta.sigla_da_moeda) }}</span>
+          <span class="item__valor painel-conta__saldo">
+            <small>{{ t('comum.saldo') }}</small>
+            <strong :class="tomDoValor(conta.valor) && `tom--${tomDoValor(conta.valor)}`">
+              {{ formatarDinheiro(conta.valor, conta.sigla_da_moeda) }}
+            </strong>
+          </span>
           <div class="acoes">
             <button class="btn btn--pequeno" @click="alternarExtrato(conta.id_conta)">
               {{ extratoAberto === conta.id_conta ? t('comum.fechar') : t('contas.extrato') }}
@@ -1027,42 +1019,33 @@ async function apagarPosicao(posicao: PosicaoInvestimento) {
             />
           </div>
 
-          <div v-if="ehContaInvestimento(conta)" class="extrato">
-            <div class="grelha">
-              <div class="indicador">
-                <span class="indicador__rotulo">{{ t('contas.valorInvestido') }}</span>
-                <span class="indicador__valor">
-                  {{ formatarDinheiro(conta.valor_investido, conta.sigla_da_moeda) }}
-                </span>
-              </div>
-              <div class="indicador">
-                <span class="indicador__rotulo">{{ t('contas.valorAtual') }}</span>
-                <span class="indicador__valor">
-                  {{ formatarDinheiro(conta.valor_atual, conta.sigla_da_moeda) }}
-                </span>
-              </div>
-              <div class="indicador">
-                <span class="indicador__rotulo">{{ t('contas.variacao') }}</span>
-                <span
-                  class="indicador__valor"
-                  :class="
-                    conta.valor_atual - conta.valor_investido >= 0
-                      ? 'indicador__valor--ok'
-                      : 'indicador__valor--erro'
-                  "
-                >
-                  {{ setaVariacao(conta.valor_atual - conta.valor_investido) }}
-                  {{ formatarDinheiro(conta.valor_atual - conta.valor_investido, conta.sigla_da_moeda) }}
-                </span>
-              </div>
+          <dl v-if="ehContaInvestimento(conta)" class="painel-conta__carteira" data-testid="painel-conta-carteira">
+            <div>
+              <dt>{{ t('contas.valorInvestido') }}</dt>
+              <dd>{{ formatarDinheiro(conta.valor_investido, conta.sigla_da_moeda) }}</dd>
             </div>
-          </div>
+            <div>
+              <dt>{{ t('contas.valorAtual') }}</dt>
+              <dd>{{ formatarDinheiro(conta.valor_atual, conta.sigla_da_moeda) }}</dd>
+            </div>
+            <div>
+              <dt>{{ t('contas.variacao') }}</dt>
+              <dd :class="tomDaVariacao(conta.valor_atual - conta.valor_investido) && `tom--${tomDaVariacao(conta.valor_atual - conta.valor_investido)}`">
+                {{ setaVariacao(conta.valor_atual - conta.valor_investido) }}
+                {{ formatarDinheiro(conta.valor_atual - conta.valor_investido, conta.sigla_da_moeda) }}
+              </dd>
+            </div>
+            <div>
+              <dt>{{ t('comum.total') }}</dt>
+              <dd>{{ formatarDinheiro(conta.valor + (conta.valor_atual ?? 0), conta.sigla_da_moeda) }}</dd>
+            </div>
+          </dl>
         </li>
       </ul>
       <p v-else class="vazio">{{ t('contas.semContasTipo') }}</p>
-    </div>
-    </template>
-  </section>
+    </section>
+  </template>
+  </div>
 
   <!-- Modal: atualizar valor atual -->
   <Teleport to="body">
