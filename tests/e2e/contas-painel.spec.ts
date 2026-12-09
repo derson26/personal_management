@@ -13,6 +13,8 @@ test('/contas em painel: cabeçalho, indicadores, resumo por categoria e contas 
   await page.goto('/contas')
   const painel = page.getByTestId('contas-painel')
   await expect(painel.getByTestId('painel-cabecalho')).toContainText('Contas bancárias')
+  // O título só aparece no cabeçalho do painel (não repetido por cima).
+  await expect(page.getByRole('heading', { name: 'Contas bancárias' })).toHaveCount(1)
   await expect(painel.getByTestId('painel-cabecalho-direita')).toHaveText('2 conta(s)')
   await expect(painel.getByTestId('painel-indicador-total-geral')).toBeVisible()
   await expect(painel.getByTestId('contas-total-geral')).toHaveText(/1850,00/)
