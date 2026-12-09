@@ -1,3 +1,10 @@
+## [0.94.2](https://github.com/derson26/personal_management/compare/v0.94.1...v0.94.2) (2026-12-09)
+
+
+### Performance Improvements
+
+* **modais:** scroll mais leve no popup das ações no iPhone ([#112](https://github.com/derson26/personal_management/issues/112)) ([b6fb08a](https://github.com/derson26/personal_management/commit/b6fb08abcb86ff4c12b0e62142485ab723e30ad4))
+
 ## [0.94.1](https://github.com/derson26/personal_management/compare/v0.94.0...v0.94.1) (2026-12-09)
 
 
