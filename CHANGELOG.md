@@ -1,3 +1,10 @@
+## [0.94.1](https://github.com/derson26/personal_management/compare/v0.94.0...v0.94.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **menu:** sem transbordar e «Ver / Inserir» passa a «Finanças» ([#111](https://github.com/derson26/personal_management/issues/111)) ([c101321](https://github.com/derson26/personal_management/commit/c101321ba72dac7443e653a829aa8e0beeb13ff9))
+
 # [0.94.0](https://github.com/derson26/personal_management/compare/v0.93.1...v0.94.0) (2026-12-09)
 
 
