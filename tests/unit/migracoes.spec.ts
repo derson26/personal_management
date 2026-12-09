@@ -8,6 +8,7 @@ import {
   migrarEstrategiaPosicao,
   migrarMoedaPosicao,
   migrarCapitalizacaoPosicao,
+  migrarBolsaPosicao,
   migrarUltimoPrecoPosicao,
   migrarInseridoPor,
   migrarMovimento,
@@ -300,6 +301,19 @@ describe('migração do Desafio (data de início)', () => {
     expect(db.exec('SELECT capitalizacao FROM Posicao_Investimento')[0]!.values[0]).toEqual([null])
     db.run("UPDATE Posicao_Investimento SET capitalizacao = 'Mega Cap'")
     expect(() => db.run("UPDATE Posicao_Investimento SET capitalizacao = 'Giga Cap'")).toThrow()
+  })
+
+  it('migrarBolsaPosicao acrescenta o país e a bolsa (nome e código) às ações (idempotente)', () => {
+    const db = new SQL.Database()
+    db.run(`
+      CREATE TABLE Posicao_Investimento (id_posicao INTEGER PRIMARY KEY, ticker TEXT NOT NULL);
+      INSERT INTO Posicao_Investimento (ticker) VALUES ('Antiga');
+    `)
+    migrarBolsaPosicao(db)
+    migrarBolsaPosicao(db) // idempotente
+    expect(db.exec('SELECT pais, bolsa_nome, bolsa_codigo FROM Posicao_Investimento')[0]!.values[0]).toEqual([null, null, null])
+    db.run("UPDATE Posicao_Investimento SET pais = 'Estados Unidos', bolsa_nome = 'NASDAQ', bolsa_codigo = 'XNAS'")
+    expect(db.exec('SELECT pais, bolsa_nome, bolsa_codigo FROM Posicao_Investimento')[0]!.values[0]).toEqual(['Estados Unidos', 'NASDAQ', 'XNAS'])
   })
 
   it('migrarUltimoPrecoPosicao acrescenta o último preço às ações (idempotente)', () => {

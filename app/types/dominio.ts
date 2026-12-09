@@ -155,6 +155,11 @@ export type PosicaoInvestimento = {
   estrategia: string | null
   /** Capitalização de mercado (`CAPITALIZACOES_POSICAO`); NULL = sem. */
   capitalizacao: string | null
+  /** País do ativo (opcional). */
+  pais: string | null
+  /** Bolsa de negociação: nome (ex.: NASDAQ) e código (ex.: XNAS); opcionais. */
+  bolsa_nome: string | null
+  bolsa_codigo: string | null
   /** Moeda do ativo (os preços estão nesta moeda); NULL = moeda da conta. */
   sigla_da_moeda: string | null
   /** Taxa de câmbio manual: 1 unidade da moeda do ativo = `taxa_cambio` da moeda da conta. */

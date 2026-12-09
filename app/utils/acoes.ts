@@ -25,11 +25,12 @@ function normalizar(texto: string): string {
 /**
  * Filtra as ações pelo texto pesquisado (parte ou todo) no **nome do ativo** (ou
  * ticker, nas antigas), no **ISIN**, na **estratégia** (também no texto
- * traduzido da estratégia, `textoEstrategia`) ou na **capitalização**. Sem texto devolve todas.
+ * traduzido da estratégia, `textoEstrategia`), na **capitalização**, no **país** ou na
+ * **bolsa** (nome ou código). Sem texto devolve todas.
  */
 export function filtrarAcoes<
   T extends Pick<PosicaoInvestimento, 'nome' | 'ticker' | 'isin' | 'estrategia'> &
-    Partial<Pick<PosicaoInvestimento, 'capitalizacao'>>,
+    Partial<Pick<PosicaoInvestimento, 'capitalizacao' | 'pais' | 'bolsa_nome' | 'bolsa_codigo'>>,
 >(
   posicoes: readonly T[],
   pesquisa: string,
@@ -38,9 +39,20 @@ export function filtrarAcoes<
   const termo = normalizar(pesquisa)
   if (!termo) return [...posicoes]
   return posicoes.filter((p) => {
-    const campos = [nomeDaAcao(p), p.isin ?? '', p.estrategia ?? '', p.estrategia ? textoEstrategia(p.estrategia) : '', p.capitalizacao ?? '']
+    const campos = [nomeDaAcao(p), p.isin ?? '', p.estrategia ?? '', p.estrategia ? textoEstrategia(p.estrategia) : '', p.capitalizacao ?? '', p.pais ?? '', p.bolsa_nome ?? '', p.bolsa_codigo ?? '']
     return campos.some((campo) => normalizar(campo).includes(termo))
   })
+}
+
+/**
+ * Bolsa de negociação de uma ação em texto: «NASDAQ (XNAS)», só o nome ou só o
+ * código; '' quando não tem nenhum.
+ */
+export function textoBolsa(posicao: Partial<Pick<PosicaoInvestimento, 'bolsa_nome' | 'bolsa_codigo'>>): string {
+  const nome = posicao.bolsa_nome?.trim() ?? ''
+  const codigo = posicao.bolsa_codigo?.trim() ?? ''
+  if (nome && codigo) return `${nome} (${codigo})`
+  return nome || codigo
 }
 
 /** Moeda do ativo de uma ação: a gravada ou, nas antigas, a da conta. */

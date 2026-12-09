@@ -223,6 +223,11 @@ code {
   color: var(--texto);
 }
 
+/* Desafios não têm Inserir: lugar vazio, para o «Ver» ficar alinhado com os outros. */
+.menu__inserir--vazio {
+  visibility: hidden;
+}
+
 .menu__seta {
   margin-left: auto;
   font-size: 0.8rem;

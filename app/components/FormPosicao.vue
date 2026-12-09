@@ -55,6 +55,9 @@ const form = reactive({
   preco_ultimo: null as number | null,
   estrategia: '',
   capitalizacao: '',
+  pais: '',
+  bolsa_nome: '',
+  bolsa_codigo: '',
   /** Moeda do ativo ('' = a da conta) e taxa de câmbio manual para a moeda da conta. */
   sigla_da_moeda: '',
   taxa_cambio: null as number | null,
@@ -93,6 +96,9 @@ watch(
     form.preco_ultimo = registo.preco_ultimo === null ? null : euroDeCentimos(registo.preco_ultimo)
     form.estrategia = registo.estrategia ?? ''
     form.capitalizacao = registo.capitalizacao ?? ''
+    form.pais = registo.pais ?? ''
+    form.bolsa_nome = registo.bolsa_nome ?? ''
+    form.bolsa_codigo = registo.bolsa_codigo ?? ''
     form.sigla_da_moeda = registo.sigla_da_moeda ?? ''
     form.taxa_cambio = registo.taxa_cambio
   },
@@ -142,6 +148,9 @@ async function guardar() {
     preco_ultimo: form.preco_ultimo === null ? null : paraCentimos(form.preco_ultimo),
     estrategia: form.estrategia || null,
     capitalizacao: form.capitalizacao || null,
+    pais: form.pais.trim() || null,
+    bolsa_nome: form.bolsa_nome.trim() || null,
+    bolsa_codigo: form.bolsa_codigo.trim() || null,
     sigla_da_moeda: siglaAtivo,
     taxa_cambio: outraMoeda ? Number(form.taxa_cambio) : null,
   }
@@ -167,6 +176,9 @@ async function guardar() {
     form.preco_ultimo = null
     form.estrategia = ''
     form.capitalizacao = ''
+    form.pais = ''
+    form.bolsa_nome = ''
+    form.bolsa_codigo = ''
   } catch (e) {
     erro.value = mensagemDeErro(e)
   } finally {
@@ -239,6 +251,13 @@ async function guardar() {
         <input id="posicao-isin" v-model="form.isin" type="text" placeholder="US0378331005" />
       </div>
     </div>
+
+    <CamposBolsaAcao
+      v-model:pais="form.pais"
+      v-model:bolsa-nome="form.bolsa_nome"
+      v-model:bolsa-codigo="form.bolsa_codigo"
+      prefixo="posicao"
+    />
 
     <CamposEstrategiaAcao
       v-model:preco-medio="form.preco_medio"
