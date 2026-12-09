@@ -1,3 +1,17 @@
+## [0.93.1](https://github.com/derson26/personal_management/compare/v0.93.0...v0.93.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **contas:** não repetir o título por cima do painel em /contas ([#109](https://github.com/derson26/personal_management/issues/109)) ([006469d](https://github.com/derson26/personal_management/commit/006469d617406437672184568f428d8347e6c228))
+
+# [0.93.0](https://github.com/derson26/personal_management/compare/v0.92.0...v0.93.0) (2026-12-09)
+
+
+### Features
+
+* **contas:** página das contas com o desenho em painel da Análise de Contas ([#108](https://github.com/derson26/personal_management/issues/108)) ([ec31bcd](https://github.com/derson26/personal_management/commit/ec31bcda8ba5f9197624c8b66524d58fa4bb01ee))
+
 # [0.92.0](https://github.com/derson26/personal_management/compare/v0.91.0...v0.92.0) (2026-12-08)
 
 
