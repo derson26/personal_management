@@ -10,7 +10,7 @@
 import type { Conta } from '~/types/dominio'
 import { nomeAnalise } from '~/utils/analise'
 import { gerarPdfContas } from '~/utils/pdf-contas'
-import { gruposPorTipo, indicadoresContas, resumoCategorias, tomDoValor } from '~/utils/painel-contas'
+import { gruposPorTipo, indicadoresContas } from '~/utils/painel-contas'
 
 defineProps<{ painel?: boolean }>()
 const { t } = useI18n()
@@ -22,7 +22,6 @@ const { sigla } = useMoedaAtiva()
 const contas = computed(() => (lista.value ?? []).filter((c) => c.sigla_da_moeda === sigla.value))
 
 const indicadores = computed(() => indicadoresContas(contas.value, sigla.value, formatarDinheiro))
-const resumo = computed(() => resumoCategorias(contas.value))
 const grupos = computed(() => gruposPorTipo(contas.value))
 const subtitulo = computed(() => {
   const nome = contas.value[0]?.moeda
@@ -53,40 +52,7 @@ async function gerarPdf(): Promise<Uint8Array> {
     <template v-else>
       <PainelIndicadores :cartoes="indicadores" />
 
-      <section data-testid="analise-resumo">
-        <h3 class="painel-seccao">{{ t('contas.resumoCategoria') }}</h3>
-        <!-- Tabela larga: scroll horizontal quando não cabe (telemóvel ou desktop). -->
-        <div class="tabela-scroll" tabindex="0" role="region" :aria-label="t('contas.resumoCategoria')">
-          <table class="tabela tabela--painel">
-            <thead>
-              <tr>
-                <th>{{ t('contas.tipoConta') }}</th>
-                <th class="tabela__num">{{ t('painel.contas') }}</th>
-                <th class="tabela__num">{{ t('comum.valor') }}</th>
-                <th class="tabela__num">%</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="l in resumo.linhas" :key="l.tipo">
-                <td><span class="painel-marca" :style="{ '--cor-marca': l.cor }" />{{ l.nome }}</td>
-                <td class="tabela__num">{{ l.contas }}</td>
-                <td class="tabela__num" :class="tomDoValor(l.valor) && `tom--${tomDoValor(l.valor)}`">
-                  {{ formatarDinheiro(l.valor, sigla) }}
-                </td>
-                <td class="tabela__num">{{ l.percentagem }}</td>
-              </tr>
-            </tbody>
-            <tfoot>
-              <tr>
-                <td>{{ t('contas.totalGeral') }}</td>
-                <td class="tabela__num">{{ contas.length }}</td>
-                <td class="tabela__num" data-testid="analise-total-geral">{{ formatarDinheiro(resumo.total, sigla) }}</td>
-                <td class="tabela__num">{{ resumo.total ? '100%' : '—' }}</td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-      </section>
+      <PainelResumoContas :contas="contas" :sigla="sigla" prefixo="analise" />
 
       <PainelContas :grupos="grupos" />
     </template>

@@ -19,7 +19,7 @@ test('PDF das contas: resumo por categoria e nomes completos (painel e /contas)'
 
   // /contas › Resumo por categoria: Descarregar PDF e Imprimir.
   await page.goto('/contas')
-  const resumo = page.locator('section.cartao', { hasText: 'Resumo por categoria' })
+  const resumo = page.getByTestId('painel-cabecalho')
   await expect(resumo.getByTestId('pdf-imprimir')).toBeEnabled()
   const pdfContas = await textoDoPdf(page, resumo.getByTestId('pdf-descarregar'))
   for (const texto of ['Resumo por categoria', 'Ordem', 'Refeição', 'Total geral', '7512,40 EUR', 'CBC - Horizon KBC', 'Investing Fund']) {

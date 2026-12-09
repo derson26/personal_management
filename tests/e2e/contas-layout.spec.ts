@@ -32,13 +32,11 @@ for (const largura of [320, 420, 1280]) {
         }
         if (conta.scrollWidth > conta.clientWidth + 1) erros.push('cartão da conta com scroll horizontal')
       }
-      // Valores do resumo: uma só linha e dentro do cartão.
-      for (const valor of document.querySelectorAll<HTMLElement>('.grelha--categorias .indicador__valor, .resumo-total__valor')) {
-        if (valor.getClientRects().length !== 1 || valor.getBoundingClientRect().height > 40) {
-          erros.push(`valor partido: ${valor.textContent}`)
-        }
-        const cartao = valor.closest('.cartao')!.getBoundingClientRect()
-        if (valor.getBoundingClientRect().right > cartao.right) erros.push(`fora do cartão: ${valor.textContent}`)
+      // Painel (como a Análise de Contas): a página não desliza na horizontal e os
+      // valores do resumo por categoria ficam numa só linha.
+      if (document.documentElement.scrollWidth > window.innerWidth + 1) erros.push('página com scroll horizontal')
+      for (const valor of document.querySelectorAll<HTMLElement>('[data-testid="contas-resumo"] td.tabela__num')) {
+        if (valor.getClientRects().length !== 1) erros.push(`valor partido: ${valor.textContent}`)
       }
       return erros
     })

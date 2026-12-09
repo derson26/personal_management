@@ -662,6 +662,29 @@ optgroup {
   scroll-margin-top: calc(var(--altura-topo) + env(safe-area-inset-top, 0px) + 1rem);
 }
 
+/* `/contas` em painel (como a Análise de Contas): cada conta num cartão com
+   borda e a faixa da cor do tipo; o saldo com o rótulo «Saldo» por cima. */
+.painel .item--conta {
+  background: var(--fundo-2);
+  border: 1px solid var(--borda);
+  border-left: 5px solid var(--cor-conta, var(--primaria));
+  border-radius: var(--raio);
+  padding: 0.8rem 1rem;
+}
+
+.painel .item--conta > .item__principal > span:first-child {
+  font-weight: 700;
+}
+
+.painel .item--conta > .painel-conta__saldo {
+  align-self: flex-start;
+}
+
+.painel .item--conta > .painel-conta__carteira {
+  flex-basis: 100%;
+  margin-top: 0.2rem;
+}
+
 /* Em ecrãs pequenos/médios, os botões de ação descem para a linha seguinte,
    deixando o valor (que pode ser grande) com mais espaço na linha de cima. */
 @media (max-width: 767px) {
