@@ -99,3 +99,49 @@ test('«Atualizar valor atual» com rede lenta: um só toque guarda e o botão m
   await expect(conta).toContainText('350,00 €')
   expect(operacoes).toBe(1)
 })
+
+test('popup «Ações inseridas»: desliza só por dentro, sem desfoque do fundo nem touch-action restrito', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 600 })
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  await page.evaluate(async () => {
+    const db = window.__db!
+    const base = { moeda: 'Euro', sigla_da_moeda: 'EUR' }
+    const ordem = await db.criar('contas', { ...base, tipo_de_conta: 'Ordem', iban_id: 'PT50', nome: 'Banco', valor: 0 })
+    for (let i = 0; i < 6; i++) await db.criar('contas', { ...base, tipo_de_conta: 'Ordem', iban_id: `PT6${i}`, nome: `Extra ${i}`, valor: 1000 })
+    const p = await db.criar('contas', {
+      ...base, tipo_de_conta: 'Poupança', subtipo_de_conta: 'Poupança Investimento', id_conta_mae: ordem.id_conta,
+      iban_id: 'PT51', nome: 'Poupança Invest', valor: 0, valor_investido: 10000,
+    })
+    for (let i = 0; i < 5; i++) {
+      await db.criar('posicoes-investimento', {
+        id_conta: p.id_conta, tipo: 'Ação', ticker: `A${i}`, nome: `Ação ${i}`, industria: 'Tecnologia', quantidade: 2,
+        preco_medio: 1000, preco_ultimo: 1100, estrategia: 'Manter', pais: 'EUA', bolsa_nome: 'NASDAQ', bolsa_codigo: 'XNAS',
+      })
+    }
+  })
+  await page.goto('/contas')
+  await page.getByTestId('conta').filter({ hasText: 'Poupança Invest' }).getByRole('button', { name: /Ações/ }).click()
+  await page.getByTestId('menu-acoes-conta').getByTestId('ver-acoes').click()
+  const popup = page.getByTestId('popup-acoes')
+  await expect(popup.getByTestId('acao')).toHaveCount(5)
+
+  // Estilos que tornavam o scroll lento no iPhone.
+  const estilo = await page.evaluate(() => ({
+    filtro: getComputedStyle(document.querySelector('.modal-fundo')!).backdropFilter,
+    toque: getComputedStyle(document.querySelector('.modal--acoes')!).touchAction,
+  }))
+  expect(estilo.filtro).toBe('none')
+  expect(estilo.toque).toBe('auto')
+
+  // A roda (ou o dedo) desliza o popup; a página por trás fica parada.
+  const paginaAntes = await page.evaluate(() => window.scrollY)
+  const caixa = (await popup.boundingBox())!
+  await page.mouse.move(caixa.x + caixa.width / 2, caixa.y + caixa.height - 40)
+  await page.mouse.wheel(0, 500)
+  await expect.poll(() => popup.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
+  expect(await page.evaluate(() => window.scrollY)).toBe(paginaAntes)
+  // O cabeçalho do popup continua fixo no topo.
+  const topoCabecalho = await page.getByTestId('cabecalho-acoes').evaluate((el) => el.getBoundingClientRect().top)
+  expect(Math.abs(topoCabecalho - caixa.y)).toBeLessThan(3)
+})
