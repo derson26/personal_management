@@ -1,3 +1,10 @@
+# [0.93.0](https://github.com/derson26/personal_management/compare/v0.92.0...v0.93.0) (2026-12-09)
+
+
+### Features
+
+* **contas:** página das contas com o desenho em painel da Análise de Contas ([#108](https://github.com/derson26/personal_management/issues/108)) ([ec31bcd](https://github.com/derson26/personal_management/commit/ec31bcda8ba5f9197624c8b66524d58fa4bb01ee))
+
 # [0.92.0](https://github.com/derson26/personal_management/compare/v0.91.0...v0.92.0) (2026-12-08)
 
 
