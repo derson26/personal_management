@@ -1,3 +1,10 @@
+# [0.96.0](https://github.com/derson26/personal_management/compare/v0.95.0...v0.96.0) (2026-12-09)
+
+
+### Features
+
+* **acoes:** bolsa das Caraíbas Orientais (ECSE) e Tradegate em Frankfurt ([#114](https://github.com/derson26/personal_management/issues/114)) ([08499c3](https://github.com/derson26/personal_management/commit/08499c38f0d7e098cffaa29325e613be505c5ae7))
+
 # [0.95.0](https://github.com/derson26/personal_management/compare/v0.94.2...v0.95.0) (2026-12-09)
 
 
