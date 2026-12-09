@@ -550,10 +550,19 @@ into `main`.
   Large Cap, Mega Cap; NULL = sem; migração `migrarCapitalizacaoPosicao`): opcional;
   aparece na lista (`acao-capitalizacao`), no Ver (`acao-capitalizacao-detalhe`), no PDF
   e na pesquisa; `transferirAcoes` copia-a.
-  **País e bolsa de negociação** (`pais`, `bolsa_nome`, `bolsa_codigo`, texto livre,
-  todos opcionais; migração `migrarBolsaPosicao`): componente `CamposBolsaAcao.vue`
-  (ids `<prefixo>-pais`, `<prefixo>-bolsa-nome`, `<prefixo>-bolsa-codigo`), nos dois
-  formulários de ação, a seguir à data de compra/ISIN. Aparecem na lista
+  **País da cotação e bolsa de negociação** (`pais`, `bolsa_nome`, `bolsa_codigo`,
+  texto, todos opcionais; migração `migrarBolsaPosicao`): componente
+  `CamposBolsaAcao.vue` (ids `<prefixo>-pais`, `<prefixo>-bolsa-nome`,
+  `<prefixo>-bolsa-codigo`), nos dois formulários de ação, a seguir à data de
+  compra/ISIN. São **selects encadeados** com a lista de `app/utils/bolsas.ts`
+  (`PAISES_BOLSAS`: país em português + ISO, região, bolsas e códigos MIC): «País da
+  Cotação» (agrupado por região, nome na língua da app com `Intl.DisplayNames`,
+  `nomePais`; grava-se sempre o nome em português) → «Nome da Bolsa» (as bolsas desse
+  país) → «Código da Bolsa» (os códigos dessa bolsa; ex.: Alemanha → XETR/XFRA). Só
+  mudam ao escolher (`aoEscolherPais`/`aoEscolherBolsa`): com uma só bolsa/código
+  ficam escolhidos sozinhos e uma bolsa/código que não seja do país/bolsa novo é
+  limpo. Sem país, os outros dois ficam desativados. Um valor antigo (texto livre)
+  fora da lista continua como opção do select, para não se perder. Aparecem na lista
   (`acao-bolsa`: «País: … · Bolsa: NASDAQ (XNAS)», `textoBolsa` em
   `app/utils/acoes.ts`), no Ver (`acao-pais`, `acao-bolsa-nome`, `acao-bolsa-codigo`),
   no PDF (coluna «País · Bolsa») e na pesquisa; `transferirAcoes` copia-os.

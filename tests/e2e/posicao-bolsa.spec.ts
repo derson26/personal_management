@@ -25,9 +25,28 @@ test('ação: país e bolsa de negociação (nome e código), opcionais — grav
   await page.fill('#posicao-nome', 'Apple Inc.')
   await page.fill('#posicao-industria', 'Tecnologia')
   await page.fill('#posicao-quantidade', '5')
-  await page.fill('#posicao-pais', 'Estados Unidos')
-  await page.fill('#posicao-bolsa-nome', 'NASDAQ')
-  await page.fill('#posicao-bolsa-codigo', 'XNAS')
+  // Selects encadeados: sem país, a bolsa e o código estão desativados.
+  await expect(page.locator('label[for="posicao-pais"]')).toHaveText('País da Cotação (opcional)')
+  await expect(page.locator('#posicao-bolsa-nome')).toBeDisabled()
+  await expect(page.locator('#posicao-bolsa-codigo')).toBeDisabled()
+  // Um país com uma só bolsa e um só código escolhe-os sozinho.
+  await page.selectOption('#posicao-pais', 'Portugal')
+  await expect(page.locator('#posicao-bolsa-nome')).toHaveValue('Euronext Lisbon')
+  await expect(page.locator('#posicao-bolsa-codigo')).toHaveValue('XLIS')
+  // Alemanha: uma bolsa com dois códigos (Xetra e Frankfurt) — o código fica por escolher.
+  await page.selectOption('#posicao-pais', 'Alemanha')
+  await expect(page.locator('#posicao-bolsa-nome')).toHaveValue('Bolsa de Frankfurt (Deutsche Börse / Xetra)')
+  await expect(page.locator('#posicao-bolsa-codigo')).toHaveValue('')
+  await expect(page.locator('#posicao-bolsa-codigo option')).toHaveText(['— Escolha o código —', 'XETR — Xetra', 'XFRA — Börse Frankfurt'])
+  // Estados Unidos: duas bolsas; o código segue a bolsa.
+  await page.selectOption('#posicao-pais', 'Estados Unidos')
+  await expect(page.locator('#posicao-bolsa-nome')).toHaveValue('')
+  await expect(page.locator('#posicao-bolsa-codigo')).toBeDisabled()
+  await expect(page.locator('#posicao-bolsa-nome option')).toHaveText(['— Escolha a bolsa —', 'NYSE (Nova Iorque)', 'NASDAQ'])
+  await page.selectOption('#posicao-bolsa-nome', 'NYSE (Nova Iorque)')
+  await expect(page.locator('#posicao-bolsa-codigo')).toHaveValue('XNYS')
+  await page.selectOption('#posicao-bolsa-nome', 'NASDAQ')
+  await expect(page.locator('#posicao-bolsa-codigo')).toHaveValue('XNAS')
   await page.locator('button[type="submit"]').click()
   await expect(page.getByText('Ação «Apple Inc.» registada.')).toBeVisible()
   // Limpa os campos para a ação seguinte.
@@ -60,12 +79,13 @@ test('ação: país e bolsa de negociação (nome e código), opcionais — grav
   await detalhe.getByTestId('editar-acao-detalhe').click()
   const edicao = page.getByTestId('popup-editar-acao')
   await expect(edicao.locator('#posicao-bolsa-nome')).toHaveValue('NASDAQ')
-  await edicao.locator('#posicao-pais').fill('EUA')
-  await edicao.locator('#posicao-bolsa-codigo').fill('')
+  await expect(edicao.locator('#posicao-pais')).toHaveValue('Estados Unidos')
+  await expect(edicao.locator('#posicao-bolsa-codigo')).toHaveValue('XNAS')
+  await edicao.locator('#posicao-bolsa-codigo').selectOption('')
   await edicao.locator('button[type="submit"]').click()
   await expect(edicao).toHaveCount(0)
   await page.getByTestId('pesquisa-acoes').fill('')
-  await expect(page.getByTestId('acao-bolsa')).toHaveText('País: EUA · Bolsa: NASDAQ')
+  await expect(page.getByTestId('acao-bolsa')).toHaveText('País: Estados Unidos · Bolsa: NASDAQ')
 })
 
 test('ação na conta de Investimento (formulário de Nova conta › Registar ação): país e bolsa', async ({ page }) => {
@@ -81,12 +101,35 @@ test('ação na conta de Investimento (formulário de Nova conta › Registar a�
   await page.fill('#acao-nome', 'EDP')
   await page.fill('#acao-industria', 'Energia')
   await page.fill('#acao-quantidade', '3')
-  await page.fill('#acao-pais', 'Portugal')
-  await page.fill('#acao-bolsa-nome', 'Euronext Lisboa')
-  await page.fill('#acao-bolsa-codigo', 'XLIS')
+  await page.selectOption('#acao-pais', 'Portugal')
+  await expect(page.locator('#acao-bolsa-codigo')).toHaveValue('XLIS')
   await page.getByRole('button', { name: /Registar|Adicionar/ }).last().click()
   await expect(page.getByText('Ação «EDP» registada.')).toBeVisible()
   await expect
     .poll(async () => page.evaluate(() => window.__db!.listar('posicoes-investimento')))
-    .toMatchObject([{ nome: 'EDP', pais: 'Portugal', bolsa_nome: 'Euronext Lisboa', bolsa_codigo: 'XLIS' }])
+    .toMatchObject([{ nome: 'EDP', pais: 'Portugal', bolsa_nome: 'Euronext Lisbon', bolsa_codigo: 'XLIS' }])
+})
+
+test('ação antiga com país/bolsa escritos à mão: os valores continuam nos selects ao editar', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  const idPosicao = await page.evaluate(async () => {
+    const db = window.__db!
+    const conta = await db.criar('contas', {
+      moeda: 'Euro', sigla_da_moeda: 'EUR', tipo_de_conta: 'Investimento', iban_id: 'PT53', nome: 'Corretora', valor: 0, valor_investido: 10000,
+    })
+    const posicao = await db.criar('posicoes-investimento', {
+      id_conta: conta.id_conta, ticker: 'Antiga', nome: 'Antiga', tipo: 'Ação', industria: 'X', quantidade: 1,
+      pais: 'EUA', bolsa_nome: 'Nasdaq GS', bolsa_codigo: 'NSQ',
+    })
+    return posicao.id_posicao
+  })
+  await page.goto(`/contas/posicao-inserir?id=${idPosicao}`)
+  await expect(page.locator('#posicao-pais')).toHaveValue('EUA')
+  await expect(page.locator('#posicao-bolsa-nome')).toHaveValue('Nasdaq GS')
+  await expect(page.locator('#posicao-bolsa-codigo')).toHaveValue('NSQ')
+  // Trocar para um país da lista passa a usar as bolsas dele.
+  await page.selectOption('#posicao-pais', 'Japão')
+  await expect(page.locator('#posicao-bolsa-nome')).toHaveValue('Tokyo Stock Exchange (JPX)')
+  await expect(page.locator('#posicao-bolsa-codigo')).toHaveValue('XTKS')
 })

@@ -5,9 +5,10 @@ import { calcularMovimentosProtegidos } from '~/utils/dominio'
 import { gerarPdfAnalise, nomeAnalise, type LinhaAnalise } from '~/utils/analise'
 import { gerarPdfContas } from '~/utils/pdf-contas'
 import { converterParaConta, filtrarAcoes, moedaDaAcao, ordenarAcoes, textoBolsa } from '~/utils/acoes'
+import { nomePais } from '~/utils/bolsas'
 import { corDoTipoHex, indicadoresContas, tomDaVariacao, tomDoValor } from '~/utils/painel-contas'
 
-const { t } = useI18n()
+const { t, lingua } = useI18n()
 
 const contas = useRecursos<Conta>('contas')
 const posicoes = useRecursos<PosicaoInvestimento>('posicoes-investimento')
@@ -447,7 +448,7 @@ async function gerarPdfAcoes(conta: Conta): Promise<Uint8Array> {
     estrategia: textoEstrategia(p.estrategia),
     capitalizacao: p.capitalizacao || '—',
     // País e bolsa numa só coluna (o A4 na horizontal já vai cheio).
-    bolsa: [p.pais, textoBolsa(p)].filter(Boolean).join(' · ') || '—',
+    bolsa: [p.pais ? nomePais(p.pais, lingua.value) : '', textoBolsa(p)].filter(Boolean).join(' · ') || '—',
   }))
   const total = formatarNumero(totalUnidades(conta.id_conta), 4)
   linhas.push(vazio, {
@@ -1244,7 +1245,7 @@ async function apagarPosicao(posicao: PosicaoInvestimento) {
                 {{ formatarNumero(posicao.quantidade, 4) }} {{ t('contas.unidades') }}
               </small>
               <small v-if="posicao.pais || textoBolsa(posicao)" class="fraco" data-testid="acao-bolsa">
-                <template v-if="posicao.pais">{{ t('contas.pais') }}: {{ posicao.pais }}</template>
+                <template v-if="posicao.pais">{{ t('contas.pais') }}: {{ nomePais(posicao.pais, lingua) }}</template>
                 <template v-if="posicao.pais && textoBolsa(posicao)"> · </template>
                 <template v-if="textoBolsa(posicao)">{{ t('contas.bolsa') }}: {{ textoBolsa(posicao) }}</template>
               </small>
@@ -1412,8 +1413,8 @@ async function apagarPosicao(posicao: PosicaoInvestimento) {
             </dd>
           </div>
           <div class="detalhe__linha">
-            <dt>{{ t('contas.pais') }}</dt>
-            <dd data-testid="acao-pais">{{ acaoAVer.pais || '—' }}</dd>
+            <dt>{{ t('contas.paisCotacao') }}</dt>
+            <dd data-testid="acao-pais">{{ acaoAVer.pais ? nomePais(acaoAVer.pais, lingua) : '—' }}</dd>
           </div>
           <div class="detalhe__linha">
             <dt>{{ t('contas.bolsaNome') }}</dt>
