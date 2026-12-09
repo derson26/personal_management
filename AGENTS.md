@@ -629,7 +629,9 @@ into `main`.
   `100dvh`); enquanto estão abertos a página por trás **não desliza**
   (`useBloquearScroll`, `app/composables/useBloquearScroll.ts`). Se o modal for mais
   alto do que o ecrã, só ele desliza (`.modal` com `max-height: 100%`,
-  `overflow-y: auto` e `overscroll-behavior: contain`). Estas regras ficam **só** no
+  `overflow-y: auto` e `overscroll-behavior: contain`; sem `touch-action` restrito no
+  `.modal` e **sem `backdrop-filter`** no `.modal-fundo` — no iPhone tornavam lento o
+  scroll do popup das ações; teste em `contas-modal-ecra.spec.ts`). Estas regras ficam **só** no
   `.modal`: no `.cartao` (usado em todas as páginas) impediam a roda do rato de
   deslizar a página no desktop (teste `scroll-rato.spec.ts`).
   Os de Atualizar valor atual, Investir e Resgatar são `<form>` (o botão principal é

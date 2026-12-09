@@ -1592,8 +1592,10 @@ optgroup {
   overflow: hidden;
   overscroll-behavior: contain;
   touch-action: none;
-  background: rgba(2, 6, 18, 0.62);
-  backdrop-filter: blur(2px);
+  /* Sem backdrop-filter: no Safari do iPhone, o desfoque do ecrã inteiro (por cima
+     do da barra superior) tornava lento o scroll dentro do modal (ex.: «Ações
+     inseridas»). Um fundo um pouco mais escuro faz o mesmo papel. */
+  background: rgba(2, 6, 18, 0.72);
 }
 
 .modal {
@@ -1608,7 +1610,10 @@ optgroup {
   max-height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
-  touch-action: pan-y;
+  /* touch-action fica «auto» (o modal é o seu próprio contentor de scroll, o
+     «none» do fundo não o afeta): um valor restrito, como pan-y, tirava o scroll do
+     caminho rápido do WebKit. */
+  -webkit-overflow-scrolling: touch;
 }
 
 .modal__texto {
