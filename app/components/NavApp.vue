@@ -6,7 +6,7 @@ type Seccao = { rotulo: ChaveMensagem; to: string; icone: string }
 const { t, lingua, definirLingua } = useI18n()
 const route = useRoute()
 
-// Submenu "Ver / Inserir": cada secção abre o Ver e, ao lado, tem o atalho
+// Submenu "Finanças": cada secção abre o Ver e, ao lado, tem o atalho
 // «＋ Inserir» (os Desafios veem-se e inserem-se na mesma página).
 type SeccaoDados = Seccao & { inserir?: string }
 const seccoes: SeccaoDados[] = [
@@ -38,7 +38,7 @@ const aberto = ref(false)
 const topoRef = ref<HTMLElement | null>(null)
 
 /**
- * Submenu aberto (Idioma, Ver / Inserir ou Conta): só um de cada vez — abrir
+ * Submenu aberto (Idioma, Finanças ou Conta): só um de cada vez — abrir
  * um fecha o que estava aberto; carregar no aberto fecha-o.
  */
 type Submenu = '' | 'lingua' | 'seccoes' | 'seguranca'
@@ -156,7 +156,7 @@ function escolherLingua(nova: Lingua) {
           <span>{{ t('nav.painel') }}</span>
         </NuxtLink>
 
-        <!-- Ver / Inserir (submenu): as secções, cada uma com os botões «Ver» e «＋ Inserir». -->
+        <!-- Finanças (submenu): as secções, cada uma com os botões «Ver» e «＋ Inserir». -->
         <button
           class="menu__link menu__link--botao"
           type="button"
@@ -164,8 +164,8 @@ function escolherLingua(nova: Lingua) {
           data-testid="menu-ver-inserir"
           @click="alternar('seccoes')"
         >
-          <span aria-hidden="true">🗂️</span>
-          <span>{{ t('nav.ver') }} / {{ t('nav.inserir') }}</span>
+          <span aria-hidden="true">💼</span>
+          <span>{{ t('nav.financas') }}</span>
           <span class="menu__seta" :class="{ 'menu__seta--aberta': submenu === 'seccoes' }" aria-hidden="true">▾</span>
         </button>
 

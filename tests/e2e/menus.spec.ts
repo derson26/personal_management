@@ -19,7 +19,7 @@ test('só um menu aberto de cada vez (menu principal e Ações das contas)', asy
   }
   const submenu = (nome: string) => menu.locator('.menu__link--botao', { hasText: nome })
 
-  // Abrir «Ver / Inserir» e depois «Conta»: o «Ver / Inserir» fecha.
+  // Abrir «Finanças» e depois «Conta»: o «Finanças» fecha.
   const verInserir = menu.getByTestId('menu-ver-inserir')
   await abrirMenuPrincipal()
   await verInserir.click()
@@ -48,7 +48,7 @@ test('só um menu aberto de cada vez (menu principal e Ações das contas)', asy
   await expect(page.locator('.menu__lista')).toHaveCount(0)
 })
 
-test('menu «Ver / Inserir»: cada secção abre o Ver e tem o atalho «＋ Inserir»', async ({ page }) => {
+test('menu «Finanças»: cada secção abre o Ver e tem o atalho «＋ Inserir»', async ({ page }) => {
   await page.goto('/')
   await page.waitForLoadState('networkidle')
   const menu = page.locator('#menu-principal')
@@ -58,7 +58,9 @@ test('menu «Ver / Inserir»: cada secção abre o Ver e tem o atalho «＋ Inse
   }
   await abrir()
   // Um só submenu com as secções (já não há «Ver» e «Inserir» separados).
-  await expect(menu.getByTestId('menu-ver-inserir')).toContainText('Ver / Inserir')
+  // O submenu chama-se «Finanças» (antes «Ver / Inserir»).
+  await expect(menu.getByTestId('menu-ver-inserir')).toHaveText(/Finanças/)
+  await expect(menu.getByTestId('menu-ver-inserir')).not.toContainText('Ver / Inserir')
   await expect(menu.locator('.menu__link--botao', { hasText: /^\s*Inserir\s*$/ })).toHaveCount(0)
   const seccoes = menu.locator('.menu__seccao')
   await expect(seccoes).toHaveCount(6)
@@ -129,3 +131,27 @@ test('menu «Ações» de uma conta abre ao centro, com o nome da conta, e fecha
     await expect(cartao).toHaveCount(0)
   }
 })
+
+for (const largura of [320, 375, 768, 1280]) {
+  test(`menu «Finanças» a ${largura}px: o nome da secção não passa por baixo dos botões`, async ({ page }) => {
+    await page.setViewportSize({ width: largura, height: 900 })
+    await page.goto('/')
+    await page.waitForLoadState('networkidle')
+    await page.locator('.topo__botao').click()
+    await page.locator('#menu-principal').getByTestId('menu-ver-inserir').click()
+    const problemas = await page.evaluate(() => {
+      const erros: string[] = []
+      const menu = document.querySelector('#menu-principal')!.getBoundingClientRect()
+      for (const seccao of document.querySelectorAll<HTMLElement>('#menu-principal .menu__seccao')) {
+        const nome = seccao.querySelector<HTMLElement>('.menu__link > span:last-child')!
+        const botoes = [...seccao.querySelectorAll<HTMLElement>('.menu__inserir')].map((b) => b.getBoundingClientRect())
+        if (nome.getBoundingClientRect().right > botoes[0]!.left) erros.push(`sobreposto: ${nome.textContent}`)
+        // Os nomes em português cabem inteiros (sem «…»).
+        if (nome.scrollWidth > nome.clientWidth + 1) erros.push(`cortado: ${nome.textContent}`)
+        for (const b of botoes) if (b.right > menu.right) erros.push(`fora do menu: ${nome.textContent}`)
+      }
+      return erros
+    })
+    expect(problemas).toEqual([])
+  })
+}

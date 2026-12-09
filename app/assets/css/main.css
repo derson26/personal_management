@@ -201,15 +201,25 @@ code {
 .menu__seccao > .menu__link {
   flex: 1;
   min-width: 0;
+  padding-right: 0.35rem;
 }
 
-/* Atalho «＋ Inserir» à direita de cada secção do submenu «Ver / Inserir». */
+/* O nome da secção nunca passa por baixo dos botões Ver / Inserir: se não couber,
+   termina com «…» (o menu é largo o suficiente para os nomes em português). */
+.menu__seccao > .menu__link > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Botões «Ver» e «＋ Inserir» à direita de cada secção do submenu. */
 .menu__inserir {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: 0.2rem;
   flex-shrink: 0;
-  padding: 0.35rem 0.6rem;
+  padding: 0.3rem 0.5rem;
   border: 1px solid var(--borda);
   border-radius: 999px;
   color: var(--texto-fraco);
@@ -250,7 +260,7 @@ code {
   .menu {
     left: auto;
     right: 0;
-    width: 18rem;
+    width: 22rem;
     border: 1px solid var(--borda);
     border-radius: 12px;
     box-shadow: var(--sombra);
@@ -274,7 +284,7 @@ code {
   }
 }
 
-/* ---------- Submenu Ver / Inserir ---------- */
+/* ---------- Submenu Finanças ---------- */
 
 .subnav {
   position: sticky;

@@ -19,6 +19,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'nav.lingua': 'Langue',
   'nav.inserir': 'Ajouter',
   'nav.ver': 'Voir',
+  'nav.financas': 'Finances',
 
   'layout.semInternet': 'Pas d’internet — tu consultes la dernière copie des données (lecture seule). Les modifications seront de nouveau possibles une fois reconnecté.',
 
@@ -907,7 +908,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'informacao.guia.login.2': 'Choisis <strong>Créer un compte</strong> et saisis ton nom, ton email, un mot de passe (8 caractères minimum, deux fois) et un nom pour cet appareil. Appuie sur <strong>Créer un compte</strong>.',
   'informacao.guia.login.3': 'Tu arrives sur le <strong>Tableau de bord</strong>. Il est encore vide : suis les étapes suivantes.',
   'informacao.guia.contas.titulo': 'Créer les comptes bancaires',
-  'informacao.guia.contas.1': 'Ouvre le <strong>Menu</strong> → <strong>Voir / Ajouter</strong> et touche <strong>＋ Ajouter</strong> à côté de <strong>Comptes</strong>.',
+  'informacao.guia.contas.1': 'Ouvre le <strong>Menu</strong> → <strong>Finances</strong> et touche <strong>＋ Ajouter</strong> à côté de <strong>Comptes</strong>.',
   'informacao.guia.contas.2': 'Choisis le type <strong>Compte courant</strong> et la devise et saisis le nom, l’IBAN et le solde actuel. Appuie sur <strong>Créer le compte</strong>.',
   'informacao.guia.contas.3': 'Le compte apparaît dans <strong>Comptes bancaires</strong>, avec le résumé par catégorie. Répète pour les autres comptes (Épargne, Investissement, Repas ou Portefeuille).',
   'informacao.guia.plano.titulo': 'Créer le plan du mois',
