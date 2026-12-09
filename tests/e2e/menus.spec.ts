@@ -129,3 +129,27 @@ test('menu «Ações» de uma conta abre ao centro, com o nome da conta, e fecha
     await expect(cartao).toHaveCount(0)
   }
 })
+
+for (const largura of [320, 375, 768, 1280]) {
+  test(`menu «Ver / Inserir» a ${largura}px: o nome da secção não passa por baixo dos botões`, async ({ page }) => {
+    await page.setViewportSize({ width: largura, height: 900 })
+    await page.goto('/')
+    await page.waitForLoadState('networkidle')
+    await page.locator('.topo__botao').click()
+    await page.locator('#menu-principal').getByTestId('menu-ver-inserir').click()
+    const problemas = await page.evaluate(() => {
+      const erros: string[] = []
+      const menu = document.querySelector('#menu-principal')!.getBoundingClientRect()
+      for (const seccao of document.querySelectorAll<HTMLElement>('#menu-principal .menu__seccao')) {
+        const nome = seccao.querySelector<HTMLElement>('.menu__link > span:last-child')!
+        const botoes = [...seccao.querySelectorAll<HTMLElement>('.menu__inserir')].map((b) => b.getBoundingClientRect())
+        if (nome.getBoundingClientRect().right > botoes[0]!.left) erros.push(`sobreposto: ${nome.textContent}`)
+        // Os nomes em português cabem inteiros (sem «…»).
+        if (nome.scrollWidth > nome.clientWidth + 1) erros.push(`cortado: ${nome.textContent}`)
+        for (const b of botoes) if (b.right > menu.right) erros.push(`fora do menu: ${nome.textContent}`)
+      }
+      return erros
+    })
+    expect(problemas).toEqual([])
+  })
+}
