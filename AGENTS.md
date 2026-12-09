@@ -395,7 +395,8 @@ into `main`.
 - **PDF dos gastos** (`GastosLista.vue`: lista e painel): depois dos gastos e
   do total, as secções **Total por tipo** e **Total por subtipo** (`totaisPdf()`:
   n.º de gastos e total de cada um, ordenados pelo valor, e o total).
-- **Página das contas em painel** (`contas/index.vue`, como a Análise de Contas):
+- **Página das contas em painel** (`contas/index.vue`, como a Análise de Contas; o pai
+  `contas.vue` não mostra o título/descrição em `/contas`, só nas subpáginas):
   `PainelCabecalho` (título «Contas bancárias», moeda, n.º de contas e as ações Nova
   conta, Análise, Análise integrada, Descarregar PDF, Imprimir e Enviar por email),
   seletor de moeda, `PainelIndicadores` (`indicadoresContas`), o resumo por categoria
