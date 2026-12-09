@@ -1,3 +1,10 @@
+# [0.94.0](https://github.com/derson26/personal_management/compare/v0.93.1...v0.94.0) (2026-12-09)
+
+
+### Features
+
+* botão «Ver» no menu e país/bolsa de negociação nas ações ([#110](https://github.com/derson26/personal_management/issues/110)) ([75bda91](https://github.com/derson26/personal_management/commit/75bda918ad1dd34e13df17f73a1863b4df7ff941))
+
 ## [0.93.1](https://github.com/derson26/personal_management/compare/v0.93.0...v0.93.1) (2026-12-09)
 
 
