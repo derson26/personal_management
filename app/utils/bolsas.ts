@@ -36,6 +36,7 @@ const b = (nome: string, ...codigos: (string | CodigoBolsa)[]): BolsaValores => 
 })
 
 const BRVM = b('Bourse Régionale des Valeurs Mobilières (BRVM)', 'XBRV')
+const ECSE = b('Eastern Caribbean Securities Exchange (ECSE)', 'XECS')
 
 export const PAISES_BOLSAS: PaisBolsas[] = [
   // Europa
@@ -55,6 +56,7 @@ export const PAISES_BOLSAS: PaisBolsas[] = [
         'Bolsa de Frankfurt (Deutsche Börse / Xetra)',
         { codigo: 'XETR', descricao: 'Xetra' },
         { codigo: 'XFRA', descricao: 'Börse Frankfurt' },
+        { codigo: 'XGAT', descricao: 'Tradegate' },
       ),
     ],
   },
@@ -78,6 +80,19 @@ export const PAISES_BOLSAS: PaisBolsas[] = [
   { pais: 'Chile', iso: 'CL', regiao: 'america', bolsas: [b('Bolsa de Comercio de Santiago', 'XSGO')] },
   { pais: 'Argentina', iso: 'AR', regiao: 'america', bolsas: [b('Bolsas y Mercados Argentinos (BYMA)', 'XBUE')] },
   { pais: 'Colômbia', iso: 'CO', regiao: 'america', bolsas: [b('Bolsa de Valores de Colombia (BVC)', 'XBOG')] },
+  // Bolsa regional das Caraíbas Orientais (ECSE, em Basseterre), partilhada por estes países.
+  ...(
+    [
+      ['Anguila', 'AI'],
+      ['Antígua e Barbuda', 'AG'],
+      ['Dominica', 'DM'],
+      ['Granada', 'GD'],
+      ['Monserrate', 'MS'],
+      ['São Cristóvão e Neves', 'KN'],
+      ['Santa Lúcia', 'LC'],
+      ['São Vicente e Granadinas', 'VC'],
+    ] as const
+  ).map(([pais, iso]): PaisBolsas => ({ pais, iso, regiao: 'america', bolsas: [ECSE] })),
   // Ásia e Oceânia
   { pais: 'Japão', iso: 'JP', regiao: 'asia', bolsas: [b('Tokyo Stock Exchange (JPX)', 'XTKS')] },
   {

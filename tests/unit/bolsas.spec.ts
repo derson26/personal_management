@@ -33,9 +33,11 @@ describe('países e bolsas', () => {
   it('bolsas do país e códigos da bolsa', () => {
     expect(bolsasDoPais('Estados Unidos').map((b) => b.nome)).toEqual(['NYSE (Nova Iorque)', 'NASDAQ'])
     expect(codigosDaBolsa('Estados Unidos', 'NASDAQ').map((c) => c.codigo)).toEqual(['XNAS'])
-    expect(codigosDaBolsa('Alemanha', 'Bolsa de Frankfurt (Deutsche Börse / Xetra)').map((c) => c.codigo)).toEqual(['XETR', 'XFRA'])
+    expect(codigosDaBolsa('Alemanha', 'Bolsa de Frankfurt (Deutsche Börse / Xetra)').map((c) => c.codigo)).toEqual(['XETR', 'XFRA', 'XGAT'])
     expect(codigosDaBolsa('Portugal', 'NASDAQ')).toEqual([])
     expect(bolsasDoPais('Andorra')).toEqual([])
+    expect(codigosDaBolsa('Santa Lúcia', 'Eastern Caribbean Securities Exchange (ECSE)').map((c) => c.codigo)).toEqual(['XECS'])
+    expect(aoEscolherPais('Granada', '', '')).toEqual({ bolsaNome: 'Eastern Caribbean Securities Exchange (ECSE)', bolsaCodigo: 'XECS' })
   })
 
   it('ao escolher o país: uma só bolsa e um só código ficam escolhidos; outra bolsa é limpa', () => {
