@@ -1858,12 +1858,12 @@ optgroup {
   }
 }
 
-/* Indicadores compactos (página Rendimentos): o Total a toda a largura, com as
-   linhas lado a lado, e as três categorias por baixo, numa linha a partir de
-   640 px (cada uma só com o valor e a %). */
+/* Indicadores compactos (páginas Rendimentos e Gastos): o Total a toda a
+   largura, com as linhas lado a lado, e as categorias por baixo, numa linha a
+   partir de 640 px (`--colunas` = n.º de categorias; cada uma só com o essencial). */
 @media (min-width: 640px) {
   .painel-indicadores--compacto {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--colunas, 3), minmax(0, 1fr));
   }
 
   .painel-indicadores--compacto > .painel-indicador:first-child {
@@ -2113,8 +2113,9 @@ optgroup {
   max-width: 22rem;
 }
 
-/* Página Rendimentos: uma só barra de filtros (moeda, plano, conta e tipo) por
-   baixo do cabeçalho — 2 × 2 no telemóvel, numa linha a partir de 900 px. */
+/* Páginas Rendimentos e Gastos: uma só barra de filtros (moeda, plano, conta,
+   tipo e, nos gastos, subtipo) por baixo do cabeçalho — numa linha a partir de
+   900 px. */
 .painel-filtros {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2134,9 +2135,11 @@ optgroup {
   grid-column: 1 / -1;
 }
 
-/* Telemóvel: o Plano numa linha; Conta e Tipo lado a lado por baixo. */
+/* Telemóvel: o Plano numa linha; Conta e Tipo lado a lado por baixo e, nos
+   Gastos, o Subtipo numa linha (o último filtro). */
 @media (max-width: 899px) {
-  .painel-filtros .campo:has(#analise-plano) {
+  .painel-filtros .campo:has(#analise-plano),
+  .painel-filtros--4 .campo:last-child {
     grid-column: 1 / -1;
   }
 }
@@ -2148,6 +2151,14 @@ optgroup {
 
   .painel-filtros--com-moeda {
     grid-template-columns: auto repeat(3, minmax(0, 1fr));
+  }
+
+  .painel-filtros--4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .painel-filtros--4.painel-filtros--com-moeda {
+    grid-template-columns: auto repeat(4, minmax(0, 1fr));
   }
 
   .painel-filtros .seletor-moeda {

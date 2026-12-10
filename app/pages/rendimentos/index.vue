@@ -13,6 +13,6 @@ const tipo = ref('')
 <template>
   <PainelRendimentos v-model:conta="conta" v-model:tipo="tipo" pagina="lista" />
   <div class="painel-lista">
-    <RendimentosLista :mes="plano || undefined" :conta="conta" :tipo="tipo" com-painel />
+    <RendimentosLista :mes="plano || undefined" :conta="conta" :tipo="tipo" com-painel filtros-externos />
   </div>
 </template>

@@ -495,6 +495,7 @@ export const pt = {
   'gastos.erroContaDebitar': 'Escolhe a conta a debitar.',
   'gastos.analiseTitulo': 'Análise de Gastos',
   'gastos.painelTitulo': "Resumo dos Gastos",
+  'gastos.totalFiltrado': 'Total filtrado',
   'gastos.porPlano': 'Gastos por plano',
   'gastos.totalGasto': 'Total gasto',
   'gastos.mediaPorGasto': 'Média por gasto',

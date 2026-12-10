@@ -485,6 +485,7 @@ export const en: Record<ChaveMensagem, string> = {
   'gastos.erroContaDebitar': 'Choose the account to debit.',
   'gastos.analiseTitulo': 'Expense Analysis',
   'gastos.painelTitulo': "Expenses Summary",
+  'gastos.totalFiltrado': 'Filtered total',
   'gastos.porPlano': 'Expenses by plan',
   'gastos.totalGasto': 'Total spent',
   'gastos.mediaPorGasto': 'Average per expense',

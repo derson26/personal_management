@@ -2,12 +2,15 @@
 /**
  * Barra horizontal empilhada com a repartição por categoria (Necessidade, Lazer e
  * Poupança, nas cores das categorias), por baixo dos indicadores da página
- * Rendimentos: dá a proporção num relance, em vez da tabela «Repartição por
- * categoria» (que fica na Análise e no PDF). As partes a 0 não aparecem.
+ * Rendimentos (repartição) e da página Gastos (gastos por categoria): dá a
+ * proporção num relance, em vez de uma tabela (que fica na Análise e no PDF). As
+ * partes a 0 não aparecem.
  */
 const props = defineProps<{
   partes: { tipo: string; nome: string; cor: string; valor: number; percentagem: string }[]
   rotulo: string
+  /** Prefixo dos `data-testid` (`<prefixo>` e `<prefixo>-<tipo>`). */
+  prefixo?: string
 }>()
 
 const total = computed(() => props.partes.reduce((s, p) => s + Math.max(p.valor, 0), 0))
@@ -15,7 +18,7 @@ const visiveis = computed(() => props.partes.filter((p) => p.valor > 0))
 </script>
 
 <template>
-  <div v-if="total > 0" class="barra-categorias" data-testid="rendimentos-barra" role="img" :aria-label="`${rotulo}: ${visiveis.map((p) => `${p.nome} ${p.percentagem}`).join(', ')}`">
+  <div v-if="total > 0" class="barra-categorias" :data-testid="prefixo ?? 'rendimentos-barra'" role="img" :aria-label="`${rotulo}: ${visiveis.map((p) => `${p.nome} ${p.percentagem}`).join(', ')}`">
     <div class="barra-categorias__barra">
       <span
         v-for="p in visiveis"
@@ -23,7 +26,7 @@ const visiveis = computed(() => props.partes.filter((p) => p.valor > 0))
         class="barra-categorias__parte"
         :style="{ flexGrow: p.valor, background: p.cor }"
         :title="`${p.nome}: ${p.percentagem}`"
-        :data-testid="`rendimentos-barra-${p.tipo}`"
+        :data-testid="`${prefixo ?? 'rendimentos-barra'}-${p.tipo}`"
       />
     </div>
     <ul class="barra-categorias__legenda">

@@ -272,9 +272,10 @@ into `main`.
   total, Ver/Editar/Apagar). `RendimentosLista`/`GastosLista` com `painel` (seletor
   escondido, com PDF) continuam disponíveis.
 - **Página Gastos** (`gastos/index.vue`): como a de Rendimentos — `PainelGastos
-  pagina="lista"` (título «Resumo dos Gastos», ações Análise e Inserir gasto) e por
-  baixo `<GastosLista com-painel :mes>` (sem seletor de moeda, filtro de mês nem
-  Análise/Inserir). O plano escolhido é partilhado com a Análise de Gastos
+  pagina="lista"` (título «Resumo dos Gastos», ações Análise e Inserir gasto;
+  **compacta**, ver «Páginas Rendimentos e Gastos compactas») e por baixo
+  `<GastosLista com-painel filtros-externos :mes>` (sem seletor de moeda, filtro de
+  mês nem Análise/Inserir). O plano escolhido é partilhado com a Análise de Gastos
   (`usePlanoGastos`, `useState` `pm.gastos.plano`). Os painéis só repõem «Todos os
   planos» depois de a lista de planos carregar (senão a lista vazia apagava o plano
   escolhido ao mudar de página).
@@ -444,13 +445,30 @@ into `main`.
   «Repartição por categoria» (`rendimentos-reparticao`), «Total por tipo» e «Total
   por conta» (`rendimentos-por-tipo`/`-conta`, só os registados). Por baixo: na
   análise os cards (`<RendimentosLista so-lista :mes>`, `analise-rendimentos-lista`);
-  em Rendimentos a lista com `com-painel` (sem seletor de moeda, filtro de mês nem
-  Análise/Inserir; os filtros de conta e tipo estão na barra de filtros do painel).
+  em Rendimentos a lista com `com-painel filtros-externos` (sem seletor de moeda,
+  filtro de mês nem Análise/Inserir; os filtros de conta e tipo estão na barra de
+  filtros do painel).
   Nas duas, a lista mostra o transferido e o **total da lista inclui-o**. O PDF acaba com a
   lista dos rendimentos (o transferido primeiro). Com **4 cartões** de indicadores, o
   ecrã (`.painel-indicadores--4`) e o PDF põem-nos 2 × 2.
-- **Página Rendimentos compacta** (`PainelRendimentos pagina="lista"`: resumo +
-  lista; a Análise e o PDF continuam completos): uma só **barra de filtros**
+- **Páginas Rendimentos e Gastos compactas** (`PainelRendimentos`/`PainelGastos`
+  com `pagina="lista"`: resumo + lista; a Análise, o Painel › Analisar e o PDF
+  continuam completos). **Listas**: só com `filtrosExternos`
+  (`filtros-externos`, nas duas páginas) os filtros de conta/tipo(/subtipo) saem da
+  lista e vêm da barra do painel (props `conta`, `tipo`, `subtipo`); no Painel ›
+  Analisar (`com-painel` sem `filtros-externos`) a lista mantém os seus filtros e o
+  total. **Gastos**: barra de filtros `gastos-filtros` (`.painel-filtros--4`: moeda,
+  `#analise-plano`, `#filtro-conta`, `#filtro-tipo`, `#filtro-subtipo`, ligados por
+  `v-model:conta`/`tipo`/`subtipo` em `gastos/index.vue`; no telemóvel o plano e o
+  subtipo a toda a largura); indicadores compactos (`indicadoresGastos(...,
+  compacto)`: Total gasto com o N.º; Necessidades e Lazer com a % e, com um plano, o
+  **Disponível**; Poupança só com gastos dela — média, maior gasto, orçado e n.º por
+  categoria ficam na Análise); `BarraCategorias prefixo="gastos-barra"` (gastos por
+  categoria); «Gastos por plano» (Plano, N.º, Total) só com «Todos os planos»; sem
+  «Total por tipo»/«Total por subtipo»; a lista só mostra o total com um filtro
+  (`gastos.totalFiltrado`, `gastos-total`); subtítulo só com a moeda e PDF no menu
+  «⋯». Os cartões das categorias ficam numa linha por baixo do Total
+  (`--colunas` = n.º de categorias). **Rendimentos**: uma só **barra de filtros**
   (`.painel-filtros`, `rendimentos-filtros`: seletor de moeda, `#analise-plano`,
   `#filtro-rend-conta` e `#filtro-rend-tipo` — os filtros da lista, ligados por
   `v-model:conta`/`v-model:tipo` em `rendimentos/index.vue` e passados à
