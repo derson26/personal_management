@@ -1,3 +1,10 @@
+# [0.103.0](https://github.com/derson26/personal_management/compare/v0.102.0...v0.103.0) (2026-12-10)
+
+
+### Features
+
+* **rendimentos:** composição por categoria no PDF dos rendimentos ([#121](https://github.com/derson26/personal_management/issues/121)) ([1abf626](https://github.com/derson26/personal_management/commit/1abf626caa741fb3a1e40d4115b20d4cae098529))
+
 # [0.102.0](https://github.com/derson26/personal_management/compare/v0.101.0...v0.102.0) (2026-12-10)
 
 
