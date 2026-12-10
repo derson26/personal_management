@@ -10,6 +10,13 @@
  * escolhido. `pagina`: as ações do cabeçalho (na análise, Ver rendimentos; na
  * lista, Análise e Inserir rendimento; no `painel` — Painel › Analisar ›
  * Rendimento — o plano vem de `mes`, sem seletor de moeda nem select do plano).
+ *
+ * Na página Rendimentos (`lista`) o painel é **compacto** (resumo + lista; o
+ * detalhe fica na Análise e no PDF, que não mudam): uma só barra de filtros
+ * (moeda, plano e os filtros de conta e tipo da lista, `v-model:conta`/`tipo`),
+ * cartões só com o valor e o essencial, a barra da repartição por categoria e
+ * «Rendimento por plano» (Plano, N.º, Total) só com «Todos os planos». O
+ * subtítulo não repete o plano e o PDF/Imprimir/Email ficam no menu «⋯».
  */
 import type { Conta, Gasto, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
 import { nomeAnalise } from '~/utils/analise'
@@ -28,7 +35,11 @@ import {
 } from '~/utils/painel-rendimentos'
 
 const props = defineProps<{ pagina: 'analise' | 'lista' | 'painel'; mes?: string }>()
+/** Filtros de conta e de tipo da lista (só na página Rendimentos, na barra de filtros). */
+const filtroConta = defineModel<string | number>('conta', { default: '' })
+const filtroTipo = defineModel<string>('tipo', { default: '' })
 const { t } = useI18n()
+const compacto = computed(() => props.pagina === 'lista')
 
 const { data: lista, pending } = useDados<Rendimento>('rendimentos')
 const { data: planos } = useDados<Plano>('planos')
@@ -37,7 +48,10 @@ const { data: percentagens } = useDados<PercentagensPlano>('percentagens-plano')
 const { data: gastos } = useDados<Gasto>('gastos')
 
 // Só os rendimentos da moeda escolhida (há um plano por mês e por moeda).
-const { sigla } = useMoedaAtiva()
+const { sigla, siglas } = useMoedaAtiva()
+const contasDaMoeda = computed(() => (contas.value ?? []).filter((c) => c.sigla_da_moeda === sigla.value))
+// A conta escolhida é de uma moeda: ao mudar de moeda deixa de servir.
+watch(sigla, () => (filtroConta.value = ''))
 const daMoeda = computed(() => (lista.value ?? []).filter((r) => r.sigla_da_moeda === sigla.value))
 
 /** Plano escolhido (`mes_ano`); vazio = todos os planos. No Painel vem de `mes`. */
@@ -82,7 +96,7 @@ const planoDoSelo = computed(() => {
   return perc ? { mes_ano: mesEscolhido.value, percentagens: perc } : null
 })
 const indicadores = computed(() =>
-  indicadoresRendimentos(porPlano.value, reparticao.value, sigla.value, formatarDinheiro, planoDoSelo.value),
+  indicadoresRendimentos(porPlano.value, reparticao.value, sigla.value, formatarDinheiro, planoDoSelo.value, compacto.value),
 )
 const somaPlanos = computed(() => {
   const s = (k: 'n' | 'registados' | 'transferido' | 'reforco' | 'total') => porPlano.value.reduce((a, p) => a + p[k], 0)
@@ -114,16 +128,21 @@ const titulo = computed(() =>
   props.pagina === 'lista' ? t('rendimentos.painelTitulo') : t('rendimentos.analiseTitulo'),
 )
 
-const subtitulo = computed(() => {
+/** Subtítulo do PDF e do email (com o plano). */
+const subtituloPdf = computed(() => {
   const plano = planoEscolhido.value ? nomeDoMes(planoEscolhido.value) : t('gastos.todosPlanos')
   return `${t('comum.plano')}: ${plano} · ${t('comum.moeda')}: ${sigla.value}`
 })
+/** No ecrã compacto o plano já está no select da barra de filtros: só a moeda. */
+const subtitulo = computed(() =>
+  compacto.value ? `${t('comum.moeda')}: ${sigla.value}` : subtituloPdf.value,
+)
 
 /** PDF da análise (o mesmo painel, só o plano escolhido): Descarregar PDF e Imprimir. */
 async function gerarPdf(): Promise<Uint8Array> {
   return await gerarPdfRendimentos({
     titulo: titulo.value,
-    subtitulo: subtitulo.value,
+    subtitulo: subtituloPdf.value,
     sigla: sigla.value,
     rendimentos: rendimentos.value,
     porPlano: porPlano.value,
@@ -152,12 +171,46 @@ const nomePdf = computed(() =>
         <NuxtLink class="btn btn--pequeno" to="/rendimentos/analise">{{ t('comum.analise') }}</NuxtLink>
         <NuxtLink class="btn btn--pequeno btn--primario" to="/rendimentos/inserir">{{ t('rendimentos.inserirRendimento') }}</NuxtLink>
       </template>
-      <BotoesPdf :gerar="gerarPdf" :nome="nomePdf" :desativado="!porPlano.length" :email="`${titulo} · ${subtitulo}`" />
+      <BotoesPdf :gerar="gerarPdf" :nome="nomePdf" :desativado="!porPlano.length" :email="`${titulo} · ${subtituloPdf}`" :recolhido="compacto" />
     </PainelCabecalho>
 
-    <SeletorMoeda v-if="pagina !== 'painel'" />
+    <!-- Página Rendimentos: uma só barra de filtros (moeda, plano, conta e tipo). -->
+    <div v-if="compacto" class="painel-filtros" :class="{ 'painel-filtros--com-moeda': siglas.length > 1 }" data-testid="rendimentos-filtros">
+      <SeletorMoeda />
+      <div class="campo">
+        <label for="analise-plano">{{ t('gastos.planoAnalise') }}</label>
+        <select id="analise-plano" v-model="planoEscolhido" data-testid="analise-plano">
+          <option value="">{{ t('gastos.todosPlanos') }}</option>
+          <option v-for="m in opcoesPlano" :key="m" :value="m">{{ nomeDoMes(m) }}</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label for="filtro-rend-conta">{{ t('rendimentos.filtrarConta') }}</label>
+        <select id="filtro-rend-conta" v-model="filtroConta">
+          <option value="">{{ t('comum.todas') }}</option>
+          <optgroup
+            v-for="grupo in agruparContasPorTipo(contasDaMoeda)"
+            :key="grupo.tipo"
+            :label="NOMES_TIPO_CONTA[grupo.tipo] ?? grupo.tipo"
+          >
+            <option v-for="conta in grupo.contas" :key="conta.id_conta" :value="conta.id_conta">
+              {{ conta.nome }}
+            </option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="campo">
+        <label for="filtro-rend-tipo">{{ t('rendimentos.filtrarTipo') }}</label>
+        <select id="filtro-rend-tipo" v-model="filtroTipo">
+          <option value="">{{ t('comum.todos') }}</option>
+          <option v-for="tipo in TIPOS_DE_RENDIMENTO" :key="tipo" :value="tipo">{{ tipo }}</option>
+        </select>
+      </div>
+    </div>
 
-    <div v-if="pagina !== 'painel'" class="campo painel-filtro">
+    <SeletorMoeda v-if="pagina === 'analise'" />
+
+    <div v-if="pagina === 'analise'" class="campo painel-filtro">
       <label for="analise-plano">{{ t('gastos.planoAnalise') }}</label>
       <select id="analise-plano" v-model="planoEscolhido" data-testid="analise-plano">
         <option value="">{{ t('gastos.todosPlanos') }}</option>
@@ -171,9 +224,41 @@ const nomePdf = computed(() =>
       <p class="fraco">{{ t('rendimentos.semRendimentosAnalise') }}</p>
     </section>
     <template v-else>
-      <PainelIndicadores :cartoes="indicadores" />
+      <PainelIndicadores :cartoes="indicadores" :compacto="compacto" />
 
-      <section class="cartao" data-testid="rendimentos-por-plano">
+      <BarraCategorias v-if="compacto" :partes="categorias.linhas.map((c) => ({ ...c, valor: c.total }))" :rotulo="t('rendimentos.reparticao')" />
+
+      <!-- Compacto: só com «Todos os planos» (com um plano repetiria o cartão Total) e só Plano, N.º e Total. -->
+      <section v-if="compacto && !mesEscolhido" class="cartao" data-testid="rendimentos-por-plano">
+        <h2 class="painel-seccao">{{ t('rendimentos.porPlano') }}</h2>
+        <div class="tabela-scroll" tabindex="0" role="region" :aria-label="t('rendimentos.porPlano')">
+          <table class="tabela tabela--painel">
+            <thead>
+              <tr>
+                <th>{{ t('comum.plano') }}</th>
+                <th class="tabela__num" :title="t('rendimentos.numeroRendimentos')">{{ t('rendimentos.numeroCurto') }}</th>
+                <th class="tabela__num">{{ t('comum.total') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="p in porPlano" :key="p.mes_ano">
+                <td>{{ p.nome }}</td>
+                <td class="tabela__num">{{ p.n }}</td>
+                <td class="tabela__num">{{ formatarDinheiro(p.total, sigla) }}</td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr>
+                <td>{{ t('comum.total') }}</td>
+                <td class="tabela__num">{{ somaPlanos.n }}</td>
+                <td class="tabela__num" data-testid="analise-rendimentos-total">{{ formatarDinheiro(somaPlanos.total, sigla) }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+
+      <section v-if="!compacto" class="cartao" data-testid="rendimentos-por-plano">
         <h2 class="painel-seccao">{{ t('rendimentos.porPlano') }}</h2>
         <!-- Tabela larga: scroll horizontal quando não cabe (telemóvel ou desktop). -->
         <div class="tabela-scroll" tabindex="0" role="region" :aria-label="t('rendimentos.porPlano')">
@@ -212,7 +297,7 @@ const nomePdf = computed(() =>
         </div>
       </section>
 
-      <section class="cartao" data-testid="rendimentos-reparticao">
+      <section v-if="!compacto" class="cartao" data-testid="rendimentos-reparticao">
         <h3 class="painel-seccao">{{ t('rendimentos.reparticao') }}</h3>
         <div class="tabela-scroll" tabindex="0" role="region" :aria-label="t('rendimentos.reparticao')">
           <table class="tabela tabela--painel">
@@ -250,7 +335,7 @@ const nomePdf = computed(() =>
         </div>
       </section>
 
-      <template v-if="rendimentos.length">
+      <template v-if="rendimentos.length && !compacto">
         <section
           v-for="bloco in blocos"
           :key="bloco.id"
