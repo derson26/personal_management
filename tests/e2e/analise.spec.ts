@@ -75,6 +75,9 @@ test('análise de rendimentos e de gastos mostra também os cards de cada regist
   // Só o PDF do painel (a lista não tem o seu).
   await expect(page.getByTestId('pdf-descarregar')).toHaveCount(1)
   // O PDF da análise leva tudo: a tabela por plano e cada rendimento.
+  // O PDF está no menu «⋯» do cabeçalho.
+  await expect(page.getByTestId('pdf-descarregar')).toBeHidden()
+  await page.getByTestId('pdf-menu').click()
   const pdfRend = await textoDoPdf(page, page.getByRole('button', { name: 'Descarregar PDF' }))
   expect(pdfRend).toContain('Registados')
   expect(pdfRend).toContain('Salarie Autocars Meyers')
@@ -89,6 +92,7 @@ test('análise de rendimentos e de gastos mostra também os cards de cada regist
   await expect(gasto.getByTestId('inserido-por')).toBeVisible()
   await expect(page.getByTestId('gastos-total')).toHaveCount(0)
   await expect(page.locator('#filtro-mes')).toHaveCount(0)
+  await page.getByTestId('pdf-menu').click()
   const pdfGastos = await textoDoPdf(page, page.getByRole('button', { name: 'Descarregar PDF' }))
   expect(pdfGastos).toContain('Supermercado')
   expect(pdfGastos).toContain('Alimenta')
@@ -122,6 +126,13 @@ test('análise de gastos: painel com select do plano (ecrã e PDF)', async ({ pa
   await expect(page.getByTestId('painel-indicador-necessidade')).toContainText('Disponível')
   await expect(page.getByTestId('painel-indicador-necessidade')).toContainText('950,00')
   await expect(page.getByTestId('analise-gastos-lista').locator('li.item')).toHaveCount(2)
+  // Arrumação: barra de filtros, barra das categorias e subtítulo sem o plano; as
+  // tabelas por tipo e subtipo continuam.
+  await expect(page.getByTestId('gastos-filtros-analise')).toBeVisible()
+  await expect(page.getByTestId('gastos-barra')).toBeVisible()
+  await expect(page.getByTestId('gastos-por-subtipo')).toBeVisible()
+  await expect(page.getByTestId('painel-cabecalho')).not.toContainText('Novembro')
+  await page.getByTestId('pdf-menu').click()
   const pdf = await textoDoPdf(page, page.getByTestId('pdf-descarregar'))
   for (const texto of ['Análise de Gastos', 'Novembro', 'TOTAL GASTO', '80,00 EUR', 'Mercado Novembro', 'Total por tipo', 'Total por subtipo']) {
     expect(pdf, texto).toContain(texto)
@@ -168,6 +179,12 @@ test('análise de rendimentos: painel com select do plano (ecrã e PDF)', async 
   await expect(page.getByTestId('painel-indicador-lazer').getByTestId('painel-indicador-selo')).toHaveText('Plano Novembro 30%')
   await expect(page.getByTestId('painel-indicador-poupanca').getByTestId('painel-indicador-selo')).toHaveText('Plano Novembro 20%')
   await expect(page.getByTestId('painel-indicador-total-rendimento').getByTestId('painel-indicador-selo')).toHaveCount(0)
+  // Arrumação: sem transferido, a linha «Transferido» a 0 não aparece no ecrã (o PDF
+  // mantém-na); a barra da repartição e as tabelas continuam.
+  await expect(page.getByTestId('painel-indicador-total-rendimento')).not.toContainText('Transferido')
+  await expect(page.getByTestId('rendimentos-barra')).toBeVisible()
+  await expect(page.getByTestId('rendimentos-reparticao')).toBeVisible()
+  await page.getByTestId('pdf-menu').click()
   const pdf = await textoDoPdf(page, page.getByTestId('pdf-descarregar'))
   for (const texto of ['Análise de Rendimentos', 'Novembro', 'TOTAL DE RENDIMENTO', '2100,00 EUR', 'Salário Novembro', 'Repartição por categoria', 'Total por conta', 'Plano Novembro 50%', 'Plano Novembro 30%', 'Plano Novembro 20%']) {
     expect(pdf, texto).toContain(texto)

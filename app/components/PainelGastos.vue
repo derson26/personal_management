@@ -17,6 +17,11 @@
  * `subtipo`), cartões só com o essencial, a barra dos gastos por categoria e
  * «Gastos por plano» (Plano, N.º, Total) só com «Todos os planos». O subtítulo
  * não repete o plano e o PDF/Imprimir/Email ficam no menu «⋯».
+ *
+ * Na **Análise** (`analise`) ficam todos os dados e tabelas, só arrumados: a
+ * mesma barra de filtros (moeda e plano), o PDF no menu «⋯», o subtítulo só com a
+ * moeda, a barra das categorias por baixo dos cartões e, nos rendimentos, sem as
+ * linhas de registados/transferido/reforço a 0 nos cartões (o PDF não muda).
  */
 import type { Conta, Gasto, Movimento, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
 import { nomeAnalise } from '~/utils/analise'
@@ -93,7 +98,7 @@ const somaPlanos = computed(() => {
 })
 const porTipo = computed(() => totaisPorCategoria(gastos.value))
 const porSubtipo = computed(() => totaisPorSubtipo(gastos.value))
-/** Barra dos gastos por categoria (compacto), sempre na mesma ordem. */
+/** Barra dos gastos por categoria (página e Análise), sempre na mesma ordem. */
 const ORDEM_CATEGORIAS = ['Necessidade', 'Lazer', 'Poupanca']
 const partesBarra = computed(() =>
   [...porTipo.value.linhas]
@@ -110,9 +115,12 @@ const subtituloPdf = computed(() => {
   const plano = planoEscolhido.value ? nomeDoMes(planoEscolhido.value) : t('gastos.todosPlanos')
   return `${t('comum.plano')}: ${plano} · ${t('comum.moeda')}: ${sigla.value}`
 })
-/** No ecrã compacto o plano já está no select da barra de filtros: só a moeda. */
+/**
+ * Na página e na Análise o plano já está no select da barra de filtros: o
+ * subtítulo só tem a moeda (no Painel, sem esse select, mantém o plano).
+ */
 const subtitulo = computed(() =>
-  compacto.value ? `${t('comum.moeda')}: ${sigla.value}` : subtituloPdf.value,
+  props.pagina !== 'painel' ? `${t('comum.moeda')}: ${sigla.value}` : subtituloPdf.value,
 )
 
 const nomeDaConta = computed(() => {
@@ -149,7 +157,7 @@ const nomePdf = computed(() =>
         <NuxtLink class="btn btn--pequeno btn--primario" to="/gastos/inserir">{{ t('gastos.inserirGasto') }}</NuxtLink>
       </template>
       <NuxtLink v-else class="btn btn--pequeno" to="/gastos">{{ t('gastos.verGastos') }}</NuxtLink>
-      <BotoesPdf :gerar="gerarPdf" :nome="nomePdf" :desativado="!gastos.length" :email="`${titulo} · ${subtituloPdf}`" :recolhido="compacto" />
+      <BotoesPdf :gerar="gerarPdf" :nome="nomePdf" :desativado="!gastos.length" :email="`${titulo} · ${subtituloPdf}`" :recolhido="pagina !== 'painel'" />
     </PainelCabecalho>
 
     <!-- Página Gastos: uma só barra de filtros (moeda, plano, conta, tipo e subtipo). -->
@@ -196,14 +204,21 @@ const nomePdf = computed(() =>
       </div>
     </div>
 
-    <SeletorMoeda v-if="pagina === 'analise'" />
-
-    <div v-if="pagina === 'analise'" class="campo painel-filtro">
-      <label for="analise-plano">{{ t('gastos.planoAnalise') }}</label>
-      <select id="analise-plano" v-model="planoEscolhido" data-testid="analise-plano">
-        <option value="">{{ t('gastos.todosPlanos') }}</option>
-        <option v-for="m in opcoesPlano" :key="m" :value="m">{{ nomeDoMes(m) }}</option>
-      </select>
+    <!-- Análise: a mesma barra de filtros (moeda e plano), num só cartão. -->
+    <div
+      v-if="pagina === 'analise'"
+      class="painel-filtros painel-filtros--1"
+      :class="{ 'painel-filtros--com-moeda': siglas.length > 1 }"
+      data-testid="gastos-filtros-analise"
+    >
+      <SeletorMoeda />
+      <div class="campo">
+        <label for="analise-plano">{{ t('gastos.planoAnalise') }}</label>
+        <select id="analise-plano" v-model="planoEscolhido" data-testid="analise-plano">
+          <option value="">{{ t('gastos.todosPlanos') }}</option>
+          <option v-for="m in opcoesPlano" :key="m" :value="m">{{ nomeDoMes(m) }}</option>
+        </select>
+      </div>
     </div>
 
     <Carregando v-if="pending && !lista" />
@@ -214,7 +229,7 @@ const nomePdf = computed(() =>
     <template v-else>
       <PainelIndicadores :cartoes="indicadores" :compacto="compacto" />
 
-      <BarraCategorias v-if="compacto" :partes="partesBarra" :rotulo="t('gastos.totalPorTipo')" prefixo="gastos-barra" />
+      <BarraCategorias v-if="pagina !== 'painel'" :partes="partesBarra" :rotulo="t('gastos.totalPorTipo')" prefixo="gastos-barra" />
 
       <!-- Compacto: só com «Todos os planos» (com um plano repetiria o cartão Total) e só Plano, N.º e Total. -->
       <section v-if="compacto && !planoEscolhido" class="cartao" data-testid="gastos-por-plano">

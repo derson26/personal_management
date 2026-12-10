@@ -58,6 +58,8 @@ test('PDF dos gastos: totais por tipo e por subtipo', async ({ page }) => {
 
   for (const url of ['/gastos/analise', '/']) {
     await page.goto(url)
+    // Na Análise de Gastos o PDF está no menu «⋯».
+    if (url === '/gastos/analise') await page.getByTestId('pdf-menu').click()
     let botao = page.getByRole('button', { name: 'Descarregar PDF' })
     if (url === '/') {
       await page.selectOption('#p-plano', '11-2026|EUR')
