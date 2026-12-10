@@ -17,15 +17,17 @@ import { gerarPdfAnalise, nomeAnalise, type LinhaAnalise } from '~/utils/analise
  * anterior), sem cabeçalho, filtros nem seletor de moeda. `comPainel` (página
  * Rendimentos, por baixo do painel): o mês vem de `mes` (o plano do painel) e o
  * painel já tem o seletor de moeda, a Análise e o Inserir rendimento; ficam o
- * título e a lista; os filtros de conta e tipo estão na barra de filtros do
- * painel (`conta`/`tipo`) e o total só aparece com um deles ativo («Total
- * filtrado»: sem filtros, o cartão Total do painel já o mostra).
+ * título, o total e os filtros de conta e tipo (como no Painel › Analisar ›
+ * Rendimento). Com `filtrosExternos` (página Rendimentos) os filtros de conta e
+ * tipo estão na barra de filtros do painel (`conta`/`tipo`) e o total só aparece
+ * com um deles ativo («Total filtrado»: sem filtros, o cartão Total já o mostra).
  */
 const props = defineProps<{
   mes?: string
   painel?: boolean
   soLista?: boolean
   comPainel?: boolean
+  filtrosExternos?: boolean
   conta?: string | number
   tipo?: string
 }>()
@@ -47,7 +49,7 @@ const filtroTipo = ref(props.tipo ?? '')
 watch(
   () => [props.conta, props.tipo] as const,
   ([conta, tipo]) => {
-    if (!props.comPainel) return
+    if (!props.filtrosExternos) return
     filtroConta.value = conta ?? ''
     filtroTipo.value = tipo ?? ''
   },
@@ -270,16 +272,16 @@ async function apagar(rendimento: Rendimento) {
           {{ t('rendimentos.inserirRendimento') }}
         </NuxtLink>
       </div>
-      <span v-if="!comPainel || filtrado" class="item__valor item__valor--credito" data-testid="rendimentos-total">
-        {{ comPainel ? t('rendimentos.totalFiltrado') : t('comum.total') }}: {{ formatarDinheiro(total, sigla) }}
+      <span v-if="!filtrosExternos || filtrado" class="item__valor item__valor--credito" data-testid="rendimentos-total">
+        {{ filtrosExternos ? t('rendimentos.totalFiltrado') : t('comum.total') }}: {{ formatarDinheiro(total, sigla) }}
       </span>
       <BotoesPdf v-if="painel" :gerar="gerarPdf" :nome="nomeAnalise('rendimentos')" />
     </div>
 
     <SeletorMoeda v-if="!painel && !comPainel" />
 
-    <div v-if="!comPainel" class="linha">
-      <div class="campo">
+    <div v-if="!filtrosExternos" class="linha">
+      <div v-if="!comPainel" class="campo">
         <label for="filtro-rend-mes">{{ t('rendimentos.filtrarMes') }}</label>
         <select id="filtro-rend-mes" v-model="filtroMes">
           <option value="">{{ t('comum.todos') }}</option>
@@ -305,7 +307,7 @@ async function apagar(rendimento: Rendimento) {
       </div>
     </div>
 
-    <div v-if="!comPainel" class="campo">
+    <div v-if="!filtrosExternos" class="campo">
       <label for="filtro-rend-tipo">{{ t('rendimentos.filtrarTipo') }}</label>
       <select id="filtro-rend-tipo" v-model="filtroTipo">
         <option value="">{{ t('comum.todos') }}</option>

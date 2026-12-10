@@ -56,6 +56,10 @@ test('o painel mostra quem inseriu os gastos e os rendimentos', async ({ page })
   await page.selectOption('#p-modo', 'Rendimento')
   await expect(page.getByTestId('analise-rendimentos')).toBeVisible()
   await expect(page.getByTestId('rendimentos-por-plano')).toContainText('Novembro')
+  // No Painel a lista mantém os seus filtros de conta e tipo e o total.
+  await expect(page.locator('#filtro-rend-conta')).toBeVisible()
+  await expect(page.locator('#filtro-rend-tipo')).toBeVisible()
+  await expect(page.getByTestId('rendimentos-total')).toBeVisible()
   const autorRendimento = page.locator('.item', { hasText: 'Salário' }).getByTestId('inserido-por')
   await expect(autorRendimento).toContainText('Inserido por')
   // Como em /rendimentos: repartição pelas percentagens e banco onde foi creditado.

@@ -109,7 +109,9 @@ export function indicadoresGastos(
   sigla: string,
   fmt: Formatar,
   resumo?: ResumoPlano | null,
+  compacto = false,
 ): Indicador[] {
+  if (compacto) return indicadoresGastosCompactos(gastos, sigla, fmt, resumo)
   const total = gastos.reduce((s, g) => s + g.valor, 0)
   const maior = gastos.reduce<Gasto | null>((m, g) => (!m || g.valor > m.valor ? g : m), null)
   const cartoes: Indicador[] = [
@@ -141,6 +143,48 @@ export function indicadoresGastos(
     if (cat && c.tipo !== 'Poupanca') {
       linhas.push({ rotulo: t('gastos.orcado'), valor: fmt(cat.orcado, sigla) })
       linhas.push({ rotulo: t('gastos.disponivel'), valor: fmt(cat.restante, sigla), ...(tomDoValor(cat.restante) ? { tom: tomDoValor(cat.restante) } : {}) })
+    }
+    cartoes.push({ id: c.id, rotulo: c.rotulo, valor: fmt(valor, sigla), linhas })
+  }
+  return cartoes
+}
+
+/**
+ * Indicadores **compactos** (página Gastos): um valor por cartão e só o
+ * essencial. Total gasto: o n.º de gastos. Necessidades e Lazer: a % do total e,
+ * com um só plano, o **disponível** (verde/vermelho). Poupança só com gastos
+ * dela. A média, o maior gasto, o n.º por categoria e o orçado ficam na Análise
+ * e no PDF.
+ */
+function indicadoresGastosCompactos(
+  gastos: Gasto[],
+  sigla: string,
+  fmt: Formatar,
+  resumo?: ResumoPlano | null,
+): Indicador[] {
+  const total = gastos.reduce((s, g) => s + g.valor, 0)
+  const cartoes: Indicador[] = [
+    {
+      id: 'total-gasto',
+      rotulo: t('gastos.totalGasto'),
+      valor: fmt(total, sigla),
+      linhas: [{ rotulo: t('gastos.numeroGastos'), valor: String(gastos.length) }],
+    },
+  ]
+  const categorias: { tipo: TipoCategoria; id: string; rotulo: string }[] = [
+    { tipo: 'Necessidade', id: 'necessidade', rotulo: t('comum.necessidades') },
+    { tipo: 'Lazer', id: 'lazer', rotulo: t('comum.lazer') },
+    { tipo: 'Poupanca', id: 'poupanca', rotulo: t('comum.poupanca') },
+  ]
+  for (const c of categorias) {
+    const daCategoria = gastos.filter((g) => g.tipo_de_gasto === c.tipo)
+    if (c.tipo === 'Poupanca' && !daCategoria.length) continue
+    const valor = daCategoria.reduce((s, g) => s + g.valor, 0)
+    const linhas: Indicador['linhas'] = [{ rotulo: t('gastos.doTotal'), valor: percentagem(valor, total) }]
+    const cat = resumo?.categorias.find((x) => x.tipo === c.tipo)
+    if (cat && c.tipo !== 'Poupanca') {
+      const tom = tomDoValor(cat.restante)
+      linhas.push({ rotulo: t('gastos.disponivel'), valor: fmt(cat.restante, sigla), ...(tom ? { tom } : {}) })
     }
     cartoes.push({ id: c.id, rotulo: c.rotulo, valor: fmt(valor, sigla), linhas })
   }

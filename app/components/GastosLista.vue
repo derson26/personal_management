@@ -13,9 +13,22 @@ import { gerarPdfAnalise, nomeAnalise, type LinhaAnalise, type SeccaoPdfAnalise 
 /**
  * `comPainel` (página Gastos, por baixo do painel): o mês vem de `mes` (o plano do
  * painel) e o painel já tem o seletor de moeda, a Análise e o Inserir gasto;
- * ficam o título, o total e os filtros de conta, tipo e subtipo.
+ * ficam o título, o total e os filtros de conta, tipo e subtipo (como no Painel ›
+ * Analisar › Gastos). Com `filtrosExternos` (página Gastos) os filtros de conta,
+ * tipo e subtipo estão na barra de filtros do painel (`conta`/`tipo`/`subtipo`) e
+ * o total só aparece com um deles ativo («Total filtrado»: sem filtros, o cartão
+ * Total gasto já o mostra).
  */
-const props = defineProps<{ mes?: string; painel?: boolean; soLista?: boolean; comPainel?: boolean }>()
+const props = defineProps<{
+  mes?: string
+  painel?: boolean
+  soLista?: boolean
+  comPainel?: boolean
+  filtrosExternos?: boolean
+  conta?: string | number
+  tipo?: string
+  subtipo?: string
+}>()
 const { t } = useI18n()
 
 const gastos = useRecursos<Gasto>('gastos')
@@ -24,9 +37,20 @@ const { data: planos } = useDados<Plano>('planos')
 const { data: contas } = useDados<Conta>('contas')
 
 const filtroMes = ref(props.mes ?? '')
-const filtroConta = ref('')
-const filtroTipo = ref('')
-const filtroSubtipo = ref('')
+const filtroConta = ref<string | number>(props.conta ?? '')
+const filtroTipo = ref(props.tipo ?? '')
+const filtroSubtipo = ref(props.subtipo ?? '')
+// Com `filtrosExternos`, os filtros de conta, tipo e subtipo vêm da barra do painel.
+watch(
+  () => [props.conta, props.tipo, props.subtipo] as const,
+  ([conta, tipo, subtipo]) => {
+    if (!props.filtrosExternos) return
+    filtroConta.value = conta ?? ''
+    filtroTipo.value = tipo ?? ''
+    filtroSubtipo.value = subtipo ?? ''
+  },
+)
+const filtrado = computed(() => Boolean(filtroConta.value || filtroTipo.value || filtroSubtipo.value))
 
 const { data: lista, refresh, pending } = useDados<Gasto>('gastos', {
   mes_ano: filtroMes,
@@ -203,14 +227,15 @@ async function apagar(gasto: Gasto) {
           {{ t('gastos.inserirGasto') }}
         </NuxtLink>
       </div>
-      <span class="item__valor item__valor--debito" data-testid="gastos-total">
-        {{ t('comum.total') }}: {{ formatarDinheiro(total, sigla) }}
+      <span v-if="!filtrosExternos || filtrado" class="item__valor item__valor--debito" data-testid="gastos-total">
+        {{ filtrosExternos ? t('gastos.totalFiltrado') : t('comum.total') }}: {{ formatarDinheiro(total, sigla) }}
       </span>
       <BotoesPdf v-if="painel" :gerar="gerarPdf" :nome="nomeAnalise('gastos')" />
     </div>
 
     <SeletorMoeda v-if="!painel && !comPainel" />
 
+    <template v-if="!filtrosExternos">
     <div class="linha">
       <div v-if="!comPainel" class="campo">
         <label for="filtro-mes">{{ t('gastos.filtrarMes') }}</label>
@@ -230,8 +255,8 @@ async function apagar(gasto: Gasto) {
             :key="grupo.tipo"
             :label="NOMES_TIPO_CONTA[grupo.tipo] ?? grupo.tipo"
           >
-            <option v-for="conta in grupo.contas" :key="conta.id_conta" :value="conta.id_conta">
-              {{ conta.nome }}
+            <option v-for="c in grupo.contas" :key="c.id_conta" :value="c.id_conta">
+              {{ c.nome }}
             </option>
           </optgroup>
         </select>
@@ -243,17 +268,18 @@ async function apagar(gasto: Gasto) {
         <label for="filtro-tipo">{{ t('gastos.filtrarTipo') }}</label>
         <select id="filtro-tipo" v-model="filtroTipo">
           <option value="">{{ t('comum.todos') }}</option>
-          <option v-for="tipo in TIPOS_DE_GASTO" :key="tipo" :value="tipo">{{ tipo }}</option>
+          <option v-for="tp in TIPOS_DE_GASTO" :key="tp" :value="tp">{{ tp }}</option>
         </select>
       </div>
       <div class="campo">
         <label for="filtro-subtipo">{{ t('gastos.filtrarSubtipo') }}</label>
         <select id="filtro-subtipo" v-model="filtroSubtipo">
           <option value="">{{ t('comum.todos') }}</option>
-          <option v-for="subtipo in SUBTIPOS_DE_GASTO" :key="subtipo" :value="subtipo">{{ subtipo }}</option>
+          <option v-for="st in SUBTIPOS_DE_GASTO" :key="st" :value="st">{{ st }}</option>
         </select>
       </div>
     </div>
+    </template>
     </template>
 
     <Carregando v-if="pending && !lista" />

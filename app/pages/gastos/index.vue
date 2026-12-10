@@ -1,15 +1,19 @@
 <script setup lang="ts">
 /**
- * Gastos: o painel dos gastos (o mesmo da Análise, com Análise e Inserir gasto no
- * cabeçalho) e, por baixo, a lista com os filtros de conta, tipo e subtipo; o mês
- * é o do plano escolhido no painel.
+ * Gastos: resumo + lista. O painel compacto (com Análise e Inserir gasto no
+ * cabeçalho e o PDF no menu «⋯») tem a única barra de filtros (moeda, plano,
+ * conta, tipo e subtipo); a lista por baixo segue-a. O detalhe completo (média,
+ * maior gasto, orçado, tabelas por tipo e subtipo) fica na Análise de Gastos.
  */
 const plano = usePlanoGastos()
+const conta = ref<string | number>('')
+const tipo = ref('')
+const subtipo = ref('')
 </script>
 
 <template>
-  <PainelGastos pagina="lista" />
+  <PainelGastos v-model:conta="conta" v-model:tipo="tipo" v-model:subtipo="subtipo" pagina="lista" />
   <div class="painel-lista">
-    <GastosLista :mes="plano || undefined" com-painel />
+    <GastosLista :mes="plano || undefined" :conta="conta" :tipo="tipo" :subtipo="subtipo" com-painel filtros-externos />
   </div>
 </template>

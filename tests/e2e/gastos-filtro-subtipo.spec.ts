@@ -52,8 +52,28 @@ test('em Ver Gastos pode filtrar-se por subtipo', async ({ page }) => {
   await expect(painel.getByRole('link', { name: 'Análise' })).toBeVisible()
   await expect(painel.getByRole('link', { name: 'Inserir gasto' })).toBeVisible()
   await expect(page.locator('#filtro-mes')).toHaveCount(0)
-  await page.selectOption('#analise-plano', '11-2026')
+  // Página compacta: com «Todos os planos» a tabela por plano só tem Plano, N.º e
+  // Total; sem as tabelas por tipo e subtipo (ficam na Análise); com a barra.
   await expect(page.getByTestId('gastos-por-plano')).toContainText('Novembro')
+  await expect(page.getByTestId('gastos-por-plano').locator('thead th')).toHaveCount(3)
+  await expect(page.getByTestId('gastos-por-tipo')).toHaveCount(0)
+  await expect(page.getByTestId('gastos-por-subtipo')).toHaveCount(0)
+  await expect(page.getByTestId('gastos-barra')).toBeVisible()
+  // O total da lista só aparece com um filtro («Total filtrado»).
+  await expect(page.getByTestId('gastos-total')).toHaveCount(0)
+  await page.selectOption('#filtro-subtipo', 'Alimentação')
+  await expect(page.getByTestId('gastos-total')).toContainText('Total filtrado')
+  await expect(page.getByTestId('gastos-total')).toContainText('10,00')
+  await page.selectOption('#filtro-subtipo', '')
+  await page.selectOption('#analise-plano', '11-2026')
+  // Com um plano: sem tabela por plano (repetiria o Total); o subtítulo não repete o plano.
+  await expect(page.getByTestId('gastos-por-plano')).toHaveCount(0)
+  await expect(painel.getByTestId('painel-cabecalho')).not.toContainText('Novembro')
+  await expect(painel.getByTestId('painel-indicador-necessidade')).toContainText('Disponível')
+  // PDF, Imprimir e Email no menu «⋯».
+  await expect(page.getByTestId('pdf-descarregar')).toBeHidden()
+  await page.getByTestId('pdf-menu').click()
+  await expect(page.getByTestId('pdf-descarregar')).toBeVisible()
   await painel.getByRole('link', { name: 'Análise' }).click()
   await expect(page).toHaveURL(/\/gastos\/analise$/)
   await expect(page.locator('#analise-plano')).toHaveValue('11-2026')
