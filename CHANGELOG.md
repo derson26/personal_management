@@ -1,3 +1,10 @@
+# [0.98.0](https://github.com/derson26/personal_management/compare/v0.97.0...v0.98.0) (2026-12-10)
+
+
+### Features
+
+* **gastos:** painel compacto na página Gastos ([#116](https://github.com/derson26/personal_management/issues/116)) ([bf46945](https://github.com/derson26/personal_management/commit/bf46945710d107e1b80b97c6a956aedf11c96537))
+
 # [0.97.0](https://github.com/derson26/personal_management/compare/v0.96.0...v0.97.0) (2026-12-10)
 
 
