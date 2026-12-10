@@ -178,6 +178,8 @@ async function gerarPdf(): Promise<Uint8Array> {
     reparticao: reparticao.value,
     contas: contas.value ?? [],
     plano: planoDoSelo.value,
+    composicao: composicao.value,
+    variosPlanos: !mesEscolhido.value,
   })
 }
 
