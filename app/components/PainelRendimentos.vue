@@ -107,13 +107,12 @@ const composicao = computed(() =>
   composicaoPorCategoria(rendimentos.value, planos.value ?? [], percentagens.value ?? [], sigla.value, mesEscolhido.value, transferidos.value),
 )
 /**
- * Na página e na Análise, Necessidades, Lazer e Poupança levam a composição por baixo do
- * valor. Na Análise (ecrã) as linhas de registados/transferido/reforço a 0 não
+ * Na página, na Análise e no Painel › Analisar, Necessidades, Lazer e Poupança
+ * levam a composição por baixo do valor. Na Análise (ecrã) as linhas de registados/transferido/reforço a 0 não
  * aparecem (o PDF mantém-nas); o compacto já só mostra as que não são zero.
  */
 const indicadores = computed(() => {
   const base = indicadoresRendimentos(porPlano.value, reparticao.value, sigla.value, formatarDinheiro, planoDoSelo.value, compacto.value)
-  if (props.pagina === 'painel') return base
   const variosPlanos = !mesEscolhido.value
   const categoriaDoCartao: Record<string, TipoCategoria> = { necessidade: 'Necessidade', lazer: 'Lazer', poupanca: 'Poupanca' }
   const cartoes = base.map((c) => {

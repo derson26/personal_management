@@ -56,6 +56,11 @@ test('o painel mostra quem inseriu os gastos e os rendimentos', async ({ page })
   await page.selectOption('#p-modo', 'Rendimento')
   await expect(page.getByTestId('analise-rendimentos')).toBeVisible()
   await expect(page.getByTestId('rendimentos-por-plano')).toContainText('Novembro')
+  // Composição por baixo do valor das categorias (50% / 30% / 20% de 1000 €).
+  await expect(page.getByTestId('painel-indicador-necessidade').getByTestId('composicao-parte')).toContainText('50% de 1000,00')
+  await expect(page.getByTestId('painel-indicador-lazer').getByTestId('composicao-parte')).toContainText('30% de 1000,00')
+  await expect(page.getByTestId('painel-indicador-poupanca').getByTestId('composicao-parte')).toContainText('20% de 1000,00')
+  await expect(page.getByTestId('painel-indicador-poupanca').getByTestId('composicao-valor')).toContainText('200,00')
   // No Painel a lista mantém os seus filtros de conta e tipo e o total.
   await expect(page.locator('#filtro-rend-conta')).toBeVisible()
   await expect(page.locator('#filtro-rend-tipo')).toBeVisible()
