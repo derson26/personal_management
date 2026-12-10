@@ -484,6 +484,16 @@ into `main`.
   categoria», «Total por tipo» nem «Total por conta» (estão na Análise). A lista não
   mostra o seu total, exceto com um filtro de conta ou tipo («Total filtrado»,
   `rendimentos-total`).
+- **Análises de Rendimentos e de Gastos arrumadas** (`pagina="analise"`): **todos
+  os dados e tabelas ficam** (não são compactas); só a arrumação igual à das
+  páginas: a barra de filtros (`.painel-filtros--1`, `rendimentos-filtros-analise`/
+  `gastos-filtros-analise`: seletor de moeda e `#analise-plano`, o select com no
+  máximo 22rem), Descarregar PDF/Imprimir/Enviar por email no menu «⋯»
+  (`BotoesPdf recolhido`, também em todas as páginas menos o Painel), o subtítulo
+  só com a moeda (o Painel mantém o plano; o PDF e o email também) e a barra das
+  categorias (`rendimentos-barra`/`gastos-barra`) por baixo dos cartões. Nos
+  rendimentos, o ecrã esconde as linhas Registados/Transferido/Reforço a 0 dos
+  cartões (o PDF mantém-nas).
 - **Tabelas de análise** (`gastos`, `rendimentos`; em `contas/analise.vue` a do resumo):
   a `.tabela` fica dentro de `.tabela-scroll`, que faz scroll horizontal quando a
   largura não chega (telemóvel ou desktop); as células não quebram linha.

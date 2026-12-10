@@ -17,6 +17,11 @@
  * cartões só com o valor e o essencial, a barra da repartição por categoria e
  * «Rendimento por plano» (Plano, N.º, Total) só com «Todos os planos». O
  * subtítulo não repete o plano e o PDF/Imprimir/Email ficam no menu «⋯».
+ *
+ * Na **Análise** (`analise`) ficam todos os dados e tabelas, só arrumados: a
+ * mesma barra de filtros (moeda e plano), o PDF no menu «⋯», o subtítulo só com a
+ * moeda, a barra das categorias por baixo dos cartões e, nos rendimentos, sem as
+ * linhas de registados/transferido/reforço a 0 nos cartões (o PDF não muda).
  */
 import type { Conta, Gasto, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
 import { nomeAnalise } from '~/utils/analise'
@@ -95,9 +100,17 @@ const planoDoSelo = computed(() => {
   const perc = percentagensPorPlano(percentagens.value ?? [])[chavePlano(mesEscolhido.value, sigla.value)]
   return perc ? { mes_ano: mesEscolhido.value, percentagens: perc } : null
 })
-const indicadores = computed(() =>
-  indicadoresRendimentos(porPlano.value, reparticao.value, sigla.value, formatarDinheiro, planoDoSelo.value, compacto.value),
-)
+/**
+ * Na Análise (ecrã) as linhas de registados/transferido/reforço a 0 não
+ * aparecem (o PDF mantém-nas); o compacto já só mostra as que não são zero.
+ */
+const indicadores = computed(() => {
+  const cartoes = indicadoresRendimentos(porPlano.value, reparticao.value, sigla.value, formatarDinheiro, planoDoSelo.value, compacto.value)
+  if (props.pagina !== 'analise') return cartoes
+  const zero = formatarDinheiro(0, sigla.value)
+  const partes = new Set([t('rendimentos.registadosCurto'), t('rendimentos.transferidoCurto'), t('comum.reforco')])
+  return cartoes.map((c) => ({ ...c, linhas: c.linhas.filter((l) => !(partes.has(l.rotulo) && l.valor === zero)) }))
+})
 const somaPlanos = computed(() => {
   const s = (k: 'n' | 'registados' | 'transferido' | 'reforco' | 'total') => porPlano.value.reduce((a, p) => a + p[k], 0)
   return { n: s('n'), registados: s('registados'), transferido: s('transferido'), reforco: s('reforco'), total: s('total') }
@@ -133,9 +146,12 @@ const subtituloPdf = computed(() => {
   const plano = planoEscolhido.value ? nomeDoMes(planoEscolhido.value) : t('gastos.todosPlanos')
   return `${t('comum.plano')}: ${plano} · ${t('comum.moeda')}: ${sigla.value}`
 })
-/** No ecrã compacto o plano já está no select da barra de filtros: só a moeda. */
+/**
+ * Na página e na Análise o plano já está no select da barra de filtros: o
+ * subtítulo só tem a moeda (no Painel, sem esse select, mantém o plano).
+ */
 const subtitulo = computed(() =>
-  compacto.value ? `${t('comum.moeda')}: ${sigla.value}` : subtituloPdf.value,
+  props.pagina !== 'painel' ? `${t('comum.moeda')}: ${sigla.value}` : subtituloPdf.value,
 )
 
 /** PDF da análise (o mesmo painel, só o plano escolhido): Descarregar PDF e Imprimir. */
@@ -171,7 +187,7 @@ const nomePdf = computed(() =>
         <NuxtLink class="btn btn--pequeno" to="/rendimentos/analise">{{ t('comum.analise') }}</NuxtLink>
         <NuxtLink class="btn btn--pequeno btn--primario" to="/rendimentos/inserir">{{ t('rendimentos.inserirRendimento') }}</NuxtLink>
       </template>
-      <BotoesPdf :gerar="gerarPdf" :nome="nomePdf" :desativado="!porPlano.length" :email="`${titulo} · ${subtituloPdf}`" :recolhido="compacto" />
+      <BotoesPdf :gerar="gerarPdf" :nome="nomePdf" :desativado="!porPlano.length" :email="`${titulo} · ${subtituloPdf}`" :recolhido="pagina !== 'painel'" />
     </PainelCabecalho>
 
     <!-- Página Rendimentos: uma só barra de filtros (moeda, plano, conta e tipo). -->
@@ -208,14 +224,21 @@ const nomePdf = computed(() =>
       </div>
     </div>
 
-    <SeletorMoeda v-if="pagina === 'analise'" />
-
-    <div v-if="pagina === 'analise'" class="campo painel-filtro">
-      <label for="analise-plano">{{ t('gastos.planoAnalise') }}</label>
-      <select id="analise-plano" v-model="planoEscolhido" data-testid="analise-plano">
-        <option value="">{{ t('gastos.todosPlanos') }}</option>
-        <option v-for="m in opcoesPlano" :key="m" :value="m">{{ nomeDoMes(m) }}</option>
-      </select>
+    <!-- Análise: a mesma barra de filtros (moeda e plano), num só cartão. -->
+    <div
+      v-if="pagina === 'analise'"
+      class="painel-filtros painel-filtros--1"
+      :class="{ 'painel-filtros--com-moeda': siglas.length > 1 }"
+      data-testid="rendimentos-filtros-analise"
+    >
+      <SeletorMoeda />
+      <div class="campo">
+        <label for="analise-plano">{{ t('gastos.planoAnalise') }}</label>
+        <select id="analise-plano" v-model="planoEscolhido" data-testid="analise-plano">
+          <option value="">{{ t('gastos.todosPlanos') }}</option>
+          <option v-for="m in opcoesPlano" :key="m" :value="m">{{ nomeDoMes(m) }}</option>
+        </select>
+      </div>
     </div>
 
     <Carregando v-if="pending && !lista" />
@@ -226,7 +249,7 @@ const nomePdf = computed(() =>
     <template v-else>
       <PainelIndicadores :cartoes="indicadores" :compacto="compacto" />
 
-      <BarraCategorias v-if="compacto" :partes="categorias.linhas.map((c) => ({ ...c, valor: c.total }))" :rotulo="t('rendimentos.reparticao')" />
+      <BarraCategorias v-if="pagina !== 'painel'" :partes="categorias.linhas.map((c) => ({ ...c, valor: c.total }))" :rotulo="t('rendimentos.reparticao')" />
 
       <!-- Compacto: só com «Todos os planos» (com um plano repetiria o cartão Total) e só Plano, N.º e Total. -->
       <section v-if="compacto && !mesEscolhido" class="cartao" data-testid="rendimentos-por-plano">

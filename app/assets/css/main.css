@@ -2161,6 +2161,15 @@ optgroup {
     grid-template-columns: auto repeat(4, minmax(0, 1fr));
   }
 
+  /* Análises: só o plano (e a moeda), sem esticar o select a toda a largura. */
+  .painel-filtros--1 {
+    grid-template-columns: minmax(0, 22rem);
+  }
+
+  .painel-filtros--1.painel-filtros--com-moeda {
+    grid-template-columns: auto minmax(0, 22rem);
+  }
+
   .painel-filtros .seletor-moeda {
     grid-column: auto;
     align-self: center;
