@@ -1,3 +1,10 @@
+# [0.97.0](https://github.com/derson26/personal_management/compare/v0.96.0...v0.97.0) (2026-12-10)
+
+
+### Features
+
+* **rendimentos:** painel compacto na página Rendimentos ([#115](https://github.com/derson26/personal_management/issues/115)) ([c65e383](https://github.com/derson26/personal_management/commit/c65e3839d04d2083dc5791e9c9c6581356ed84da))
+
 # [0.96.0](https://github.com/derson26/personal_management/compare/v0.95.0...v0.96.0) (2026-12-09)
 
 
