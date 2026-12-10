@@ -1,3 +1,10 @@
+# [0.100.0](https://github.com/derson26/personal_management/compare/v0.99.0...v0.100.0) (2026-12-10)
+
+
+### Features
+
+* **rendimentos:** composição de Necessidades e Lazer nos cartões ([#118](https://github.com/derson26/personal_management/issues/118)) ([671b87f](https://github.com/derson26/personal_management/commit/671b87f73708cebfbdde7586949ee698ec16c6cd))
+
 # [0.99.0](https://github.com/derson26/personal_management/compare/v0.98.0...v0.99.0) (2026-12-10)
 
 
