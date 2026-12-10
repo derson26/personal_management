@@ -155,13 +155,14 @@ export type ParteCategoria = {
   valor: number
 }
 
-export type ComposicaoCategorias = Record<'Necessidade' | 'Lazer', ParteCategoria[]>
+export type ComposicaoCategorias = Record<TipoCategoria, ParteCategoria[]>
 
 /**
- * As partes que compõem o total de Necessidades e de Lazer, com as mesmas contas
+ * As partes que compõem o total de Necessidades, Lazer e Poupança, com as mesmas contas
  * de `reparticaoPorCategoria` (a soma das partes dá o total do cartão): o
  * transferido do plano anterior e cada rendimento registado (a percentagem do
- * plano sobre o valor), os «Por Categoria» (100%) e o reforço do plano. Por
+ * plano sobre o valor), os «Por Categoria» (100%) e o reforço do plano (a
+ * Poupança não tem reforço). Por
  * plano (ordem do mês): transferido, registados, «Por Categoria», reforço. As
  * partes a 0 não entram.
  */
@@ -173,23 +174,24 @@ export function composicaoPorCategoria(
   mes: string | undefined,
   transferidos: Record<string, number> = {},
 ): ComposicaoCategorias {
-  const r: ComposicaoCategorias = { Necessidade: [], Lazer: [] }
+  const r: ComposicaoCategorias = { Necessidade: [], Lazer: [], Poupanca: [] }
   const porPlano = percentagensPorPlano(percentagens)
   const ordem = { transferido: 0, registado: 1, categoria: 2, reforco: 3 }
-  const juntar = (cat: 'Necessidade' | 'Lazer', parte: ParteCategoria) => {
+  const juntar = (cat: TipoCategoria, parte: ParteCategoria) => {
     if (parte.valor !== 0) r[cat].push(parte)
   }
   for (const x of rendimentos) {
     const descricao = x.descricao?.trim() || x.tipo_de_rendimento
     if (x.categoria) {
-      if (x.categoria !== 'Poupanca') juntar(x.categoria, { tipo: 'categoria', percentagem: 1, base: x.valor, descricao, mes_ano: x.mes_ano, valor: x.valor })
+      juntar(x.categoria, { tipo: 'categoria', percentagem: 1, base: x.valor, descricao, mes_ano: x.mes_ano, valor: x.valor })
       continue
     }
     const perc = porPlano[`${x.mes_ano}|${x.sigla_da_moeda}`]
     if (!perc) continue
-    const [n, l] = distribuirPorPercentagens(x.valor, [perc.percentagem_necessidade, perc.percentagem_lazer, perc.percentagem_poupanca])
+    const [n, l, p] = distribuirPorPercentagens(x.valor, [perc.percentagem_necessidade, perc.percentagem_lazer, perc.percentagem_poupanca])
     juntar('Necessidade', { tipo: 'registado', percentagem: perc.percentagem_necessidade, base: x.valor, descricao, mes_ano: x.mes_ano, valor: n! })
     juntar('Lazer', { tipo: 'registado', percentagem: perc.percentagem_lazer, base: x.valor, descricao, mes_ano: x.mes_ano, valor: l! })
+    juntar('Poupanca', { tipo: 'registado', percentagem: perc.percentagem_poupanca, base: x.valor, descricao, mes_ano: x.mes_ano, valor: p! })
   }
   for (const plano of planos) {
     if (plano.sigla_da_moeda !== sigla || (mes && plano.mes_ano !== mes)) continue
@@ -197,9 +199,10 @@ export function composicaoPorCategoria(
     if (!perc) continue
     const transferido = transferidos[plano.mes_ano] ?? 0
     if (transferido > 0) {
-      const [n, l] = distribuirPorPercentagens(transferido, [perc.percentagem_necessidade, perc.percentagem_lazer, perc.percentagem_poupanca])
+      const [n, l, p] = distribuirPorPercentagens(transferido, [perc.percentagem_necessidade, perc.percentagem_lazer, perc.percentagem_poupanca])
       juntar('Necessidade', { tipo: 'transferido', percentagem: perc.percentagem_necessidade, base: transferido, descricao: '', mes_ano: plano.mes_ano, valor: n! })
       juntar('Lazer', { tipo: 'transferido', percentagem: perc.percentagem_lazer, base: transferido, descricao: '', mes_ano: plano.mes_ano, valor: l! })
+      juntar('Poupanca', { tipo: 'transferido', percentagem: perc.percentagem_poupanca, base: transferido, descricao: '', mes_ano: plano.mes_ano, valor: p! })
     }
     juntar('Necessidade', { tipo: 'reforco', descricao: '', mes_ano: plano.mes_ano, valor: Math.max(perc.reforco_necessidade ?? 0, 0) })
     juntar('Lazer', { tipo: 'reforco', descricao: '', mes_ano: plano.mes_ano, valor: Math.max(perc.reforco_lazer ?? 0, 0) })

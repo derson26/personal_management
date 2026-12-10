@@ -102,12 +102,12 @@ const planoDoSelo = computed(() => {
   const perc = percentagensPorPlano(percentagens.value ?? [])[chavePlano(mesEscolhido.value, sigla.value)]
   return perc ? { mes_ano: mesEscolhido.value, percentagens: perc } : null
 })
-/** As partes de Necessidades e Lazer (por baixo do valor dos cartões, na página e na Análise). */
+/** As partes de Necessidades, Lazer e Poupança (por baixo do valor dos cartões, na página e na Análise). */
 const composicao = computed(() =>
   composicaoPorCategoria(rendimentos.value, planos.value ?? [], percentagens.value ?? [], sigla.value, mesEscolhido.value, transferidos.value),
 )
 /**
- * Na página e na Análise, Necessidades e Lazer levam a composição por baixo do
+ * Na página e na Análise, Necessidades, Lazer e Poupança levam a composição por baixo do
  * valor. Na Análise (ecrã) as linhas de registados/transferido/reforço a 0 não
  * aparecem (o PDF mantém-nas); o compacto já só mostra as que não são zero.
  */
@@ -115,7 +115,7 @@ const indicadores = computed(() => {
   const base = indicadoresRendimentos(porPlano.value, reparticao.value, sigla.value, formatarDinheiro, planoDoSelo.value, compacto.value)
   if (props.pagina === 'painel') return base
   const variosPlanos = !mesEscolhido.value
-  const categoriaDoCartao: Record<string, 'Necessidade' | 'Lazer'> = { necessidade: 'Necessidade', lazer: 'Lazer' }
+  const categoriaDoCartao: Record<string, TipoCategoria> = { necessidade: 'Necessidade', lazer: 'Lazer', poupanca: 'Poupanca' }
   const cartoes = base.map((c) => {
     const cat = categoriaDoCartao[c.id]
     return cat ? { ...c, composicao: partesParaCartao(composicao.value[cat], sigla.value, formatarDinheiro, variosPlanos) } : c

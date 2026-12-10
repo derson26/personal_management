@@ -47,7 +47,7 @@ export type Indicador = {
   valor: string
   tom?: Tom
   linhas: LinhaIndicador[]
-  /** Partes que compõem o valor (só no ecrã; ex.: Necessidades e Lazer dos rendimentos). */
+  /** Partes que compõem o valor (só no ecrã; ex.: as categorias dos rendimentos). */
   composicao?: ParteComposicao[]
 }
 

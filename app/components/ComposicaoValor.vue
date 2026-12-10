@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Composição do valor de um cartão de indicador (Necessidades e Lazer dos
- * rendimentos): uma linha por parte, «65% de 1 200,64 €» à
+ * Composição do valor de um cartão de indicador (Necessidades, Lazer e
+ * Poupança dos rendimentos): uma linha por parte, «65% de 1 200,64 €» à
  * esquerda, o valor à direita e a origem por baixo, em pequeno. Até `MAX_VISIVEIS` partes fica sempre à vista;
  * com mais, recolhida num «Composição (n partes)» que se abre ao tocar.
  */

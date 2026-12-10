@@ -9,7 +9,7 @@ const rend = (valor: number, descricao: string, extra: Partial<Rendimento> = {})
   ({ id_rendimento: 1, mes_ano: '12-2026', id_conta: 1, moeda: 'Euro', sigla_da_moeda: 'EUR', tipo_de_rendimento: 'Salario', valor, descricao, data: null, ...extra } as Rendimento)
 const fmt = (c: number, s: string) => `${(c / 100).toFixed(2)} ${s}`
 
-describe('composição de Necessidades e Lazer (cartões dos rendimentos)', () => {
+describe('composição de Necessidades, Lazer e Poupança (cartões dos rendimentos)', () => {
   const rendimentos = [rend(150000, 'Salário'), rend(5000, 'Prémio', { tipo_de_rendimento: 'Por Categoria', categoria: 'Lazer' })]
   const planos = [plano('12-2026')]
   const percentagens = [perc('12-2026', 2000, 0)]
@@ -18,7 +18,7 @@ describe('composição de Necessidades e Lazer (cartões dos rendimentos)', () =
   it('as partes somam o total da repartição', () => {
     const comp = composicaoPorCategoria(rendimentos, planos, percentagens, 'EUR', '12-2026', transferidos)
     const rep = reparticaoPorCategoria(rendimentos, planos, percentagens, 'EUR', '12-2026', transferidos)
-    for (const cat of ['Necessidade', 'Lazer'] as const) {
+    for (const cat of ['Necessidade', 'Lazer', 'Poupanca'] as const) {
       expect(comp[cat].reduce((s, p) => s + p.valor, 0)).toBe(rep[cat].total)
     }
   })
@@ -27,6 +27,7 @@ describe('composição de Necessidades e Lazer (cartões dos rendimentos)', () =
     const comp = composicaoPorCategoria(rendimentos, planos, percentagens, 'EUR', '12-2026', transferidos)
     expect(comp.Necessidade.map((p) => p.tipo)).toEqual(['transferido', 'registado', 'reforco'])
     expect(comp.Lazer.map((p) => p.tipo)).toEqual(['transferido', 'registado', 'categoria'])
+    expect(comp.Poupanca.map((p) => p.tipo)).toEqual(['transferido', 'registado'])
     expect(comp.Necessidade[0]!.valor).toBe(78042)
   })
 

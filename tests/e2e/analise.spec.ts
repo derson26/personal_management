@@ -235,7 +235,11 @@ test('rendimentos: o painel conta o transferido do plano anterior (Rendimentos e
     const partesLazer = page.getByTestId('painel-indicador-lazer').getByTestId('composicao-parte')
     await expect(partesLazer, url).toHaveCount(1)
     await expect(partesLazer.nth(0), url).toContainText('30% de 160,00')
-    await expect(page.getByTestId('painel-indicador-poupanca').getByTestId('painel-indicador-composicao'), url).toHaveCount(0)
+    // Poupança: 20% do transferido (sem reforço).
+    const partesPoup = page.getByTestId('painel-indicador-poupanca').getByTestId('composicao-parte')
+    await expect(partesPoup, url).toHaveCount(1)
+    await expect(partesPoup.nth(0), url).toContainText('20% de 160,00')
+    await expect(partesPoup.nth(0).getByTestId('composicao-valor'), url).toContainText('32,00')
     if (url === '/rendimentos') {
       // Página compacta: com um plano escolhido não há tabela por plano (repetiria o
       // cartão Total), nem a repartição/tipo/conta (ficam na Análise); há a barra.
