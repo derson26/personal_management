@@ -2181,3 +2181,72 @@ optgroup {
 .painel-lista {
   margin-top: 1rem;
 }
+
+/* Composição do valor dos cartões (Necessidades e Lazer dos rendimentos). */
+.composicao {
+  margin-top: 0.6rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--borda);
+  font-size: 0.8rem;
+}
+
+.composicao__titulo {
+  display: block;
+  color: var(--texto-fraco);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 0.3rem;
+}
+
+summary.composicao__titulo {
+  cursor: pointer;
+  display: list-item;
+}
+
+.composicao__lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.composicao__parte {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0 0.75rem;
+  padding-left: 0.55rem;
+  border-left: 2px solid var(--fundo-3);
+}
+
+.composicao__calculo {
+  color: var(--texto-fraco);
+  min-width: 0;
+}
+
+.composicao__origem {
+  grid-column: 1 / -1;
+  color: var(--texto-fraco);
+  font-size: 0.74rem;
+  overflow-wrap: anywhere;
+}
+
+.composicao__pct {
+  color: var(--ok);
+  font-weight: 700;
+}
+
+.composicao__base {
+  color: var(--texto);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.composicao__valor {
+  text-align: right;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}

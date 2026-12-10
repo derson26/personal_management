@@ -33,6 +33,12 @@ export const tomDoValor = (centimos: number): Tom => (centimos < 0 ? 'negativo' 
 export const tomDaVariacao = (centimos: number): Tom => (centimos > 0 ? 'positivo' : centimos < 0 ? 'negativo' : undefined)
 
 export type LinhaIndicador = { rotulo: string; valor: string; tom?: Tom }
+/**
+ * Uma parte da composição do valor de um cartão (por baixo do valor): «65% de
+ * 1 200,64 € (Plano anterior) — 780,42 €». Sem `percentagem` (ex.: reforço) só
+ * mostra a origem e o valor.
+ */
+export type ParteComposicao = { percentagem?: string; base?: string; origem: string; valor: string }
 export type Indicador = {
   id: string
   rotulo: string
@@ -41,6 +47,8 @@ export type Indicador = {
   valor: string
   tom?: Tom
   linhas: LinhaIndicador[]
+  /** Partes que compõem o valor (só no ecrã; ex.: Necessidades e Lazer dos rendimentos). */
+  composicao?: ParteComposicao[]
 }
 
 export type Formatar = (centimos: number, sigla: string) => string

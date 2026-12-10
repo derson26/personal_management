@@ -142,6 +142,91 @@ export function reparticaoPorCategoria(
   return r
 }
 
+/** Uma parte da composição de uma categoria (em cêntimos e percentagem decimal). */
+export type ParteCategoria = {
+  tipo: 'transferido' | 'registado' | 'categoria' | 'reforco'
+  /** Percentagem do plano (decimal, ex.: 0.65); sem ela no reforço. */
+  percentagem?: number
+  /** Valor de que se tira a percentagem (o rendimento ou o transferido inteiro). */
+  base?: number
+  /** A descrição do rendimento (ou o tipo, sem descrição); vazio no transferido e no reforço. */
+  descricao: string
+  mes_ano: string
+  valor: number
+}
+
+export type ComposicaoCategorias = Record<'Necessidade' | 'Lazer', ParteCategoria[]>
+
+/**
+ * As partes que compõem o total de Necessidades e de Lazer, com as mesmas contas
+ * de `reparticaoPorCategoria` (a soma das partes dá o total do cartão): o
+ * transferido do plano anterior e cada rendimento registado (a percentagem do
+ * plano sobre o valor), os «Por Categoria» (100%) e o reforço do plano. Por
+ * plano (ordem do mês): transferido, registados, «Por Categoria», reforço. As
+ * partes a 0 não entram.
+ */
+export function composicaoPorCategoria(
+  rendimentos: Rendimento[],
+  planos: Plano[],
+  percentagens: PercentagensPlano[],
+  sigla: string,
+  mes: string | undefined,
+  transferidos: Record<string, number> = {},
+): ComposicaoCategorias {
+  const r: ComposicaoCategorias = { Necessidade: [], Lazer: [] }
+  const porPlano = percentagensPorPlano(percentagens)
+  const ordem = { transferido: 0, registado: 1, categoria: 2, reforco: 3 }
+  const juntar = (cat: 'Necessidade' | 'Lazer', parte: ParteCategoria) => {
+    if (parte.valor !== 0) r[cat].push(parte)
+  }
+  for (const x of rendimentos) {
+    const descricao = x.descricao?.trim() || x.tipo_de_rendimento
+    if (x.categoria) {
+      if (x.categoria !== 'Poupanca') juntar(x.categoria, { tipo: 'categoria', percentagem: 1, base: x.valor, descricao, mes_ano: x.mes_ano, valor: x.valor })
+      continue
+    }
+    const perc = porPlano[`${x.mes_ano}|${x.sigla_da_moeda}`]
+    if (!perc) continue
+    const [n, l] = distribuirPorPercentagens(x.valor, [perc.percentagem_necessidade, perc.percentagem_lazer, perc.percentagem_poupanca])
+    juntar('Necessidade', { tipo: 'registado', percentagem: perc.percentagem_necessidade, base: x.valor, descricao, mes_ano: x.mes_ano, valor: n! })
+    juntar('Lazer', { tipo: 'registado', percentagem: perc.percentagem_lazer, base: x.valor, descricao, mes_ano: x.mes_ano, valor: l! })
+  }
+  for (const plano of planos) {
+    if (plano.sigla_da_moeda !== sigla || (mes && plano.mes_ano !== mes)) continue
+    const perc = porPlano[plano.id_plano]
+    if (!perc) continue
+    const transferido = transferidos[plano.mes_ano] ?? 0
+    if (transferido > 0) {
+      const [n, l] = distribuirPorPercentagens(transferido, [perc.percentagem_necessidade, perc.percentagem_lazer, perc.percentagem_poupanca])
+      juntar('Necessidade', { tipo: 'transferido', percentagem: perc.percentagem_necessidade, base: transferido, descricao: '', mes_ano: plano.mes_ano, valor: n! })
+      juntar('Lazer', { tipo: 'transferido', percentagem: perc.percentagem_lazer, base: transferido, descricao: '', mes_ano: plano.mes_ano, valor: l! })
+    }
+    juntar('Necessidade', { tipo: 'reforco', descricao: '', mes_ano: plano.mes_ano, valor: Math.max(perc.reforco_necessidade ?? 0, 0) })
+    juntar('Lazer', { tipo: 'reforco', descricao: '', mes_ano: plano.mes_ano, valor: Math.max(perc.reforco_lazer ?? 0, 0) })
+  }
+  for (const lista of Object.values(r)) {
+    lista.sort((a, b) => indiceMesAno(a.mes_ano) - indiceMesAno(b.mes_ano) || ordem[a.tipo] - ordem[b.tipo])
+  }
+  return r
+}
+
+/**
+ * Texto das partes para o cartão: «65%», «1 200,64 €», «Plano anterior» (com
+ * vários planos, também o mês: «Plano anterior · Dezembro 2026») e o valor.
+ */
+export function partesParaCartao(partes: ParteCategoria[], sigla: string, fmt: Formatar, variosPlanos: boolean) {
+  return partes.map((p) => {
+    const origem = p.tipo === 'transferido' ? t('rendimentos.planoAnterior') : p.tipo === 'reforco' ? t('rendimentos.reforcoPlano') : p.descricao
+    return {
+      ...(p.percentagem !== undefined && p.base !== undefined
+        ? { percentagem: formatarPercentagem(p.percentagem), base: fmt(p.base, sigla) }
+        : {}),
+      origem: variosPlanos ? `${origem} · ${nomeDoMes(p.mes_ano)}` : origem,
+      valor: fmt(p.valor, sigla),
+    }
+  })
+}
+
 export const corDaCategoriaRendimento = (tipo: TipoCategoria): string => CORES_CATEGORIA_GASTO[tipo]
 
 export const totaisPorTipoDeRendimento = (rendimentos: Rendimento[]) =>

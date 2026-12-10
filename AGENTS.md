@@ -439,7 +439,18 @@ into `main`.
   reforços de Necessidade/Lazer). Com **um plano escolhido**, o cabeçalho dos cartões
   das categorias leva à direita, **a verde**, a percentagem do plano («Plano Dezembro 65%»,
   `seloDoPlano`; campo `selo` de `Indicador`/`CartaoIndicador`,
-  `painel-indicador-selo`), no ecrã e no PDF. Tabelas: «Rendimento por plano»
+  `painel-indicador-selo`), no ecrã e no PDF.
+  **Composição de Necessidades e Lazer** (página Rendimentos e Análise; não no
+  Painel › Analisar nem no PDF): por baixo do valor do cartão, as partes que o
+  formam (`composicaoPorCategoria` + `partesParaCartao` em
+  `app/utils/painel-rendimentos.ts`, as mesmas contas de `reparticaoPorCategoria`,
+  por isso somam o total; `Indicador.composicao`, `ComposicaoValor.vue`,
+  `painel-indicador-composicao`/`composicao-parte`/`composicao-valor`): «65% de
+  1 200,64 €» à esquerda, o valor à direita e a origem por baixo («(Plano
+  anterior)», a descrição do rendimento, «Por Categoria» a 100%, «Reforço do
+  plano» sem %; com «Todos os planos» também o mês). Por plano: transferido,
+  registados, «Por Categoria», reforço; as partes a 0 não aparecem. Com mais de 4
+  partes fica recolhida num `<details>` «Composição (n partes)». Tabelas: «Rendimento por plano»
   (`rendimentos-por-plano`: N.º, registados, transferido, reforço, total;
   `rendimentosPorPlano`, um plano só com transferido ou reforço também aparece),
   «Repartição por categoria» (`rendimentos-reparticao`), «Total por tipo» e «Total
