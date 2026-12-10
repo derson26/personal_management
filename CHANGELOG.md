@@ -1,3 +1,10 @@
+# [0.101.0](https://github.com/derson26/personal_management/compare/v0.100.0...v0.101.0) (2026-12-10)
+
+
+### Features
+
+* **rendimentos:** composição também no cartão da Poupança ([#119](https://github.com/derson26/personal_management/issues/119)) ([0c798cc](https://github.com/derson26/personal_management/commit/0c798cc4fee187df0474037b94d2fbb8e5090fc4))
+
 # [0.100.0](https://github.com/derson26/personal_management/compare/v0.99.0...v0.100.0) (2026-12-10)
 
 
