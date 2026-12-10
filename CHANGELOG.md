@@ -1,3 +1,10 @@
+# [0.102.0](https://github.com/derson26/personal_management/compare/v0.101.0...v0.102.0) (2026-12-10)
+
+
+### Features
+
+* **painel:** composição das categorias no Painel › Analisar › Rendimento ([#120](https://github.com/derson26/personal_management/issues/120)) ([0ed32e2](https://github.com/derson26/personal_management/commit/0ed32e286f0753cb3922a2c0f03ff9ed6fe94676))
+
 # [0.101.0](https://github.com/derson26/personal_management/compare/v0.100.0...v0.101.0) (2026-12-10)
 
 
