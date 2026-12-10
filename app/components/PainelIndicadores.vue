@@ -29,6 +29,8 @@ defineProps<{ cartoes: Indicador[]; compacto?: boolean }>()
       <span class="painel-indicador__valor" :class="c.tom && `tom--${c.tom}`" data-testid="painel-indicador-valor">
         {{ c.valor }}
       </span>
+      <!-- Composição do valor (ex.: «65% de 1 200,64 € (Plano anterior) — 780,42 €»). -->
+      <ComposicaoValor v-if="c.composicao?.length" :partes="c.composicao" />
       <slot name="extra" :cartao="c" />
       <dl v-if="c.linhas.length" class="painel-indicador__linhas">
         <div v-for="l in c.linhas" :key="l.rotulo" class="painel-indicador__linha">

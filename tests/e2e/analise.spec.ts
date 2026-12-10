@@ -224,6 +224,18 @@ test('rendimentos: o painel conta o transferido do plano anterior (Rendimentos e
     await expect(page.getByTestId('painel-cabecalho'), url).toContainText('2 rendimento')
     // Necessidades: 45 € (Por Categoria) + 80 € (50% do transferido).
     await expect(page.getByTestId('painel-indicador-necessidade'), url).toContainText('125,00')
+    // Composição por baixo do valor: o transferido (50% de 160 €) e o «Por Categoria» (100%).
+    const partesNec = page.getByTestId('painel-indicador-necessidade').getByTestId('composicao-parte')
+    await expect(partesNec, url).toHaveCount(2)
+    await expect(partesNec.nth(0), url).toContainText('50% de 160,00')
+    await expect(partesNec.nth(0), url).toContainText('(Plano anterior)')
+    await expect(partesNec.nth(0).getByTestId('composicao-valor'), url).toContainText('80,00')
+    await expect(partesNec.nth(1), url).toContainText('100% de 45,00')
+    await expect(partesNec.nth(1), url).toContainText('(Renda recebida)')
+    const partesLazer = page.getByTestId('painel-indicador-lazer').getByTestId('composicao-parte')
+    await expect(partesLazer, url).toHaveCount(1)
+    await expect(partesLazer.nth(0), url).toContainText('30% de 160,00')
+    await expect(page.getByTestId('painel-indicador-poupanca').getByTestId('painel-indicador-composicao'), url).toHaveCount(0)
     if (url === '/rendimentos') {
       // Página compacta: com um plano escolhido não há tabela por plano (repetiria o
       // cartão Total), nem a repartição/tipo/conta (ficam na Análise); há a barra.
