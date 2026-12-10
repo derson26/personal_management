@@ -440,8 +440,8 @@ into `main`.
   das categorias leva à direita, **a verde**, a percentagem do plano («Plano Dezembro 65%»,
   `seloDoPlano`; campo `selo` de `Indicador`/`CartaoIndicador`,
   `painel-indicador-selo`), no ecrã e no PDF.
-  **Composição de Necessidades, Lazer e Poupança** (página Rendimentos e Análise; não no
-  Painel › Analisar nem no PDF): por baixo do valor do cartão, as partes que o
+  **Composição de Necessidades, Lazer e Poupança** (página Rendimentos, Análise e Painel ›
+  Analisar › Rendimento; não no PDF): por baixo do valor do cartão, as partes que o
   formam (`composicaoPorCategoria` + `partesParaCartao` em
   `app/utils/painel-rendimentos.ts`, as mesmas contas de `reparticaoPorCategoria`,
   por isso somam o total; `Indicador.composicao`, `ComposicaoValor.vue`,
