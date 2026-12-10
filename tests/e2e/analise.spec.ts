@@ -186,7 +186,7 @@ test('análise de rendimentos: painel com select do plano (ecrã e PDF)', async 
   await expect(page.getByTestId('rendimentos-reparticao')).toBeVisible()
   await page.getByTestId('pdf-menu').click()
   const pdf = await textoDoPdf(page, page.getByTestId('pdf-descarregar'))
-  for (const texto of ['Análise de Rendimentos', 'Novembro', 'TOTAL DE RENDIMENTO', '2100,00 EUR', 'Salário Novembro', 'Repartição por categoria', 'Total por conta', 'Plano Novembro 50%', 'Plano Novembro 30%', 'Plano Novembro 20%']) {
+  for (const texto of ['Análise de Rendimentos', 'Novembro', 'TOTAL DE RENDIMENTO', '2100,00 EUR', 'Salário Novembro', 'Repartição por categoria', 'Total por conta', 'Plano Novembro 50%', 'Plano Novembro 30%', 'Plano Novembro 20%', 'Composição por categoria', '50% de 2000,00 EUR', 'Salário Novembro', '100% de 100,00 EUR', 'Prémio', 'Total Lazer']) {
     expect(pdf, texto).toContain(texto)
   }
 

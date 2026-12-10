@@ -441,7 +441,9 @@ into `main`.
   `seloDoPlano`; campo `selo` de `Indicador`/`CartaoIndicador`,
   `painel-indicador-selo`), no ecrã e no PDF.
   **Composição de Necessidades, Lazer e Poupança** (página Rendimentos, Análise e Painel ›
-  Analisar › Rendimento; não no PDF): por baixo do valor do cartão, as partes que o
+  Analisar › Rendimento; no PDF — Descarregar, Imprimir e Enviar por email — a
+  tabela «Composição por categoria», depois da Repartição: categoria, cálculo,
+  origem e valor, com o total de cada categoria): por baixo do valor do cartão, as partes que o
   formam (`composicaoPorCategoria` + `partesParaCartao` em
   `app/utils/painel-rendimentos.ts`, as mesmas contas de `reparticaoPorCategoria`,
   por isso somam o total; `Indicador.composicao`, `ComposicaoValor.vue`,
