@@ -1,3 +1,10 @@
+# [0.99.0](https://github.com/derson26/personal_management/compare/v0.98.0...v0.99.0) (2026-12-10)
+
+
+### Features
+
+* **analise:** arrumar as análises de Rendimentos e de Gastos ([#117](https://github.com/derson26/personal_management/issues/117)) ([9633eef](https://github.com/derson26/personal_management/commit/9633eef43a6d693be883bdfd7b88cb326925c9f8))
+
 # [0.98.0](https://github.com/derson26/personal_management/compare/v0.97.0...v0.98.0) (2026-12-10)
 
 
