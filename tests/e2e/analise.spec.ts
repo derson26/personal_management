@@ -207,17 +207,38 @@ test('rendimentos: o painel conta o transferido do plano anterior (Rendimentos e
     await expect(page.getByTestId('painel-cabecalho'), url).toContainText('2 rendimento')
     // Necessidades: 45 € (Por Categoria) + 80 € (50% do transferido).
     await expect(page.getByTestId('painel-indicador-necessidade'), url).toContainText('125,00')
-    await expect(page.getByTestId('rendimentos-por-plano'), url).toContainText('160,00')
+    if (url === '/rendimentos') {
+      // Página compacta: com um plano escolhido não há tabela por plano (repetiria o
+      // cartão Total), nem a repartição/tipo/conta (ficam na Análise); há a barra.
+      await expect(page.getByTestId('rendimentos-por-plano')).toHaveCount(0)
+      await expect(page.getByTestId('rendimentos-reparticao')).toHaveCount(0)
+      await expect(page.getByTestId('rendimentos-por-tipo')).toHaveCount(0)
+      await expect(page.getByTestId('rendimentos-barra')).toBeVisible()
+    } else {
+      await expect(page.getByTestId('rendimentos-por-plano'), url).toContainText('160,00')
+    }
     // A lista mostra o transferido e os rendimentos do plano.
     await expect(page.getByTestId('rendimento-transferido'), url).toHaveCount(1)
     await expect(page.locator('li.item', { hasText: 'Renda recebida' }), url).toBeVisible()
     await expect(page.locator('li.item', { hasText: 'Salário Outubro' }), url).toHaveCount(0)
   }
-  // Na página Rendimentos o total da lista também inclui o transferido.
+  // Na página Rendimentos o total (com o transferido) está no painel; a lista só
+  // mostra o seu total com um filtro de conta ou tipo («Total filtrado»).
   await page.goto('/rendimentos')
-  await expect(page.getByTestId('rendimentos-total')).toContainText('405,00')
+  await page.selectOption('#analise-plano', '')
+  await expect(page.getByTestId('analise-rendimentos-total')).toContainText('405,00')
+  await expect(page.getByTestId('rendimentos-por-plano').locator('thead th')).toHaveCount(3)
+  await expect(page.getByTestId('rendimentos-total')).toHaveCount(0)
   await page.selectOption('#analise-plano', '11-2026')
-  await expect(page.getByTestId('rendimentos-total')).toContainText('205,00')
+  await expect(page.getByTestId('painel-cabecalho')).not.toContainText('Novembro')
+  await page.selectOption('#filtro-rend-tipo', 'Por Categoria')
+  await expect(page.getByTestId('rendimentos-total')).toContainText('Total filtrado')
+  await expect(page.getByTestId('rendimentos-total')).toContainText('45,00')
+  await expect(page.getByTestId('rendimento-transferido')).toHaveCount(0)
+  await page.selectOption('#filtro-rend-tipo', '')
+  // PDF, Imprimir e Email no menu «⋯».
+  await expect(page.getByTestId('pdf-descarregar')).toBeHidden()
+  await page.getByTestId('pdf-menu').click()
   const pdf = await textoDoPdf(page, page.getByTestId('pdf-descarregar'))
   for (const texto of ['Transferido', '160,00 EUR', '205,00 EUR', 'Rendimento transferido do plano anterior', 'Renda recebida']) {
     expect(pdf, texto).toContain(texto)

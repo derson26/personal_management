@@ -1858,6 +1858,33 @@ optgroup {
   }
 }
 
+/* Indicadores compactos (página Rendimentos): o Total a toda a largura, com as
+   linhas lado a lado, e as três categorias por baixo, numa linha a partir de
+   640 px (cada uma só com o valor e a %). */
+@media (min-width: 640px) {
+  .painel-indicadores--compacto {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .painel-indicadores--compacto > .painel-indicador:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .painel-indicadores--compacto > .painel-indicador:first-child .painel-indicador__linhas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.75rem;
+  }
+
+  .painel-indicadores--compacto > .painel-indicador:first-child .painel-indicador__linha {
+    gap: 0 0.5rem;
+  }
+
+  .painel-indicadores--compacto > .painel-indicador:first-child .painel-indicador__linha dd {
+    margin-left: 0;
+  }
+}
+
 .painel-indicador {
   position: relative;
   background: var(--fundo-2);
@@ -2084,6 +2111,50 @@ optgroup {
 /* Análise de Gastos: select do plano. */
 .painel-filtro {
   max-width: 22rem;
+}
+
+/* Página Rendimentos: uma só barra de filtros (moeda, plano, conta e tipo) por
+   baixo do cabeçalho — 2 × 2 no telemóvel, numa linha a partir de 900 px. */
+.painel-filtros {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 0.75rem;
+  align-items: end;
+  background: var(--fundo-2);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  padding: 0.75rem 1rem 0;
+}
+
+.painel-filtros > * {
+  min-width: 0;
+}
+
+.painel-filtros .seletor-moeda {
+  grid-column: 1 / -1;
+}
+
+/* Telemóvel: o Plano numa linha; Conta e Tipo lado a lado por baixo. */
+@media (max-width: 899px) {
+  .painel-filtros .campo:has(#analise-plano) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 900px) {
+  .painel-filtros {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .painel-filtros--com-moeda {
+    grid-template-columns: auto repeat(3, minmax(0, 1fr));
+  }
+
+  .painel-filtros .seletor-moeda {
+    grid-column: auto;
+    align-self: center;
+    margin-bottom: 0.75rem;
+  }
 }
 
 /* Lista por baixo de um painel (Rendimentos e Análise de Rendimentos). */

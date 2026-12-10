@@ -63,6 +63,8 @@ test('gastos e rendimentos (página e Painel): «Enviar por email» no cabeçalh
   })
   for (const url of ['/gastos', '/rendimentos']) {
     await page.goto(url)
+    // Em /rendimentos o PDF e o email estão no menu «⋯» do cabeçalho.
+    if (url === '/rendimentos') await page.getByTestId('pdf-menu').click()
     await page.getByTestId('pdf-email').click()
     await expect(page.getByTestId('pdf-email-estado')).toContainText(conta)
   }

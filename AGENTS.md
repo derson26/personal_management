@@ -425,7 +425,7 @@ into `main`.
   `app/utils/pdf-rendimentos.ts`): usado na **Análise de Rendimentos**
   (`rendimentos/analise.vue`, título «Análise de Rendimentos», ação Ver rendimentos)
   e na página **Rendimentos** (`rendimentos/index.vue`, título «Resumo dos
-  Rendimentos», ações Análise e Inserir rendimento). O mesmo desenho e o mesmo select
+  Rendimentos», ações Análise e Inserir rendimento; **compacta**, ver abaixo). O mesmo desenho e o mesmo select
   **Plano** (`#analise-plano`) da Análise de Gastos; o plano escolhido é partilhado
   pelas duas páginas (`usePlanoRendimentos`, `useState` `pm.rendimentos.plano`) e
   ecrã, PDF e lista seguem-no. **Inclui o transferido do plano anterior**
@@ -445,10 +445,27 @@ into `main`.
   por conta» (`rendimentos-por-tipo`/`-conta`, só os registados). Por baixo: na
   análise os cards (`<RendimentosLista so-lista :mes>`, `analise-rendimentos-lista`);
   em Rendimentos a lista com `com-painel` (sem seletor de moeda, filtro de mês nem
-  Análise/Inserir; mantém o título, o total e os filtros de conta e tipo). Nas duas,
-  a lista mostra o transferido e o **total da lista inclui-o**. O PDF acaba com a
+  Análise/Inserir; os filtros de conta e tipo estão na barra de filtros do painel).
+  Nas duas, a lista mostra o transferido e o **total da lista inclui-o**. O PDF acaba com a
   lista dos rendimentos (o transferido primeiro). Com **4 cartões** de indicadores, o
   ecrã (`.painel-indicadores--4`) e o PDF põem-nos 2 × 2.
+- **Página Rendimentos compacta** (`PainelRendimentos pagina="lista"`: resumo +
+  lista; a Análise e o PDF continuam completos): uma só **barra de filtros**
+  (`.painel-filtros`, `rendimentos-filtros`: seletor de moeda, `#analise-plano`,
+  `#filtro-rend-conta` e `#filtro-rend-tipo` — os filtros da lista, ligados por
+  `v-model:conta`/`v-model:tipo` em `rendimentos/index.vue` e passados à
+  `RendimentosLista` como `conta`/`tipo`); o subtítulo do cabeçalho só tem a moeda
+  (o PDF e o email mantêm o plano) e Descarregar PDF/Imprimir/Enviar por email ficam
+  no menu **«⋯»** (`BotoesPdf recolhido`, `pdf-menu`). Indicadores compactos
+  (`indicadoresRendimentos(..., compacto)`, `PainelIndicadores compacto`): o Total a
+  toda a largura, com o N.º e só as partes (registados/transferido/reforço) que não
+  são zero — e só se houver mais do que uma —, e as três categorias por baixo, só
+  com o valor, a % do total e o selo do plano. Depois, a **barra da repartição**
+  (`BarraCategorias.vue`, `rendimentos-barra`) em vez da tabela; «Rendimento por
+  plano» (Plano, N.º, Total) só com «Todos os planos». Sem «Repartição por
+  categoria», «Total por tipo» nem «Total por conta» (estão na Análise). A lista não
+  mostra o seu total, exceto com um filtro de conta ou tipo («Total filtrado»,
+  `rendimentos-total`).
 - **Tabelas de análise** (`gastos`, `rendimentos`; em `contas/analise.vue` a do resumo):
   a `.tabela` fica dentro de `.tabela-scroll`, que faz scroll horizontal quando a
   largura não chega (telemóvel ou desktop); as células não quebram linha.

@@ -5,11 +5,12 @@
  */
 import type { Indicador } from '~/utils/painel-contas'
 
-defineProps<{ cartoes: Indicador[] }>()
+/** `compacto` (página Rendimentos): o primeiro cartão (Total) a toda a largura e os outros três por baixo. */
+defineProps<{ cartoes: Indicador[]; compacto?: boolean }>()
 </script>
 
 <template>
-  <div class="painel-indicadores" :class="{ 'painel-indicadores--4': cartoes.length === 4 }">
+  <div class="painel-indicadores" :class="{ 'painel-indicadores--4': cartoes.length === 4 && !compacto, 'painel-indicadores--compacto': compacto }">
     <div
       v-for="c in cartoes"
       :key="c.id"

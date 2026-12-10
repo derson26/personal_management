@@ -179,11 +179,13 @@ export function indicadoresRendimentos(
   sigla: string,
   fmt: Formatar,
   plano?: PlanoDoSelo | null,
+  compacto = false,
 ): Indicador[] {
   const registados = porPlano.reduce((s, p) => s + p.registados, 0)
   const transferido = porPlano.reduce((s, p) => s + p.transferido, 0)
   const reforco = porPlano.reduce((s, p) => s + p.reforco, 0)
   const total = registados + transferido + reforco
+  if (compacto) return indicadoresCompactos(reparticao, sigla, fmt, plano, { registados, transferido, reforco, total, n: numeroDeRendimentos(porPlano) })
   const cartoes: Indicador[] = [
     {
       id: 'total-rendimento',
@@ -215,6 +217,54 @@ export function indicadoresRendimentos(
         ...(c.tipo !== 'Poupanca' ? [{ rotulo: t('comum.reforco'), valor: fmt(v.reforco, sigla) }] : []),
         { rotulo: t('gastos.doTotal'), valor: percentagem(v.total, total) },
       ],
+    })
+  }
+  return cartoes
+}
+
+/**
+ * Indicadores **compactos** (página Rendimentos): um valor por cartão e só o
+ * essencial por baixo. Total: o n.º de rendimentos e a composição (registados,
+ * transferido e reforço) só com as partes que não são zero — e só quando há mais
+ * do que uma, senão repetiria o total. Categorias: a % do total (e o selo do
+ * plano). O detalhe completo fica na Análise e no PDF.
+ */
+function indicadoresCompactos(
+  reparticao: Reparticao,
+  sigla: string,
+  fmt: Formatar,
+  plano: PlanoDoSelo | null | undefined,
+  soma: { registados: number; transferido: number; reforco: number; total: number; n: number },
+): Indicador[] {
+  const partes = [
+    { rotulo: t('rendimentos.registadosCurto'), valor: soma.registados },
+    { rotulo: t('rendimentos.transferidoCurto'), valor: soma.transferido },
+    { rotulo: t('comum.reforco'), valor: soma.reforco },
+  ].filter((p) => p.valor !== 0)
+  const cartoes: Indicador[] = [
+    {
+      id: 'total-rendimento',
+      rotulo: t('rendimentos.totalRendimento'),
+      valor: fmt(soma.total, sigla),
+      linhas: [
+        { rotulo: t('rendimentos.numeroRendimentos'), valor: String(soma.n) },
+        ...(partes.length > 1 ? partes.map((p) => ({ rotulo: p.rotulo, valor: fmt(p.valor, sigla) })) : []),
+      ],
+    },
+  ]
+  const categorias: { tipo: TipoCategoria; id: string; rotulo: string }[] = [
+    { tipo: 'Necessidade', id: 'necessidade', rotulo: t('comum.necessidades') },
+    { tipo: 'Lazer', id: 'lazer', rotulo: t('comum.lazer') },
+    { tipo: 'Poupanca', id: 'poupanca', rotulo: t('comum.poupanca') },
+  ]
+  for (const c of categorias) {
+    const v = reparticao[c.tipo]
+    cartoes.push({
+      id: c.id,
+      rotulo: c.rotulo,
+      ...(plano ? { selo: seloDoPlano(plano, c.tipo) } : {}),
+      valor: fmt(v.total, sigla),
+      linhas: [{ rotulo: t('gastos.doTotal'), valor: percentagem(v.total, soma.total) }],
     })
   }
   return cartoes
