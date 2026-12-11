@@ -1,3 +1,10 @@
+# [0.104.0](https://github.com/derson26/personal_management/compare/v0.103.0...v0.104.0) (2026-12-11)
+
+
+### Features
+
+* **rendimentos:** tirar as tabelas que repetiam os cartões ([#122](https://github.com/derson26/personal_management/issues/122)) ([4884089](https://github.com/derson26/personal_management/commit/4884089bfb4d906abce023ab9816fd4aac840481))
+
 # [0.103.0](https://github.com/derson26/personal_management/compare/v0.102.0...v0.103.0) (2026-12-10)
 
 
