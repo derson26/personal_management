@@ -5,7 +5,7 @@ test('páginas de análise renderizam', async ({ page }) => {
     { url: '/planos/analise', titulo: 'Plano por mês' },
     { url: '/contas/analise', titulo: 'Análise de Contas' },
     { url: '/gastos/analise', titulo: 'Gastos por plano' },
-    { url: '/rendimentos/analise', titulo: 'Rendimento por plano' },
+    { url: '/rendimentos/analise', titulo: 'Análise de Rendimentos' },
   ]
 
   for (const alvo of alvos) {
@@ -63,7 +63,7 @@ test('análise de rendimentos e de gastos mostra também os cards de cada regist
   }, mes)
 
   await page.goto('/rendimentos/analise')
-  await expect(page.locator('h2', { hasText: 'Rendimento por plano' })).toBeVisible()
+  await expect(page.getByTestId('painel-indicador-total-rendimento')).toBeVisible()
   const rendimento = page.locator('li.item', { hasText: 'Salarie Autocars Meyers' })
   await expect(rendimento).toBeVisible()
   await expect(rendimento).toContainText('2000,00')
@@ -165,8 +165,12 @@ test('análise de rendimentos: painel com select do plano (ecrã e PDF)', async 
   // Repartição: 50% do salário em Necessidades; o «Por Categoria» vai inteiro para o Lazer.
   await expect(page.getByTestId('painel-indicador-necessidade')).toContainText('1000,00')
   await expect(page.getByTestId('painel-indicador-lazer')).toContainText('700,00')
-  await expect(page.getByTestId('rendimentos-por-tipo')).toContainText('Por Categoria')
   await expect(page.getByTestId('rendimentos-por-conta')).toContainText('Banco')
+  // Os cartões já mostram a repartição: sem «Rendimento por plano», «Repartição por
+  // categoria» nem «Total por tipo».
+  for (const id of ['rendimentos-por-plano', 'rendimentos-reparticao', 'rendimentos-por-tipo']) {
+    await expect(page.getByTestId(id), id).toHaveCount(0)
+  }
   // Sem plano escolhido não há percentagem no cabeçalho dos cartões.
   await expect(page.getByTestId('painel-indicador-selo')).toHaveCount(0)
 
@@ -180,14 +184,17 @@ test('análise de rendimentos: painel com select do plano (ecrã e PDF)', async 
   await expect(page.getByTestId('painel-indicador-poupanca').getByTestId('painel-indicador-selo')).toHaveText('Plano Novembro 20%')
   await expect(page.getByTestId('painel-indicador-total-rendimento').getByTestId('painel-indicador-selo')).toHaveCount(0)
   // Arrumação: sem transferido, a linha «Transferido» a 0 não aparece no ecrã (o PDF
-  // mantém-na); a barra da repartição e as tabelas continuam.
+  // mantém-na); a barra da repartição continua.
   await expect(page.getByTestId('painel-indicador-total-rendimento')).not.toContainText('Transferido')
   await expect(page.getByTestId('rendimentos-barra')).toBeVisible()
-  await expect(page.getByTestId('rendimentos-reparticao')).toBeVisible()
   await page.getByTestId('pdf-menu').click()
   const pdf = await textoDoPdf(page, page.getByTestId('pdf-descarregar'))
-  for (const texto of ['Análise de Rendimentos', 'Novembro', 'TOTAL DE RENDIMENTO', '2100,00 EUR', 'Salário Novembro', 'Repartição por categoria', 'Total por conta', 'Plano Novembro 50%', 'Plano Novembro 30%', 'Plano Novembro 20%', 'Composição por categoria', '50% de 2000,00 EUR', 'Salário Novembro', '100% de 100,00 EUR', 'Prémio', 'Total Lazer']) {
+  for (const texto of ['Análise de Rendimentos', 'Novembro', 'TOTAL DE RENDIMENTO', '2100,00 EUR', 'Salário Novembro', 'Total por conta', 'Plano Novembro 50%', 'Plano Novembro 30%', 'Plano Novembro 20%', 'Composição por categoria', '50% de 2000,00 EUR', 'Salário Novembro', '100% de 100,00 EUR', 'Prémio', 'Total Lazer']) {
     expect(pdf, texto).toContain(texto)
+  }
+  // O PDF também não repete a repartição dos cartões.
+  for (const texto of ['Rendimento por plano', 'Repartição por categoria', 'Total por tipo']) {
+    expect(pdf, texto).not.toContain(texto)
   }
 
   await page.selectOption('#analise-plano', '10-2026')
@@ -240,16 +247,11 @@ test('rendimentos: o painel conta o transferido do plano anterior (Rendimentos e
     await expect(partesPoup, url).toHaveCount(1)
     await expect(partesPoup.nth(0), url).toContainText('20% de 160,00')
     await expect(partesPoup.nth(0).getByTestId('composicao-valor'), url).toContainText('32,00')
-    if (url === '/rendimentos') {
-      // Página compacta: com um plano escolhido não há tabela por plano (repetiria o
-      // cartão Total), nem a repartição/tipo/conta (ficam na Análise); há a barra.
-      await expect(page.getByTestId('rendimentos-por-plano')).toHaveCount(0)
-      await expect(page.getByTestId('rendimentos-reparticao')).toHaveCount(0)
-      await expect(page.getByTestId('rendimentos-por-tipo')).toHaveCount(0)
-      await expect(page.getByTestId('rendimentos-barra')).toBeVisible()
-    } else {
-      await expect(page.getByTestId('rendimentos-por-plano'), url).toContainText('160,00')
-    }
+    // Sem as tabelas que repetiam os cartões; há a barra da repartição.
+    await expect(page.getByTestId('rendimentos-por-plano'), url).toHaveCount(0)
+    await expect(page.getByTestId('rendimentos-reparticao'), url).toHaveCount(0)
+    await expect(page.getByTestId('rendimentos-por-tipo'), url).toHaveCount(0)
+    await expect(page.getByTestId('rendimentos-barra'), url).toBeVisible()
     // A lista mostra o transferido e os rendimentos do plano.
     await expect(page.getByTestId('rendimento-transferido'), url).toHaveCount(1)
     await expect(page.locator('li.item', { hasText: 'Renda recebida' }), url).toBeVisible()
@@ -259,8 +261,8 @@ test('rendimentos: o painel conta o transferido do plano anterior (Rendimentos e
   // mostra o seu total com um filtro de conta ou tipo («Total filtrado»).
   await page.goto('/rendimentos')
   await page.selectOption('#analise-plano', '')
-  await expect(page.getByTestId('analise-rendimentos-total')).toContainText('405,00')
-  await expect(page.getByTestId('rendimentos-por-plano').locator('thead th')).toHaveCount(3)
+  await expect(page.getByTestId('painel-indicador-total-rendimento')).toContainText('405,00')
+  await expect(page.getByTestId('rendimentos-por-plano')).toHaveCount(0)
   await expect(page.getByTestId('rendimentos-total')).toHaveCount(0)
   await page.selectOption('#analise-plano', '11-2026')
   await expect(page.getByTestId('painel-cabecalho')).not.toContainText('Novembro')
@@ -275,5 +277,9 @@ test('rendimentos: o painel conta o transferido do plano anterior (Rendimentos e
   const pdf = await textoDoPdf(page, page.getByTestId('pdf-descarregar'))
   for (const texto of ['Transferido', '160,00 EUR', '205,00 EUR', 'Rendimento transferido do plano anterior', 'Renda recebida']) {
     expect(pdf, texto).toContain(texto)
+  }
+  // O PDF também não repete a repartição dos cartões.
+  for (const texto of ['Rendimento por plano', 'Repartição por categoria', 'Total por tipo']) {
+    expect(pdf, texto).not.toContain(texto)
   }
 })

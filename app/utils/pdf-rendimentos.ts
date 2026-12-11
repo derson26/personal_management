@@ -1,21 +1,20 @@
 /**
- * PDF da Análise de Rendimentos, em painel (`criarPdfPainel`), com os mesmos
- * dados do ecrã (`app/utils/painel-rendimentos.ts`): indicadores, rendimento por
- * plano, repartição por categoria, a composição de cada categoria, totais por tipo e por conta e a lista dos
- * rendimentos — só do plano escolhido (ou de todos). Nunca corta com «…».
+ * PDF dos rendimentos, em painel (`criarPdfPainel`), com os mesmos dados do ecrã
+ * (`app/utils/painel-rendimentos.ts`): indicadores, a composição de cada
+ * categoria, o total por conta e a lista dos rendimentos — só do plano escolhido
+ * (ou de todos). Sem «Rendimento por plano», «Repartição por categoria» nem
+ * «Total por tipo» (repetiam os cartões). Nunca corta com «…».
  */
 import type { Conta, Rendimento } from '~/types/dominio'
 import { traduzir as t } from '~/composables/useI18n'
 import { formatarData, formatarMontante, nomeDoMes } from '~/utils/formato'
 import type { TipoCategoria } from '~/utils/plano'
-import { percentagem } from '~/utils/painel-contas'
 import {
   corDaCategoriaRendimento,
   indicadoresRendimentos,
   numeroDeRendimentos,
   partesParaCartao,
   totaisPorConta,
-  totaisPorTipoDeRendimento,
   type ComposicaoCategorias,
   type PlanoDoSelo,
   type RendimentosDoPlano,
@@ -63,52 +62,12 @@ export async function gerarPdfRendimentos(o: OpcoesPdfRendimentos): Promise<Uint
     })),
   )
 
-  const soma = (k: 'n' | 'registados' | 'transferido' | 'reforco' | 'total') => o.porPlano.reduce((s, p) => s + p[k], 0)
-  const linhasPlano: LinhaPainel[] = o.porPlano.map((p) => ({
-    celulas: [p.nome, String(p.n), m(p.registados), m(p.transferido), m(p.reforco), m(p.total)],
-  }))
-  linhasPlano.push({
-    celulas: [t('comum.total'), String(soma('n')), m(soma('registados')), m(soma('transferido')), m(soma('reforco')), m(soma('total'))],
-    total: true,
-  })
-  painel.tabela(
-    t('rendimentos.porPlano'),
-    [
-      { titulo: t('comum.plano'), peso: 1.6 },
-      { titulo: t('rendimentos.numeroCurto'), peso: 0.7, direita: true },
-      { titulo: t('rendimentos.registadosCurto'), peso: 1.4, direita: true },
-      { titulo: t('rendimentos.transferidoCurto'), peso: 1.4, direita: true },
-      { titulo: t('comum.reforco'), peso: 1.2, direita: true },
-      { titulo: t('comum.total'), peso: 1.4, direita: true },
-    ],
-    linhasPlano,
-  )
-
-  // Repartição por categoria (registado, transferido, reforço, total e %).
+  const soma = (k: 'registados' | 'transferido') => o.porPlano.reduce((s, p) => s + p[k], 0)
   const categorias: [TipoCategoria, string][] = [
     ['Necessidade', t('comum.necessidades')],
     ['Lazer', t('comum.lazer')],
     ['Poupanca', t('comum.poupanca')],
   ]
-  const totalRep = categorias.reduce((s, [c]) => s + o.reparticao[c].total, 0)
-  const linhasRep: LinhaPainel[] = categorias.map(([c, nome]) => ({
-    celulas: [nome, m(o.reparticao[c].registado), m(o.reparticao[c].transferido), m(o.reparticao[c].reforco), m(o.reparticao[c].total), percentagem(o.reparticao[c].total, totalRep)],
-    marca: hexParaRgb(corDaCategoriaRendimento(c)),
-  }))
-  const somaRep = (k: 'registado' | 'transferido' | 'reforco') => categorias.reduce((s, [c]) => s + o.reparticao[c][k], 0)
-  linhasRep.push({ celulas: [t('comum.total'), m(somaRep('registado')), m(somaRep('transferido')), m(somaRep('reforco')), m(totalRep), totalRep ? '100%' : '—'], total: true })
-  painel.tabela(
-    t('rendimentos.reparticao'),
-    [
-      { titulo: t('rendimentos.categoria'), peso: 1.6 },
-      { titulo: t('rendimentos.registadosCurto'), peso: 1.5, direita: true },
-      { titulo: t('rendimentos.transferidoCurto'), peso: 1.3, direita: true },
-      { titulo: t('comum.reforco'), peso: 1.2, direita: true },
-      { titulo: t('comum.total'), peso: 1.4, direita: true },
-      { titulo: '%', peso: 0.8, direita: true },
-    ],
-    linhasRep,
-  )
 
   // Composição de cada categoria: «65% de 1 200,64 EUR», a origem e o valor, com o total.
   if (o.composicao) {
@@ -141,7 +100,6 @@ export async function gerarPdfRendimentos(o: OpcoesPdfRendimentos): Promise<Uint
 
   if (o.rendimentos.length) {
     for (const [titulo, rotulo, dados] of [
-      [t('rendimentos.totalPorTipo'), t('comum.tipo'), totaisPorTipoDeRendimento(o.rendimentos)],
       [t('rendimentos.totalPorConta'), t('comum.conta'), totaisPorConta(o.rendimentos, o.contas)],
     ] as const) {
       const linhas: LinhaPainel[] = dados.linhas.map((l) => ({ celulas: [l.nome, String(l.n), m(l.valor), l.percentagem] }))

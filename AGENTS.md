@@ -452,11 +452,12 @@ into `main`.
   anterior)», a descrição do rendimento, «Por Categoria» a 100%, «Reforço do
   plano» sem % — a Poupança não tem reforço; com «Todos os planos» também o mês). Por plano: transferido,
   registados, «Por Categoria», reforço; as partes a 0 não aparecem. Com mais de 4
-  partes fica recolhida num `<details>` «Composição (n partes)». Tabelas: «Rendimento por plano»
-  (`rendimentos-por-plano`: N.º, registados, transferido, reforço, total;
-  `rendimentosPorPlano`, um plano só com transferido ou reforço também aparece),
-  «Repartição por categoria» (`rendimentos-reparticao`), «Total por tipo» e «Total
-  por conta» (`rendimentos-por-tipo`/`-conta`, só os registados). Por baixo: na
+  partes fica recolhida num `<details>` «Composição (n partes)». Depois dos cartões, a
+  barra da repartição (`rendimentos-barra`, também no Painel). **Sem as tabelas que
+  repetiam os cartões** — «Rendimento por plano», «Repartição por categoria» e
+  «Total por tipo» saíram do ecrã (página, Análise e Painel) e do PDF; na Análise,
+  no Painel e no PDF fica só «Total por conta» (`rendimentos-por-conta`, só os
+  registados). `rendimentosPorPlano` continua a dar os totais dos cartões. Por baixo: na
   análise os cards (`<RendimentosLista so-lista :mes>`, `analise-rendimentos-lista`);
   em Rendimentos a lista com `com-painel filtros-externos` (sem seletor de moeda,
   filtro de mês nem Análise/Inserir; os filtros de conta e tipo estão na barra de
@@ -491,14 +492,14 @@ into `main`.
   (`indicadoresRendimentos(..., compacto)`, `PainelIndicadores compacto`): o Total a
   toda a largura, com o N.º e só as partes (registados/transferido/reforço) que não
   são zero — e só se houver mais do que uma —, e as três categorias por baixo, só
-  com o valor, a % do total e o selo do plano. Depois, a **barra da repartição**
-  (`BarraCategorias.vue`, `rendimentos-barra`) em vez da tabela; «Rendimento por
-  plano» (Plano, N.º, Total) só com «Todos os planos». Sem «Repartição por
-  categoria», «Total por tipo» nem «Total por conta» (estão na Análise). A lista não
+  com o valor, a % do total, o selo do plano e a composição. Depois, a **barra da
+  repartição** (`BarraCategorias.vue`, `rendimentos-barra`). Sem tabelas (nem o
+  «Total por conta», que está na Análise). A lista não
   mostra o seu total, exceto com um filtro de conta ou tipo («Total filtrado»,
   `rendimentos-total`).
 - **Análises de Rendimentos e de Gastos arrumadas** (`pagina="analise"`): **todos
-  os dados e tabelas ficam** (não são compactas); só a arrumação igual à das
+  os dados e tabelas ficam** (não são compactas; nos rendimentos, as tabelas que
+  repetiam os cartões saíram — ver «Painel dos rendimentos»); só a arrumação igual à das
   páginas: a barra de filtros (`.painel-filtros--1`, `rendimentos-filtros-analise`/
   `gastos-filtros-analise`: seletor de moeda e `#analise-plano`, o select com no
   máximo 22rem), Descarregar PDF/Imprimir/Enviar por email no menu «⋯»

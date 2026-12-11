@@ -55,7 +55,11 @@ test('o painel mostra quem inseriu os gastos e os rendimentos', async ({ page })
 
   await page.selectOption('#p-modo', 'Rendimento')
   await expect(page.getByTestId('analise-rendimentos')).toBeVisible()
-  await expect(page.getByTestId('rendimentos-por-plano')).toContainText('Novembro')
+  // Sem as tabelas que repetiam os cartões (por plano, repartição e por tipo).
+  await expect(page.getByTestId('rendimentos-por-plano')).toHaveCount(0)
+  await expect(page.getByTestId('rendimentos-reparticao')).toHaveCount(0)
+  await expect(page.getByTestId('rendimentos-por-tipo')).toHaveCount(0)
+  await expect(page.getByTestId('rendimentos-por-conta')).toContainText('Ordem')
   // Composição por baixo do valor das categorias (50% / 30% / 20% de 1000 €).
   await expect(page.getByTestId('painel-indicador-necessidade').getByTestId('composicao-parte')).toContainText('50% de 1000,00')
   await expect(page.getByTestId('painel-indicador-lazer').getByTestId('composicao-parte')).toContainText('30% de 1000,00')

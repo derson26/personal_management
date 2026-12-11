@@ -149,10 +149,8 @@ test('os reforços aparecem em Reforçar plano (e já não em /rendimentos)', as
   await page.goto('/rendimentos')
   await expect(page.getByTestId('rendimento-reforco')).toHaveCount(0)
   await expect(page.locator('#filtro-rend-tipo option')).toHaveText(['Todos', 'Salario', 'Por Categoria', 'Outros Rendimentos'])
-  // Na análise (Rendimentos › Análise) o reforço continua a contar no total do plano.
+  // Na análise (Rendimentos › Análise) o reforço continua a contar no total.
   await page.goto('/rendimentos/analise')
-  const tabela = page.getByTestId('rendimentos-por-plano').locator('.tabela')
-  await expect(tabela.locator('thead')).toContainText('Reforço')
-  await expect(tabela.locator('tbody tr')).toHaveCount(1)
-  await expect(tabela.locator('tbody tr')).toContainText('75,00')
+  const total = page.getByTestId('painel-indicador-total-rendimento')
+  await expect(total.locator('.painel-indicador__linha', { hasText: 'Reforço' })).toContainText('75,00')
 })
