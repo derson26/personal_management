@@ -1,27 +1,23 @@
 <script setup lang="ts">
 /**
  * Painel dos rendimentos (o mesmo desenho do PDF), usado na Análise de
- * Rendimentos e na página Rendimentos: cabeçalho, seletor de moeda e **select do
- * plano** («Todos os planos» ou um plano da moeda; partilhado pelas duas páginas,
- * `useState` `pm.rendimentos.plano`), os indicadores (Total de rendimento e a
- * repartição por Necessidades, Lazer e Poupança), o rendimento por plano
- * (registados + transferido do plano anterior + reforços), a repartição por
- * categoria e os totais por tipo e por conta. Tudo (ecrã e PDF) segue o plano
+ * Rendimentos, na página Rendimentos e no Painel › Analisar › Rendimento:
+ * cabeçalho, seletor de moeda e **select do plano** («Todos os planos» ou um
+ * plano da moeda; partilhado pela página e pela Análise, `useState`
+ * `pm.rendimentos.plano`), os indicadores (Total de rendimento e Necessidades,
+ * Lazer e Poupança com a **composição** de cada uma) e a barra da repartição.
+ * Os cartões já mostram a repartição, por isso não há as tabelas «Rendimento por
+ * plano», «Repartição por categoria» nem «Total por tipo» (nem no PDF). Na
+ * Análise e no Painel fica o «Total por conta». Tudo (ecrã e PDF) segue o plano
  * escolhido. `pagina`: as ações do cabeçalho (na análise, Ver rendimentos; na
- * lista, Análise e Inserir rendimento; no `painel` — Painel › Analisar ›
- * Rendimento — o plano vem de `mes`, sem seletor de moeda nem select do plano).
+ * lista, Análise e Inserir rendimento; no `painel` o plano vem de `mes`, sem
+ * seletor de moeda nem select do plano).
  *
- * Na página Rendimentos (`lista`) o painel é **compacto** (resumo + lista; o
- * detalhe fica na Análise e no PDF, que não mudam): uma só barra de filtros
- * (moeda, plano e os filtros de conta e tipo da lista, `v-model:conta`/`tipo`),
- * cartões só com o valor e o essencial, a barra da repartição por categoria e
- * «Rendimento por plano» (Plano, N.º, Total) só com «Todos os planos». O
- * subtítulo não repete o plano e o PDF/Imprimir/Email ficam no menu «⋯».
- *
- * Na **Análise** (`analise`) ficam todos os dados e tabelas, só arrumados: a
- * mesma barra de filtros (moeda e plano), o PDF no menu «⋯», o subtítulo só com a
- * moeda, a barra das categorias por baixo dos cartões e, nos rendimentos, sem as
- * linhas de registados/transferido/reforço a 0 nos cartões (o PDF não muda).
+ * Na página Rendimentos (`lista`) os cartões são **compactos** e a barra de
+ * filtros tem também a conta e o tipo da lista (`v-model:conta`/`tipo`). Na
+ * página e na Análise o subtítulo não repete o plano e o PDF/Imprimir/Email
+ * ficam no menu «⋯»; na Análise o ecrã esconde as linhas de
+ * registados/transferido/reforço a 0 nos cartões.
  */
 import type { Conta, Gasto, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
 import { nomeAnalise } from '~/utils/analise'
@@ -37,7 +33,6 @@ import {
   reparticaoPorCategoria,
   rendimentosPorPlano,
   totaisPorConta,
-  totaisPorTipoDeRendimento,
   transferidoPorPlano,
 } from '~/utils/painel-rendimentos'
 
@@ -124,11 +119,8 @@ const indicadores = computed(() => {
   const partes = new Set([t('rendimentos.registadosCurto'), t('rendimentos.transferidoCurto'), t('comum.reforco')])
   return cartoes.map((c) => ({ ...c, linhas: c.linhas.filter((l) => !(partes.has(l.rotulo) && l.valor === zero)) }))
 })
-const somaPlanos = computed(() => {
-  const s = (k: 'n' | 'registados' | 'transferido' | 'reforco' | 'total') => porPlano.value.reduce((a, p) => a + p[k], 0)
-  return { n: s('n'), registados: s('registados'), transferido: s('transferido'), reforco: s('reforco'), total: s('total') }
-})
 
+/** As três categorias, para a barra da repartição por baixo dos cartões. */
 const categorias = computed(() => {
   const lista: [TipoCategoria, string][] = [
     ['Necessidade', t('comum.necessidades')],
@@ -138,15 +130,10 @@ const categorias = computed(() => {
   const total = lista.reduce((s, [c]) => s + reparticao.value[c].total, 0)
   return {
     linhas: lista.map(([c, nome]) => ({ tipo: c, nome, cor: corDaCategoriaRendimento(c), ...reparticao.value[c], percentagem: percentagem(reparticao.value[c].total, total) })),
-    registado: lista.reduce((s, [c]) => s + reparticao.value[c].registado, 0),
-    transferido: lista.reduce((s, [c]) => s + reparticao.value[c].transferido, 0),
-    reforco: lista.reduce((s, [c]) => s + reparticao.value[c].reforco, 0),
-    total,
   }
 })
 
 const blocos = computed(() => [
-  { id: 'tipo', titulo: t('rendimentos.totalPorTipo'), rotulo: t('comum.tipo'), dados: totaisPorTipoDeRendimento(rendimentos.value) },
   { id: 'conta', titulo: t('rendimentos.totalPorConta'), rotulo: t('comum.conta'), dados: totaisPorConta(rendimentos.value, contas.value ?? []) },
 ])
 
@@ -264,114 +251,7 @@ const nomePdf = computed(() =>
     <template v-else>
       <PainelIndicadores :cartoes="indicadores" :compacto="compacto" />
 
-      <BarraCategorias v-if="pagina !== 'painel'" :partes="categorias.linhas.map((c) => ({ ...c, valor: c.total }))" :rotulo="t('rendimentos.reparticao')" />
-
-      <!-- Compacto: só com «Todos os planos» (com um plano repetiria o cartão Total) e só Plano, N.º e Total. -->
-      <section v-if="compacto && !mesEscolhido" class="cartao" data-testid="rendimentos-por-plano">
-        <h2 class="painel-seccao">{{ t('rendimentos.porPlano') }}</h2>
-        <div class="tabela-scroll" tabindex="0" role="region" :aria-label="t('rendimentos.porPlano')">
-          <table class="tabela tabela--painel">
-            <thead>
-              <tr>
-                <th>{{ t('comum.plano') }}</th>
-                <th class="tabela__num" :title="t('rendimentos.numeroRendimentos')">{{ t('rendimentos.numeroCurto') }}</th>
-                <th class="tabela__num">{{ t('comum.total') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="p in porPlano" :key="p.mes_ano">
-                <td>{{ p.nome }}</td>
-                <td class="tabela__num">{{ p.n }}</td>
-                <td class="tabela__num">{{ formatarDinheiro(p.total, sigla) }}</td>
-              </tr>
-            </tbody>
-            <tfoot>
-              <tr>
-                <td>{{ t('comum.total') }}</td>
-                <td class="tabela__num">{{ somaPlanos.n }}</td>
-                <td class="tabela__num" data-testid="analise-rendimentos-total">{{ formatarDinheiro(somaPlanos.total, sigla) }}</td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-      </section>
-
-      <section v-if="!compacto" class="cartao" data-testid="rendimentos-por-plano">
-        <h2 class="painel-seccao">{{ t('rendimentos.porPlano') }}</h2>
-        <!-- Tabela larga: scroll horizontal quando não cabe (telemóvel ou desktop). -->
-        <div class="tabela-scroll" tabindex="0" role="region" :aria-label="t('rendimentos.porPlano')">
-          <table class="tabela tabela--painel">
-            <thead>
-              <tr>
-                <th>{{ t('comum.plano') }}</th>
-                <th class="tabela__num" :title="t('rendimentos.numeroRendimentos')">{{ t('rendimentos.numeroCurto') }}</th>
-                <th class="tabela__num">{{ t('rendimentos.registadosCurto') }}</th>
-                <th class="tabela__num">{{ t('rendimentos.transferidoCurto') }}</th>
-                <th class="tabela__num">{{ t('comum.reforco') }}</th>
-                <th class="tabela__num">{{ t('comum.total') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="p in porPlano" :key="p.mes_ano">
-                <td>{{ p.nome }}</td>
-                <td class="tabela__num">{{ p.n }}</td>
-                <td class="tabela__num">{{ formatarDinheiro(p.registados, sigla) }}</td>
-                <td class="tabela__num">{{ formatarDinheiro(p.transferido, sigla) }}</td>
-                <td class="tabela__num">{{ formatarDinheiro(p.reforco, sigla) }}</td>
-                <td class="tabela__num">{{ formatarDinheiro(p.total, sigla) }}</td>
-              </tr>
-            </tbody>
-            <tfoot>
-              <tr>
-                <td>{{ t('comum.total') }}</td>
-                <td class="tabela__num">{{ somaPlanos.n }}</td>
-                <td class="tabela__num">{{ formatarDinheiro(somaPlanos.registados, sigla) }}</td>
-                <td class="tabela__num">{{ formatarDinheiro(somaPlanos.transferido, sigla) }}</td>
-                <td class="tabela__num">{{ formatarDinheiro(somaPlanos.reforco, sigla) }}</td>
-                <td class="tabela__num" data-testid="analise-rendimentos-total">{{ formatarDinheiro(somaPlanos.total, sigla) }}</td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-      </section>
-
-      <section v-if="!compacto" class="cartao" data-testid="rendimentos-reparticao">
-        <h3 class="painel-seccao">{{ t('rendimentos.reparticao') }}</h3>
-        <div class="tabela-scroll" tabindex="0" role="region" :aria-label="t('rendimentos.reparticao')">
-          <table class="tabela tabela--painel">
-            <thead>
-              <tr>
-                <th>{{ t('rendimentos.categoria') }}</th>
-                <th class="tabela__num">{{ t('rendimentos.registadosCurto') }}</th>
-                <th class="tabela__num">{{ t('rendimentos.transferidoCurto') }}</th>
-                <th class="tabela__num">{{ t('comum.reforco') }}</th>
-                <th class="tabela__num">{{ t('comum.total') }}</th>
-                <th class="tabela__num">%</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="c in categorias.linhas" :key="c.tipo">
-                <td><span class="painel-marca" :style="{ '--cor-marca': c.cor }" />{{ c.nome }}</td>
-                <td class="tabela__num">{{ formatarDinheiro(c.registado, sigla) }}</td>
-                <td class="tabela__num">{{ formatarDinheiro(c.transferido, sigla) }}</td>
-                <td class="tabela__num">{{ formatarDinheiro(c.reforco, sigla) }}</td>
-                <td class="tabela__num">{{ formatarDinheiro(c.total, sigla) }}</td>
-                <td class="tabela__num">{{ c.percentagem }}</td>
-              </tr>
-            </tbody>
-            <tfoot>
-              <tr>
-                <td>{{ t('comum.total') }}</td>
-                <td class="tabela__num">{{ formatarDinheiro(categorias.registado, sigla) }}</td>
-                <td class="tabela__num">{{ formatarDinheiro(categorias.transferido, sigla) }}</td>
-                <td class="tabela__num">{{ formatarDinheiro(categorias.reforco, sigla) }}</td>
-                <td class="tabela__num">{{ formatarDinheiro(categorias.total, sigla) }}</td>
-                <td class="tabela__num">{{ categorias.total ? '100%' : '—' }}</td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-      </section>
+      <BarraCategorias :partes="categorias.linhas.map((c) => ({ ...c, valor: c.total }))" :rotulo="t('rendimentos.reparticao')" />
 
       <template v-if="rendimentos.length && !compacto">
         <section
