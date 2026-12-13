@@ -97,22 +97,72 @@ export async function definirEspaco(idEspaco: number | null): Promise<void> {
   if (resposta.existe) notificar()
 }
 
+/** Fração descarregada (0–1) da fotografia; chamada durante o download. */
+export type AoProgresso = (fracao: number) => void
+
+/**
+ * Descarrega a fotografia do espaço. Com `aoProgresso`, lê o corpo aos
+ * bocados e informa a fração recebida (pelo `content-length`).
+ */
+async function descarregarFotografia(
+  id: number,
+  aoProgresso?: AoProgresso,
+): Promise<{ bytes: Uint8Array; versao: number | null }> {
+  const resposta = await fetch(`/api/espacos/${id}/snapshot`, { credentials: 'same-origin', cache: 'no-store' })
+  if (!resposta.ok) {
+    throw Object.assign(new Error(`HTTP ${resposta.status}`), { statusCode: resposta.status, status: resposta.status })
+  }
+  const cabecalhoVersao = resposta.headers.get('x-versao')
+  const versao = cabecalhoVersao == null ? null : Number(cabecalhoVersao)
+  const total = Number(resposta.headers.get('content-length')) || 0
+  if (!aoProgresso || !resposta.body || !total) {
+    const bytes = new Uint8Array(await resposta.arrayBuffer())
+    aoProgresso?.(1)
+    return { bytes, versao }
+  }
+  const leitor = resposta.body.getReader()
+  const partes: Uint8Array[] = []
+  let recebidos = 0
+  for (;;) {
+    const { done, value } = await leitor.read()
+    if (done) break
+    partes.push(value)
+    recebidos += value.byteLength
+    aoProgresso(Math.min(1, recebidos / total))
+  }
+  const bytes = new Uint8Array(recebidos)
+  let posicao = 0
+  for (const parte of partes) {
+    bytes.set(parte, posicao)
+    posicao += parte.byteLength
+  }
+  aoProgresso(1)
+  return { bytes, versao }
+}
+
 /**
  * Atualiza a fotografia se o servidor tiver uma versão mais recente (ou se
  * `versaoConhecida` for maior do que a local). Devolve true se mudou.
+ * `aoProgresso` recebe a fração descarregada (para o indicador de progresso).
  */
-export async function atualizarFotografia(versaoConhecida?: number): Promise<boolean> {
+export async function atualizarFotografia(versaoConhecida?: number, aoProgresso?: AoProgresso): Promise<boolean> {
   const id = espacoAtual
   if (id == null) return false
   let versao = versaoConhecida
   if (versao === undefined) {
     versao = (await $fetch<{ versao: number }>(`/api/espacos/${id}/versao`)).versao
   }
-  if (versao === versaoLocal) return false
-  const resposta = await $fetch.raw<ArrayBuffer>(`/api/espacos/${id}/snapshot`, { responseType: 'arrayBuffer' })
+  if (versao === versaoLocal) {
+    aoProgresso?.(1)
+    return false
+  }
+  const recebida = await descarregarFotografia(id, aoProgresso)
   if (espacoAtual !== id) return false // mudou de espaço entretanto
-  const bytes = new Uint8Array(resposta._data!)
-  const versaoRecebida = Number(resposta.headers.get('x-versao') ?? versao)
+  const bytes = recebida.bytes
+  const versaoRecebida = recebida.versao ?? versao
+  // Uma fotografia pedida antes de outra mais recente (ex.: a do arranque e a
+  // de uma escrita) não pode substituí-la: as versões só aumentam.
+  if (versaoLocal >= 0 && versaoRecebida < versaoLocal) return false
   await enviarWorker({ tipo: 'carregar', chave: String(id), bytes, versao: versaoRecebida }, [bytes.buffer])
   versaoLocal = versaoRecebida
   notificar()

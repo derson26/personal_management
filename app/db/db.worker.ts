@@ -84,8 +84,12 @@ async function lidar(m: Mensagem): Promise<void> {
           responder(m.id, { versao: aberto.versao, existe: true })
           break
         }
-        const bytes = await storage.ler(nomeFotografia(m.chave))
-        const versaoBytes = await storage.ler(nomeVersao(m.chave))
+        // O WASM do sql.js carrega em paralelo com a leitura do OPFS.
+        void obterSql().catch(() => {})
+        const [bytes, versaoBytes] = await Promise.all([
+          storage.ler(nomeFotografia(m.chave)),
+          storage.ler(nomeVersao(m.chave)),
+        ])
         if (bytes && ehSqlite(bytes)) {
           await abrirBytes(bytes)
           const versao = Number(new TextDecoder().decode(versaoBytes ?? new Uint8Array())) || 0

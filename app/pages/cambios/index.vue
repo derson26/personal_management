@@ -82,7 +82,8 @@ async function remover(taxa: TaxaCambio) {
       :erro="erro"
       :sucesso="guardados.size ? t('cambios.guardados', { n: guardados.size }) : ''"
     />
-    <p v-if="!pending && !lista.length" class="fraco" data-testid="cambios-vazio">
+    <Carregando v-if="pending && !taxas" />
+    <p v-else-if="!pending && !lista.length" class="fraco" data-testid="cambios-vazio">
       {{ t('cambios.vazio') }}
     </p>
     <ul v-else class="lista" data-testid="lista-cambios">
