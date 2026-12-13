@@ -434,6 +434,26 @@ into `main`.
   n.º): cada conta é um `.item--conta` com a faixa da cor do tipo (`--cor-conta`), o
   saldo com o rótulo «Saldo» (`.painel-conta__saldo`), Extrato e Ações e, nas de
   investimento, `painel-conta-carteira` (Carteira, Valor Atual, Variação e Total).
+- **Painel › Analisar › Relatório** (primeira opção do select «Analisar», `modo`
+  `Relatorio`; `RelatorioFinanceiro.vue`, `data-testid="relatorio-financeiro"`): a
+  performance financeira do plano escolhido num só documento, simplificado e com
+  gráficos. Dados em `dadosRelatorioFinanceiro` (`app/utils/relatorio-financeiro.ts`,
+  só números — o ecrã e o PDF mostram sempre o mesmo): resumo numa frase
+  (`relatorio-resumo`), indicadores (**Entradas do plano** = soma do orçado =
+  registados + transferido + reforços; **Gastos** com n.º e % usado; **Saldo do
+  plano** com o património e a poupança + investimento), **Orçamento por categoria**
+  (barras orçado × gasto e o disponível de cada uma), **Gastos por categoria** e
+  **Contas por tipo** (circulares, lado a lado a partir de 900 px), **Evolução** dos
+  últimos 6 planos da moeda (barras entradas × gastos, só com mais de um) e o
+  **Desafio** da moeda (valor inicial/atual, objetivo final, anos conseguidos e as
+  barras do objetivo do ano em curso e do progresso total; as taxas são a do desafio
+  em todos os anos). Gráficos do ecrã: `GraficoBarras.vue` (horizontais; coluna do
+  valor fixa para os trilhos ficarem iguais) e `GraficoCircular.vue` (donut SVG). PDF
+  (`gerarPdfRelatorioFinanceiro` em `app/utils/pdf-relatorio-financeiro.ts`, com
+  `BotoesPdf`: Descarregar, Imprimir e Enviar por email) em painel, com os gráficos
+  novos de `criarPdfPainel`: `barras`, `circular` (arcos de ≤ 90°), `progresso` e
+  `paragrafo`; `seccao(titulo, cor, reservar)` reserva o espaço do gráfico para o
+  título não ficar sozinho no fim da página.
 - **Painel › Analisar › Contas** (`app/pages/index.vue`): o painel da Análise de Contas
   (`AnaliseContas.vue`, também usado em `contas/analise.vue`) da moeda do plano; o
   Total geral (`analise-total-geral`) soma saldo + carteira nas contas de investimento.

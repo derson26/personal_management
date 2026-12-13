@@ -46,7 +46,7 @@ watch(siglaAtiva, (nova) => {
   if (!plano || plano.sigla_da_moeda === nova) return
   filtroMesAno.value = planosAtivos.value.find((p) => p.sigla_da_moeda === nova)?.id_plano ?? ''
 })
-const modo = ref<'' | 'Rendimento' | 'Gastos' | 'Contas' | 'Plano'>('')
+const modo = ref<'' | 'Relatorio' | 'Rendimento' | 'Gastos' | 'Contas' | 'Plano'>('')
 
 // --- Derivados -------------------------------------------------------------
 const planoSelecionado = computed(() =>
@@ -175,6 +175,7 @@ async function gerarPdfPlano(): Promise<Uint8Array> {
         <label for="p-modo">{{ t('painel.analisar') }}</label>
         <select id="p-modo" v-model="modo">
           <option value="" disabled>{{ t('painel.escolheAnalisar') }}</option>
+          <option value="Relatorio">{{ t('painel.relatorio') }}</option>
           <option value="Rendimento">{{ t('painel.rendimento') }}</option>
           <option value="Gastos">{{ t('painel.gastos') }}</option>
           <option value="Contas">{{ t('painel.contas') }}</option>
@@ -198,6 +199,9 @@ async function gerarPdfPlano(): Promise<Uint8Array> {
   <section v-else-if="planoSelecionado && !modo" class="cartao">
     <p class="vazio">{{ t('painel.escolhePretendes') }}</p>
   </section>
+
+  <!-- Relatório: plano, gastos, contas e desafio num só documento, com gráficos. -->
+  <RelatorioFinanceiro v-else-if="planoSelecionado && modo === 'Relatorio'" :plano="planoSelecionado" />
 
   <!--
     Rendimento, Gastos e Contas: o mesmo painel das análises (indicadores, tabelas e

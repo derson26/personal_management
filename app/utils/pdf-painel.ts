@@ -115,6 +115,13 @@ export const ROTULOS_CONTA_PT: RotulosConta = {
 
 export type GrupoContas = { titulo: string; cor?: RGB; contas: Conta[] }
 
+/** Gráfico de barras horizontais: um grupo por linha, uma ou mais barras em cada. */
+export type GrupoBarras = { rotulo: string; barras: { valor: number; cor: RGB; texto: string }[] }
+/** Fatia do gráfico circular (donut), com a legenda à direita. */
+export type FatiaCircular = { nome: string; valor: number; cor: RGB; texto: string }
+/** Série da legenda de um gráfico. */
+export type LegendaGrafico = { nome: string; cor: RGB }
+
 export type OpcoesPainel = {
   subtitulo?: string
   /** Texto à direita na banda do cabeçalho (ex.: «12 contas»). */
@@ -125,12 +132,21 @@ export type OpcoesPainel = {
 
 /** Construtor de um PDF em formato de painel. */
 export type PdfPainel = {
-  seccao: (titulo: string, cor?: RGB) => void
+  /** Título de secção; `reservar` garante esse espaço por baixo (o título nunca fica sozinho no fim da página). */
+  seccao: (titulo: string, cor?: RGB, reservar?: number) => void
   indicadores: (cartoes: CartaoIndicador[]) => void
   tabela: (titulo: string, colunas: ColunaPainel[], linhas: LinhaPainel[]) => void
   contas: (grupos: GrupoContas[], rotulos?: RotulosConta) => void
   aviso: (texto: string) => void
   vazio: (texto: string) => void
+  /** Texto corrido (ex.: o resumo no topo de um relatório). */
+  paragrafo: (texto: string) => void
+  /** Gráfico de barras horizontais (valores ≥ 0; a escala é a maior barra). */
+  barras: (grupos: GrupoBarras[], legenda?: LegendaGrafico[]) => void
+  /** Gráfico circular (donut) com o total ao centro e a legenda à direita. */
+  circular: (fatias: FatiaCircular[], centro?: { valor: string; rotulo: string }) => void
+  /** Barra de progresso (0–1) com textos à esquerda e à direita por cima. */
+  progresso: (fracao: number, esquerda: string, direita: string, cor?: RGB) => void
   guardar: () => Promise<Uint8Array>
 }
 
@@ -207,8 +223,8 @@ export async function criarPdfPainel(titulo: string, opcoes: OpcoesPainel): Prom
     return true
   }
 
-  function seccao(t: string, cor: RGB = COR_PRIMARIA) {
-    garantir(40)
+  function seccao(t: string, cor: RGB = COR_PRIMARIA, reservar = 0) {
+    garantir(40 + Math.min(reservar, ALTURA - 200))
     pagina.drawRectangle({ x: MARGEM, y: y - 2, width: 3, height: 13, color: cor })
     texto(t, MARGEM + 9, y, 10.5, negrito, COR_PRIMARIA)
     y -= 16
@@ -404,6 +420,127 @@ export async function criarPdfPainel(titulo: string, opcoes: OpcoesPainel): Prom
     y -= 64
   }
 
+  function paragrafo(t: string) {
+    const linhas = quebrarTexto(textoPdf(t), fonte, LARGURA_UTIL, 10)
+    garantir(linhas.length * 14 + 10)
+    linhas.forEach((l, k) => texto(l, MARGEM, y - 10 - k * 14, 10, fonte, COR_TEXTO))
+    y -= linhas.length * 14 + 16
+  }
+
+  function legendaEm(legenda: LegendaGrafico[], x: number, yy: number) {
+    let xx = x
+    for (const l of legenda) {
+      pagina.drawRectangle({ x: xx, y: yy - 1, width: 8, height: 8, color: l.cor })
+      texto(l.nome, xx + 12, yy, 8.5, fonte, COR_SUAVE)
+      xx += 12 + fonte.widthOfTextAtSize(textoPdf(l.nome), 8.5) + 16
+    }
+  }
+
+  function barras(grupos: GrupoBarras[], legenda: LegendaGrafico[] = []) {
+    if (!grupos.length) return
+    const larguraRotulo = 110
+    const larguraTexto = 92
+    const xBarra = MARGEM + 12 + larguraRotulo
+    const larguraBarra = LARGURA_UTIL - 24 - larguraRotulo - larguraTexto
+    const ALT_BARRA = 11
+    const ESPACO = 4
+    const maximo = Math.max(1, ...grupos.flatMap((g) => g.barras.map((b) => Math.max(0, b.valor))))
+    const alturaGrupo = (g: GrupoBarras) => g.barras.length * (ALT_BARRA + ESPACO) + 8
+    const altura = (legenda.length ? 22 : 10) + grupos.reduce((s, g) => s + alturaGrupo(g), 0) + 6
+    garantir(Math.min(altura, ALTURA - 140) + 8)
+    const topo = y
+    cartao(MARGEM, topo, LARGURA_UTIL, altura)
+    let yy = topo - 10
+    if (legenda.length) {
+      legendaEm(legenda, MARGEM + 12, yy - 8)
+      yy -= 22
+    }
+    for (const g of grupos) {
+      const h = alturaGrupo(g)
+      const rotulo = quebrarTexto(textoPdf(g.rotulo), negrito, larguraRotulo - 8, 8.5)
+      rotulo.slice(0, 2).forEach((l, k) => texto(l, MARGEM + 12, yy - 9 - k * 10, 8.5, negrito, COR_TEXTO))
+      g.barras.forEach((b, k) => {
+        const yb = yy - (k + 1) * (ALT_BARRA + ESPACO) + ESPACO
+        pagina.drawRectangle({ x: xBarra, y: yb, width: larguraBarra, height: ALT_BARRA, color: COR_FUNDO })
+        const w = (Math.max(0, b.valor) / maximo) * larguraBarra
+        if (w > 0) pagina.drawRectangle({ x: xBarra, y: yb, width: Math.max(1.5, w), height: ALT_BARRA, color: b.cor })
+        const tam = tamanhoQueCabe(b.texto, negrito, larguraTexto - 8, 8, 5.5)
+        texto(b.texto, xBarra + larguraBarra + 8, yb + 2.5, tam, negrito, COR_TEXTO)
+      })
+      yy -= h
+    }
+    y = topo - altura - 14
+  }
+
+  /** Caminho SVG de um anel entre os ângulos `a0` e `a1` (radianos, a partir das 12 h, sentido horário). */
+  function caminhoAnel(cx: number, cy: number, r: number, ri: number, a0: number, a1: number): string {
+    const ponto = (raio: number, a: number) => `${(cx + raio * Math.sin(a)).toFixed(2)} ${(cy - raio * Math.cos(a)).toFixed(2)}`
+    return (
+      `M ${ponto(r, a0)} A ${r} ${r} 0 0 1 ${ponto(r, a1)} ` +
+      `L ${ponto(ri, a1)} A ${ri} ${ri} 0 0 0 ${ponto(ri, a0)} Z`
+    )
+  }
+
+  function circular(fatias: FatiaCircular[], centro?: { valor: string; rotulo: string }) {
+    const visiveis = fatias.filter((f) => f.valor > 0)
+    const total = visiveis.reduce((s, f) => s + f.valor, 0)
+    const R = 52
+    const RI = 32
+    const altura = Math.max(2 * R + 28, visiveis.length * 18 + 28)
+    garantir(altura + 8)
+    const topo = y
+    cartao(MARGEM, topo, LARGURA_UTIL, altura)
+    const cx = R + 16
+    const cy = altura / 2
+    if (total > 0) {
+      let a = 0
+      for (const f of visiveis) {
+        const fim = a + (f.valor / total) * 2 * Math.PI
+        // Arcos de no máximo 90° (um arco de 360° não se desenha).
+        for (let a0 = a; a0 < fim - 1e-6; a0 += Math.PI / 2) {
+          const a1 = Math.min(fim, a0 + Math.PI / 2)
+          pagina.drawSvgPath(caminhoAnel(cx, cy, R, RI, a0, a1), { x: MARGEM, y: topo, color: f.cor })
+        }
+        a = fim
+      }
+    } else {
+      pagina.drawSvgPath(caminhoAnel(cx, cy, R, RI, 0, Math.PI), { x: MARGEM, y: topo, color: COR_FUNDO })
+      pagina.drawSvgPath(caminhoAnel(cx, cy, R, RI, Math.PI, 2 * Math.PI), { x: MARGEM, y: topo, color: COR_FUNDO })
+    }
+    if (centro) {
+      const xc = MARGEM + cx
+      const yc = topo - cy
+      const tamValor = tamanhoQueCabe(centro.valor, negrito, 2 * RI - 8, 10, 5.5)
+      const lv = textoPdf(centro.valor)
+      pagina.drawText(lv, { x: xc - negrito.widthOfTextAtSize(lv, tamValor) / 2, y: yc - 1, size: tamValor, font: negrito, color: COR_TEXTO })
+      const lr = textoPdf(centro.rotulo)
+      const tamRotulo = tamanhoQueCabe(centro.rotulo, fonte, 2 * RI - 8, 7, 5)
+      pagina.drawText(lr, { x: xc - fonte.widthOfTextAtSize(lr, tamRotulo) / 2, y: yc - 11, size: tamRotulo, font: fonte, color: COR_SUAVE })
+    }
+    // Legenda: cor, nome, valor e %.
+    const xl = MARGEM + 2 * R + 48
+    const direita = MARGEM + LARGURA_UTIL - 16
+    let yy = topo - (altura - visiveis.length * 18) / 2 - 10
+    for (const f of visiveis) {
+      pagina.drawRectangle({ x: xl, y: yy - 1, width: 9, height: 9, color: f.cor })
+      texto(f.nome, xl + 15, yy, 9, negrito, COR_TEXTO)
+      textoDireita(f.texto, direita, yy, 9, fonte, COR_TEXTO)
+      yy -= 18
+    }
+    y = topo - altura - 14
+  }
+
+  function progresso(fracao: number, esquerda: string, direita: string, cor: RGB = COR_POSITIVO) {
+    garantir(40)
+    texto(esquerda, MARGEM, y - 9, 8.5, negrito, COR_TEXTO)
+    textoDireita(direita, LARGURA - MARGEM, y - 9, 8.5, fonte, COR_SUAVE)
+    const yb = y - 26
+    pagina.drawRectangle({ x: MARGEM, y: yb, width: LARGURA_UTIL, height: 9, color: COR_FUNDO, borderColor: COR_BORDA, borderWidth: 0.5 })
+    const f = Math.max(0, Math.min(1, fracao))
+    if (f > 0) pagina.drawRectangle({ x: MARGEM, y: yb, width: LARGURA_UTIL * f, height: 9, color: cor })
+    y -= 40
+  }
+
   async function guardar(): Promise<Uint8Array> {
     const paginas = pdfDoc.getPages()
     paginas.forEach((p, i) => {
@@ -417,5 +554,5 @@ export async function criarPdfPainel(titulo: string, opcoes: OpcoesPainel): Prom
   }
 
   novaPagina(true)
-  return { seccao, indicadores, tabela, contas, aviso, vazio, guardar }
+  return { seccao, indicadores, tabela, contas, aviso, vazio, paragrafo, barras, circular, progresso, guardar }
 }
