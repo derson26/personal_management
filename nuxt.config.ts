@@ -40,6 +40,10 @@ export default defineNuxtConfig({
   // SPA puro: os dados vivem no dispositivo (SQLite WASM + OPFS), sem servidor.
   ssr: false,
 
+  // Ecrã de arranque (anel com a percentagem) no próprio index.html: aparece
+  // antes de o JavaScript carregar; `00.splash.client.ts` atualiza a percentagem.
+  spaLoadingTemplate: 'spa-loading-template.html',
+
   nitro: {
     rollupConfig: {
       plugins: [importarRaw],

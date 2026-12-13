@@ -6,7 +6,8 @@
  * espaços) — nunca a password nem o token. Sem internet a app mostra a última
  * fotografia de cada espaço, só para leitura.
  */
-import { atualizarFotografia, definirEspaco, esquecerDados } from '~/db/cliente'
+import { atualizarFotografia, definirEspaco, esquecerDados, obterVersaoLocal } from '~/db/cliente'
+import { comProgresso, faseProgresso } from '~/utils/progresso'
 import {
   CHAVE_CONTA,
   CHAVE_CONTA_LOCAL,
@@ -91,15 +92,35 @@ export function useConta() {
     gravarLocal(CHAVE_CONTA_LOCAL, nova ? { ...nova, convites: [] } : null)
   }
 
-  /** Escolhe o espaço (o guardado neste dispositivo, senão o primeiro) e abre a fotografia. */
-  async function escolherEspaco(preferido?: number | null): Promise<void> {
+  /**
+   * Escolhe o espaço (o guardado neste dispositivo, senão o primeiro) e abre a fotografia.
+   *
+   * - `esperarRede: false` (arranque): se já houver fotografia guardada, não
+   *   espera pela versão mais recente — descarrega-a em segundo plano e as
+   *   páginas re-leem quando chegar. Sem fotografia guardada espera sempre.
+   * - `progresso`: intervalo (%) do indicador de progresso global para este passo.
+   */
+  async function escolherEspaco(
+    preferido?: number | null,
+    opcoes: { esperarRede?: boolean; progresso?: [number, number] } = {},
+  ): Promise<void> {
+    const [de, ate] = opcoes.progresso ?? [0, 100]
+    const meio = de + (ate - de) * 0.3
     const espacos = conta.value?.espacos ?? []
     const guardado = preferido ?? lerLocal<number>(CHAVE_ESPACO_LOCAL)
     const escolhido = espacos.find((e) => e.id === guardado) ?? espacos[0] ?? null
     idEspaco.value = escolhido?.id ?? null
     gravarLocal(CHAVE_ESPACO_LOCAL, idEspaco.value)
+    faseProgresso(de, meio)
     await definirEspaco(idEspaco.value)
-    if (escolhido && navigator.onLine) await atualizarFotografia().catch(() => {})
+    if (!escolhido || !navigator.onLine) return
+    const temLocal = obterVersaoLocal() >= 0
+    if (opcoes.esperarRede === false && temLocal) {
+      void atualizarFotografia().catch(() => {})
+      return
+    }
+    const fracao = faseProgresso(meio, ate)
+    await atualizarFotografia(undefined, fracao).catch(() => {})
   }
 
   /** Carrega a conta guardada neste dispositivo (para arrancar offline). */
@@ -128,8 +149,11 @@ export function useConta() {
 
   async function entrar(email: string, password: string): Promise<void> {
     await $fetch('/api/conta/entrar', { method: 'POST', body: { email, password, dispositivo: nomeDispositivo() } })
-    await atualizarConta()
-    await escolherEspaco()
+    await comProgresso(null, async () => {
+      faseProgresso(5, 25)
+      await atualizarConta()
+      await escolherEspaco(undefined, { progresso: [25, 100] })
+    })
   }
 
   async function registar(email: string, password: string, nome: string): Promise<void> {
@@ -137,8 +161,11 @@ export function useConta() {
       method: 'POST',
       body: { email, password, nome, dispositivo: nomeDispositivo() },
     })
-    await atualizarConta()
-    await escolherEspaco()
+    await comProgresso(null, async () => {
+      faseProgresso(5, 25)
+      await atualizarConta()
+      await escolherEspaco(undefined, { progresso: [25, 100] })
+    })
   }
 
   async function terminarLocalmente(): Promise<void> {
@@ -155,7 +182,7 @@ export function useConta() {
   }
 
   async function mudarEspaco(id: number): Promise<void> {
-    await escolherEspaco(id)
+    await comProgresso(null, () => escolherEspaco(id, { progresso: [5, 100] }))
   }
 
   return {

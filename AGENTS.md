@@ -67,6 +67,29 @@ into `main`.
   - `app/composables/useConta.ts` - conta com sessão, espaços, espaço atual
     (`entrar`, `registar`, `sair`, `mudarEspaco`); `app/plugins/conta.client.ts`
     abre a fotografia guardada, confirma a sessão e verifica a versão a cada 15 s.
+  - **Arranque rápido**: o `conta.client.ts` (plugin `async`, atrasa a 1.ª página)
+    só espera pela **fotografia local** (`escolherEspaco(..., { esperarRede: false })`).
+    `GET /api/conta` corre em paralelo e a versão/fotografia nova é descarregada em
+    **segundo plano** (as páginas re-leem com `aoMudarDados`); se a sessão expirou
+    (`depoisDaConta`) vai para `/entrar`, com password temporária para `/conta`.
+    Sem conta ou sem fotografia guardada espera pela rede, como antes. O worker
+    carrega o WASM em paralelo com a leitura do OPFS. `atualizarFotografia` nunca
+    troca uma fotografia por outra de versão mais antiga.
+  - **Carregamentos com percentagem** (anel que gira com a % ao centro, classes
+    `.anel*` em `main.css`, componente `AnelProgresso.vue`):
+    - **Arranque**: o splash está no próprio `index.html`
+      (`app/spa-loading-template.html`, `spaLoadingTemplate` em `nuxt.config.ts`;
+      aparece antes do JavaScript) e o `00.splash.client.ts` liga-o ao progresso
+      global (`data-testid="splash"`/`splash-pct`); `app.vue` conclui-o ao montar.
+    - **Progresso global** (`app/utils/progresso.ts`: `iniciarProgresso`,
+      `faseProgresso(de, ate)` — avança sozinho até ~85% da fase e usa a fração
+      real quando a há, ex. bytes da fotografia (`atualizarFotografia(v,
+      aoProgresso)`, lida aos bocados pelo `content-length`) —, `concluirProgresso`,
+      `comProgresso`). Entrar/criar conta e mudar de espaço mostram-no por cima de
+      tudo (`ProgressoGlobal.vue` em `app.vue`, `data-testid="progresso-global"`).
+    - **Páginas**: `<Carregando>` (`data-testid="carregando"`) mostra o anel com
+      uma % estimada (até 95%; desaparece quando os dados chegam) ou a real
+      (prop `progresso`).
   - `app/db/` - **camada de dados** (partilhada pelo cliente e pelo servidor):
     - `schema.ts` - embute `db/schema.sql` via `?raw` (no servidor, o plugin
       `pm-texto` em `nuxt.config.ts` faz o mesmo).
