@@ -1,3 +1,10 @@
+# [0.105.0](https://github.com/derson26/personal_management/compare/v0.104.1...v0.105.0) (2026-12-13)
+
+
+### Features
+
+* **painel:** relatório financeiro com gráficos no Analisar ([#124](https://github.com/derson26/personal_management/issues/124)) ([e68b12a](https://github.com/derson26/personal_management/commit/e68b12a77e05059d027383aadc00995664da316b))
+
 ## [0.104.1](https://github.com/derson26/personal_management/compare/v0.104.0...v0.104.1) (2026-12-13)
 
 
