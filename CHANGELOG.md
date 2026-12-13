@@ -1,3 +1,10 @@
+## [0.104.1](https://github.com/derson26/personal_management/compare/v0.104.0...v0.104.1) (2026-12-13)
+
+
+### Performance Improvements
+
+* **arranque:** abrir sem esperar pela rede e carregamentos com percentagem ([#123](https://github.com/derson26/personal_management/issues/123)) ([76343d1](https://github.com/derson26/personal_management/commit/76343d1684d7447f13beb10899ddb646fe68685a))
+
 # [0.104.0](https://github.com/derson26/personal_management/compare/v0.103.0...v0.104.0) (2026-12-11)
 
 
