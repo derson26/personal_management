@@ -1,3 +1,10 @@
+# [0.107.0](https://github.com/derson26/personal_management/compare/v0.106.0...v0.107.0) (2026-12-14)
+
+
+### Features
+
+* **gastos:** botão Editar no popup do reforço adicional ([#126](https://github.com/derson26/personal_management/issues/126)) ([fd2f2c3](https://github.com/derson26/personal_management/commit/fd2f2c318432f00d24a30e66686e157212e703e3))
+
 # [0.106.0](https://github.com/derson26/personal_management/compare/v0.105.0...v0.106.0) (2026-12-14)
 
 
