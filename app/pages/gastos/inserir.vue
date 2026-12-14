@@ -151,7 +151,79 @@ const semPercentagens = computed(() => !!planoEscolhido.value && disponivelNoPla
 const excedePlano = computed(
   () => disponivelNoPlano.value !== null && paraCentimos(form.valor) > disponivelNoPlano.value,
 )
-const bloqueadoPeloPlano = computed(() => planoInativo.value || semPercentagens.value || excedePlano.value)
+
+/**
+ * Reforço adicional: quando o valor passa o disponível de Necessidade ou Lazer,
+ * a falta (valor − disponível) aparece num campo só de leitura e um popup pede
+ * ao utilizador para aceitar o reforço. Aceite, o gasto é gravado com esse
+ * reforço (o servidor soma-o ao reforço da categoria, com histórico, na mesma
+ * transação); recusado, o valor volta a 0 e o campo desaparece.
+ */
+const categoriaReforcavel = computed(() => form.tipo_de_gasto === 'Necessidade' || form.tipo_de_gasto === 'Lazer')
+const reforcoAdicional = computed(() => {
+  if (planoInativo.value || !categoriaReforcavel.value || disponivelNoPlano.value === null) return 0
+  return Math.max(0, paraCentimos(form.valor) - Math.max(0, disponivelNoPlano.value))
+})
+/** O reforço aceite (plano, categoria e o máximo aceite, em cêntimos). */
+const reforcoAceite = ref<{ chave: string; valor: number } | null>(null)
+const chaveReforco = computed(() => `${form.plano}|${form.tipo_de_gasto}`)
+const reforcoEstaAceite = computed(
+  () =>
+    reforcoAdicional.value > 0 &&
+    reforcoAceite.value?.chave === chaveReforco.value &&
+    reforcoAdicional.value <= reforcoAceite.value.valor,
+)
+const popupReforco = ref(false)
+/** O popup foi aberto ao registar: aceitar continua a gravação. */
+let guardarDepoisDeAceitar = false
+useBloquearScroll(popupReforco)
+
+/** Abre o popup se for preciso um reforço que ainda não foi aceite. */
+function pedirReforco(aoGuardar = false): boolean {
+  if (reforcoAdicional.value <= 0 || reforcoEstaAceite.value) return false
+  if (aoGuardar) guardarDepoisDeAceitar = true
+  popupReforco.value = true
+  return true
+}
+
+function aceitarReforco() {
+  reforcoAceite.value = { chave: chaveReforco.value, valor: reforcoAdicional.value }
+  popupReforco.value = false
+  if (guardarDepoisDeAceitar) {
+    guardarDepoisDeAceitar = false
+    void guardar()
+  }
+}
+
+function recusarReforco() {
+  popupReforco.value = false
+  guardarDepoisDeAceitar = false
+  reforcoAceite.value = null
+  form.valor = 0
+}
+
+function aoEscapePopup(evento: KeyboardEvent) {
+  if (evento.key === 'Escape' && popupReforco.value) recusarReforco()
+}
+onMounted(() => window.addEventListener('keydown', aoEscapePopup))
+onBeforeUnmount(() => window.removeEventListener('keydown', aoEscapePopup))
+
+// Popup também enquanto se escreve, depois de uma pausa (o campo mostra logo a falta).
+// Só depois de o utilizador mexer no valor, no tipo ou no plano (não ao abrir uma edição).
+const mexido = ref(false)
+let temporizadorReforco: ReturnType<typeof setTimeout> | undefined
+watch([reforcoAdicional, chaveReforco, mexido], () => {
+  clearTimeout(temporizadorReforco)
+  if (mexido.value && reforcoAdicional.value > 0) temporizadorReforco = setTimeout(() => pedirReforco(), 900)
+})
+onBeforeUnmount(() => clearTimeout(temporizadorReforco))
+
+const bloqueadoPeloPlano = computed(
+  () =>
+    planoInativo.value ||
+    semPercentagens.value ||
+    (excedePlano.value && !categoriaReforcavel.value),
+)
 
 async function guardar() {
   erro.value = ''
@@ -170,6 +242,8 @@ async function guardar() {
     return
   }
   if (bloqueadoPeloPlano.value) return
+  clearTimeout(temporizadorReforco)
+  if (pedirReforco(true)) return
 
   const corpo = {
     mes_ano: planoEscolhido.value.mes_ano,
@@ -185,10 +259,11 @@ async function guardar() {
 
   aProcessar.value = true
   try {
+    const extra = reforcoEstaAceite.value ? { reforcoAdicional: reforcoAceite.value!.valor } : {}
     if (id.value !== null) {
-      await gastos.atualizar(id.value, corpo)
+      await gastos.atualizar(id.value, corpo, extra)
     } else {
-      await gastos.criar(corpo)
+      await gastos.criar(corpo, extra)
     }
     await navigateTo(retorno.value || '/gastos')
   } catch (e) {
@@ -220,7 +295,7 @@ async function guardar() {
       <div class="linha">
         <div class="campo">
           <label for="gasto-mes">{{ t('comum.mes') }}</label>
-          <select id="gasto-mes" v-model="form.plano">
+          <select id="gasto-mes" v-model="form.plano" @change="mexido = true">
             <option value="" disabled>{{ t('comum.escolherMes') }}</option>
             <option
               v-for="plano in planos"
@@ -257,7 +332,7 @@ async function guardar() {
       <div class="linha">
         <div class="campo">
           <label for="gasto-tipo">{{ t('comum.tipo') }}</label>
-          <select id="gasto-tipo" v-model="form.tipo_de_gasto">
+          <select id="gasto-tipo" v-model="form.tipo_de_gasto" @change="mexido = true">
             <option v-for="tipo in tiposDeGasto" :key="tipo" :value="tipo">{{ tipo }}</option>
           </select>
         </div>
@@ -278,6 +353,8 @@ async function guardar() {
             id="gasto-valor"
             v-model="form.valor"
             min="0.01"
+            @input="mexido = true"
+            @change="pedirReforco()"
           />
           <small
             v-if="disponivelNoPlano !== null && planoEscolhido"
@@ -292,6 +369,24 @@ async function guardar() {
             }}
           </small>
         </div>
+        <div v-if="reforcoAdicional > 0 && planoEscolhido" class="campo" data-testid="reforco-adicional-campo">
+          <label for="gasto-reforco-adicional">{{ t('gastos.reforcoAdicional') }}</label>
+          <input
+            id="gasto-reforco-adicional"
+            class="campo--calculado"
+            type="text"
+            readonly
+            tabindex="-1"
+            :value="formatarDinheiro(reforcoAdicional, planoEscolhido.sigla_da_moeda)"
+            data-testid="reforco-adicional"
+          />
+          <small class="fraco">
+            {{ reforcoEstaAceite ? t('gastos.reforcoAdicionalAceite') : t('gastos.reforcoAdicionalNota') }}
+          </small>
+        </div>
+      </div>
+
+      <div class="linha">
         <div class="campo">
           <label for="gasto-descricao">{{ t('comum.descricao') }}</label>
           <input id="gasto-descricao" v-model="form.descricao" type="text" placeholder="Supermercado" />
@@ -310,7 +405,7 @@ async function guardar() {
         <NuxtLink :to="`/planos/inserir?plano=${encodeURIComponent(form.plano)}`">{{ t('planos.definePercentagens') }}</NuxtLink>
         {{ t('comum.primeiro') }}.
       </p>
-      <p v-else-if="excedePlano" class="aviso aviso--erro" data-testid="excede-plano">
+      <p v-else-if="excedePlano && !categoriaReforcavel" class="aviso aviso--erro" data-testid="excede-plano">
         {{ t('gastos.excedePlano') }}
         <NuxtLink to="/planos/reforcar">{{ t('gastos.reforcarPlano') }}</NuxtLink>.
       </p>
@@ -326,5 +421,31 @@ async function guardar() {
         <NuxtLink class="btn" to="/gastos">{{ t('gastos.verGastos') }}</NuxtLink>
       </div>
     </form>
+
+    <Teleport to="body">
+      <div v-if="popupReforco" class="modal-fundo" data-testid="popup-reforco" @click.self="recusarReforco">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="reforco-titulo">
+          <h2 id="reforco-titulo">{{ t('gastos.reforcoPopupTitulo') }}</h2>
+          <p class="modal__texto" data-testid="popup-reforco-texto">
+            {{
+              t('gastos.reforcoPopupTexto', {
+                valor: formatarDinheiro(paraCentimos(form.valor), siglaPlano),
+                categoria: form.tipo_de_gasto,
+                disponivel: formatarDinheiro(Math.max(0, disponivelNoPlano ?? 0), siglaPlano),
+                reforco: formatarDinheiro(reforcoAdicional, siglaPlano),
+              })
+            }}
+          </p>
+          <div class="acoes">
+            <button class="btn" type="button" data-testid="reforco-recusar" @click="recusarReforco">
+              {{ t('gastos.reforcoRecusar') }}
+            </button>
+            <button class="btn btn--primario" type="button" data-testid="reforco-aceitar" @click="aceitarReforco">
+              {{ t('gastos.reforcoAceitar') }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
   </section>
 </template>

@@ -9,6 +9,12 @@
  *   rendimento transferido) + reforço − gastos. Sem valor disponível, o
  *   utilizador tem de reforçar o plano primeiro.
  *
+ * **Reforço adicional**: se o gasto exceder o disponível de Necessidade ou Lazer
+ * e o utilizador o aceitar no formulário, a operação traz `reforcoAdicional`
+ * (o máximo, em cêntimos, que o utilizador aceitou). Depois de gravar o gasto,
+ * a falta (até esse máximo) é somada ao reforço da categoria, com histórico, na
+ * mesma transação; se faltar mais do que foi aceite, nada é gravado.
+ *
  * O orçamento vem de `calcularPlanos` (o mesmo cálculo que o painel mostra).
  * Como o rendimento transferido depende de todos os planos anteriores, a regra
  * corre depois de gravar, numa transação: se a categoria ficar negativa (e
@@ -17,10 +23,12 @@
 import type { Conta, Gasto, Movimento, PercentagensPlano, Plano, Rendimento } from '../types/dominio'
 import { calcularPlanos, transferenciasPoupancaPorMes, type ResumoPlano } from '../utils/plano'
 import { ErroRecurso, type ContextoBD, type Linha } from './repositorio'
+import { reforcarCategoria } from './regras-plano'
 
 export const ERRO_SEM_PLANO_ATIVO = 'Só podes registar gastos num plano ativo.'
 export const ERRO_SEM_PERCENTAGENS = 'Define primeiro as percentagens do plano.'
 export const ERRO_SEM_DISPONIVEL = 'O gasto excede o valor disponível no plano. Faz um reforço do plano.'
+export const ERRO_REFORCO_CATEGORIA = 'Só se reforçam as categorias Necessidade e Lazer.'
 export const ERRO_MOEDA_CONTA = 'A moeda tem de ser a da conta escolhida.'
 
 /** Orçamento de todos os planos do espaço (o mesmo cálculo do painel). */
@@ -60,7 +68,9 @@ export function comRegrasDeGasto<T>(
   corpo: Record<string, unknown>,
   atual: Linha | null,
   escrever: () => T,
+  reforco: { valor?: unknown; autor?: string } = {},
 ): T {
+  const reforcoMax = Math.max(0, Math.round(Number(reforco.valor) || 0))
   const mesAno = String(corpo.mes_ano ?? atual?.mes_ano ?? '')
   const tipo = String(corpo.tipo_de_gasto ?? atual?.tipo_de_gasto ?? '')
   // O plano é o do mês na moeda da conta (um plano por mês e por moeda).
@@ -76,7 +86,13 @@ export function comRegrasDeGasto<T>(
 
   return ctx.transacao(() => {
     const resultado = escrever()
-    const depois = disponivel(ctx, mesAno, sigla, tipo) ?? 0
+    let depois = disponivel(ctx, mesAno, sigla, tipo) ?? 0
+    // Reforço adicional aceite pelo utilizador: cobre só a falta, até ao máximo aceite.
+    if (depois < 0 && depois < antes && reforcoMax > 0 && -depois <= reforcoMax) {
+      if (tipo !== 'Necessidade' && tipo !== 'Lazer') throw new ErroRecurso(ERRO_REFORCO_CATEGORIA)
+      reforcarCategoria(ctx, mesAno, sigla, tipo, -depois, reforco.autor ?? '')
+      depois = disponivel(ctx, mesAno, sigla, tipo) ?? 0
+    }
     // Só recusa o que piora o orçamento (editar a descrição de um gasto antigo
     // numa categoria já negativa continua a ser possível).
     if (depois < 0 && depois < antes) throw new ErroRecurso(ERRO_SEM_DISPONIVEL)

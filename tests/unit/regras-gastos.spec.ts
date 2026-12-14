@@ -14,6 +14,7 @@ import {
   ERRO_SEM_DISPONIVEL,
   ERRO_SEM_PERCENTAGENS,
   ERRO_SEM_PLANO_ATIVO,
+  ERRO_REFORCO_CATEGORIA,
 } from '../../app/db/regras-gastos'
 
 let ctx: ContextoBD
@@ -139,5 +140,58 @@ describe('regras dos gastos face ao plano', () => {
     expect(() => editar({ valor: 3001 })).toThrow(ERRO_SEM_DISPONIVEL)
     expect(obterRecurso(ctx, config, gasto.id_gasto).valor).toBe(3000)
     editar({ descricao: 'Jantar' })
+  })
+
+  describe('reforço adicional aceite no formulário', () => {
+    function gastarComReforco(mesAno: string, valor: number, tipo: string, reforco: number) {
+      const corpo = corpoGasto(mesAno, valor, tipo)
+      return comRegrasDeGasto(ctx, corpo, null, () => criarRecurso(ctx, configRecurso('gastos'), corpo), {
+        valor: reforco,
+        autor: 'Ana',
+      })
+    }
+    const reforcoNecessidade = () =>
+      Number(ctx.consultar('SELECT reforco_necessidade AS r FROM Percentagem_Plano')[0]!.r)
+
+    it('com 10 € disponíveis, um gasto de 20 € passa e reforça 10 € com histórico', () => {
+      criarPlano('10-2026')
+      rendimento('10-2026', 2000) // N 10 €
+      gastarComReforco('10-2026', 2000, 'Necessidade', 1000)
+      expect(numGastos()).toBe(1)
+      expect(reforcoNecessidade()).toBe(1000)
+      const historico = ctx.consultar('SELECT categoria, valor, reforco_apos, inserido_por FROM Reforco_Plano')
+      expect(historico).toEqual([{ categoria: 'Necessidade', valor: 1000, reforco_apos: 1000, inserido_por: 'Ana' }])
+      expect(() => gastar('10-2026', 1, 'Necessidade')).toThrow(ERRO_SEM_DISPONIVEL)
+    })
+
+    it('só reforça a falta, mesmo que o máximo aceite seja maior', () => {
+      criarPlano('10-2026')
+      rendimento('10-2026', 2000)
+      gastarComReforco('10-2026', 1500, 'Necessidade', 5000)
+      expect(reforcoNecessidade()).toBe(500)
+    })
+
+    it('sem falta não reforça nada', () => {
+      criarPlano('10-2026')
+      rendimento('10-2026', 2000)
+      gastarComReforco('10-2026', 500, 'Necessidade', 1000)
+      expect(reforcoNecessidade()).toBe(0)
+      expect(ctx.consultar('SELECT * FROM Reforco_Plano')).toEqual([])
+    })
+
+    it('recusa (e não grava nada) se faltar mais do que o aceite', () => {
+      criarPlano('10-2026')
+      rendimento('10-2026', 2000)
+      expect(() => gastarComReforco('10-2026', 2000, 'Necessidade', 999)).toThrow(ERRO_SEM_DISPONIVEL)
+      expect(numGastos()).toBe(0)
+      expect(reforcoNecessidade()).toBe(0)
+      expect(ctx.consultar('SELECT * FROM Reforco_Plano')).toEqual([])
+    })
+
+    it('a Poupança não se reforça', () => {
+      criarPlano('10-2026')
+      expect(() => gastarComReforco('10-2026', 100, 'Poupanca', 100)).toThrow(ERRO_REFORCO_CATEGORIA)
+      expect(numGastos()).toBe(0)
+    })
   })
 })

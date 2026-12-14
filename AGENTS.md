@@ -221,9 +221,19 @@ into `main`.
   criar/atualizar de `gastos`): o gasto tem de pertencer ao plano **Ativo**, com
   percentagens, e caber no **disponível da sua categoria** (base + transferido +
   reforço − gastos, via `calcularPlanos`). Corre numa transação depois de gravar e
-  desfaz a escrita se a categoria ficar negativa (e pior do que estava). Sem valor
-  disponível, o utilizador reforça o plano (`/planos/reforcar`). O formulário
-  (`gastos/inserir.vue`) mostra o disponível e bloqueia antes de enviar.
+  desfaz a escrita se a categoria ficar negativa (e pior do que estava). O formulário
+  (`gastos/inserir.vue`) mostra o disponível. **Reforço adicional** (Necessidade e
+  Lazer): se o valor passar o disponível, aparece o campo só de leitura «Reforço
+  adicional» (`reforco-adicional`, valor − disponível) e o popup `popup-reforco`
+  (depois de uma pausa a escrever, ao sair do campo ou ao registar): **Aceitar**
+  (`reforco-aceitar`) segue com a operação — o gasto vai com `reforcoAdicional`
+  (cêntimos, na operação `criar`/`atualizar`, fora do corpo) e o servidor
+  (`comRegrasDeGasto` → `reforcarCategoria` em `app/db/regras-plano.ts`) soma a
+  falta, até esse máximo, ao reforço da categoria, com histórico e autor, na mesma
+  transação (se faltar mais, recusa e não grava nada); **Recusar**
+  (`reforco-recusar`, fundo ou Escape) põe o valor a 0 e o campo desaparece. Ao abrir
+  uma edição o popup só aparece depois de mexer no valor, tipo ou plano. Os outros
+  bloqueios (plano não ativo, sem percentagens, Poupança) continuam.
   O formulário já **não oferece o tipo Poupança** (`TIPOS_DE_GASTO_INSERIR`); a BD
   continua a aceitá-lo, os gastos antigos de Poupança continuam visíveis e filtráveis
   e, ao editar um desses, o tipo dele mantém-se na lista. A taxa

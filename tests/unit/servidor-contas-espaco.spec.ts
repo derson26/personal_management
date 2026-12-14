@@ -17,6 +17,7 @@ import {
 import {
   aplicarOperacao,
   limparCacheEspacos,
+  lerOperacao,
   listarBackups,
   obterSnapshot,
   obterVersao,
@@ -237,6 +238,21 @@ describe('motor do espaço (SQLite por espaço no servidor)', opcoes, () => {
     const SQL = await initSqlJs()
     const db = new SQL.Database((await obterSnapshot(id)).bytes)
     expect(db.exec('SELECT COUNT(*) FROM Conta')[0]!.values[0]![0]).toBe(10)
+  })
+})
+
+describe('lerOperacao: reforço adicional dos gastos', () => {
+  it('aceita só cêntimos inteiros positivos', () => {
+    const op = (reforcoAdicional: unknown) =>
+      lerOperacao({ tipo: 'criar', recurso: 'gastos', corpo: {}, reforcoAdicional })
+    expect(op(1000)).toMatchObject({ reforcoAdicional: 1000 })
+    expect(op(0)).not.toHaveProperty('reforcoAdicional')
+    expect(op(-5)).not.toHaveProperty('reforcoAdicional')
+    expect(op(1.5)).not.toHaveProperty('reforcoAdicional')
+    expect(op('1000')).not.toHaveProperty('reforcoAdicional')
+    expect(
+      lerOperacao({ tipo: 'atualizar', recurso: 'gastos', chave: 1, corpo: {}, reforcoAdicional: 200 }),
+    ).toMatchObject({ reforcoAdicional: 200 })
   })
 })
 

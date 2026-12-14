@@ -1,5 +1,5 @@
 import { criar, atualizar, remover, listar, obter } from '~/db/cliente'
-import type { Corpo, Filtros } from '~/db/cliente'
+import type { Corpo, Filtros, OpcoesEscrita } from '~/db/cliente'
 import { MAPA_ERROS } from '~/i18n'
 import { traduzir } from '~/composables/useI18n'
 
@@ -14,8 +14,9 @@ export function useRecursos<T>(recurso: string) {
   return {
     listar: (query?: Filtros) => listar(recurso, query ?? {}) as Promise<T[]>,
     obter: (id: string | number) => obter(recurso, id) as Promise<T>,
-    criar: (corpo: Corpo) => criar(recurso, corpo) as Promise<T>,
-    atualizar: (id: string | number, corpo: Corpo) => atualizar(recurso, id, corpo) as Promise<T>,
+    criar: (corpo: Corpo, extra?: OpcoesEscrita) => criar(recurso, corpo, extra) as Promise<T>,
+    atualizar: (id: string | number, corpo: Corpo, extra?: OpcoesEscrita) =>
+      atualizar(recurso, id, corpo, extra) as Promise<T>,
     remover: (id: string | number) => remover(recurso, id) as Promise<{ ok: boolean }>,
   }
 }
