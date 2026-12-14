@@ -231,7 +231,9 @@ into `main`.
   (`comRegrasDeGasto` → `reforcarCategoria` em `app/db/regras-plano.ts`) soma a
   falta, até esse máximo, ao reforço da categoria, com histórico e autor, na mesma
   transação (se faltar mais, recusa e não grava nada); **Recusar**
-  (`reforco-recusar`, fundo ou Escape) põe o valor a 0 e o campo desaparece. Ao abrir
+  (`reforco-recusar`, fundo ou Escape) põe o valor a 0 e o campo desaparece. **Editar**
+  (`reforco-editar`) fecha o popup sem mexer no valor e volta ao campo do valor (focado);
+  enquanto se escreve o popup não reabre sozinho, só ao sair do campo ou ao registar. Ao abrir
   uma edição o popup só aparece depois de mexer no valor, tipo ou plano. Os outros
   bloqueios (plano não ativo, sem percentagens, Poupança) continuam.
   O formulário já **não oferece o tipo Poupança** (`TIPOS_DE_GASTO_INSERIR`); a BD

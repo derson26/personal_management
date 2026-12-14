@@ -40,6 +40,23 @@ test('um gasto só passa com plano ativo e valor disponível; sem valor, pede re
   await expect(page.getByTestId('reforco-adicional-campo')).toHaveCount(0)
   await expect(page.getByTestId('excede-plano')).toHaveCount(0)
 
+  // Editar: fecha o popup sem mexer no valor e volta ao campo; enquanto se escreve
+  // o popup não reabre sozinho, só ao sair do campo.
+  await page.fill('#gasto-valor', '1')
+  await expect(page.getByTestId('popup-reforco')).toBeVisible()
+  await page.getByTestId('reforco-editar').click()
+  await expect(page.getByTestId('popup-reforco')).toHaveCount(0)
+  await expect(page.locator('#gasto-valor')).toBeFocused()
+  await page.keyboard.type('15')
+  await page.waitForTimeout(1500)
+  await expect(page.getByTestId('popup-reforco')).toHaveCount(0)
+  await expect(page.getByTestId('reforco-adicional')).toHaveValue(/15,00/)
+  await page.locator('#gasto-descricao').focus()
+  await expect(page.getByTestId('popup-reforco')).toBeVisible()
+  await expect(page.getByTestId('popup-reforco-texto')).toContainText('15,00')
+  await page.getByTestId('reforco-recusar').click()
+  await expect(page.locator('#gasto-valor')).toHaveValue('0')
+
   // O servidor aplica a mesma regra.
   const mensagem = await page.evaluate(async () => {
     const conta = (await window.__db!.listar('contas'))[0]!
