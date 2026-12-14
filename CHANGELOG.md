@@ -1,3 +1,10 @@
+# [0.106.0](https://github.com/derson26/personal_management/compare/v0.105.0...v0.106.0) (2026-12-14)
+
+
+### Features
+
+* **gastos:** reforço adicional ao inserir um gasto acima do disponível ([#125](https://github.com/derson26/personal_management/issues/125)) ([c4c3f0b](https://github.com/derson26/personal_management/commit/c4c3f0b6b2eda3528a1faf2361b521ec906f1bf7))
+
 # [0.105.0](https://github.com/derson26/personal_management/compare/v0.104.1...v0.105.0) (2026-12-13)
 
 
