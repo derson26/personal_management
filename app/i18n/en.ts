@@ -856,6 +856,7 @@ export const en: Record<ChaveMensagem, string> = {
   'gastos.reforcoPopupTexto': 'The {valor} expense exceeds what is available in {categoria} ({disponivel}). To continue, the plan needs an additional top-up of {reforco}. Do you accept?',
   'gastos.reforcoAceitar': 'Accept',
   'gastos.reforcoRecusar': 'Decline',
+  'gastos.reforcoEditar': 'Edit',
   'erros.reforcoCategoria': 'Only the Need and Leisure categories can be topped up.',
   'gastos.planoNaoAtivo': 'You can only record expenses in the active plan.',
   'erros.gastoSemPlanoAtivo': 'You can only record expenses in an active plan.',

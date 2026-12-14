@@ -202,6 +202,29 @@ function recusarReforco() {
   form.valor = 0
 }
 
+/**
+ * Editar: fecha o popup sem mexer no valor e volta ao campo do valor, para o
+ * utilizador acabar de o escrever (o popup aparece depressa). Enquanto edita, o
+ * popup não volta a abrir sozinho a meio da escrita: só ao sair do campo ou ao registar.
+ */
+const aEditarValor = ref(false)
+function editarValor() {
+  popupReforco.value = false
+  guardarDepoisDeAceitar = false
+  aEditarValor.value = true
+  clearTimeout(temporizadorReforco)
+  void nextTick(() => {
+    const campo = document.getElementById('gasto-valor') as HTMLInputElement | null
+    campo?.focus()
+    campo?.select()
+  })
+}
+
+function aoSairDoValor() {
+  aEditarValor.value = false
+  pedirReforco()
+}
+
 function aoEscapePopup(evento: KeyboardEvent) {
   if (evento.key === 'Escape' && popupReforco.value) recusarReforco()
 }
@@ -214,7 +237,7 @@ const mexido = ref(false)
 let temporizadorReforco: ReturnType<typeof setTimeout> | undefined
 watch([reforcoAdicional, chaveReforco, mexido], () => {
   clearTimeout(temporizadorReforco)
-  if (mexido.value && reforcoAdicional.value > 0) temporizadorReforco = setTimeout(() => pedirReforco(), 900)
+  if (mexido.value && !aEditarValor.value && reforcoAdicional.value > 0) temporizadorReforco = setTimeout(() => pedirReforco(), 900)
 })
 onBeforeUnmount(() => clearTimeout(temporizadorReforco))
 
@@ -243,6 +266,7 @@ async function guardar() {
   }
   if (bloqueadoPeloPlano.value) return
   clearTimeout(temporizadorReforco)
+  aEditarValor.value = false
   if (pedirReforco(true)) return
 
   const corpo = {
@@ -354,7 +378,7 @@ async function guardar() {
             v-model="form.valor"
             min="0.01"
             @input="mexido = true"
-            @change="pedirReforco()"
+            @change="aoSairDoValor"
           />
           <small
             v-if="disponivelNoPlano !== null && planoEscolhido"
@@ -439,6 +463,9 @@ async function guardar() {
           <div class="acoes">
             <button class="btn" type="button" data-testid="reforco-recusar" @click="recusarReforco">
               {{ t('gastos.reforcoRecusar') }}
+            </button>
+            <button class="btn" type="button" data-testid="reforco-editar" @click="editarValor">
+              {{ t('gastos.reforcoEditar') }}
             </button>
             <button class="btn btn--primario" type="button" data-testid="reforco-aceitar" @click="aceitarReforco">
               {{ t('gastos.reforcoAceitar') }}

@@ -871,6 +871,7 @@ export const pt = {
   'gastos.reforcoPopupTexto': 'O gasto de {valor} passa o disponível em {categoria} ({disponivel}). Para a operação prosseguir é preciso um reforço adicional de {reforco} no plano. Aceitas?',
   'gastos.reforcoAceitar': 'Aceitar',
   'gastos.reforcoRecusar': 'Recusar',
+  'gastos.reforcoEditar': 'Editar',
   'erros.reforcoCategoria': 'Só se reforçam as categorias Necessidade e Lazer.',
   'gastos.planoNaoAtivo': 'Só podes registar gastos no plano ativo.',
   'erros.gastoSemPlanoAtivo': 'Só podes registar gastos num plano ativo.',

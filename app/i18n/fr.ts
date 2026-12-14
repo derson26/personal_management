@@ -883,6 +883,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'gastos.reforcoPopupTexto': 'La dépense de {valor} dépasse le disponible en {categoria} ({disponivel}). Pour continuer, il faut un renfort supplémentaire de {reforco} dans le plan. Acceptez-vous ?',
   'gastos.reforcoAceitar': 'Accepter',
   'gastos.reforcoRecusar': 'Refuser',
+  'gastos.reforcoEditar': 'Modifier',
   'erros.reforcoCategoria': 'Seules les catégories Besoin et Loisirs peuvent être renforcées.',
   'gastos.planoNaoAtivo': 'Tu ne peux enregistrer des dépenses que dans le plan actif.',
   'erros.gastoSemPlanoAtivo': 'Tu ne peux enregistrer des dépenses que dans un plan actif.',

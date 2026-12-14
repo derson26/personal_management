@@ -879,6 +879,7 @@ export const de: Record<ChaveMensagem, string> = {
   'gastos.reforcoPopupTexto': 'Die Ausgabe von {valor} übersteigt das Verfügbare in {categoria} ({disponivel}). Um fortzufahren, braucht der Plan eine zusätzliche Aufstockung von {reforco}. Akzeptieren?',
   'gastos.reforcoAceitar': 'Akzeptieren',
   'gastos.reforcoRecusar': 'Ablehnen',
+  'gastos.reforcoEditar': 'Bearbeiten',
   'erros.reforcoCategoria': 'Nur die Kategorien Bedarf und Freizeit können aufgestockt werden.',
   'gastos.planoNaoAtivo': 'Ausgaben können nur im aktiven Plan erfasst werden.',
   'erros.gastoSemPlanoAtivo': 'Ausgaben können nur in einem aktiven Plan erfasst werden.',
