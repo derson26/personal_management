@@ -49,8 +49,8 @@ const INTERVALO_BACKUP_MS = 10 * 60 * 1000
 const MAX_BACKUPS = 10
 
 export type Operacao =
-  | { tipo: 'criar'; recurso: string; corpo: Record<string, unknown> }
-  | { tipo: 'atualizar'; recurso: string; chave: string | number; corpo: Record<string, unknown> }
+  | { tipo: 'criar'; recurso: string; corpo: Record<string, unknown>; reforcoAdicional?: number }
+  | { tipo: 'atualizar'; recurso: string; chave: string | number; corpo: Record<string, unknown>; reforcoAdicional?: number }
   | { tipo: 'remover'; recurso: string; chave: string | number }
   | { tipo: 'investir'; corpo: Record<string, unknown> }
   | { tipo: 'resgatar'; corpo: Record<string, unknown> }
@@ -210,7 +210,10 @@ function aplicar(ctx: ContextoBD, op: Operacao, autor: string): unknown {
         })
       }
       // Gastos: só num plano ativo e dentro do valor disponível (app/db/regras-gastos.ts).
-      return op.recurso === 'gastos' ? comRegrasDeGasto(ctx, corpo, null, criar) : criar()
+      // Com `reforcoAdicional` (aceite no formulário), a falta é reforçada no plano.
+      return op.recurso === 'gastos'
+        ? comRegrasDeGasto(ctx, corpo, null, criar, { valor: op.reforcoAdicional, autor })
+        : criar()
     }
     case 'atualizar': {
       const config = configRecurso(op.recurso)
@@ -234,7 +237,10 @@ function aplicar(ctx: ContextoBD, op: Operacao, autor: string): unknown {
         return atualizarComHistoricoDeReforco(ctx, chave, corpo, atualizar, autor)
       }
       if (op.recurso !== 'gastos') return atualizar()
-      return comRegrasDeGasto(ctx, corpo, obterRecurso(ctx, config, chave), atualizar)
+      return comRegrasDeGasto(ctx, corpo, obterRecurso(ctx, config, chave), atualizar, {
+        valor: op.reforcoAdicional,
+        autor,
+      })
     }
     case 'remover':
       // Contas e planos com movimentos não se apagam (app/db/regras-apagar.ts).
@@ -398,11 +404,20 @@ export function lerOperacao(corpo: unknown): Operacao {
   const o = (corpo ?? {}) as Record<string, unknown>
   const objeto = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
   const chave = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? v : '')
+  // Reforço adicional de um gasto (cêntimos inteiros > 0), aceite pelo utilizador.
+  const reforco = (v: unknown) =>
+    typeof v === 'number' && Number.isSafeInteger(v) && v > 0 ? { reforcoAdicional: v } : {}
   switch (o.tipo) {
     case 'criar':
-      return { tipo: 'criar', recurso: String(o.recurso ?? ''), corpo: objeto(o.corpo) }
+      return { tipo: 'criar', recurso: String(o.recurso ?? ''), corpo: objeto(o.corpo), ...reforco(o.reforcoAdicional) }
     case 'atualizar':
-      return { tipo: 'atualizar', recurso: String(o.recurso ?? ''), chave: chave(o.chave), corpo: objeto(o.corpo) }
+      return {
+        tipo: 'atualizar',
+        recurso: String(o.recurso ?? ''),
+        chave: chave(o.chave),
+        corpo: objeto(o.corpo),
+        ...reforco(o.reforcoAdicional),
+      }
     case 'remover':
       return { tipo: 'remover', recurso: String(o.recurso ?? ''), chave: chave(o.chave) }
     case 'investir':

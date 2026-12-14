@@ -11,8 +11,8 @@
  *
  * A Poupança não é reforçada (o ecrã guarda sempre 0), por isso fica de fora.
  */
-import { resumosDoEspaco } from './regras-gastos'
 import { ErroRecurso, type ContextoBD } from './repositorio'
+import { resumosDoEspaco } from './regras-gastos'
 
 export const ERRO_REFORCO_NEGATIVO =
   'O reforço não pode ficar abaixo do que já foi gasto: o total da categoria ficaria negativo.'
@@ -93,4 +93,34 @@ export function atualizarComHistoricoDeReforco<T>(
     }
     return resultado
   })
+}
+
+/**
+ * Soma `valor` (cêntimos, > 0) ao reforço de Necessidade ou Lazer do plano
+ * (`mesAno`, `sigla`) e grava-o no histórico. Usado pelo reforço adicional de um
+ * gasto (app/db/regras-gastos.ts), dentro da transação do gasto.
+ */
+export function reforcarCategoria(
+  ctx: ContextoBD,
+  mesAno: string,
+  sigla: string,
+  categoria: 'Necessidade' | 'Lazer',
+  valor: number,
+  autor: string,
+): void {
+  if (!(valor > 0)) return
+  const campo = categoria === 'Necessidade' ? 'reforco_necessidade' : 'reforco_lazer'
+  const linha = ctx.consultar(
+    `SELECT id_percentagem_plano, ${campo} AS reforco FROM Percentagem_Plano
+      WHERE mes_ano = ? AND sigla_da_moeda = ? ORDER BY id_percentagem_plano DESC LIMIT 1`,
+    [mesAno, sigla],
+  )[0]
+  if (!linha) return
+  const apos = Number(linha.reforco ?? 0) + valor
+  ctx.executar(`UPDATE Percentagem_Plano SET ${campo} = ? WHERE id_percentagem_plano = ?`, [apos, linha.id_percentagem_plano])
+  ctx.executar(
+    `INSERT INTO Reforco_Plano (mes_ano, sigla_da_moeda, categoria, valor, reforco_apos, inserido_por)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    [mesAno, sigla, categoria, valor, apos, autor || null],
+  )
 }

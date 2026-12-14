@@ -25,13 +25,20 @@ test('um gasto só passa com plano ativo e valor disponível; sem valor, pede re
     return perc.id_percentagem_plano
   })
 
-  // Plano a zero: o formulário avisa, aponta para o reforço e não deixa gravar.
+  // Plano a zero: o valor passa o disponível e aparece o reforço adicional (só leitura)
+  // e o popup. Recusar põe o valor a 0 e o campo desaparece.
   await page.goto('/gastos/inserir')
   await page.selectOption('#gasto-tipo', 'Lazer')
   await page.fill('#gasto-valor', '10')
-  await expect(page.getByTestId('excede-plano')).toBeVisible()
-  await expect(page.getByTestId('excede-plano').locator('a')).toHaveAttribute('href', '/planos/reforcar')
-  await expect(page.locator('button[type="submit"]')).toBeDisabled()
+  await expect(page.getByTestId('reforco-adicional')).toHaveValue(/10,00/)
+  await expect(page.getByTestId('reforco-adicional')).toHaveAttribute('readonly', '')
+  await expect(page.getByTestId('popup-reforco')).toBeVisible()
+  await expect(page.getByTestId('popup-reforco-texto')).toContainText('10,00')
+  await page.getByTestId('reforco-recusar').click()
+  await expect(page.getByTestId('popup-reforco')).toHaveCount(0)
+  await expect(page.locator('#gasto-valor')).toHaveValue('0')
+  await expect(page.getByTestId('reforco-adicional-campo')).toHaveCount(0)
+  await expect(page.getByTestId('excede-plano')).toHaveCount(0)
 
   // O servidor aplica a mesma regra.
   const mensagem = await page.evaluate(async () => {
@@ -68,4 +75,48 @@ test('um gasto só passa com plano ativo e valor disponível; sem valor, pede re
   await expect(page).toHaveURL(/\/gastos$/)
   const total = await page.evaluate(async () => (await window.__db!.listar('gastos')).length)
   expect(total).toBe(1)
+})
+
+test('um gasto acima do disponível pede reforço adicional; aceitar grava o gasto e o reforço', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  await page.evaluate(async () => {
+    const db = window.__db!
+    await db.criar('contas', {
+      moeda: 'Euro',
+      sigla_da_moeda: 'EUR',
+      tipo_de_conta: 'Ordem',
+      iban_id: 'PT50',
+      valor: 100000,
+      nome: 'Ordem',
+    })
+    await db.criar('planos', { mes_ano: '10-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' })
+    await db.criar('percentagens-plano', {
+      mes_ano: '10-2026',
+      sigla_da_moeda: 'EUR',
+      percentagem_necessidade: 50,
+      percentagem_lazer: 30,
+      percentagem_poupanca: 20,
+      reforco_necessidade: 1000,
+    })
+  })
+
+  // Necessidade com 10 € disponíveis e um gasto de 20 €: falta um reforço de 10 €.
+  await page.goto('/gastos/inserir')
+  await page.selectOption('#gasto-tipo', 'Necessidade')
+  await page.fill('#gasto-descricao', 'Supermercado')
+  await page.fill('#gasto-valor', '20')
+  await expect(page.getByTestId('reforco-adicional')).toHaveValue(/10,00/)
+  // Registar sem ter aceitado abre o popup; aceitar segue com a operação.
+  await page.press('#gasto-valor', 'Enter')
+  await expect(page.getByTestId('popup-reforco')).toBeVisible()
+  await page.getByTestId('reforco-aceitar').click()
+  await expect(page).toHaveURL(/\/gastos$/)
+
+  const estado = await page.evaluate(async () => ({
+    gastos: (await window.__db!.listar('gastos')).map((g) => g.valor),
+    reforco: (await window.__db!.listar('percentagens-plano'))[0]!.reforco_necessidade,
+    historico: (await window.__db!.listar('reforcos-plano')).map((r) => [r.categoria, r.valor]),
+  }))
+  expect(estado).toEqual({ gastos: [2000], reforco: 2000, historico: [['Necessidade', 1000]] })
 })

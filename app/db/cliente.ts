@@ -234,13 +234,21 @@ async function escrever<T>(operacao: Record<string, unknown>): Promise<T> {
 }
 
 /** Cria e devolve o registo criado. */
-export async function criar(recurso: string, corpo: Corpo): Promise<Linha> {
-  return (await escrever<{ linha: Linha }>({ tipo: 'criar', recurso, corpo })).linha
+export async function criar(recurso: string, corpo: Corpo, extra: OpcoesEscrita = {}): Promise<Linha> {
+  return (await escrever<{ linha: Linha }>({ tipo: 'criar', recurso, corpo, ...extra })).linha
 }
 
+/** Opções de criar/atualizar: `reforcoAdicional` (gastos) reforça a falta da categoria, em cêntimos. */
+export type OpcoesEscrita = { reforcoAdicional?: number }
+
 /** Atualiza campos enviados e devolve o registo. */
-export async function atualizar(recurso: string, chave: string | number, corpo: Corpo): Promise<Linha> {
-  return (await escrever<{ linha: Linha }>({ tipo: 'atualizar', recurso, chave, corpo })).linha
+export async function atualizar(
+  recurso: string,
+  chave: string | number,
+  corpo: Corpo,
+  extra: OpcoesEscrita = {},
+): Promise<Linha> {
+  return (await escrever<{ linha: Linha }>({ tipo: 'atualizar', recurso, chave, corpo, ...extra })).linha
 }
 
 /** Remove um registo (a BD recusa se houver dependências). */
