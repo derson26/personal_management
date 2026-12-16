@@ -87,6 +87,7 @@ export const RECURSOS: Record<string, ConfigRecurso> = {
       { tabela: 'Rendimento', coluna: "mes_ano || '|' || sigla_da_moeda" },
       { tabela: 'Percentagem_Plano', coluna: "mes_ano || '|' || sigla_da_moeda" },
       { tabela: 'Reforco_Plano', coluna: "mes_ano || '|' || sigla_da_moeda" },
+      { tabela: 'Lembrete_Gasto', coluna: "mes_ano || '|' || sigla_da_moeda" },
     ],
     aposMudanca: atualizarEstadosPlano,
   },
@@ -245,6 +246,18 @@ export const RECURSOS: Record<string, ConfigRecurso> = {
     decimais: [],
     filtros: ['id_conta', 'tipo_operacao', 'data'],
     ordem: 'data DESC, id_movimento DESC',
+  },
+  // Lembretes de gastos (débitos fixos, ...): avisos com a data, por plano; não
+  // mexem em saldos. Copiados para o plano novo da mesma moeda (app/db/lembretes.ts).
+  'lembretes-gasto': {
+    tabela: 'Lembrete_Gasto',
+    chave: 'id_lembrete',
+    colunas: ['mes_ano', 'moeda', 'sigla_da_moeda', 'tipo_de_gasto', 'subtipo', 'valor', 'descricao', 'data'],
+    obrigatorios: ['mes_ano', 'moeda', 'sigla_da_moeda', 'tipo_de_gasto', 'subtipo', 'valor', 'descricao', 'data'],
+    inteiros: ['valor'],
+    decimais: [],
+    filtros: ['mes_ano', 'sigla_da_moeda'],
+    ordem: 'data, id_lembrete',
   },
   // Taxas de câmbio da análise integrada: 1 `sigla_destino` = `valor` `sigla_moeda`.
   'taxas-cambio': {

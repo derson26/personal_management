@@ -117,6 +117,24 @@ CREATE TABLE IF NOT EXISTS Gasto (
   inserido_em TEXT
 );
 
+-- Lembretes de gastos (ex.: débitos fixos): avisos com a data do débito/pagamento,
+-- por plano (mês + moeda). Não mexem em saldos. Ao criar um plano novo, os
+-- lembretes do plano anterior da mesma moeda são copiados para ele (com a data
+-- no mês novo); os que já não servem excluem-se.
+CREATE TABLE IF NOT EXISTS Lembrete_Gasto (
+  id_lembrete INTEGER PRIMARY KEY AUTOINCREMENT,
+  mes_ano TEXT NOT NULL,
+  moeda TEXT NOT NULL,
+  sigla_da_moeda TEXT NOT NULL,
+  tipo_de_gasto TEXT NOT NULL CHECK (tipo_de_gasto IN ('Necessidade', 'Lazer', 'Poupanca')),
+  subtipo TEXT NOT NULL,
+  valor INTEGER NOT NULL CHECK (valor > 0),
+  descricao TEXT NOT NULL,
+  data TEXT NOT NULL CHECK (data GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  inserido_por TEXT,
+  inserido_em TEXT
+);
+
 CREATE TABLE IF NOT EXISTS Rendimento (
   id_rendimento INTEGER PRIMARY KEY AUTOINCREMENT,
   mes_ano TEXT NOT NULL,
@@ -249,6 +267,7 @@ CREATE TABLE IF NOT EXISTS Evento (
 
 CREATE INDEX IF NOT EXISTS idx_percentagem_plano_mes_ano ON Percentagem_Plano(mes_ano);
 CREATE INDEX IF NOT EXISTS idx_gasto_mes_ano ON Gasto(mes_ano);
+CREATE INDEX IF NOT EXISTS idx_lembrete_gasto_plano ON Lembrete_Gasto(mes_ano, sigla_da_moeda);
 CREATE INDEX IF NOT EXISTS idx_gasto_id_conta ON Gasto(id_conta);
 CREATE INDEX IF NOT EXISTS idx_rendimento_mes_ano ON Rendimento(mes_ano);
 CREATE INDEX IF NOT EXISTS idx_rendimento_id_conta ON Rendimento(id_conta);

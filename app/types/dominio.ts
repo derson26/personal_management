@@ -79,6 +79,22 @@ export type Gasto = {
   conta_nome?: string | null
 }
 
+/** Lembrete de gasto (débito fixo, pagamento, ...): aviso com a data, por plano. */
+export type LembreteGasto = {
+  id_lembrete: number
+  mes_ano: string
+  moeda: string
+  sigla_da_moeda: string
+  tipo_de_gasto: string
+  subtipo: string
+  valor: number
+  descricao: string
+  /** Data do lembrete (débito/pagamento), «AAAA-MM-DD». */
+  data: string
+  inserido_por?: string | null
+  inserido_em?: string | null
+}
+
 export type Rendimento = {
   id_rendimento: number
   mes_ano: string
