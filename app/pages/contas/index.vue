@@ -1098,6 +1098,9 @@ async function apagarPosicao(posicao: PosicaoInvestimento) {
           v-model="valorInvestirInput"
           min="0.01"
         />
+        <span class="tom--positivo disponivel-investir" data-testid="disponivel-investir">
+          {{ t('contas.disponivelInvestir', { valor: formatarDinheiro(investindo.valor, investindo.sigla_da_moeda) }) }}
+        </span>
         <small class="fraco">
           {{ t('contas.descricaoInvestir') }}
         </small>

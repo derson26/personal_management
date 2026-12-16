@@ -816,7 +816,10 @@ into `main`.
   (teste `contas-scroll-editar.spec.ts`).
 - **Hora no extrato**: cada movimento mostra, a seguir à data, a hora local da gravação
   (`Movimento.criado_em`, UTC) em HH:MM:SS (`formatarHoraUtc`, `movimento-hora`).
-- **Investir/resgatar**: investir cria movimento com `origem_investimento = 1`
+- **Investir/resgatar**: no modal «Atualizar carteira de investimento» (menu Ações →
+  Investir / Reforçar), por baixo do campo «Montante a investir», um texto a verde
+  (`disponivel-investir`, `.tom--positivo`) mostra o **valor líquido disponível para
+  investir** (o saldo da conta, `Conta.valor`). Investir cria movimento com `origem_investimento = 1`
   (trigger `trg_movimento_investimento_reverter` reverte `valor_investido` ao apagar).
 
 ## Contas, espaços e partilha
