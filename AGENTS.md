@@ -35,9 +35,14 @@ into `main`.
     (`.menu__ver`, `data-testid="menu-ver"`, também abre o Ver — só para ser mais
     evidente) e **＋ Inserir** (`.menu__inserir`) abre o Inserir; os Desafios só têm o
     Ver (Ver e Inserir na mesma página; um `.menu__inserir--vazio` invisível mantém os
-    botões alinhados). O nome de cada secção nunca passa por baixo dos botões (menu de
-    22rem a partir de 768 px; «…» se ainda assim não couber; teste em `menus.spec.ts`
-    a 320/375/768/1280 px). Substitui os antigos submenus «Ver» e «Inserir».
+    botões alinhados). **Alinhamento**: o submenu é uma grelha de 3 colunas
+    (`.menu__submenu--seccoes`: nome | Ver | Inserir; cada `.menu__seccao` é uma linha
+    com `display: contents`), por isso todos os Ver e todos os Inserir ficam na mesma
+    coluna e com a mesma largura (a do maior, em qualquer língua); o 🔔 Lembrete dos
+    Gastos ocupa as colunas Ver + Inserir na linha de baixo. O nome de cada secção
+    nunca passa por baixo dos botões (menu de 26rem a partir de 768 px; «…» se ainda
+    assim não couber; testes em `menus.spec.ts` a 320/375/768/1280 px, incluindo o
+    alinhamento). Substitui os antigos submenus «Ver» e «Inserir».
   - **Um menu aberto de cada vez**: os submenus do menu principal (Idioma,
     Finanças, Conta — estado único `submenu` em `NavApp.vue`) e os menus «Ações» de
     `/contas` registam-se em `useMenuAberto(grupo, fechar)`
