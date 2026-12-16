@@ -183,3 +183,27 @@ for (const largura of [320, 390, 1280]) {
     expect(caixas.lembrete.right).toBe(caixas.inserir[0]!.right)
   })
 }
+
+test('menu: um risco separa cada entrada e cada secção do Finanças', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  await page.locator('.topo__botao').click()
+  const menu = page.locator('#menu-principal')
+  await menu.getByTestId('menu-ver-inserir').click()
+  // Entre as 6 secções do Finanças: 5 riscos (o Lembrete fica com os Gastos).
+  await expect(menu.locator('.menu__risco')).toHaveCount(5)
+  // A seguir aos Gastos, o risco vem depois da linha do Lembrete.
+  const ordem = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-testid="menu-seccoes"] > *')].map((el) => el.className.split(' ')[0]),
+  )
+  const gastos = ordem.indexOf('menu__seccao-extra')
+  expect(ordem[gastos + 1]).toBe('menu__risco')
+  // Menu principal: as entradas a seguir à primeira têm o risco por cima (::before).
+  const riscos = await page.evaluate(() =>
+    [...document.querySelectorAll('#menu-principal > .menu__link')].map(
+      (el) => getComputedStyle(el, '::before').borderTopStyle,
+    ),
+  )
+  expect(riscos[0]).not.toBe('solid')
+  expect(riscos.slice(1).every((r) => r === 'solid')).toBe(true)
+})

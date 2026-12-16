@@ -42,7 +42,10 @@ into `main`.
     Gastos ocupa as colunas Ver + Inserir na linha de baixo. O nome de cada secção
     nunca passa por baixo dos botões (menu de 26rem a partir de 768 px; «…» se ainda
     assim não couber; testes em `menus.spec.ts` a 320/375/768/1280 px, incluindo o
-    alinhamento). Substitui os antigos submenus «Ver» e «Inserir».
+    alinhamento). **Riscos**: uma linha fina separa cada entrada do menu principal e
+    dos submenus Idioma/Conta (`::before` em `.menu > * + .menu__link`) e cada secção
+    do Finanças (`.menu__risco`, a toda a largura da grelha; o Lembrete fica com os
+    Gastos, antes do risco). Substitui os antigos submenus «Ver» e «Inserir».
   - **Um menu aberto de cada vez**: os submenus do menu principal (Idioma,
     Finanças, Conta — estado único `submenu` em `NavApp.vue`) e os menus «Ações» de
     `/contas` registam-se em `useMenuAberto(grupo, fechar)`

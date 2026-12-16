@@ -185,6 +185,33 @@ code {
   color: var(--texto);
 }
 
+/* Risco por baixo de cada entrada do menu (menu principal, Idioma e Conta), para as
+   entradas não se misturarem: desenhado por cima da entrada seguinte, sem tocar nos
+   cantos arredondados. */
+.menu > * + .menu__link,
+.menu__submenu:not(.menu__submenu--seccoes) > * + .menu__link {
+  position: relative;
+  margin-top: 0.3rem;
+}
+
+.menu > * + .menu__link::before,
+.menu__submenu:not(.menu__submenu--seccoes) > * + .menu__link::before {
+  content: '';
+  position: absolute;
+  left: 0.7rem;
+  right: 0.7rem;
+  top: -0.15rem;
+  border-top: 1px solid var(--borda);
+  pointer-events: none;
+}
+
+/* Finanças: risco entre as secções (a linha do Lembrete fica com os Gastos). */
+.menu__risco {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--borda);
+  margin: 0.1rem 0.35rem;
+}
+
 /* Sub-menu (ex.: Segurança -> Bloquear). */
 .menu__submenu {
   margin-left: 0.9rem;

@@ -189,7 +189,7 @@ function escolherLingua(nova: Lingua) {
         </button>
 
         <div v-if="submenu === 'seccoes'" class="menu__submenu menu__submenu--seccoes" data-testid="menu-seccoes">
-          <template v-for="seccao in seccoes" :key="seccao.to">
+          <template v-for="(seccao, indice) in seccoes" :key="seccao.to">
           <div class="menu__seccao">
             <NuxtLink
               :to="seccao.to"
@@ -245,6 +245,8 @@ function escolherLingua(nova: Lingua) {
               <span v-if="numeroLembretes" class="menu__badge" data-testid="menu-lembrete-badge">{{ numeroLembretes }}</span>
             </NuxtLink>
           </div>
+          <!-- Risco entre as secções (não depois da última). -->
+          <div v-if="indice < seccoes.length - 1" class="menu__risco" aria-hidden="true" />
           </template>
         </div>
 
