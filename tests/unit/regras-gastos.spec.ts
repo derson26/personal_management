@@ -15,6 +15,7 @@ import {
   ERRO_SEM_PERCENTAGENS,
   ERRO_SEM_PLANO_ATIVO,
   ERRO_REFORCO_CATEGORIA,
+  ERRO_SEM_FUNDOS_REFORCO,
 } from '../../app/db/regras-gastos'
 
 let ctx: ContextoBD
@@ -186,6 +187,31 @@ describe('regras dos gastos face ao plano', () => {
       expect(numGastos()).toBe(0)
       expect(reforcoNecessidade()).toBe(0)
       expect(ctx.consultar('SELECT * FROM Reforco_Plano')).toEqual([])
+    })
+
+    it('sem fundo de maneio (Ordem/carteiras − reforços do plano) recusa e não grava nada', () => {
+      // Ordem com 1000 € e 950 € já reforçados: sobram 50 € para reforços.
+      criarPlano('10-2026', true, { reforco_necessidade: 95000 })
+      // O gasto sai de uma corretora (o saldo dela não conta para os reforços).
+      const corretora = criarRecurso(ctx, configRecurso('contas'), {
+        moeda: 'Euro',
+        sigla_da_moeda: 'EUR',
+        tipo_de_conta: 'Investimento',
+        iban_id: 'BRK',
+        valor: 500000,
+        nome: 'Corretora',
+      })
+      const gastarDaCorretora = (valor: number, reforco: number) => {
+        const corpo = { ...corpoGasto('10-2026', valor, 'Necessidade'), id_conta: corretora.id_conta }
+        return comRegrasDeGasto(ctx, corpo, null, () => criarRecurso(ctx, configRecurso('gastos'), corpo), {
+          valor: reforco,
+        })
+      }
+      expect(() => gastarDaCorretora(95000 + 6000, 6000)).toThrow(ERRO_SEM_FUNDOS_REFORCO)
+      expect(numGastos()).toBe(0)
+      expect(reforcoNecessidade()).toBe(95000)
+      gastarDaCorretora(95000 + 4000, 4000)
+      expect(reforcoNecessidade()).toBe(99000)
     })
 
     it('a Poupança não se reforça', () => {

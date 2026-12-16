@@ -25,37 +25,45 @@ test('um gasto só passa com plano ativo e valor disponível; sem valor, pede re
     return perc.id_percentagem_plano
   })
 
-  // Plano a zero: o valor passa o disponível e aparece o reforço adicional (só leitura)
-  // e o popup. Recusar põe o valor a 0 e o campo desaparece.
+  // Plano a zero: o valor passa o disponível e aparece o reforço adicional (só
+  // leitura), mas o popup só abre ao carregar em «Registar gasto».
   await page.goto('/gastos/inserir')
   await page.selectOption('#gasto-tipo', 'Lazer')
   await page.fill('#gasto-valor', '10')
   await expect(page.getByTestId('reforco-adicional')).toHaveValue(/10,00/)
   await expect(page.getByTestId('reforco-adicional')).toHaveAttribute('readonly', '')
+  await page.locator('#gasto-descricao').focus()
+  await page.waitForTimeout(1200)
+  await expect(page.getByTestId('popup-reforco')).toHaveCount(0)
+  await page.click('button[type="submit"]')
   await expect(page.getByTestId('popup-reforco')).toBeVisible()
   await expect(page.getByTestId('popup-reforco-texto')).toContainText('10,00')
+  // Recusar põe o valor a 0 e o campo desaparece.
   await page.getByTestId('reforco-recusar').click()
   await expect(page.getByTestId('popup-reforco')).toHaveCount(0)
   await expect(page.locator('#gasto-valor')).toHaveValue('0')
   await expect(page.getByTestId('reforco-adicional-campo')).toHaveCount(0)
   await expect(page.getByTestId('excede-plano')).toHaveCount(0)
 
-  // Editar: fecha o popup sem mexer no valor e volta ao campo; enquanto se escreve
-  // o popup não reabre sozinho, só ao sair do campo.
-  await page.fill('#gasto-valor', '1')
-  await expect(page.getByTestId('popup-reforco')).toBeVisible()
+  // Editar: fecha o popup sem mexer no valor e volta ao campo.
+  await page.fill('#gasto-valor', '15')
+  await page.click('button[type="submit"]')
+  await expect(page.getByTestId('popup-reforco-texto')).toContainText('15,00')
   await page.getByTestId('reforco-editar').click()
   await expect(page.getByTestId('popup-reforco')).toHaveCount(0)
   await expect(page.locator('#gasto-valor')).toBeFocused()
-  await page.keyboard.type('15')
-  await page.waitForTimeout(1500)
+  await expect(page.locator('#gasto-valor')).toHaveValue('15')
+
+  // Sem fundo de maneio (Ordem com 1000 €) para um reforço de 1500 €: popup de fundos insuficientes.
+  await page.fill('#gasto-valor', '1500')
+  await page.click('button[type="submit"]')
+  await expect(page.getByTestId('popup-sem-fundos')).toBeVisible()
+  await expect(page.getByTestId('popup-sem-fundos-texto')).toContainText('1500,00')
+  await expect(page.getByTestId('popup-sem-fundos-texto')).toContainText('1000,00')
   await expect(page.getByTestId('popup-reforco')).toHaveCount(0)
-  await expect(page.getByTestId('reforco-adicional')).toHaveValue(/15,00/)
-  await page.locator('#gasto-descricao').focus()
-  await expect(page.getByTestId('popup-reforco')).toBeVisible()
-  await expect(page.getByTestId('popup-reforco-texto')).toContainText('15,00')
-  await page.getByTestId('reforco-recusar').click()
-  await expect(page.locator('#gasto-valor')).toHaveValue('0')
+  await page.getByTestId('sem-fundos-fechar').click()
+  await expect(page.getByTestId('popup-sem-fundos')).toHaveCount(0)
+  expect(await page.evaluate(async () => (await window.__db!.listar('gastos')).length)).toBe(0)
 
   // O servidor aplica a mesma regra.
   const mensagem = await page.evaluate(async () => {
@@ -124,8 +132,8 @@ test('um gasto acima do disponível pede reforço adicional; aceitar grava o gas
   await page.fill('#gasto-descricao', 'Supermercado')
   await page.fill('#gasto-valor', '20')
   await expect(page.getByTestId('reforco-adicional')).toHaveValue(/10,00/)
-  // Registar sem ter aceitado abre o popup; aceitar segue com a operação.
-  await page.press('#gasto-valor', 'Enter')
+  // «Registar gasto» abre o popup; «Aceitar e registar» regista o gasto.
+  await page.getByRole('button', { name: 'Registar gasto' }).click()
   await expect(page.getByTestId('popup-reforco')).toBeVisible()
   await page.getByTestId('reforco-aceitar').click()
   await expect(page).toHaveURL(/\/gastos$/)
