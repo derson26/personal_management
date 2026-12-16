@@ -13,7 +13,9 @@
  * e o utilizador o aceitar no formulário, a operação traz `reforcoAdicional`
  * (o máximo, em cêntimos, que o utilizador aceitou). Depois de gravar o gasto,
  * a falta (até esse máximo) é somada ao reforço da categoria, com histórico, na
- * mesma transação; se faltar mais do que foi aceite, nada é gravado.
+ * mesma transação; se faltar mais do que foi aceite, nada é gravado. O reforço
+ * precisa de fundo de maneio (como em /planos/reforcar): saldo das contas à Ordem
+ * e carteiras físicas na moeda do plano − reforços que o plano já tem.
  *
  * O orçamento vem de `calcularPlanos` (o mesmo cálculo que o painel mostra).
  * Como o rendimento transferido depende de todos os planos anteriores, a regra
@@ -28,6 +30,7 @@ import { reforcarCategoria } from './regras-plano'
 export const ERRO_SEM_PLANO_ATIVO = 'Só podes registar gastos num plano ativo.'
 export const ERRO_SEM_PERCENTAGENS = 'Define primeiro as percentagens do plano.'
 export const ERRO_SEM_DISPONIVEL = 'O gasto excede o valor disponível no plano. Faz um reforço do plano.'
+export const ERRO_SEM_FUNDOS_REFORCO = 'Não tens fundos suficientes para o reforço adicional deste gasto.'
 export const ERRO_REFORCO_CATEGORIA = 'Só se reforçam as categorias Necessidade e Lazer.'
 export const ERRO_MOEDA_CONTA = 'A moeda tem de ser a da conta escolhida.'
 
@@ -50,6 +53,23 @@ export function resumosDoEspaco(ctx: ContextoBD): Record<string, ResumoPlano> {
 export function siglaDaConta(ctx: ContextoBD, idConta: unknown): string {
   const conta = ctx.consultar('SELECT sigla_da_moeda FROM Conta WHERE id_conta = ?', [Number(idConta)])[0]
   return conta ? String(conta.sigla_da_moeda) : ''
+}
+
+/** Fundo de maneio para reforços: saldo das contas à Ordem/carteiras − reforços do plano. */
+function fundosParaReforco(ctx: ContextoBD, mesAno: string, sigla: string): number {
+  const saldo = Number(
+    ctx.consultar(
+      `SELECT COALESCE(SUM(valor), 0) AS s FROM Conta
+        WHERE tipo_de_conta IN ('Ordem', 'Carteira') AND sigla_da_moeda = ?`,
+      [sigla],
+    )[0]?.s ?? 0,
+  )
+  const perc = ctx.consultar(
+    `SELECT reforco_necessidade, reforco_lazer FROM Percentagem_Plano
+      WHERE mes_ano = ? AND sigla_da_moeda = ? ORDER BY id_percentagem_plano DESC LIMIT 1`,
+    [mesAno, sigla],
+  )[0]
+  return saldo - Number(perc?.reforco_necessidade ?? 0) - Number(perc?.reforco_lazer ?? 0)
 }
 
 /** Valor ainda disponível de uma categoria num plano (null se o plano não tem percentagens). */
@@ -84,12 +104,16 @@ export function comRegrasDeGasto<T>(
   const antes = disponivel(ctx, mesAno, sigla, tipo)
   if (antes === null) throw new ErroRecurso(ERRO_SEM_PERCENTAGENS)
 
+  // Fundos medidos antes do gasto (o mesmo que o formulário mostra).
+  const fundos = reforcoMax > 0 ? fundosParaReforco(ctx, mesAno, sigla) : 0
+
   return ctx.transacao(() => {
     const resultado = escrever()
     let depois = disponivel(ctx, mesAno, sigla, tipo) ?? 0
     // Reforço adicional aceite pelo utilizador: cobre só a falta, até ao máximo aceite.
     if (depois < 0 && depois < antes && reforcoMax > 0 && -depois <= reforcoMax) {
       if (tipo !== 'Necessidade' && tipo !== 'Lazer') throw new ErroRecurso(ERRO_REFORCO_CATEGORIA)
+      if (-depois > fundos) throw new ErroRecurso(ERRO_SEM_FUNDOS_REFORCO)
       reforcarCategoria(ctx, mesAno, sigla, tipo, -depois, reforco.autor ?? '')
       depois = disponivel(ctx, mesAno, sigla, tipo) ?? 0
     }

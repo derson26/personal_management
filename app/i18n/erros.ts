@@ -120,6 +120,7 @@ export const MAPA_ERROS: Record<string, ChaveMensagem> = {
   'Define primeiro as percentagens do plano.': 'erros.gastoSemPercentagens',
   'O gasto excede o valor disponível no plano. Faz um reforço do plano.': 'erros.gastoSemDisponivel',
   'Só se reforçam as categorias Necessidade e Lazer.': 'erros.reforcoCategoria',
+  'Não tens fundos suficientes para o reforço adicional deste gasto.': 'erros.semFundosReforco',
   'Só um admin pode fazer isto.': 'erros.soAdmin',
   'Muda primeiro a password temporária.': 'erros.mudarTemporaria',
   'Tem de haver pelo menos um admin.': 'erros.umAdmin',
