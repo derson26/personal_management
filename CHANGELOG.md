@@ -1,3 +1,10 @@
+# [0.110.0](https://github.com/derson26/personal_management/compare/v0.109.0...v0.110.0) (2026-12-16)
+
+
+### Features
+
+* **gastos:** lembretes de gastos com badge no menu e cópia para o plano novo ([#129](https://github.com/derson26/personal_management/issues/129)) ([32f392b](https://github.com/derson26/personal_management/commit/32f392b07f275b31c1f5203ab395d33f6a53aa44))
+
 # [0.109.0](https://github.com/derson26/personal_management/compare/v0.108.0...v0.109.0) (2026-12-16)
 
 
