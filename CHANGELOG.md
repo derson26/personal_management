@@ -1,3 +1,10 @@
+# [0.108.0](https://github.com/derson26/personal_management/compare/v0.107.0...v0.108.0) (2026-12-16)
+
+
+### Features
+
+* **gastos:** popup do reforço adicional só ao registar e aviso sem fundos ([#127](https://github.com/derson26/personal_management/issues/127)) ([dcd1d52](https://github.com/derson26/personal_management/commit/dcd1d52637772ce118dc811bc7e85070d4f807b3))
+
 # [0.107.0](https://github.com/derson26/personal_management/compare/v0.106.0...v0.107.0) (2026-12-14)
 
 
