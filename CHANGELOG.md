@@ -1,3 +1,10 @@
+# [0.109.0](https://github.com/derson26/personal_management/compare/v0.108.0...v0.109.0) (2026-12-16)
+
+
+### Features
+
+* **contas:** mostrar o líquido disponível ao investir na carteira ([#128](https://github.com/derson26/personal_management/issues/128)) ([dfcbb46](https://github.com/derson26/personal_management/commit/dfcbb46712d62e2d4d9615ee1ff342f80235baf6))
+
 # [0.108.0](https://github.com/derson26/personal_management/compare/v0.107.0...v0.108.0) (2026-12-16)
 
 
