@@ -1,3 +1,10 @@
+## [0.110.1](https://github.com/derson26/personal_management/compare/v0.110.0...v0.110.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **menu:** alinhar Ver, Inserir e Lembrete em colunas no menu Finanças ([#130](https://github.com/derson26/personal_management/issues/130)) ([d4c1714](https://github.com/derson26/personal_management/commit/d4c1714369ac38f4e13e40b242e4fea805b20b0c))
+
 # [0.110.0](https://github.com/derson26/personal_management/compare/v0.109.0...v0.110.0) (2026-12-16)
 
 
