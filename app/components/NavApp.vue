@@ -188,7 +188,7 @@ function escolherLingua(nova: Lingua) {
           <span class="menu__seta" :class="{ 'menu__seta--aberta': submenu === 'seccoes' }" aria-hidden="true">▾</span>
         </button>
 
-        <div v-if="submenu === 'seccoes'" class="menu__submenu">
+        <div v-if="submenu === 'seccoes'" class="menu__submenu menu__submenu--seccoes" data-testid="menu-seccoes">
           <template v-for="seccao in seccoes" :key="seccao.to">
           <div class="menu__seccao">
             <NuxtLink

@@ -155,3 +155,31 @@ for (const largura of [320, 375, 768, 1280]) {
     expect(problemas).toEqual([])
   })
 }
+
+for (const largura of [320, 390, 1280]) {
+  test(`menu «Finanças» a ${largura}px: Ver, Inserir e Lembrete alinhados em coluna`, async ({ page }) => {
+    await page.setViewportSize({ width: largura, height: 900 })
+    await page.goto('/')
+    await page.waitForLoadState('networkidle')
+    await page.locator('.topo__botao').click()
+    await page.locator('#menu-principal').getByTestId('menu-ver-inserir').click()
+    const caixas = await page.evaluate(() => {
+      const caixa = (el: Element) => {
+        const r = el.getBoundingClientRect()
+        return { left: Math.round(r.left), right: Math.round(r.right), width: Math.round(r.width) }
+      }
+      const seccoes = [...document.querySelectorAll('#menu-principal .menu__seccao')]
+      return {
+        ver: seccoes.map((s) => caixa(s.querySelector('.menu__ver')!)),
+        inserir: seccoes.map((s) => caixa(s.querySelector('.menu__inserir:not(.menu__ver)')!)),
+        lembrete: caixa(document.querySelector('#menu-principal [data-testid="menu-lembrete"]')!),
+      }
+    })
+    // Todos os «Ver» com a mesma posição e largura; o mesmo nos «Inserir».
+    expect(new Set(caixas.ver.map((c) => JSON.stringify(c))).size).toBe(1)
+    expect(new Set(caixas.inserir.map((c) => JSON.stringify(c))).size).toBe(1)
+    // O «Lembrete» começa no «Ver» e acaba no «Inserir».
+    expect(caixas.lembrete.left).toBe(caixas.ver[0]!.left)
+    expect(caixas.lembrete.right).toBe(caixas.inserir[0]!.right)
+  })
+}
