@@ -327,6 +327,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'contas.valorAtualSigla': 'Valeur actuelle du portefeuille ({sigla})',
   'contas.atualizarValorInvestido': 'Mettre à jour le portefeuille d\'investissement',
   'contas.montanteInvestir': 'Montant à investir ({sigla})',
+  'contas.disponivelInvestir': 'Montant net disponible à investir : {valor}',
   'contas.descricaoInvestir': 'Ce montant est retiré du solde liquide et ajouté au portefeuille d\'investissement.',
   'contas.valorResgatar': 'Montant à retirer ({sigla})',
   'contas.maximoResgate': 'Maximum : {valor}.',

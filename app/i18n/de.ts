@@ -329,6 +329,7 @@ export const de: Record<ChaveMensagem, string> = {
   'contas.valorAtualSigla': 'Aktueller Portfoliowert ({sigla})',
   'contas.atualizarValorInvestido': 'Anlageportfolio aktualisieren',
   'contas.montanteInvestir': 'Zu investierender Betrag ({sigla})',
+  'contas.disponivelInvestir': 'Netto verfügbar zum Investieren: {valor}',
   'contas.descricaoInvestir': 'Dieser Betrag wird vom liquiden Saldo abgezogen und dem Anlageportfolio hinzugefügt.',
   'contas.valorResgatar': 'Einzulösender Betrag ({sigla})',
   'contas.maximoResgate': 'Maximum: {valor}.',

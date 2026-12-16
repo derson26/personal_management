@@ -2039,6 +2039,14 @@ optgroup {
   color: var(--erro);
 }
 
+/* Modal «Atualizar carteira de investimento»: líquido disponível para investir. */
+.disponivel-investir {
+  display: block;
+  margin-top: 0.35rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Tabela com bordas em cada célula (resumo por categoria e conversão). */
 .tabela--painel {
   border: 1px solid var(--borda);

@@ -332,6 +332,7 @@ export const pt = {
   'contas.valorAtualSigla': 'Valor atual da carteira ({sigla})',
   'contas.atualizarValorInvestido': 'Atualizar carteira de investimento',
   'contas.montanteInvestir': 'Montante a investir ({sigla})',
+  'contas.disponivelInvestir': 'Valor líquido disponível para investir: {valor}',
   'contas.descricaoInvestir': 'Este valor é retirado do valor líquido e acrescentado à carteira de investimento.',
   'contas.valorResgatar': 'Valor a resgatar ({sigla})',
   'contas.maximoResgate': 'Máximo: {valor}.',
