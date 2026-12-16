@@ -233,6 +233,30 @@ code {
   color: var(--texto);
 }
 
+/* Gastos: botão «Lembrete» numa linha própria, por baixo de Ver / Inserir. */
+.menu__seccao-extra {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 0 0.35rem;
+}
+
+/* N.º de lembretes do plano ativo (badge no botão «Lembrete»). */
+.menu__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.3rem;
+  margin-left: 0.15rem;
+  border-radius: 999px;
+  background: var(--erro);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
 /* Desafios não têm Inserir: lugar vazio, para o «Ver» ficar alinhado com os outros. */
 .menu__inserir--vazio {
   visibility: hidden;
@@ -2037,6 +2061,49 @@ optgroup {
 
 .tom--negativo {
   color: var(--erro);
+}
+
+/* Lembretes de gastos (/gastos/lembretes). */
+.lembretes__topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.lembrete__data {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.lembrete__quando {
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--borda);
+  color: var(--texto-fraco);
+  font-size: 0.72rem;
+}
+
+.lembrete__quando--hoje {
+  color: #fff;
+  background: var(--erro);
+  border-color: var(--erro);
+}
+
+.lembrete__quando--breve {
+  color: #fcd34d;
+  border-color: rgba(252, 211, 77, 0.5);
+}
+
+.lembrete__quando--passou {
+  opacity: 0.7;
+}
+
+.lembrete--edicao {
+  outline: 2px solid var(--primaria);
 }
 
 /* Modal «Atualizar carteira de investimento»: líquido disponível para investir. */

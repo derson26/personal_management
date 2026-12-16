@@ -121,7 +121,7 @@ into `main`.
   - `app/middleware/entrar.global.ts` - bloqueio de sessão (verifica se a BD está
     encriptada via o worker).
   - `app/assets/css/main.css` - tema escuro (registado em `nuxt.config.ts` `css`).
-- `db/schema.sql` - tabelas + triggers (9 tabelas). Aplicado pelo worker.
+- `db/schema.sql` - tabelas + triggers. Aplicado pelo worker.
 - `scripts/generate-icons.mjs` - regenera os ícones PWA (Node puro).
 - **Guia «passo a passo» da Informação** (`app/pages/informacao.vue`): cada item de
   «Como utilizar» tem um botão **Ver passo a passo** (`ver-passos-<id>`) que abre o
@@ -600,6 +600,24 @@ into `main`.
   (`.item__autor`); em `/gastos` e `/rendimentos` segue-se a data
   (`formatarDataHoraUtc`, hora local: «Inserido por: Ana · 16/11/2026 14:32»). Os
   registos antigos não mostram autor nem data.
+- **Lembretes de gastos** (`/gastos/lembretes`, `app/pages/gastos/lembretes.vue`; menu
+  Finanças › Gastos › **🔔 Lembrete**, `menu-lembrete`, numa linha própria por baixo
+  de Ver/Inserir, `.menu__seccao-extra`): avisos de gastos fixos (débitos,
+  pagamentos) com a **data do lembrete**, para o utilizador ver quando acontecem.
+  Tabela `Lembrete_Gasto` (migração `migrarLembreteGasto`, recurso `lembretes-gasto`,
+  com `inserido_por`/`inserido_em`): plano (`mes_ano` + `sigla_da_moeda`), tipo,
+  subtipo, valor, descrição e `data` (obrigatória). **Não mexem em saldos** nem no
+  disponível do plano. O formulário é o do Inserir gasto **sem a conta** (qualquer
+  plano; por omissão o Ativo da moeda) com o botão **Inserir lembrete**
+  (`inserir-lembrete`); por baixo, os lembretes do plano escolhido
+  (`lembrete`, pela data, com «Hoje»/«Faltam N dias»/«Há N dias» e o total) com
+  Editar (`?id=`) e **Excluir** (`excluir-lembrete`). O servidor valida o plano e a
+  data (`normalizarLembrete` em `app/db/lembretes.ts`). **Plano novo**: ao criar um
+  plano, `transferirLembretes` copia para ele os lembretes do plano anterior (por mês)
+  da mesma moeda, com a data no mês novo (`somarMeses`: mesmo dia, limitado ao fim do
+  mês); os que já não servem excluem-se. Apagar o plano apaga-os (`cascata`).
+  **Badge** (`.menu__badge`): o n.º de lembretes dos planos Ativos aparece no botão
+  Lembrete (`menu-lembrete-badge`) e no Finanças (`menu-financas-badge`), só se > 0.
 - **Filtros de `/gastos`**: mês, conta, tipo e **subtipo** (`SUBTIPOS_DE_GASTO`:
   Habitação, Alimentação, ...; filtro `subtipo` do recurso `gastos`).
 - **Ver gasto / rendimento** (`/gastos`, `/rendimentos`): cada card tem **Ver**, Editar

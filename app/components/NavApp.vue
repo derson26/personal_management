@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { LINGUAS, type ChaveMensagem, type Lingua } from '~/i18n'
+import type { LembreteGasto, Plano } from '~/types/dominio'
 
 type Seccao = { rotulo: ChaveMensagem; to: string; icone: string }
 
@@ -8,19 +9,19 @@ const route = useRoute()
 
 // Submenu "Finanças": cada secção abre o Ver e, ao lado, tem o atalho
 // «＋ Inserir» (os Desafios veem-se e inserem-se na mesma página).
-type SeccaoDados = Seccao & { inserir?: string }
+type SeccaoDados = Seccao & { inserir?: string; lembrete?: string }
 const seccoes: SeccaoDados[] = [
   { rotulo: 'nav.plano', to: '/planos', inserir: '/planos/inserir', icone: '📅' },
   { rotulo: 'nav.contas', to: '/contas', inserir: '/contas/inserir', icone: '🏦' },
   { rotulo: 'nav.rendimentos', to: '/rendimentos', inserir: '/rendimentos/inserir', icone: '💰' },
-  { rotulo: 'nav.gastos', to: '/gastos', inserir: '/gastos/inserir', icone: '💸' },
+  { rotulo: 'nav.gastos', to: '/gastos', inserir: '/gastos/inserir', lembrete: '/gastos/lembretes', icone: '💸' },
   { rotulo: 'nav.cambios', to: '/cambios', inserir: '/cambios/inserir', icone: '💱' },
   { rotulo: 'nav.desafios', to: '/desafios', icone: '🎯' },
 ]
 
-/** Ativa a secção (Ver) só fora do Inserir dela; o «＋ Inserir» fica ativo no Inserir. */
+/** Ativa a secção (Ver) só fora do Inserir/Lembrete dela; esses botões ficam ativos nas suas páginas. */
 function verAtivo(s: SeccaoDados): boolean {
-  return estaAtiva(s.to) && !(s.inserir && estaAtiva(s.inserir))
+  return estaAtiva(s.to) && !(s.inserir && estaAtiva(s.inserir)) && !(s.lembrete && estaAtiva(s.lembrete))
 }
 
 // Submenu "Conta" (ligações; o botão "Terminar sessão" é adicionado no template).
@@ -33,6 +34,18 @@ const seguranca: Seccao[] = [
 const { conta, espaco, ehAdmin, sair: terminarSessao } = useConta()
 /** Sem sessão, o menu mostra só o idioma e a Informação. */
 const comSessao = computed(() => !!conta.value)
+
+/**
+ * Badge do botão «Lembrete» (Finanças › Gastos): n.º de lembretes de gastos dos
+ * planos Ativos (um por moeda).
+ */
+const { data: lembretesGasto } = useDados<LembreteGasto>('lembretes-gasto')
+const { data: planosNav } = useDados<Plano>('planos')
+const numeroLembretes = computed(() => {
+  if (!comSessao.value) return 0
+  const ativos = new Set((planosNav.value ?? []).filter((p) => p.estado === 'Ativo').map((p) => p.id_plano))
+  return (lembretesGasto.value ?? []).filter((l) => ativos.has(`${l.mes_ano}|${l.sigla_da_moeda}`)).length
+})
 
 const aberto = ref(false)
 const topoRef = ref<HTMLElement | null>(null)
@@ -166,11 +179,18 @@ function escolherLingua(nova: Lingua) {
         >
           <span aria-hidden="true">💼</span>
           <span>{{ t('nav.financas') }}</span>
+          <span
+            v-if="numeroLembretes"
+            class="menu__badge"
+            :title="t('nav.lembretesPendentes', { n: numeroLembretes })"
+            data-testid="menu-financas-badge"
+          >{{ numeroLembretes }}</span>
           <span class="menu__seta" :class="{ 'menu__seta--aberta': submenu === 'seccoes' }" aria-hidden="true">▾</span>
         </button>
 
         <div v-if="submenu === 'seccoes'" class="menu__submenu">
-          <div v-for="seccao in seccoes" :key="seccao.to" class="menu__seccao">
+          <template v-for="seccao in seccoes" :key="seccao.to">
+          <div class="menu__seccao">
             <NuxtLink
               :to="seccao.to"
               class="menu__link"
@@ -209,6 +229,23 @@ function escolherLingua(nova: Lingua) {
               <span>{{ t('nav.inserir') }}</span>
             </span>
           </div>
+          <!-- Gastos: o terceiro botão, «Lembrete» (com o n.º de lembretes do plano
+               ativo), numa linha própria por baixo de Ver / Inserir. -->
+          <div v-if="seccao.lembrete" class="menu__seccao-extra">
+            <NuxtLink
+              :to="seccao.lembrete"
+              class="menu__inserir menu__lembrete"
+              :class="{ 'menu__inserir--ativo': estaAtiva(seccao.lembrete) }"
+              :aria-label="numeroLembretes ? `${t('nav.lembrete')}: ${t('nav.lembretesPendentes', { n: numeroLembretes })}` : t('nav.lembrete')"
+              data-testid="menu-lembrete"
+              @click="fecharTudo"
+            >
+              <span aria-hidden="true">🔔</span>
+              <span>{{ t('nav.lembrete') }}</span>
+              <span v-if="numeroLembretes" class="menu__badge" data-testid="menu-lembrete-badge">{{ numeroLembretes }}</span>
+            </NuxtLink>
+          </div>
+          </template>
         </div>
 
         <!-- Segurança (submenu) -->

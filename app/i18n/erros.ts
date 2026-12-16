@@ -16,6 +16,8 @@ export const MAPA_ERROS: Record<string, ChaveMensagem> = {
   'Não podes criar um plano com data anterior ao plano ativo': 'erros.planoAnteriorAtivo',
   'Conta não encontrada': 'erros.contaNaoEncontrada',
   'Saldo insuficiente': 'erros.saldoInsuficiente',
+  'Escolhe o plano do lembrete.': 'erros.lembretePlano',
+  'Indica a data do lembrete.': 'erros.lembreteData',
   'Este registo tem dados associados. Apaga primeiro os registos que dependem dele.':
     'erros.registoAssociado',
   'Registo não encontrado': 'erros.registoNaoEncontrado',

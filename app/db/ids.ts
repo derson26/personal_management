@@ -21,6 +21,7 @@ export const ESPACAMENTO = 1_000_000
 export const TABELAS_AUTOINCREMENT = [
   'Percentagem_Plano',
   'Reforco_Plano',
+  'Lembrete_Gasto',
   'Taxa_Cambio',
   'Conta',
   'Gasto',

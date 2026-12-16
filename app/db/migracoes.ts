@@ -322,6 +322,26 @@ export function migrarReforcoPlano(db: Database): void {
   `)
 }
 
+/** Lembretes de gastos (tabela nova). */
+export function migrarLembreteGasto(db: Database): void {
+  db.run(`
+CREATE TABLE IF NOT EXISTS Lembrete_Gasto (
+  id_lembrete INTEGER PRIMARY KEY AUTOINCREMENT,
+  mes_ano TEXT NOT NULL,
+  moeda TEXT NOT NULL,
+  sigla_da_moeda TEXT NOT NULL,
+  tipo_de_gasto TEXT NOT NULL CHECK (tipo_de_gasto IN ('Necessidade', 'Lazer', 'Poupanca')),
+  subtipo TEXT NOT NULL,
+  valor INTEGER NOT NULL CHECK (valor > 0),
+  descricao TEXT NOT NULL,
+  data TEXT NOT NULL CHECK (data GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  inserido_por TEXT,
+  inserido_em TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_lembrete_gasto_plano ON Lembrete_Gasto(mes_ano, sigla_da_moeda);
+  `)
+}
+
 /** Taxas de câmbio da análise integrada (tabela nova). */
 export function migrarTaxaCambio(db: Database): void {
   db.run(`
@@ -483,6 +503,7 @@ export function garantirSchemaSync(db: Database, schemaSql: string): boolean {
   migrarTipoCarteira(db)
   migrarReforcoPlano(db)
   migrarTaxaCambio(db)
+  migrarLembreteGasto(db)
   migrarEstrategiaPosicao(db)
   migrarMoedaPosicao(db)
   migrarCapitalizacaoPosicao(db)
