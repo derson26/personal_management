@@ -1,3 +1,10 @@
+## [0.110.2](https://github.com/derson26/personal_management/compare/v0.110.1...v0.110.2) (2026-12-17)
+
+
+### Bug Fixes
+
+* **menu:** risco a separar cada entrada do menu e cada secção do Finanças ([#131](https://github.com/derson26/personal_management/issues/131)) ([f5f8965](https://github.com/derson26/personal_management/commit/f5f89652444a1e1fe6f1b97d4901e4e4c7f83eb8))
+
 ## [0.110.1](https://github.com/derson26/personal_management/compare/v0.110.0...v0.110.1) (2026-12-16)
 
 
