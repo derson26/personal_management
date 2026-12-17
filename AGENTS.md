@@ -606,6 +606,8 @@ into `main`.
   categoria.
 - **Rendimentos** (`/rendimentos`): o rodapé de cada rendimento mostra a conta onde
   foi creditado («Creditado em: nome · IBAN/ID»).
+  A repartição de cada rendimento (e do transferido) por Necessidades, Lazer e
+  Poupança (`.subdivisao--direita`) fica alinhada à direita do cartão.
 - **Quem inseriu** (gastos e rendimentos): `Gasto.inserido_por`/`Rendimento.inserido_por`
   (migração `migrarInseridoPor`) guardam o nome (ou, sem nome, o email) da conta que
   criou o registo, e `inserido_em` a data/hora da inserção (UTC, `datetime('now')`).
