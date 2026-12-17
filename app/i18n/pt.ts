@@ -1003,6 +1003,8 @@ export const pt = {
   'planos.erroJaExiste': 'Já existe um plano de {mes} em {moeda}.',
   'erros.planoDuplicado': 'Já existe um plano neste mês nesta moeda.',
   'erros.moedaConta': 'A moeda tem de ser a da conta escolhida.',
+  'erros.refeicaoAlimentacao': 'As contas Refeição só aceitam gastos do subtipo Alimentação.',
+  'gastos.subtipoRefeicao': 'A conta Refeição é só para alimentação: o subtipo é sempre Alimentação.',
   'comum.semContaNaMoeda': 'Não tens contas em {moeda}. Cria uma conta nessa moeda:',
   'erros.moedaAcao': 'Moeda da ação inválida.',
   'erros.contaComMovimentos': 'Esta conta tem movimentos (transferências, débitos, gastos, rendimentos, ...) e não pode ser apagada.',

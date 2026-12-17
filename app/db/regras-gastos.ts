@@ -17,6 +17,9 @@
  * precisa de fundo de maneio (como em /planos/reforcar): saldo das contas à Ordem
  * e carteiras físicas na moeda do plano − reforços que o plano já tem.
  *
+ * **Contas Refeição**: os cartões de refeição são só para alimentação, por isso
+ * um gasto numa conta Refeição só é aceite com o subtipo «Alimentação».
+ *
  * O orçamento vem de `calcularPlanos` (o mesmo cálculo que o painel mostra).
  * Como o rendimento transferido depende de todos os planos anteriores, a regra
  * corre depois de gravar, numa transação: se a categoria ficar negativa (e
@@ -24,6 +27,7 @@
  */
 import type { Conta, Gasto, Movimento, PercentagensPlano, Plano, Rendimento } from '../types/dominio'
 import { calcularPlanos, transferenciasPoupancaPorMes, type ResumoPlano } from '../utils/plano'
+import { SUBTIPO_GASTO_REFEICAO } from '../utils/dominio'
 import { ErroRecurso, type ContextoBD, type Linha } from './repositorio'
 import { reforcarCategoria } from './regras-plano'
 
@@ -33,6 +37,7 @@ export const ERRO_SEM_DISPONIVEL = 'O gasto excede o valor disponível no plano.
 export const ERRO_SEM_FUNDOS_REFORCO = 'Não tens fundos suficientes para o reforço adicional deste gasto.'
 export const ERRO_REFORCO_CATEGORIA = 'Só se reforçam as categorias Necessidade e Lazer.'
 export const ERRO_MOEDA_CONTA = 'A moeda tem de ser a da conta escolhida.'
+export const ERRO_REFEICAO_ALIMENTACAO = 'As contas Refeição só aceitam gastos do subtipo Alimentação.'
 
 /** Orçamento de todos os planos do espaço (o mesmo cálculo do painel). */
 export function resumosDoEspaco(ctx: ContextoBD): Record<string, ResumoPlano> {
@@ -97,6 +102,15 @@ export function comRegrasDeGasto<T>(
   const sigla = siglaDaConta(ctx, corpo.id_conta ?? atual?.id_conta)
   const siglaGasto = corpo.sigla_da_moeda ?? atual?.sigla_da_moeda
   if (sigla && siglaGasto !== undefined && siglaGasto !== sigla) throw new ErroRecurso(ERRO_MOEDA_CONTA)
+
+  // Os cartões das contas Refeição são só para alimentação.
+  const conta = ctx.consultar('SELECT tipo_de_conta FROM Conta WHERE id_conta = ?', [
+    Number(corpo.id_conta ?? atual?.id_conta),
+  ])[0]
+  const subtipo = corpo.subtipo ?? atual?.subtipo
+  if (conta?.tipo_de_conta === 'Refeição' && subtipo !== SUBTIPO_GASTO_REFEICAO) {
+    throw new ErroRecurso(ERRO_REFEICAO_ALIMENTACAO)
+  }
 
   const plano = ctx.consultar('SELECT estado FROM Plano WHERE mes_ano = ? AND sigla_da_moeda = ?', [mesAno, sigla])[0]
   if (!plano || plano.estado !== 'Ativo') throw new ErroRecurso(ERRO_SEM_PLANO_ATIVO)

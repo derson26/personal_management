@@ -988,6 +988,8 @@ export const en: Record<ChaveMensagem, string> = {
   'planos.erroJaExiste': 'There is already a plan for {mes} in {moeda}.',
   'erros.planoDuplicado': 'There is already a plan for this month in this currency.',
   'erros.moedaConta': 'The currency must be the chosen account\'s currency.',
+  'erros.refeicaoAlimentacao': 'Meal accounts only accept expenses with the Food subtype.',
+  'gastos.subtipoRefeicao': 'The meal account is for food only: the subtype is always Food.',
   'comum.semContaNaMoeda': 'You have no accounts in {moeda}. Create an account in that currency:',
   'erros.moedaAcao': 'Invalid share currency.',
   'erros.contaComMovimentos': 'This account has transactions (transfers, debits, expenses, income, ...) and cannot be deleted.',
