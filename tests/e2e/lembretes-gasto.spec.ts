@@ -1,4 +1,4 @@
-import { expect, test } from './ajudantes'
+import { expect, test, textoDoPdf } from './ajudantes'
 
 test('lembretes de gastos: inserir, badge no menu, passam para o plano novo e excluem-se', async ({ page }) => {
   await page.goto('/')
@@ -29,6 +29,16 @@ test('lembretes de gastos: inserir, badge no menu, passam para o plano novo e ex
   await expect(item.getByTestId('lembrete-data')).toHaveText('08/11/2026')
   await expect(item.getByTestId('lembrete-valor')).toContainText('650,00')
   await expect(page.getByTestId('lembretes-total')).toContainText('650,00')
+
+  // PDF dos lembretes do plano: Descarregar, Imprimir e Enviar por email.
+  const lista = page.getByTestId('lembretes-lista')
+  await lista.getByTestId('pdf-menu').click()
+  await expect(lista.getByTestId('pdf-imprimir')).toBeEnabled()
+  await expect(lista.getByTestId('pdf-email')).toBeVisible()
+  const pdf = await textoDoPdf(page, lista.getByTestId('pdf-descarregar'))
+  for (const texto of ['Lembretes de gastos', 'Novembro 2026 (EUR)', 'Renda da casa', '08/11/2026', '650,00 EUR', 'Total']) {
+    expect(pdf).toContain(texto)
+  }
 
   // Badge com o n.º de lembretes do plano ativo.
   await page.locator('.topo__botao').click()

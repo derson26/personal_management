@@ -626,6 +626,13 @@ into `main`.
   mês); os que já não servem excluem-se. Apagar o plano apaga-os (`cascata`).
   **Badge** (`.menu__badge`): o n.º de lembretes dos planos Ativos aparece no botão
   Lembrete (`menu-lembrete-badge`) e no Finanças (`menu-financas-badge`), só se > 0.
+  **PDF** (`BotoesPdf recolhido` no cabeçalho da lista, menu «⋯»: Descarregar PDF,
+  Imprimir e Enviar por email; desativado sem lembretes): `gerarPdfLembretes` em
+  `app/utils/pdf-lembretes.ts` (`criarPdfPainel`) com os lembretes do plano
+  escolhido — cartões Total (com o n.º) e Próximo lembrete, e a tabela pela data
+  (data, quando, descrição, tipo com a bolinha da cor da categoria, subtipo, valor e
+  o total). As datas («Hoje», «Faltam N dias», …) vêm de `quandoLembrete` em
+  `app/utils/lembretes.ts`, partilhado com o ecrã.
 - **Filtros de `/gastos`**: mês, conta, tipo e **subtipo** (`SUBTIPOS_DE_GASTO`:
   Habitação, Alimentação, ...; filtro `subtipo` do recurso `gastos`).
 - **Ver gasto / rendimento** (`/gastos`, `/rendimentos`): cada card tem **Ver**, Editar

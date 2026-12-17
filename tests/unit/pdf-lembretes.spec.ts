@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest'
+import { PDFDocument } from 'pdf-lib'
+import type { LembreteGasto } from '../../app/types/dominio'
+import { diasAte, ordenarLembretes, proximoLembrete, quandoLembrete } from '../../app/utils/lembretes'
+import { gerarPdfLembretes } from '../../app/utils/pdf-lembretes'
+
+function lembrete(campos: Partial<LembreteGasto>): LembreteGasto {
+  return {
+    id_lembrete: 1,
+    mes_ano: '12-2026',
+    moeda: 'Euro',
+    sigla_da_moeda: 'EUR',
+    tipo_de_gasto: 'Necessidade',
+    subtipo: 'Habitação',
+    valor: 65000,
+    descricao: 'Renda',
+    data: '2026-12-08',
+    ...campos,
+  }
+}
+
+describe('lembretes: datas e PDF', () => {
+  const hoje = '2026-12-17'
+
+  it('diz quanto falta para cada lembrete', () => {
+    expect(diasAte('2026-12-20', hoje)).toBe(3)
+    expect(quandoLembrete('2026-12-17', hoje)).toEqual({ texto: 'Hoje', estado: 'hoje' })
+    expect(quandoLembrete('2026-12-18', hoje).texto).toBe('Amanhã')
+    expect(quandoLembrete('2026-12-20', hoje)).toEqual({ texto: 'Faltam 3 dias', estado: 'breve' })
+    expect(quandoLembrete('2026-12-31', hoje).estado).toBe('futuro')
+    expect(quandoLembrete('2026-12-16', hoje).texto).toBe('Ontem')
+    expect(quandoLembrete('2026-12-08', hoje)).toEqual({ texto: 'Há 9 dias', estado: 'passou' })
+  })
+
+  it('ordena pela data e encontra o próximo', () => {
+    const lista = [
+      lembrete({ id_lembrete: 1, data: '2026-12-31', descricao: 'Ginásio' }),
+      lembrete({ id_lembrete: 2, data: '2026-12-08', descricao: 'Renda' }),
+      lembrete({ id_lembrete: 3, data: '2026-12-20', descricao: 'Internet' }),
+    ]
+    expect(ordenarLembretes(lista).map((l) => l.descricao)).toEqual(['Renda', 'Internet', 'Ginásio'])
+    expect(proximoLembrete(lista, hoje)?.descricao).toBe('Internet')
+    expect(proximoLembrete(lista, '2027-01-01')).toBeNull()
+  })
+
+  it('gera um PDF válido, com e sem lembretes', async () => {
+    const bytes = await gerarPdfLembretes({
+      plano: 'Dezembro 2026 (EUR)',
+      sigla: 'EUR',
+      lembretes: [lembrete({}), lembrete({ id_lembrete: 2, tipo_de_gasto: 'Lazer', descricao: 'Ginásio', data: '2026-12-31' })],
+      hoje,
+    })
+    const doc = await PDFDocument.load(bytes)
+    expect(doc.getPageCount()).toBe(1)
+    expect(doc.getTitle()).toBe('Lembretes de gastos')
+    const vazio = await gerarPdfLembretes({ plano: 'Dezembro 2026 (EUR)', sigla: 'EUR', lembretes: [] })
+    expect((await PDFDocument.load(vazio)).getPageCount()).toBe(1)
+  })
+})
