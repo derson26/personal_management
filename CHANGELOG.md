@@ -1,3 +1,10 @@
+# [0.111.0](https://github.com/derson26/personal_management/compare/v0.110.2...v0.111.0) (2026-12-17)
+
+
+### Features
+
+* **gastos:** PDF dos lembretes (descarregar, imprimir e enviar por email) ([#132](https://github.com/derson26/personal_management/issues/132)) ([2f0c31f](https://github.com/derson26/personal_management/commit/2f0c31fb55e063323f872c887648d88c6719ca64))
+
 ## [0.110.2](https://github.com/derson26/personal_management/compare/v0.110.1...v0.110.2) (2026-12-17)
 
 
