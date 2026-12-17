@@ -33,3 +33,35 @@ export function ordenarLembretes(lista: LembreteGasto[]): LembreteGasto[] {
 export function proximoLembrete(lista: LembreteGasto[], hoje = dataHoje()): LembreteGasto | null {
   return ordenarLembretes(lista).find((l) => diasAte(l.data, hoje) >= 0) ?? null
 }
+
+/** Filtros da lista de lembretes (vazio = todos). */
+export interface FiltrosLembretes {
+  /** Parte da descrição (ou do subtipo), sem acentos nem maiúsculas. */
+  pesquisa?: string
+  tipo?: string
+  subtipo?: string
+  /** `porVir` (hoje e depois) ou `passados`. */
+  quando?: '' | 'porVir' | 'passados'
+}
+
+function simplificar(texto: string): string {
+  return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+}
+
+/** Os lembretes que passam nos filtros (pela ordem em que vieram). */
+export function filtrarLembretes(lista: LembreteGasto[], filtros: FiltrosLembretes, hoje = dataHoje()): LembreteGasto[] {
+  const pesquisa = simplificar(filtros.pesquisa ?? '')
+  return lista.filter((l) => {
+    if (filtros.tipo && l.tipo_de_gasto !== filtros.tipo) return false
+    if (filtros.subtipo && l.subtipo !== filtros.subtipo) return false
+    if (filtros.quando === 'porVir' && diasAte(l.data, hoje) < 0) return false
+    if (filtros.quando === 'passados' && diasAte(l.data, hoje) >= 0) return false
+    if (pesquisa && !simplificar(`${l.descricao} ${l.subtipo}`).includes(pesquisa)) return false
+    return true
+  })
+}
+
+/** Há algum filtro ativo? */
+export function temFiltrosLembretes(filtros: FiltrosLembretes): boolean {
+  return !!(filtros.pesquisa?.trim() || filtros.tipo || filtros.subtipo || filtros.quando)
+}

@@ -67,6 +67,13 @@ function fecharTudo() {
   submenu.value = ''
 }
 
+// Com o menu aberto, a página por trás fica escurecida (foco no menu). Sem
+// `useBloquearScroll`: o `overflow: hidden` no body cortava o menu (absoluto) à
+// altura do conteúdo; o menu tem `overscroll-behavior: contain`.
+function aoTeclar(evento: KeyboardEvent) {
+  if (evento.key === 'Escape' && aberto.value) fecharTudo()
+}
+
 // Fechar o painel sempre que muda de página.
 watch(() => route.fullPath, fecharTudo)
 
@@ -79,10 +86,12 @@ function aoClicarFora(evento: MouseEvent) {
 
 onMounted(() => {
   document.addEventListener('click', aoClicarFora)
+  document.addEventListener('keydown', aoTeclar)
 })
 
 onUnmounted(() => {
   document.removeEventListener('click', aoClicarFora)
+  document.removeEventListener('keydown', aoTeclar)
 })
 
 function estaAtiva(to: string): boolean {
@@ -311,4 +320,9 @@ function escolherLingua(nova: Lingua) {
       </nav>
     </div>
   </header>
+  <!-- Fundo escuro por trás do menu aberto: irmão do cabeçalho (no mesmo contexto
+       de empilhamento), para ficar por baixo da barra superior e do menu. -->
+  <Transition name="menu-escuro">
+    <div v-if="aberto" class="menu-escuro" data-testid="menu-fundo-escuro" aria-hidden="true" />
+  </Transition>
 </template>

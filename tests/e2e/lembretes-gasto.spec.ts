@@ -40,6 +40,33 @@ test('lembretes de gastos: inserir, badge no menu, passam para o plano novo e ex
     expect(pdf).toContain(texto)
   }
 
+  // Filtros: pesquisa, tipo, subtipo e quando; a lista e o total seguem-nos.
+  await page.locator('#lembrete-data').fill('2026-11-20')
+  await page.locator('#lembrete-tipo').selectOption('Lazer')
+  await page.locator('#lembrete-subtipo').selectOption('Comunicação e Subscrição')
+  await page.locator('#lembrete-valor').fill('35')
+  await page.locator('#lembrete-descricao').fill('Ginásio')
+  await page.getByTestId('inserir-lembrete').click()
+  await expect(item).toHaveCount(2)
+  await expect(page.getByTestId('lembretes-filtros')).toBeVisible()
+  await page.locator('#filtro-lembrete-pesquisa').fill('ginasio')
+  await expect(item).toHaveCount(1)
+  await expect(item).toContainText('Ginásio')
+  await expect(page.getByTestId('lembretes-filtrados')).toHaveText('1 de 2 lembretes')
+  await expect(page.getByTestId('lembretes-total')).toContainText('35,00')
+  await page.locator('#filtro-lembrete-pesquisa').fill('')
+  await page.locator('#filtro-lembrete-tipo').selectOption('Necessidade')
+  await expect(item).toHaveCount(1)
+  await expect(item).toContainText('Renda da casa')
+  await page.locator('#filtro-lembrete-subtipo').selectOption('Comunicação e Subscrição')
+  await expect(page.getByTestId('lembretes-sem-resultados')).toBeVisible()
+  await page.getByTestId('limpar-filtros-lembretes').click()
+  await expect(item).toHaveCount(2)
+  await expect(page.getByTestId('lembretes-filtrados')).toHaveCount(0)
+  await page.getByTestId(`excluir-lembrete`).nth(1).click()
+  await page.locator('.modal').getByRole('button', { name: 'Confirmar' }).click()
+  await expect(item).toHaveCount(1)
+
   // Badge com o n.º de lembretes do plano ativo.
   await page.locator('.topo__botao').click()
   await expect(menu.getByTestId('menu-financas-badge')).toHaveText('1')
