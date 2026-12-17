@@ -1071,9 +1071,34 @@ optgroup {
   border-top: 1px dashed var(--borda);
 }
 
-/* Repartição dos rendimentos: valores à direita do cartão. */
-.subdivisao--direita {
-  justify-content: flex-end;
+/*
+ * Repartição dos rendimentos: uma linha por categoria — categoria à esquerda,
+ * percentagem ao meio e valor à direita (colunas alinhadas entre as linhas).
+ */
+.subdivisao--linhas {
+  display: grid;
+  grid-template-columns: max-content 1fr max-content;
+  align-items: center;
+  gap: 0.3rem 0.75rem;
+}
+
+.subdivisao--linhas .subdivisao__item {
+  display: contents;
+}
+
+.subdivisao--linhas .subdivisao__item > .badge {
+  justify-self: start;
+}
+
+.subdivisao--linhas .subdivisao__meta {
+  justify-self: center;
+  font-size: 0.85rem;
+}
+
+.subdivisao--linhas .subdivisao__valor {
+  justify-self: end;
+  font-size: 0.85rem;
+  white-space: nowrap;
 }
 
 .subdivisao__item {
