@@ -227,7 +227,7 @@ const nomePdf = computed(() =>
       <p class="fraco">{{ t('gastos.semGastosAnalise') }}</p>
     </section>
     <template v-else>
-      <PainelIndicadores :cartoes="indicadores" :compacto="compacto" />
+      <PainelIndicadores :cartoes="indicadores" :compacto="compacto" :valor-direita="compacto" />
 
       <BarraCategorias v-if="pagina !== 'painel'" :partes="partesBarra" :rotulo="t('gastos.totalPorTipo')" prefixo="gastos-barra" />
 

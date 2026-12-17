@@ -551,7 +551,10 @@ into `main`.
   subtipo a toda a largura); indicadores compactos (`indicadoresGastos(...,
   compacto)`: Total gasto com o N.º; Necessidades e Lazer com a % e, com um plano, o
   **Disponível**; Poupança só com gastos dela — média, maior gasto, orçado e n.º por
-  categoria ficam na Análise); `BarraCategorias prefixo="gastos-barra"` (gastos por
+  categoria ficam na Análise; nos cartões das categorias o valor fica à direita,
+  na linha do rótulo — `PainelIndicadores valor-direita`,
+  `.painel-indicadores--valor-direita`; se não couber passa inteiro para baixo);
+  `BarraCategorias prefixo="gastos-barra"` (gastos por
   categoria); «Gastos por plano» (Plano, N.º, Total) só com «Todos os planos»; sem
   «Total por tipo»/«Total por subtipo»; a lista só mostra o total com um filtro
   (`gastos.totalFiltrado`, `gastos-total`); subtítulo só com a moeda e PDF no menu
