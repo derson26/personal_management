@@ -1,3 +1,10 @@
+# [0.112.0](https://github.com/derson26/personal_management/compare/v0.111.0...v0.112.0) (2026-12-17)
+
+
+### Features
+
+* **gastos:** filtros nos lembretes e fundo escuro por trás do menu ([#133](https://github.com/derson26/personal_management/issues/133)) ([e2607a2](https://github.com/derson26/personal_management/commit/e2607a29d5875a924f20a9d4a783594653945351))
+
 # [0.111.0](https://github.com/derson26/personal_management/compare/v0.110.2...v0.111.0) (2026-12-17)
 
 
