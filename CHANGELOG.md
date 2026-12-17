@@ -1,3 +1,10 @@
+# [0.113.0](https://github.com/derson26/personal_management/compare/v0.112.0...v0.113.0) (2026-12-17)
+
+
+### Features
+
+* **gastos:** contas Refeição só aceitam gastos do subtipo Alimentação ([#137](https://github.com/derson26/personal_management/issues/137)) ([d6d7ff9](https://github.com/derson26/personal_management/commit/d6d7ff9d7af6d7795333c3fa349cea309f6902f1))
+
 # [0.112.0](https://github.com/derson26/personal_management/compare/v0.111.0...v0.112.0) (2026-12-17)
 
 
