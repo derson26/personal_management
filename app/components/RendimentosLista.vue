@@ -332,7 +332,7 @@ async function apagar(rendimento: Rendimento) {
         <span class="item__valor item__valor--credito">
           {{ formatarDinheiro(linha.valor, linha.sigla) }}
         </span>
-        <div v-if="linha.subdivisao.length" class="subdivisao">
+        <div v-if="linha.subdivisao.length" class="subdivisao subdivisao--direita">
           <span v-for="c in linha.subdivisao" :key="c.rotulo" class="subdivisao__item">
             <span class="badge" :class="c.classe">{{ c.rotulo }}</span>
             <span class="subdivisao__meta">{{ formatarPercentagem(c.percentagem) }}</span>
@@ -371,7 +371,7 @@ async function apagar(rendimento: Rendimento) {
           </button>
         </div>
 
-        <div v-if="subdivisoes[rendimento.id_rendimento]" class="subdivisao">
+        <div v-if="subdivisoes[rendimento.id_rendimento]" class="subdivisao subdivisao--direita">
           <span
             v-for="c in subdivisoes[rendimento.id_rendimento]"
             :key="c.rotulo"

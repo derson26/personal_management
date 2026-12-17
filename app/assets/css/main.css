@@ -1071,6 +1071,11 @@ optgroup {
   border-top: 1px dashed var(--borda);
 }
 
+/* Repartição dos rendimentos: valores à direita do cartão. */
+.subdivisao--direita {
+  justify-content: flex-end;
+}
+
 .subdivisao__item {
   display: inline-flex;
   align-items: center;
