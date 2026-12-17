@@ -1011,6 +1011,8 @@ export const de: Record<ChaveMensagem, string> = {
   'planos.erroJaExiste': 'Für {mes} gibt es bereits einen Plan in {moeda}.',
   'erros.planoDuplicado': 'Für diesen Monat gibt es bereits einen Plan in dieser Währung.',
   'erros.moedaConta': 'Die Währung muss die des gewählten Kontos sein.',
+  'erros.refeicaoAlimentacao': 'Essenskonten akzeptieren nur Ausgaben mit dem Untertyp Lebensmittel.',
+  'gastos.subtipoRefeicao': 'Das Essenskonto ist nur für Lebensmittel: Der Untertyp ist immer Lebensmittel.',
   'comum.semContaNaMoeda': 'Du hast keine Konten in {moeda}. Lege ein Konto in dieser Währung an:',
   'erros.moedaAcao': 'Ungültige Währung der Aktie.',
   'erros.contaComMovimentos': 'Dieses Konto hat Bewegungen (Überweisungen, Belastungen, Ausgaben, Einnahmen, ...) und kann nicht gelöscht werden.',

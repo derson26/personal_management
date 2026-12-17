@@ -1015,6 +1015,8 @@ export const fr: Record<ChaveMensagem, string> = {
   'planos.erroJaExiste': 'Il existe déjà un plan pour {mes} en {moeda}.',
   'erros.planoDuplicado': 'Il existe déjà un plan pour ce mois dans cette devise.',
   'erros.moedaConta': 'La devise doit être celle du compte choisi.',
+  'erros.refeicaoAlimentacao': 'Les comptes Repas n\'acceptent que des dépenses du sous-type Alimentation.',
+  'gastos.subtipoRefeicao': 'Le compte Repas est réservé à l\'alimentation : le sous-type est toujours Alimentation.',
   'comum.semContaNaMoeda': 'Tu n’as aucun compte en {moeda}. Crée un compte dans cette devise :',
   'erros.moedaAcao': "Devise de l'action invalide.",
   'erros.contaComMovimentos': 'Ce compte a des mouvements (virements, débits, dépenses, revenus, ...) et ne peut pas être supprimé.',

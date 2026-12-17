@@ -87,6 +87,20 @@ const contaSelecionada = computed(
 )
 
 /**
+ * Subtipos que se podem escolher: numa conta Refeição só «Alimentação» (os
+ * cartões de refeição são só para alimentação; o servidor aplica a mesma regra).
+ */
+const ehContaRefeicao = computed(() => contaSelecionada.value?.tipo_de_conta === 'Refeição')
+const subtiposDeGasto = computed(() => subtiposDeGastoParaConta(contaSelecionada.value?.tipo_de_conta))
+watch(
+  subtiposDeGasto,
+  (lista) => {
+    if (!lista.includes(form.subtipo)) form.subtipo = lista[0] ?? form.subtipo
+  },
+  { immediate: true },
+)
+
+/**
  * Plano escolhido («MM-AAAA|SIGLA»): o campo do mês mostra os planos de todas as
  * moedas (há um plano por mês e por moeda). As contas que se podem escolher são
  * as da moeda desse plano.
@@ -353,10 +367,13 @@ async function guardar() {
         <div class="campo">
           <label for="gasto-subtipo">{{ t('comum.subtipo') }}</label>
           <select id="gasto-subtipo" v-model="form.subtipo">
-            <option v-for="subtipo in SUBTIPOS_DE_GASTO" :key="subtipo" :value="subtipo">
+            <option v-for="subtipo in subtiposDeGasto" :key="subtipo" :value="subtipo">
               {{ subtipo }}
             </option>
           </select>
+          <small v-if="ehContaRefeicao" class="fraco" data-testid="subtipo-refeicao">
+            {{ t('gastos.subtipoRefeicao') }}
+          </small>
         </div>
       </div>
 

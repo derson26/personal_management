@@ -255,6 +255,13 @@ into `main`.
   nada é gravado; o servidor aplica a mesma regra (`ERRO_SEM_FUNDOS_REFORCO`, fundos
   medidos antes do gasto). Os outros bloqueios (plano não ativo, sem percentagens,
   Poupança) continuam.
+  **Contas Refeição**: os cartões de refeição são só para alimentação, por isso um
+  gasto numa conta `Refeição` só aceita o subtipo **Alimentação**
+  (`SUBTIPO_GASTO_REFEICAO`, `subtiposDeGastoParaConta` em `app/utils/dominio.ts`): o
+  formulário mostra só esse subtipo (escolhido sozinho, com a explicação
+  `subtipo-refeicao`) e o servidor recusa outro (`ERRO_REFEICAO_ALIMENTACAO` em
+  `comRegrasDeGasto`, também ao editar ou mudar de conta; teste
+  `gasto-refeicao.spec.ts`).
   O formulário já **não oferece o tipo Poupança** (`TIPOS_DE_GASTO_INSERIR`); a BD
   continua a aceitá-lo, os gastos antigos de Poupança continuam visíveis e filtráveis
   e, ao editar um desses, o tipo dele mantém-se na lista. A taxa

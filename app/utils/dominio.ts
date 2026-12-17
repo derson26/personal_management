@@ -74,6 +74,17 @@ export const SUBTIPOS_DE_GASTO = [
 ] as const
 
 /**
+ * Os cartões das contas de **Refeição** são só para alimentação: os gastos
+ * numa conta Refeição só aceitam este subtipo (o formulário e o servidor).
+ */
+export const SUBTIPO_GASTO_REFEICAO = 'Alimentação'
+
+/** Subtipos de gasto que se podem escolher para uma conta deste tipo. */
+export function subtiposDeGastoParaConta(tipoDeConta: string | null | undefined): readonly string[] {
+  return tipoDeConta === 'Refeição' ? [SUBTIPO_GASTO_REFEICAO] : SUBTIPOS_DE_GASTO
+}
+
+/**
  * Tipos de rendimento do plano (repartidos por Necessidade, Lazer e Poupança).
  * Depósitos e transferências bancárias não são rendimentos: são movimentos do
  * extrato da conta (`/contas/movimentar`) e só aumentam o saldo.

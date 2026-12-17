@@ -16,6 +16,7 @@ import {
   ERRO_SEM_PLANO_ATIVO,
   ERRO_REFORCO_CATEGORIA,
   ERRO_SEM_FUNDOS_REFORCO,
+  ERRO_REFEICAO_ALIMENTACAO,
 } from '../../app/db/regras-gastos'
 
 let ctx: ContextoBD
@@ -218,6 +219,58 @@ describe('regras dos gastos face ao plano', () => {
       criarPlano('10-2026')
       expect(() => gastarComReforco('10-2026', 100, 'Poupanca', 100)).toThrow(ERRO_REFORCO_CATEGORIA)
       expect(numGastos()).toBe(0)
+    })
+  })
+
+  describe('contas Refeição', () => {
+    function contaRefeicao(): number {
+      const conta = criarRecurso(ctx, configRecurso('contas'), {
+        moeda: 'Euro',
+        sigla_da_moeda: 'EUR',
+        tipo_de_conta: 'Refeição',
+        iban_id: 'REF1',
+        valor: 50000,
+        nome: 'Cartão Refeição',
+      })
+      return Number(conta.id_conta)
+    }
+
+    function gastarNaRefeicao(idRefeicao: number, subtipo: string) {
+      const corpo = { ...corpoGasto('10-2026', 1000, 'Necessidade'), id_conta: idRefeicao, subtipo }
+      return comRegrasDeGasto(ctx, corpo, null, () => criarRecurso(ctx, configRecurso('gastos'), corpo))
+    }
+
+    it('só aceitam gastos do subtipo Alimentação', () => {
+      criarPlano('10-2026')
+      rendimento('10-2026', 100000)
+      const idRefeicao = contaRefeicao()
+      expect(() => gastarNaRefeicao(idRefeicao, 'Outros')).toThrow(ERRO_REFEICAO_ALIMENTACAO)
+      expect(() => gastarNaRefeicao(idRefeicao, 'Transporte')).toThrow(ERRO_REFEICAO_ALIMENTACAO)
+      expect(numGastos()).toBe(0)
+      gastarNaRefeicao(idRefeicao, 'Alimentação')
+      expect(numGastos()).toBe(1)
+    })
+
+    it('ao editar, recusa mudar o subtipo ou passar um gasto de outro subtipo para a Refeição', () => {
+      criarPlano('10-2026')
+      rendimento('10-2026', 100000)
+      const idRefeicao = contaRefeicao()
+      const idGasto = String(gastarNaRefeicao(idRefeicao, 'Alimentação').id_gasto)
+      const atualizar = (corpo: Record<string, unknown>) =>
+        comRegrasDeGasto(ctx, corpo, obterRecurso(ctx, configRecurso('gastos'), idGasto), () =>
+          atualizarRecurso(ctx, configRecurso('gastos'), idGasto, corpo),
+        )
+      expect(() => atualizar({ subtipo: 'Outros' })).toThrow(ERRO_REFEICAO_ALIMENTACAO)
+      atualizar({ descricao: 'Almoço' })
+
+      // Um gasto «Outros» noutra conta não pode passar para a conta Refeição.
+      const outro = gastar('10-2026', 500, 'Necessidade')
+      const idOutro = String(outro.id_gasto)
+      expect(() =>
+        comRegrasDeGasto(ctx, { id_conta: idRefeicao }, obterRecurso(ctx, configRecurso('gastos'), idOutro), () =>
+          atualizarRecurso(ctx, configRecurso('gastos'), idOutro, { id_conta: idRefeicao }),
+        ),
+      ).toThrow(ERRO_REFEICAO_ALIMENTACAO)
     })
   })
 })
