@@ -46,6 +46,13 @@ into `main`.
     dos submenus Idioma/Conta (`::before` em `.menu > * + .menu__link`) e cada secção
     do Finanças (`.menu__risco`, a toda a largura da grelha; o Lembrete fica com os
     Gastos, antes do risco). Substitui os antigos submenus «Ver» e «Inserir».
+    **Fundo escuro**: com o menu aberto, a página por trás fica quase preta
+    (`.menu-escuro`, `data-testid="menu-fundo-escuro"`, fixo, z-index 29 — abaixo
+    da barra superior; é irmão do `<header>` em `NavApp.vue`, não um Teleport, para
+    ficar no mesmo contexto de empilhamento). Clicar nele (fora do cabeçalho) ou
+    Escape fecha o menu. Sem `useBloquearScroll`: o `overflow: hidden` no body
+    cortava o menu (absoluto) à altura do conteúdo; o `.menu` tem
+    `overscroll-behavior: contain`.
   - **Um menu aberto de cada vez**: os submenus do menu principal (Idioma,
     Finanças, Conta — estado único `submenu` em `NavApp.vue`) e os menus «Ações» de
     `/contas` registam-se em `useMenuAberto(grupo, fechar)`
@@ -633,6 +640,14 @@ into `main`.
   (data, quando, descrição, tipo com a bolinha da cor da categoria, subtipo, valor e
   o total). As datas («Hoje», «Faltam N dias», …) vêm de `quandoLembrete` em
   `app/utils/lembretes.ts`, partilhado com o ecrã.
+  **Filtros** (`lembretes-filtros`, por baixo do título da lista, só com lembretes):
+  pesquisa pela descrição ou subtipo (`#filtro-lembrete-pesquisa`, sem acentos nem
+  maiúsculas), tipo (`#filtro-lembrete-tipo`), subtipo (`#filtro-lembrete-subtipo`)
+  e quando (`#filtro-lembrete-quando`: Por vir — hoje e depois — ou Já passaram);
+  `filtrarLembretes`/`temFiltrosLembretes` em `app/utils/lembretes.ts`. A lista, o
+  total e o PDF seguem os filtros (o subtítulo do PDF diz «n de N lembretes»); com
+  filtros aparece «n de N lembretes» (`lembretes-filtrados`) e **Limpar filtros**
+  (`limpar-filtros-lembretes`); sem resultados, `lembretes-sem-resultados`.
 - **Filtros de `/gastos`**: mês, conta, tipo e **subtipo** (`SUBTIPOS_DE_GASTO`:
   Habitação, Alimentação, ...; filtro `subtipo` do recurso `gastos`).
 - **Ver gasto / rendimento** (`/gastos`, `/rendimentos`): cada card tem **Ver**, Editar

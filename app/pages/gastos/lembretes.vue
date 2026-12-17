@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { LembreteGasto, Plano } from '~/types/dominio'
-import { ordenarLembretes, quandoLembrete } from '~/utils/lembretes'
+import { filtrarLembretes, ordenarLembretes, quandoLembrete, temFiltrosLembretes } from '~/utils/lembretes'
+import type { FiltrosLembretes } from '~/utils/lembretes'
 import { gerarPdfLembretes } from '~/utils/pdf-lembretes'
 
 /**
@@ -77,7 +78,19 @@ const tiposDeGasto = computed<string[]>(() =>
 const doPlano = computed(() =>
   ordenarLembretes((lista.value ?? []).filter((l) => `${l.mes_ano}|${l.sigla_da_moeda}` === form.plano)),
 )
-const totalDoPlano = computed(() => doPlano.value.reduce((soma, l) => soma + l.valor, 0))
+
+/** Filtros da lista (pesquisa, tipo, subtipo e quando); a lista, o total e o PDF seguem-nos. */
+const filtros = reactive<Required<FiltrosLembretes>>({ pesquisa: '', tipo: '', subtipo: '', quando: '' })
+const comFiltros = computed(() => temFiltrosLembretes(filtros))
+const filtrados = computed(() => filtrarLembretes(doPlano.value, filtros))
+const tiposNosLembretes = computed(() => {
+  const usados = new Set(doPlano.value.map((l) => l.tipo_de_gasto))
+  return TIPOS_DE_GASTO.filter((tipo) => TIPOS_DE_GASTO_INSERIR.includes(tipo as never) || usados.has(tipo))
+})
+function limparFiltros() {
+  Object.assign(filtros, { pesquisa: '', tipo: '', subtipo: '', quando: '' })
+}
+const totalDoPlano = computed(() => filtrados.value.reduce((soma, l) => soma + l.valor, 0))
 
 const CLASSE_QUANDO = {
   hoje: 'lembrete__quando--hoje',
@@ -98,9 +111,11 @@ const nomePlano = computed(() =>
 /** PDF dos lembretes do plano escolhido (Descarregar, Imprimir e Enviar por email). */
 function gerarPdf() {
   return gerarPdfLembretes({
-    plano: nomePlano.value,
+    plano: comFiltros.value
+      ? `${nomePlano.value} · ${t('lembretes.filtrados', { n: filtrados.value.length, total: doPlano.value.length })}`
+      : nomePlano.value,
     sigla: planoEscolhido.value?.sigla_da_moeda ?? '',
-    lembretes: doPlano.value,
+    lembretes: filtrados.value,
   })
 }
 const nomePdf = computed(() => {
@@ -260,18 +275,62 @@ async function excluir(lembrete: LembreteGasto) {
         :gerar="gerarPdf"
         :nome="nomePdf"
         :email="t('lembretes.lista', { plano: nomePlano })"
-        :desativado="!planoEscolhido || !doPlano.length"
+        :desativado="!planoEscolhido || !filtrados.length"
       />
     </div>
-    <p v-if="doPlano.length && planoEscolhido" class="item__valor item__valor--debito" data-testid="lembretes-total">
+
+    <div v-if="doPlano.length" class="lembretes-filtros" data-testid="lembretes-filtros">
+      <div class="campo lembretes-filtros__pesquisa">
+        <label for="filtro-lembrete-pesquisa">{{ t('lembretes.pesquisar') }}</label>
+        <input
+          id="filtro-lembrete-pesquisa"
+          v-model="filtros.pesquisa"
+          type="search"
+          :placeholder="t('lembretes.pesquisaPlaceholder')"
+          autocomplete="off"
+        />
+      </div>
+      <div class="campo">
+        <label for="filtro-lembrete-tipo">{{ t('gastos.filtrarTipo') }}</label>
+        <select id="filtro-lembrete-tipo" v-model="filtros.tipo">
+          <option value="">{{ t('comum.todos') }}</option>
+          <option v-for="tipo in tiposNosLembretes" :key="tipo" :value="tipo">{{ tipo }}</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label for="filtro-lembrete-subtipo">{{ t('gastos.filtrarSubtipo') }}</label>
+        <select id="filtro-lembrete-subtipo" v-model="filtros.subtipo">
+          <option value="">{{ t('comum.todos') }}</option>
+          <option v-for="subtipo in SUBTIPOS_DE_GASTO" :key="subtipo" :value="subtipo">{{ subtipo }}</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label for="filtro-lembrete-quando">{{ t('lembretes.quando') }}</label>
+        <select id="filtro-lembrete-quando" v-model="filtros.quando">
+          <option value="">{{ t('comum.todos') }}</option>
+          <option value="porVir">{{ t('lembretes.porVir') }}</option>
+          <option value="passados">{{ t('lembretes.passados') }}</option>
+        </select>
+      </div>
+    </div>
+    <div v-if="comFiltros && doPlano.length" class="lembretes-filtros__estado">
+      <span class="fraco" data-testid="lembretes-filtrados">
+        {{ t('lembretes.filtrados', { n: filtrados.length, total: doPlano.length }) }}
+      </span>
+      <button class="btn btn--pequeno" type="button" data-testid="limpar-filtros-lembretes" @click="limparFiltros">
+        {{ t('lembretes.limparFiltros') }}
+      </button>
+    </div>
+
+    <p v-if="filtrados.length && planoEscolhido" class="item__valor item__valor--debito" data-testid="lembretes-total">
       {{ t('comum.total') }}: {{ formatarDinheiro(totalDoPlano, planoEscolhido.sigla_da_moeda) }}
     </p>
 
     <Carregando v-if="pending && !lista" />
 
-    <ul v-else-if="doPlano.length" class="lista">
+    <ul v-else-if="filtrados.length" class="lista">
       <li
-        v-for="lembrete in doPlano"
+        v-for="lembrete in filtrados"
         :key="lembrete.id_lembrete"
         class="item"
         :class="{ 'lembrete--edicao': lembrete.id_lembrete === id }"
@@ -312,6 +371,7 @@ async function excluir(lembrete: LembreteGasto) {
       </li>
     </ul>
 
+    <p v-else-if="doPlano.length" class="vazio" data-testid="lembretes-sem-resultados">{{ t('lembretes.semResultados') }}</p>
     <p v-else class="vazio" data-testid="lembretes-vazio">{{ t('lembretes.semLembretes') }}</p>
   </section>
 </template>

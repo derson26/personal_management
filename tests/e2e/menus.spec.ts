@@ -207,3 +207,47 @@ test('menu: um risco separa cada entrada e cada secção do Finanças', async ({
   expect(riscos[0]).not.toBe('solid')
   expect(riscos.slice(1).every((r) => r === 'solid')).toBe(true)
 })
+
+test('menu aberto: a página por trás fica escurecida, o menu fica por cima e fecha no fundo ou com Escape', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  const fundo = page.getByTestId('menu-fundo-escuro')
+  await expect(fundo).toHaveCount(0)
+
+  await page.locator('.topo__botao').click()
+  await expect(page.locator('#menu-principal')).toBeVisible()
+  await expect(fundo).toBeVisible()
+  const estilo = await fundo.evaluate((el) => {
+    const s = getComputedStyle(el)
+    return { posicao: s.position, fundo: s.backgroundColor, z: s.zIndex }
+  })
+  expect(estilo.posicao).toBe('fixed')
+  // Quase preto e opaco (a página fica pouco visível).
+  const alfa = Number(estilo.fundo.match(/[\d.]+\)$/)?.[0].replace(')', '') ?? 1)
+  expect(alfa).toBeGreaterThanOrEqual(0.7)
+  // O menu e a barra superior ficam por cima do fundo.
+  expect(Number(estilo.z)).toBeLessThan(30)
+  // O menu (com as secções do Finanças abertas) fica por cima do fundo e responde ao toque.
+  await page.locator('#menu-principal').getByTestId('menu-ver-inserir').click()
+  const desafios = page.locator('#menu-principal .menu__seccao').last().locator('.menu__ver')
+  await desafios.scrollIntoViewIfNeeded()
+  const topo = await desafios.evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+  })
+  expect(topo).toBe(true)
+
+  // Clicar no fundo (fora do menu) fecha o menu (com o Finanças fechado, o menu é curto).
+  await page.locator('#menu-principal').getByTestId('menu-ver-inserir').click()
+  const vp = page.viewportSize()!
+  await page.mouse.click(5, vp.height - 5)
+  await expect(page.locator('#menu-principal')).toBeHidden()
+  await expect(fundo).toHaveCount(0)
+
+  // Escape também fecha.
+  await page.locator('.topo__botao').click()
+  await expect(fundo).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#menu-principal')).toBeHidden()
+  await expect(fundo).toHaveCount(0)
+})

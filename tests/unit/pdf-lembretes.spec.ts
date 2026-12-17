@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { PDFDocument } from 'pdf-lib'
 import type { LembreteGasto } from '../../app/types/dominio'
-import { diasAte, ordenarLembretes, proximoLembrete, quandoLembrete } from '../../app/utils/lembretes'
+import { diasAte, filtrarLembretes, ordenarLembretes, proximoLembrete, quandoLembrete, temFiltrosLembretes } from '../../app/utils/lembretes'
 import { gerarPdfLembretes } from '../../app/utils/pdf-lembretes'
 
 function lembrete(campos: Partial<LembreteGasto>): LembreteGasto {
@@ -41,6 +41,25 @@ describe('lembretes: datas e PDF', () => {
     expect(ordenarLembretes(lista).map((l) => l.descricao)).toEqual(['Renda', 'Internet', 'Ginásio'])
     expect(proximoLembrete(lista, hoje)?.descricao).toBe('Internet')
     expect(proximoLembrete(lista, '2027-01-01')).toBeNull()
+  })
+
+  it('filtra por pesquisa, tipo, subtipo e quando', () => {
+    const lista = [
+      lembrete({ id_lembrete: 1, data: '2026-12-08', descricao: 'Renda', subtipo: 'Habitação' }),
+      lembrete({ id_lembrete: 2, data: '2026-12-20', descricao: 'Ginásio', tipo_de_gasto: 'Lazer', subtipo: 'Pessoais' }),
+      lembrete({ id_lembrete: 3, data: '2026-12-28', descricao: 'Internet e telemóvel', subtipo: 'Serviços' }),
+    ]
+    const ids = (f: Parameters<typeof filtrarLembretes>[1]) => filtrarLembretes(lista, f, hoje).map((l) => l.id_lembrete)
+    expect(ids({})).toEqual([1, 2, 3])
+    expect(ids({ pesquisa: 'GINASIO' })).toEqual([2])
+    expect(ids({ pesquisa: 'habitacao' })).toEqual([1])
+    expect(ids({ tipo: 'Necessidade' })).toEqual([1, 3])
+    expect(ids({ subtipo: 'Serviços' })).toEqual([3])
+    expect(ids({ quando: 'porVir' })).toEqual([2, 3])
+    expect(ids({ quando: 'passados' })).toEqual([1])
+    expect(ids({ tipo: 'Necessidade', quando: 'porVir' })).toEqual([3])
+    expect(temFiltrosLembretes({ pesquisa: '  ' })).toBe(false)
+    expect(temFiltrosLembretes({ quando: 'passados' })).toBe(true)
   })
 
   it('gera um PDF válido, com e sem lembretes', async () => {
