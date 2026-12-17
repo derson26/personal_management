@@ -2109,10 +2109,19 @@ optgroup {
 /* Lembretes de gastos (/gastos/lembretes). */
 .lembretes__topo {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 0.5rem;
+}
+
+/* O título quebra linha; o menu «⋯» do PDF fica sempre à direita. */
+.lembretes__topo > h2 {
+  flex: 1;
+  min-width: 0;
+}
+
+.lembretes__topo > .botoes-pdf {
+  flex-shrink: 0;
 }
 
 .lembrete__data {

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import type { LembreteGasto, Plano } from '~/types/dominio'
+import { ordenarLembretes, quandoLembrete } from '~/utils/lembretes'
+import { gerarPdfLembretes } from '~/utils/pdf-lembretes'
 
 /**
  * Lembretes de gastos (menu Finanças › Gastos › Lembrete): avisos de gastos fixos
@@ -73,26 +75,38 @@ const tiposDeGasto = computed<string[]>(() =>
 
 /** Lembretes do plano escolhido, pela data. */
 const doPlano = computed(() =>
-  (lista.value ?? [])
-    .filter((l) => `${l.mes_ano}|${l.sigla_da_moeda}` === form.plano)
-    .sort((a, b) => a.data.localeCompare(b.data) || a.id_lembrete - b.id_lembrete),
+  ordenarLembretes((lista.value ?? []).filter((l) => `${l.mes_ano}|${l.sigla_da_moeda}` === form.plano)),
 )
 const totalDoPlano = computed(() => doPlano.value.reduce((soma, l) => soma + l.valor, 0))
 
-/** Dias até à data (negativo se já passou), a contar de hoje. */
-function diasAte(data: string): number {
-  const dia = (texto: string) => Date.UTC(Number(texto.slice(0, 4)), Number(texto.slice(5, 7)) - 1, Number(texto.slice(8, 10)))
-  return Math.round((dia(data) - dia(dataHoje())) / 86_400_000)
+const CLASSE_QUANDO = {
+  hoje: 'lembrete__quando--hoje',
+  breve: 'lembrete__quando--breve',
+  futuro: '',
+  passou: 'lembrete__quando--passou',
+} as const
+function estadoDoLembrete(data: string): { texto: string; classe: string } {
+  const q = quandoLembrete(data)
+  return { texto: q.texto, classe: CLASSE_QUANDO[q.estado] }
 }
 
-function estadoDoLembrete(data: string): { texto: string; classe: string } {
-  const n = diasAte(data)
-  if (n === 0) return { texto: t('lembretes.hoje'), classe: 'lembrete__quando--hoje' }
-  if (n === 1) return { texto: t('lembretes.amanha'), classe: 'lembrete__quando--breve' }
-  if (n === -1) return { texto: t('lembretes.ontem'), classe: 'lembrete__quando--passou' }
-  if (n > 1) return { texto: t('lembretes.faltam', { n }), classe: n <= 7 ? 'lembrete__quando--breve' : '' }
-  return { texto: t('lembretes.passou', { n: -n }), classe: 'lembrete__quando--passou' }
+/** Nome do plano escolhido («Dezembro 2026 (EUR)»), para o título e o PDF. */
+const nomePlano = computed(() =>
+  planoEscolhido.value ? `${nomeDoMes(planoEscolhido.value.mes_ano)} (${planoEscolhido.value.sigla_da_moeda})` : '—',
+)
+
+/** PDF dos lembretes do plano escolhido (Descarregar, Imprimir e Enviar por email). */
+function gerarPdf() {
+  return gerarPdfLembretes({
+    plano: nomePlano.value,
+    sigla: planoEscolhido.value?.sigla_da_moeda ?? '',
+    lembretes: doPlano.value,
+  })
 }
+const nomePdf = computed(() => {
+  const p = planoEscolhido.value
+  return p ? `lembretes-${p.mes_ano}-${p.sigla_da_moeda}.pdf` : 'lembretes.pdf'
+})
 
 function limpar() {
   form.valor = 0
@@ -240,13 +254,18 @@ async function excluir(lembrete: LembreteGasto) {
 
   <section class="cartao" data-testid="lembretes-lista">
     <div class="lembretes__topo">
-      <h2>
-        {{ t('lembretes.lista', { plano: planoEscolhido ? `${nomeDoMes(planoEscolhido.mes_ano)} (${planoEscolhido.sigla_da_moeda})` : '—' }) }}
-      </h2>
-      <span v-if="doPlano.length && planoEscolhido" class="item__valor item__valor--debito" data-testid="lembretes-total">
-        {{ t('comum.total') }}: {{ formatarDinheiro(totalDoPlano, planoEscolhido.sigla_da_moeda) }}
-      </span>
+      <h2>{{ t('lembretes.lista', { plano: nomePlano }) }}</h2>
+      <BotoesPdf
+        recolhido
+        :gerar="gerarPdf"
+        :nome="nomePdf"
+        :email="t('lembretes.lista', { plano: nomePlano })"
+        :desativado="!planoEscolhido || !doPlano.length"
+      />
     </div>
+    <p v-if="doPlano.length && planoEscolhido" class="item__valor item__valor--debito" data-testid="lembretes-total">
+      {{ t('comum.total') }}: {{ formatarDinheiro(totalDoPlano, planoEscolhido.sigla_da_moeda) }}
+    </p>
 
     <Carregando v-if="pending && !lista" />
 
