@@ -5,14 +5,19 @@
  */
 import type { Indicador } from '~/utils/painel-contas'
 
-/** `compacto` (página Rendimentos): o primeiro cartão (Total) a toda a largura e os outros por baixo, numa linha (`--colunas`). */
-defineProps<{ cartoes: Indicador[]; compacto?: boolean }>()
+/**
+ * `compacto` (páginas Rendimentos e Gastos): o primeiro cartão (Total) a toda a
+ * largura e os outros por baixo, numa linha (`--colunas`).
+ * `valorDireita` (página Gastos): nos cartões a seguir ao primeiro, o valor fica
+ * à direita, na linha do rótulo (passa inteiro para baixo se não couber).
+ */
+defineProps<{ cartoes: Indicador[]; compacto?: boolean; valorDireita?: boolean }>()
 </script>
 
 <template>
   <div
     class="painel-indicadores"
-    :class="{ 'painel-indicadores--4': cartoes.length === 4 && !compacto, 'painel-indicadores--compacto': compacto }"
+    :class="{ 'painel-indicadores--4': cartoes.length === 4 && !compacto, 'painel-indicadores--compacto': compacto, 'painel-indicadores--valor-direita': valorDireita }"
     :style="compacto ? { '--colunas': Math.max(cartoes.length - 1, 1) } : undefined"
   >
     <div
