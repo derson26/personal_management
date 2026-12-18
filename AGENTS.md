@@ -174,6 +174,13 @@ into `main`.
     - `server/lib/contas.ts` - registo, autenticação (scrypt), sessões, espaços.
     - `server/lib/espaco.ts` - motor do espaço: aplica operações (fila por espaço +
       versão otimista), fotografia, importar/restaurar, backups automáticos.
+      **Memória** (Render gratuito: 512 MB; a memória do sql.js nunca encolhe): cada
+      base que sai da cache é **fechada** (`descartar`, também depois de um erro das
+      regras ou da gravação), a cache guarda no máximo `MAX_EM_CACHE` (4) espaços
+      (fecha os menos usados que não estão em uso, `emUso`) e fecha os parados há
+      10 min (`limparCacheParada`, de minuto a minuto). O backup automático é copiado
+      no próprio Postgres (`INSERT … SELECT`), sem reenviar a base. Acima de 350 MB de
+      RSS, `vigiarMemoria` escreve `[memoria] …` no registo.
     - `server/lib/partilha.ts` - convites por email e membros.
     - `server/utils/sessao.ts` - cookie de sessão e `exigirSessao`/`exigirEspaco`.
   - `app/middleware/entrar.global.ts` - bloqueio de sessão (verifica se a BD está

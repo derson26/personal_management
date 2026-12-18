@@ -76,11 +76,90 @@ function iso(valor: unknown): string {
 type EmCache = { db: Database; versao: number }
 const cache = new Map<number, EmCache>()
 const filas = new Map<number, Promise<unknown>>()
+/** Espaços com uma operação a correr (não se fecham na limpeza da cache). */
+const emUso = new Map<number, number>()
+/** Última utilização de cada espaço na cache. */
+const usadoEm = new Map<number, number>()
+
+/**
+ * Memória: o servidor gratuito tem 512 MB e a memória do sql.js (WASM) nunca
+ * encolhe, só é reutilizada. Por isso as bases são sempre fechadas quando saem da
+ * cache, a cache guarda no máximo `MAX_EM_CACHE` espaços e fecha os que não são
+ * usados há `CACHE_PARADO_MS`.
+ */
+const MAX_EM_CACHE = 4
+const CACHE_PARADO_MS = 10 * 60 * 1000
+
+/** Tira o espaço da cache e fecha a base (liberta a memória do sql.js). */
+function descartar(idEspaco: number, item: EmCache | undefined = cache.get(idEspaco)): void {
+  if (cache.get(idEspaco) === item) {
+    cache.delete(idEspaco)
+    usadoEm.delete(idEspaco)
+  }
+  try {
+    item?.db.close()
+  } catch {
+    // já fechada
+  }
+}
+
+/** Guarda o espaço na cache e fecha os mais antigos que não estão a ser usados. */
+function guardarNaCache(idEspaco: number, item: EmCache): void {
+  cache.set(idEspaco, item)
+  usadoEm.set(idEspaco, Date.now())
+  if (cache.size <= MAX_EM_CACHE) return
+  const livres = [...cache.keys()]
+    .filter((id) => id !== idEspaco && !emUso.get(id))
+    .sort((a, b) => (usadoEm.get(a) ?? 0) - (usadoEm.get(b) ?? 0))
+  for (const id of livres.slice(0, cache.size - MAX_EM_CACHE)) descartar(id)
+}
+
+/** Fecha os espaços parados (chamado de minuto a minuto). */
+export function limparCacheParada(agora = Date.now()): number {
+  let fechados = 0
+  for (const id of [...cache.keys()]) {
+    if (!emUso.get(id) && agora - (usadoEm.get(id) ?? 0) >= CACHE_PARADO_MS) {
+      descartar(id)
+      fechados++
+    }
+  }
+  return fechados
+}
+
+let limpeza: ReturnType<typeof setInterval> | null = null
+function agendarLimpeza(): void {
+  if (limpeza) return
+  limpeza = setInterval(() => limparCacheParada(), 60 * 1000)
+  limpeza.unref?.()
+}
+
+/** Regista a memória quando está perto do limite (aparece nos logs do Render). */
+function vigiarMemoria(contexto: string): void {
+  const { rss, heapUsed, external, arrayBuffers } = process.memoryUsage()
+  if (rss < 350 * 1024 * 1024) return
+  const mb = (n: number) => `${Math.round(n / 1024 / 1024)} MB`
+  console.warn(
+    `[memoria] ${contexto}: rss ${mb(rss)}, heap ${mb(heapUsed)}, external ${mb(external)}, ` +
+      `arrayBuffers ${mb(arrayBuffers)}, espaços em cache ${cache.size}`,
+  )
+}
 
 /** Corre `fn` depois das operações anteriores do mesmo espaço. */
 function emFila<T>(idEspaco: number, fn: () => Promise<T>): Promise<T> {
+  agendarLimpeza()
   const anterior = filas.get(idEspaco) ?? Promise.resolve()
-  const resultado = anterior.then(fn, fn)
+  const correr = async () => {
+    emUso.set(idEspaco, (emUso.get(idEspaco) ?? 0) + 1)
+    try {
+      return await fn()
+    } finally {
+      const n = (emUso.get(idEspaco) ?? 1) - 1
+      if (n > 0) emUso.set(idEspaco, n)
+      else emUso.delete(idEspaco)
+      usadoEm.set(idEspaco, Date.now())
+    }
+  }
+  const resultado = anterior.then(correr, correr)
   filas.set(
     idEspaco,
     resultado.catch(() => {}),
@@ -115,11 +194,14 @@ async function carregar(idEspaco: number): Promise<EmCache> {
   if (!v[0]) throw new ErroHttp(404, 'Espaço não encontrado.')
   const versao = Number(v[0].versao)
   const emCache = cache.get(idEspaco)
-  if (emCache && emCache.versao === versao) return emCache
+  if (emCache && emCache.versao === versao) {
+    usadoEm.set(idEspaco, Date.now())
+    return emCache
+  }
 
   const { rows } = await ligacao.consulta('SELECT dados FROM espacos WHERE id = $1', [idEspaco])
   const dados = rows[0]?.dados as Uint8Array | null
-  emCache?.db.close()
+  descartar(idEspaco, emCache)
   const { db, alterado } = abrirComMigracoes(
     await obterSql(),
     dados ? decifrarDados(new Uint8Array(dados), idEspaco) : null,
@@ -134,7 +216,8 @@ async function carregar(idEspaco: number): Promise<EmCache> {
     )
     if (r[0]) novo.versao = Number(r[0].versao)
   }
-  cache.set(idEspaco, novo)
+  guardarNaCache(idEspaco, novo)
+  vigiarMemoria(`espaço ${idEspaco} carregado`)
   return novo
 }
 
@@ -157,7 +240,11 @@ async function gravar(idEspaco: number, atual: EmCache, idUtilizador: number): P
     )
     const ultimoEm = ultimo[0] ? new Date(iso(ultimo[0].criado_em)).getTime() : 0
     if (Date.now() - ultimoEm >= INTERVALO_BACKUP_MS) {
-      await consulta('INSERT INTO espacos_backups (id_espaco, versao, dados) VALUES ($1, $2, $3)', [idEspaco, versao, bytes])
+      // Copia os dados já gravados no próprio Postgres (não volta a enviar a base inteira).
+      await consulta(
+        'INSERT INTO espacos_backups (id_espaco, versao, dados) SELECT id, versao, dados FROM espacos WHERE id = $1',
+        [idEspaco],
+      )
       await consulta(
         `DELETE FROM espacos_backups WHERE id_espaco = $1 AND id NOT IN (
            SELECT id FROM espacos_backups WHERE id_espaco = $1 ORDER BY criado_em DESC LIMIT $2)`,
@@ -306,17 +393,18 @@ export function aplicarOperacao(
     const sql = await obterSql()
     let atual = await carregar(idEspaco)
     if (op.tipo === 'apagar') {
-      atual.db.close()
+      descartar(idEspaco, atual)
       atual = { db: abrir(sql, null), versao: atual.versao }
-      cache.set(idEspaco, atual)
+      guardarNaCache(idEspaco, atual)
     }
     const ctx = criarContextoSqlJs(atual.db)
     let resultado: unknown
     try {
       resultado = aplicar(ctx, op, autor)
     } catch (erro) {
-      // A operação falhou a meio: descarta a cópia em memória (o Postgres tem a boa).
-      cache.delete(idEspaco)
+      // A operação falhou a meio: descarta a cópia em memória (o Postgres tem a boa)
+      // e fecha-a (sem o close, a memória do sql.js ficava presa a cada erro).
+      descartar(idEspaco, atual)
       // Erros das regras da BD (triggers como "Saldo insuficiente", validações do
       // repositório) são mensagens para o utilizador.
       if (erro instanceof ErroHttp) throw erro
@@ -324,9 +412,10 @@ export function aplicarOperacao(
       throw new ErroHttp(status, erro instanceof Error ? erro.message : String(erro))
     }
     const versao = await gravar(idEspaco, atual, idUtilizador).catch((erro) => {
-      cache.delete(idEspaco)
+      descartar(idEspaco, atual)
       throw erro
     })
+    vigiarMemoria(`operação ${op.tipo} no espaço ${idEspaco}`)
     return { resultado, versao }
   })
 }
@@ -363,10 +452,10 @@ export function substituirDados(
     const anterior = await carregar(idEspaco)
     const db = abrir(sql, bytes)
     const atual = { db, versao: anterior.versao }
-    anterior.db.close()
-    cache.set(idEspaco, atual)
+    descartar(idEspaco, anterior)
+    guardarNaCache(idEspaco, atual)
     const versao = await gravar(idEspaco, atual, idUtilizador).catch((erro) => {
-      cache.delete(idEspaco)
+      descartar(idEspaco, atual)
       throw erro
     })
     const contas = Number(criarContextoSqlJs(db).consultar('SELECT COUNT(*) AS n FROM Conta')[0]?.n ?? 0)
@@ -445,11 +534,16 @@ export function lerOperacao(corpo: unknown): Operacao {
   }
 }
 
+/** N.º de espaços abertos em memória (testes e registo da memória). */
+export function espacosEmCache(): number {
+  return cache.size
+}
+
 /** Limpa a cache (testes). */
 export function limparCacheEspacos(): void {
-  for (const { db } of cache.values()) db.close()
-  cache.clear()
+  for (const id of [...cache.keys()]) descartar(id)
   filas.clear()
+  emUso.clear()
 }
 
 export type { Linha }
