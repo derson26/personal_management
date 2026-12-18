@@ -32,5 +32,7 @@ onMounted(() => {
     <AtualizacaoDisponivel />
     <!-- Carregamentos longos depois do arranque (entrar, mudar de espaço). -->
     <ProgressoGlobal />
+    <!-- Spinner e popup do resultado das operações (gastos, rendimentos). -->
+    <EstadoOperacao />
   </div>
 </template>

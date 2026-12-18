@@ -105,6 +105,16 @@ into `main`.
     - **Páginas**: `<Carregando>` (`data-testid="carregando"`) mostra o anel com
       uma % estimada (até 95%; desaparece quando os dados chegam) ou a real
       (prop `progresso`).
+  - **Spinner e resultado das operações** (`app/composables/useOperacao.ts` +
+    `EstadoOperacao.vue` em `app.vue`): ao registar/editar um **gasto** ou um
+    **rendimento**, `comOperacao(texto, acao, sucesso)` mostra um spinner flutuante
+    (`data-testid="operacao-processando"`, bloqueia a página) enquanto o servidor
+    processa e, no fim, um popup (`operacao-resultado`, `data-resultado` =
+    `sucesso`/`erro`, mensagem em `operacao-mensagem`, botão `operacao-fechar`).
+    O de **sucesso** flutua em baixo sem bloquear a página e fecha sozinho em 3 s
+    (continua visível depois de navegar para a lista); o de **erro** é modal e fica
+    até OK, fundo ou Escape (o erro também fica no formulário). Teste
+    `operacao-estado.spec.ts`.
   - `app/db/` - **camada de dados** (partilhada pelo cliente e pelo servidor):
     - `schema.ts` - embute `db/schema.sql` via `?raw` (no servidor, o plugin
       `pm-texto` em `nuxt.config.ts` faz o mesmo).
