@@ -1,6 +1,6 @@
 import { expect, test } from './ajudantes'
 
-test('Rendimentos, Gastos e Contas: os indicadores ficam num só cartão', async ({ page }) => {
+test('Rendimentos, Gastos (páginas e Análises) e Contas: os indicadores ficam num só cartão', async ({ page }) => {
   await page.goto('/')
   await page.waitForLoadState('networkidle')
   await page.evaluate(async () => {
@@ -36,6 +36,22 @@ test('Rendimentos, Gastos e Contas: os indicadores ficam num só cartão', async
   await expect(gas.getByTestId('painel-indicador-necessidade')).toContainText('200,00')
   await expect(gas.getByTestId('painel-indicador-lazer')).toBeVisible()
   await page.screenshot({ path: process.env.PM_CAPTURAS ? `${process.env.PM_CAPTURAS}/gastos.png` : undefined })
+
+  // As Análises de Rendimentos e de Gastos também (com o detalhe completo).
+  await page.goto('/rendimentos/analise')
+  const rendAnalise = page.locator('.painel-indicador')
+  await expect(rendAnalise).toHaveCount(1)
+  for (const id of ['total-rendimento', 'necessidade', 'lazer', 'poupanca']) {
+    await expect(rendAnalise.getByTestId(`painel-indicador-${id}`)).toBeVisible()
+  }
+  await page.screenshot({ path: process.env.PM_CAPTURAS ? `${process.env.PM_CAPTURAS}/rendimentos-analise.png` : undefined })
+
+  await page.goto('/gastos/analise')
+  const gasAnalise = page.locator('.painel-indicador')
+  await expect(gasAnalise).toHaveCount(1)
+  await expect(gasAnalise.getByTestId('painel-indicador-total-gasto')).toContainText('200,00')
+  await expect(gasAnalise.getByTestId('painel-indicador-necessidade')).toContainText('200,00')
+  await page.screenshot({ path: process.env.PM_CAPTURAS ? `${process.env.PM_CAPTURAS}/gastos-analise.png` : undefined })
 
   await page.goto('/contas')
   const contas = page.locator('.painel-indicador')

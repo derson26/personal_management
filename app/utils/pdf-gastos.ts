@@ -42,15 +42,16 @@ export async function gerarPdfGastos(o: OpcoesPdfGastos): Promise<Uint8Array> {
     return await painel.guardar()
   }
 
-  painel.indicadores(
+  // Um só cartão: o Total em cima e as categorias por baixo, como no ecrã.
+  const [principal, ...partes] =
     indicadoresGastos(o.gastos, o.sigla, formatarMontante, o.resumo).map((c) => ({
       rotulo: c.rotulo,
       ...(c.selo ? { selo: c.selo } : {}),
       valor: c.valor,
       corValor: corDoTom(c.tom),
       linhas: c.linhas.map((l) => ({ rotulo: l.rotulo, valor: l.valor, cor: l.tom ? corDoTom(l.tom) : undefined })),
-    })),
-  )
+    }))
+  if (principal) painel.indicadorUnico(principal, partes)
 
   // Gastos por plano (com o total quando há mais de um).
   const planos = gastosPorPlano(o.gastos)

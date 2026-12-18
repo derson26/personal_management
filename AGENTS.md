@@ -574,13 +574,17 @@ into `main`.
   categoria); «Gastos por plano» (Plano, N.º, Total) só com «Todos os planos»; sem
   «Total por tipo»/«Total por subtipo»; a lista só mostra o total com um filtro
   (`gastos.totalFiltrado`, `gastos-total`); subtítulo só com a moeda e PDF no menu
-  «⋯». **Cartão único** (`PainelIndicadores compacto`, nas páginas Rendimentos e
-  Gastos e nas Contas): um só `.painel-indicador--unico` com o Total em cima
+  «⋯». **Cartão único** (`PainelIndicadores compacto`, em `PainelRendimentos` e
+  `PainelGastos` — páginas, Análises e Painel › Analisar — e nas Contas): um só `.painel-indicador--unico` com o Total em cima
   (`.painel-indicador__principal`) e as categorias como secções do mesmo cartão
   (`.painel-indicador__parte`, rótulo à esquerda e valor à direita, separadas por
   um traço; lado a lado a partir de 640 px, `--colunas` = n.º de categorias); cada
   parte mantém o `data-testid` `painel-indicador-<id>` (teste
-  `indicadores-cartao-unico.spec.ts`). **Rendimentos**: uma só **barra de filtros**
+  `indicadores-cartao-unico.spec.ts`). Os **PDF** dos gastos e dos rendimentos
+  (`gerarPdfGastos`/`gerarPdfRendimentos`: Descarregar, Imprimir e Enviar por email)
+  fazem o mesmo com `indicadorUnico(principal, partes)` de `criarPdfPainel` (o Total
+  com as linhas lado a lado e as categorias em colunas no mesmo cartão; teste
+  `pdf-indicador-unico.spec.ts`). **Rendimentos**: uma só **barra de filtros**
   (`.painel-filtros`, `rendimentos-filtros`: seletor de moeda, `#analise-plano`,
   `#filtro-rend-conta` e `#filtro-rend-tipo` — os filtros da lista, ligados por
   `v-model:conta`/`v-model:tipo` em `rendimentos/index.vue` e passados à

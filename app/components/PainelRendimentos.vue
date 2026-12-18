@@ -249,7 +249,7 @@ const nomePdf = computed(() =>
       <p class="fraco">{{ t('rendimentos.semRendimentosAnalise') }}</p>
     </section>
     <template v-else>
-      <PainelIndicadores :cartoes="indicadores" :compacto="compacto" />
+      <PainelIndicadores :cartoes="indicadores" compacto />
 
       <BarraCategorias :partes="categorias.linhas.map((c) => ({ ...c, valor: c.total }))" :rotulo="t('rendimentos.reparticao')" />
 
