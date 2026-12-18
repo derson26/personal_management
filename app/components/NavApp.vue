@@ -1,22 +1,23 @@
 <script setup lang="ts">
 import { LINGUAS, type ChaveMensagem, type Lingua } from '~/i18n'
 import type { LembreteGasto, Plano } from '~/types/dominio'
+import type { NomeIcone } from '~/components/Icone.vue'
 
-type Seccao = { rotulo: ChaveMensagem; to: string; icone: string }
+type Seccao = { rotulo: ChaveMensagem; to: string; icone: NomeIcone }
 
 const { t, lingua, definirLingua } = useI18n()
 const route = useRoute()
 
 // Submenu "Finanças": cada secção abre o Ver e, ao lado, tem o atalho
-// «＋ Inserir» (os Desafios veem-se e inserem-se na mesma página).
+// «+ Inserir» (os Desafios veem-se e inserem-se na mesma página).
 type SeccaoDados = Seccao & { inserir?: string; lembrete?: string }
 const seccoes: SeccaoDados[] = [
-  { rotulo: 'nav.plano', to: '/planos', inserir: '/planos/inserir', icone: '📅' },
-  { rotulo: 'nav.contas', to: '/contas', inserir: '/contas/inserir', icone: '🏦' },
-  { rotulo: 'nav.rendimentos', to: '/rendimentos', inserir: '/rendimentos/inserir', icone: '💰' },
-  { rotulo: 'nav.gastos', to: '/gastos', inserir: '/gastos/inserir', lembrete: '/gastos/lembretes', icone: '💸' },
-  { rotulo: 'nav.cambios', to: '/cambios', inserir: '/cambios/inserir', icone: '💱' },
-  { rotulo: 'nav.desafios', to: '/desafios', icone: '🎯' },
+  { rotulo: 'nav.plano', to: '/planos', inserir: '/planos/inserir', icone: 'calendario' },
+  { rotulo: 'nav.contas', to: '/contas', inserir: '/contas/inserir', icone: 'banco' },
+  { rotulo: 'nav.rendimentos', to: '/rendimentos', inserir: '/rendimentos/inserir', icone: 'rendimento' },
+  { rotulo: 'nav.gastos', to: '/gastos', inserir: '/gastos/inserir', lembrete: '/gastos/lembretes', icone: 'gasto' },
+  { rotulo: 'nav.cambios', to: '/cambios', inserir: '/cambios/inserir', icone: 'cambio' },
+  { rotulo: 'nav.desafios', to: '/desafios', icone: 'alvo' },
 ]
 
 /** Ativa a secção (Ver) só fora do Inserir/Lembrete dela; esses botões ficam ativos nas suas páginas. */
@@ -26,9 +27,9 @@ function verAtivo(s: SeccaoDados): boolean {
 
 // Submenu "Conta" (ligações; o botão "Terminar sessão" é adicionado no template).
 const seguranca: Seccao[] = [
-  { rotulo: 'nav.partilha', to: '/partilha', icone: '👥' },
-  { rotulo: 'nav.backup', to: '/backup', icone: '💾' },
-  { rotulo: 'nav.conta', to: '/conta', icone: '👤' },
+  { rotulo: 'nav.partilha', to: '/partilha', icone: 'pessoas' },
+  { rotulo: 'nav.backup', to: '/backup', icone: 'guardar' },
+  { rotulo: 'nav.conta', to: '/conta', icone: 'utilizador' },
 ]
 
 const { conta, espaco, ehAdmin, sair: terminarSessao } = useConta()
@@ -130,7 +131,7 @@ function escolherLingua(nova: Lingua) {
         :aria-expanded="aberto"
         @click="aberto = !aberto"
       >
-        <span aria-hidden="true">{{ aberto ? '✕' : '☰' }}</span>
+        <Icone :nome="aberto ? 'fechar' : 'menu'" />
         <span>{{ t('nav.menu') }}</span>
       </button>
 
@@ -147,7 +148,7 @@ function escolherLingua(nova: Lingua) {
           :aria-expanded="submenu === 'lingua'"
           @click="alternar('lingua')"
         >
-          <span aria-hidden="true">🌐</span>
+          <Icone nome="globo" />
           <span>{{ t('nav.lingua') }}</span>
           <span class="menu__seta" :class="{ 'menu__seta--aberta': submenu === 'lingua' }" aria-hidden="true">▾</span>
         </button>
@@ -174,11 +175,11 @@ function escolherLingua(nova: Lingua) {
           :class="{ 'menu__link--ativo': estaAtiva('/') }"
           @click="fecharTudo"
         >
-          <span aria-hidden="true">📊</span>
+          <Icone nome="grafico" />
           <span>{{ t('nav.painel') }}</span>
         </NuxtLink>
 
-        <!-- Finanças (submenu): as secções, cada uma com os botões «Ver» e «＋ Inserir». -->
+        <!-- Finanças (submenu): as secções, cada uma com os botões «Ver» e «+ Inserir». -->
         <button
           class="menu__link menu__link--botao"
           type="button"
@@ -186,7 +187,7 @@ function escolherLingua(nova: Lingua) {
           data-testid="menu-ver-inserir"
           @click="alternar('seccoes')"
         >
-          <span aria-hidden="true">💼</span>
+          <Icone nome="pasta" />
           <span>{{ t('nav.financas') }}</span>
           <span
             v-if="numeroLembretes"
@@ -206,7 +207,7 @@ function escolherLingua(nova: Lingua) {
               :class="{ 'menu__link--ativo': verAtivo(seccao) }"
               @click="fecharTudo"
             >
-              <span aria-hidden="true">{{ seccao.icone }}</span>
+              <Icone :nome="seccao.icone" />
               <span>{{ t(seccao.rotulo) }}</span>
             </NuxtLink>
             <!-- Botão «Ver» (o nome também abre o Ver; o botão torna-o evidente). -->
@@ -218,7 +219,7 @@ function escolherLingua(nova: Lingua) {
               data-testid="menu-ver"
               @click="fecharTudo"
             >
-              <span aria-hidden="true">👁</span>
+              <Icone nome="olho" />
               <span>{{ t('nav.ver') }}</span>
             </NuxtLink>
             <NuxtLink
@@ -229,12 +230,12 @@ function escolherLingua(nova: Lingua) {
               :aria-label="`${t('nav.inserir')}: ${t(seccao.rotulo)}`"
               @click="fecharTudo"
             >
-              <span aria-hidden="true">＋</span>
+              <Icone nome="mais" />
               <span>{{ t('nav.inserir') }}</span>
             </NuxtLink>
             <!-- Sem Inserir (Desafios): espaço vazio para os botões ficarem alinhados. -->
             <span v-else class="menu__inserir menu__inserir--vazio" aria-hidden="true">
-              <span>＋</span>
+              <Icone nome="mais" />
               <span>{{ t('nav.inserir') }}</span>
             </span>
           </div>
@@ -249,7 +250,7 @@ function escolherLingua(nova: Lingua) {
               data-testid="menu-lembrete"
               @click="fecharTudo"
             >
-              <span aria-hidden="true">🔔</span>
+              <Icone nome="sino" />
               <span>{{ t('nav.lembrete') }}</span>
               <span v-if="numeroLembretes" class="menu__badge" data-testid="menu-lembrete-badge">{{ numeroLembretes }}</span>
             </NuxtLink>
@@ -266,7 +267,7 @@ function escolherLingua(nova: Lingua) {
           :aria-expanded="submenu === 'seguranca'"
           @click="alternar('seguranca')"
         >
-          <span aria-hidden="true">🔒</span>
+          <Icone nome="cadeado" />
           <span>{{ t('nav.seguranca') }}</span>
           <span v-if="espaco" class="menu__espaco">{{ espaco.nome }}</span>
           <span class="menu__seta" :class="{ 'menu__seta--aberta': submenu === 'seguranca' }" aria-hidden="true">▾</span>
@@ -281,7 +282,7 @@ function escolherLingua(nova: Lingua) {
             :class="{ 'menu__link--ativo': estaAtiva(seccao.to) }"
             @click="fecharTudo"
           >
-            <span aria-hidden="true">{{ seccao.icone }}</span>
+            <Icone :nome="seccao.icone" />
             <span>{{ t(seccao.rotulo) }}</span>
           </NuxtLink>
           <NuxtLink
@@ -291,18 +292,18 @@ function escolherLingua(nova: Lingua) {
             :class="{ 'menu__link--ativo': estaAtiva('/admin') }"
             @click="fecharTudo"
           >
-            <span aria-hidden="true">🛡️</span>
+            <Icone nome="escudo" />
             <span>{{ t('nav.admin') }}</span>
           </NuxtLink>
           <button class="menu__link menu__link--botao" type="button" @click="sair">
-            <span aria-hidden="true">🚪</span>
+            <Icone nome="sair" />
             <span>{{ t('nav.sair') }}</span>
           </button>
         </div>
 
         <!-- Atualizar -->
         <button class="menu__link menu__link--botao" type="button" @click="atualizar">
-          <span aria-hidden="true">🔄</span>
+          <Icone nome="atualizar" />
           <span>{{ t('nav.atualizar') }}</span>
         </button>
         </template>
@@ -314,7 +315,7 @@ function escolherLingua(nova: Lingua) {
           :class="{ 'menu__link--ativo': estaAtiva('/informacao') }"
           @click="fecharTudo"
         >
-          <span aria-hidden="true">ℹ️</span>
+          <Icone nome="informacao" />
           <span>{{ t('nav.informacao') }}</span>
         </NuxtLink>
       </nav>

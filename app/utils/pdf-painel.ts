@@ -11,14 +11,13 @@
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import type { PDFFont, PDFPage, RGB } from 'pdf-lib'
 import type { Conta } from '~/types/dominio'
-import { quebrarTexto, textoPdf } from '~/utils/analise'
+import { quebrarTexto, separarSeta, textoPdf, type Seta } from '~/utils/analise'
 import { ehContaInvestimento, ibanVisivel } from '~/utils/dominio'
 import { corDoTipoHex, type Tom } from '~/utils/painel-contas'
 
-const LARGURA = 595.28 // A4
-const ALTURA = 841.89
+const A4_LARGURA = 595.28
+const A4_ALTURA = 841.89
 const MARGEM = 40
-const LARGURA_UTIL = LARGURA - 2 * MARGEM
 const LIMITE_INFERIOR = MARGEM + 28 // espaço do rodapé
 const RAIO = 5
 
@@ -87,6 +86,11 @@ export type CartaoIndicador = {
 export type ColunaPainel = { titulo: string; peso?: number; direita?: boolean }
 
 export type LinhaPainel = {
+  /**
+   * Textos das células. Um texto que comece por «↑», «↓» ou «→» leva a seta
+   * desenhada como triângulo (verde, vermelho, cinzento): as fontes não têm setas.
+   * Uma linha com todas as células vazias é só espaço (sem bordas).
+   */
   celulas: string[]
   /** Linha de total (fundo cinzento e negrito). */
   total?: boolean
@@ -126,8 +130,10 @@ export type OpcoesPainel = {
   subtitulo?: string
   /** Texto à direita na banda do cabeçalho (ex.: «12 contas»). */
   direita?: string
-  /** Formata cêntimos na moeda indicada. */
-  formatar: (centimos: number, sigla: string) => string
+  /** Formata cêntimos na moeda indicada (só usado nos cartões das contas). */
+  formatar?: (centimos: number, sigla: string) => string
+  /** A4 na horizontal (tabelas com muitas colunas). */
+  paisagem?: boolean
 }
 
 /** Construtor de um PDF em formato de painel. */
@@ -137,6 +143,7 @@ export type PdfPainel = {
   indicadores: (cartoes: CartaoIndicador[]) => void
   /** Um só cartão: o Total em cima e as categorias por baixo, em colunas. */
   indicadorUnico: (principal: CartaoIndicador, partes: CartaoIndicador[]) => void
+  /** Tabela com bordas; sem `titulo` não tem título de secção e, com todos os títulos das colunas vazios, não tem cabeçalho. */
   tabela: (titulo: string, colunas: ColunaPainel[], linhas: LinhaPainel[]) => void
   contas: (grupos: GrupoContas[], rotulos?: RotulosConta) => void
   aviso: (texto: string) => void
@@ -157,7 +164,9 @@ export async function criarPdfPainel(titulo: string, opcoes: OpcoesPainel): Prom
   const fonte = await pdfDoc.embedFont(StandardFonts.Helvetica)
   const negrito = await pdfDoc.embedFont(StandardFonts.HelveticaBold)
   pdfDoc.setTitle(textoPdf(titulo))
-  const fmt = opcoes.formatar
+  const fmt = opcoes.formatar ?? ((centimos: number, sigla: string) => `${(centimos / 100).toFixed(2)} ${sigla}`)
+  const [LARGURA, ALTURA] = opcoes.paisagem ? [A4_ALTURA, A4_LARGURA] : [A4_LARGURA, A4_ALTURA]
+  const LARGURA_UTIL = LARGURA - 2 * MARGEM
 
   const agora = new Date()
   const gerado = `Gerado em ${formatarData(agora.toISOString().slice(0, 10))} às ${agora.toTimeString().slice(0, 5)}`
@@ -355,6 +364,13 @@ export async function criarPdfPainel(titulo: string, opcoes: OpcoesPainel): Prom
     y -= 8
   }
 
+  /** Triângulo da seta com o lado esquerdo em `x`, ao meio da letra da linha de base `yy`. */
+  function seta(tipo: Seta, x: number, yy: number) {
+    const caminho = { sobe: 'M 0 3 L 6 3 L 3 -3 Z', desce: 'M 0 -3 L 6 -3 L 3 3 Z', igual: 'M 0 -3 L 0 3 L 6 0 Z' }[tipo]
+    const cor = { sobe: COR_POSITIVO, desce: COR_NEGATIVO, igual: COR_SUAVE }[tipo]
+    pagina.drawSvgPath(caminho, { x, y: yy + 3, color: cor })
+  }
+
   function tabela(titulo: string, colunas: ColunaPainel[], linhas: LinhaPainel[]) {
     const pesoTotal = colunas.reduce((s, c) => s + (c.peso ?? 1), 0)
     const larguras = colunas.map((c) => (LARGURA_UTIL * (c.peso ?? 1)) / pesoTotal)
@@ -362,14 +378,29 @@ export async function criarPdfPainel(titulo: string, opcoes: OpcoesPainel): Prom
     const PAD = 8
     const TAM = 9
     const ALT_SUB = 11
+    const LARGURA_SETA = 9
+    const ESPACO = 10 // altura de uma linha vazia
 
-    function partes(celulas: string[], f: PDFFont, marca: boolean, tamanho = TAM): string[][] {
-      return celulas.map((c, i) => quebrarTexto(textoPdf(c ?? ''), f, larguras[i]! - 2 * PAD - (i === 0 && marca ? 11 : 0), tamanho))
+    type Partes = { linhas: string[][]; setas: (Seta | null)[] }
+    function partes(celulas: string[], f: PDFFont, marca: boolean, tamanho = TAM): Partes {
+      const setas: (Seta | null)[] = []
+      const linhasCel = celulas.map((c, i) => {
+        const { seta: s, texto: t } = separarSeta(c ?? '')
+        setas.push(s)
+        const largura = larguras[i]! - 2 * PAD - (i === 0 && marca ? 11 : 0) - (s ? LARGURA_SETA : 0)
+        return quebrarTexto(textoPdf(t), f, largura, tamanho)
+      })
+      return { linhas: linhasCel, setas }
     }
-    const alturaDe = (p: string[][]) => 20 + (Math.max(1, ...p.map((x) => x.length)) - 1) * ALT_SUB
+    const vazia = (p: Partes) => p.linhas.every((l) => l.every((t) => !t))
+    const alturaDe = (p: Partes) => (vazia(p) ? ESPACO : 20 + (Math.max(1, ...p.linhas.map((x) => x.length)) - 1) * ALT_SUB)
 
-    function linha(p: string[][], f: PDFFont, tamanho: number, opc: { fundo?: RGB; cor?: RGB; cores?: Record<number, RGB>; marca?: RGB }) {
+    function linha(p: Partes, f: PDFFont, tamanho: number, opc: { fundo?: RGB; cor?: RGB; cores?: Record<number, RGB>; marca?: RGB }) {
       const h = alturaDe(p)
+      if (vazia(p)) {
+        y -= h
+        return
+      }
       pagina.drawRectangle({
         x: MARGEM,
         y: y - h,
@@ -382,9 +413,10 @@ export async function criarPdfPainel(titulo: string, opcoes: OpcoesPainel): Prom
       for (let i = 1; i < colunas.length; i++) {
         pagina.drawLine({ start: { x: xs[i]!, y }, end: { x: xs[i]!, y: y - h }, thickness: 0.6, color: COR_BORDA })
       }
-      p.forEach((linhasCelula, i) => {
+      p.linhas.forEach((linhasCelula, i) => {
         const coluna = colunas[i]!
         const cor = opc.cores?.[i] ?? opc.cor ?? COR_TEXTO
+        const s = p.setas[i]
         let x0 = xs[i]! + PAD
         if (i === 0 && opc.marca) {
           pagina.drawCircle({ x: x0 + 3, y: y - 13.5 + 3, size: 3, color: opc.marca })
@@ -392,25 +424,34 @@ export async function criarPdfPainel(titulo: string, opcoes: OpcoesPainel): Prom
         }
         linhasCelula.forEach((l, k) => {
           const yy = y - 13.5 - k * ALT_SUB
-          if (coluna.direita) textoDireita(l, xs[i]! + larguras[i]! - PAD, yy, tamanho, f, cor)
-          else texto(l, x0, yy, tamanho, f, cor)
+          let xTexto = x0 + (s ? LARGURA_SETA : 0)
+          if (coluna.direita) {
+            const fim = xs[i]! + larguras[i]! - PAD
+            xTexto = fim - f.widthOfTextAtSize(l, tamanho)
+            textoDireita(l, fim, yy, tamanho, f, cor)
+          } else texto(l, xTexto, yy, tamanho, f, cor)
+          // A seta fica antes da primeira linha do texto.
+          if (s && k === 0) seta(s, xTexto - LARGURA_SETA, yy)
         })
       })
       y -= h
     }
 
+    const temCabecalho = colunas.some((c) => c.titulo)
     const cab = partes(colunas.map((c) => c.titulo), negrito, false, 8)
-    const cabecalho = () => linha(cab, negrito, 8, { fundo: COR_FUNDO, cor: COR_SUAVE })
+    const cabecalho = () => {
+      if (temCabecalho) linha(cab, negrito, 8, { fundo: COR_FUNDO, cor: COR_SUAVE })
+    }
 
     const primeira = linhas[0] ? alturaDe(partes(linhas[0].celulas, fonte, !!linhas[0].marca)) : 0
-    garantir(16 + alturaDe(cab) + primeira)
-    seccao(titulo)
+    garantir((titulo ? 16 : 0) + (temCabecalho ? alturaDe(cab) : 0) + primeira)
+    if (titulo) seccao(titulo)
     cabecalho()
     for (const l of linhas) {
       const f = l.total ? negrito : fonte
       const p = partes(l.celulas, f, !!l.marca)
       if (garantir(alturaDe(p))) {
-        seccao(`${titulo} (continuação)`)
+        if (titulo) seccao(`${titulo} (continuação)`)
         cabecalho()
       }
       linha(p, f, TAM, { fundo: l.total ? COR_FUNDO : undefined, cores: l.cores, marca: l.marca })

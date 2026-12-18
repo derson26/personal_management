@@ -98,6 +98,6 @@ export async function gerarPdfAcoes(
     `${conta.nome}${iban ? ` · ${iban}` : ''} · ${conta.moeda} · ${posicoes.length} · ${t('contas.totalUnidades', { quantidade: total })}`,
     // Nome do ativo, indústria e títulos das colunas sempre completos; com as
     // colunas da estratégia, o A4 fica na horizontal.
-    { quebrarLinhas: true, paisagem: true, seccoes: [seccaoCarteira] },
+    { paisagem: true, seccoes: [seccaoCarteira] },
   )
 }

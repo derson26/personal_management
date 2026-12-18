@@ -9,7 +9,8 @@
  */
 import type { Conta, Gasto, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
 import { formatarMontante, indiceMesAno, nomeDoMes } from '~/utils/formato'
-import { gerarPdfAnalise, nomeAnalise, type ColunaAnalise, type LinhaAnalise } from '~/utils/analise'
+import { nomeAnalise } from '~/utils/analise'
+import { criarPdfPainel } from '~/utils/pdf-painel'
 import { descarregar } from '~/utils/download'
 import { calcularPlanos } from '~/utils/plano'
 import { agruparValorBase } from '~/utils/valor-base'
@@ -98,17 +99,13 @@ function texto(valor: number | null): string {
 async function descarregarAnalise() {
   aDescarregar.value = true
   try {
-    const colunas: ColunaAnalise[] = [
-      { rotulo: '', chave: 'rotulo' },
-      { rotulo: '', chave: 'valor', alinharDireita: true },
-    ]
-    const linhas: LinhaAnalise[] = []
+    // Em painel, como os outros PDF: uma tabela por bloco (situação atual e cada plano).
+    const pdf = await criarPdfPainel(t('planos.analiseTitulo'), { subtitulo: sigla.value })
+    const colunas = [{ titulo: '', peso: 3 }, { titulo: '', peso: 2, direita: true }]
     for (const bloco of [situacaoAtual.value, ...blocosPlanos.value]) {
-      if (linhas.length) linhas.push({ rotulo: '', valor: '' })
-      linhas.push({ rotulo: bloco.titulo.toUpperCase(), valor: '' })
-      for (const v of bloco.valores) linhas.push({ rotulo: `   ${v.rotulo}`, valor: texto(v.valor) })
+      pdf.tabela(bloco.titulo, colunas, bloco.valores.map((v) => ({ celulas: [v.rotulo, texto(v.valor)] })))
     }
-    const bytes = await gerarPdfAnalise(t('planos.analiseTitulo'), colunas, linhas)
+    const bytes = await pdf.guardar()
     descarregar(bytes, nomeAnalise('planos'), 'application/pdf')
   } finally {
     aDescarregar.value = false

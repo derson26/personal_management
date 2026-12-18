@@ -237,8 +237,6 @@ async function gerarPdf(): Promise<Uint8Array> {
     ],
     linhas,
     `${filtroMes.value ? nomeDoMes(filtroMes.value) : t('comum.todos')} · ${sigla.value}`,
-    // Descrição, conta, tipo e títulos das colunas sempre completos (sem «…»).
-    { quebrarLinhas: true },
   )
 }
 

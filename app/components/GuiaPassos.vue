@@ -34,7 +34,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', aoCarregarTecla))
         <div class="guia__topo">
           <h3 style="margin: 0">{{ t(tituloGuia(item)) }}</h3>
           <button class="btn btn--pequeno" type="button" :aria-label="t('comum.fechar')" @click="emit('fechar')">
-            ✕
+            <Icone nome="fechar" />
           </button>
         </div>
         <ol class="guia__lista">

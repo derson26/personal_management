@@ -154,7 +154,7 @@ async function guardar() {
             :aria-label="t('comum.remover')"
             @click="remover(linha.chave)"
           >
-            ✕
+            <Icone nome="fechar" />
           </button>
         </div>
         <small v-if="Number(linha.valor) > 0 && linha.de !== linha.para" class="fraco">

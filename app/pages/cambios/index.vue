@@ -102,7 +102,7 @@ async function remover(taxa: TaxaCambio) {
             · {{ t('cambios.atualizadoEm', { data: formatarDataHoraUtc(taxa.atualizado_em) }) }}
           </small>
           <small v-if="semUso(taxa).length" class="fraco" data-testid="cambio-sem-uso">
-            ⚠ {{ t('cambios.semUso', { moedas: semUso(taxa).join(', ') }) }}
+            <Icone nome="aviso" /> {{ t('cambios.semUso', { moedas: semUso(taxa).join(', ') }) }}
           </small>
         </span>
         <div class="acoes">

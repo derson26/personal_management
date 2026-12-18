@@ -48,7 +48,7 @@ test('só um menu aberto de cada vez (menu principal e Ações das contas)', asy
   await expect(page.locator('.menu__lista')).toHaveCount(0)
 })
 
-test('menu «Finanças»: cada secção abre o Ver e tem o atalho «＋ Inserir»', async ({ page }) => {
+test('menu «Finanças»: cada secção abre o Ver e tem o atalho «+ Inserir»', async ({ page }) => {
   await page.goto('/')
   await page.waitForLoadState('networkidle')
   const menu = page.locator('#menu-principal')
