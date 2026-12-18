@@ -1,3 +1,10 @@
+# [0.116.0](https://github.com/derson26/personal_management/compare/v0.115.0...v0.116.0) (2026-12-18)
+
+
+### Features
+
+* **rendimentos,gastos:** indicadores num só cartão nas análises e nos PDF ([#140](https://github.com/derson26/personal_management/issues/140)) ([6069e1b](https://github.com/derson26/personal_management/commit/6069e1b8b479dcc7e1ae14aeb2ee91f82a3a346a))
+
 # [0.115.0](https://github.com/derson26/personal_management/compare/v0.114.0...v0.115.0) (2026-12-18)
 
 
