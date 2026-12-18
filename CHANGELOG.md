@@ -1,3 +1,11 @@
+## [0.116.2](https://github.com/derson26/personal_management/compare/v0.116.1...v0.116.2) (2026-12-18)
+
+
+### Bug Fixes
+
+* **servidor:** fechar as bases fora da cache e limitar a memória ([#146](https://github.com/derson26/personal_management/issues/146)) ([0d64eb7](https://github.com/derson26/personal_management/commit/0d64eb753229805d7c815644e5e1d4fdf05bb1ea))
+* **servidor:** ligações ao Postgres que caem e erros sem mensagem ([#145](https://github.com/derson26/personal_management/issues/145)) ([afe35ea](https://github.com/derson26/personal_management/commit/afe35ead87d300876d6d62db5bf9ec8542b62a74))
+
 ## [0.116.1](https://github.com/derson26/personal_management/compare/v0.116.0...v0.116.1) (2026-12-18)
 
 
