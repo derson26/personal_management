@@ -1,3 +1,10 @@
+# [0.114.0](https://github.com/derson26/personal_management/compare/v0.113.0...v0.114.0) (2026-12-18)
+
+
+### Features
+
+* **gastos,rendimentos:** spinner flutuante e popup de resultado ao registar ([#138](https://github.com/derson26/personal_management/issues/138)) ([4eb2023](https://github.com/derson26/personal_management/commit/4eb20238a593d24a5239e2472407764aef5ef402))
+
 # [0.113.0](https://github.com/derson26/personal_management/compare/v0.112.0...v0.113.0) (2026-12-17)
 
 
