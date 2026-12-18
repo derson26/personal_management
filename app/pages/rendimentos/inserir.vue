@@ -162,11 +162,12 @@ async function guardar() {
 
   aProcessar.value = true
   try {
-    if (id.value !== null) {
-      await rendimentos.atualizar(id.value, corpo)
-    } else {
-      await rendimentos.criar(corpo)
-    }
+    const idEditar = id.value
+    await comOperacao(
+      t('rendimentos.aRegistar'),
+      () => (idEditar !== null ? rendimentos.atualizar(idEditar, corpo) : rendimentos.criar(corpo)),
+      t(idEditar !== null ? 'rendimentos.atualizadoSucesso' : 'rendimentos.registadoSucesso'),
+    )
     await navigateTo(retorno.value || '/rendimentos')
   } catch (e) {
     erro.value = mensagemDeErro(e)

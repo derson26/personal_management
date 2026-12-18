@@ -288,11 +288,12 @@ async function guardar() {
   aProcessar.value = true
   try {
     const extra = reforcoEstaAceite.value ? { reforcoAdicional: reforcoAceite.value!.valor } : {}
-    if (id.value !== null) {
-      await gastos.atualizar(id.value, corpo, extra)
-    } else {
-      await gastos.criar(corpo, extra)
-    }
+    const idEditar = id.value
+    await comOperacao(
+      t('gastos.aRegistar'),
+      () => (idEditar !== null ? gastos.atualizar(idEditar, corpo, extra) : gastos.criar(corpo, extra)),
+      t(idEditar !== null ? 'gastos.atualizadoSucesso' : 'gastos.registadoSucesso'),
+    )
     await navigateTo(retorno.value || '/gastos')
   } catch (e) {
     erro.value = mensagemDeErro(e)
