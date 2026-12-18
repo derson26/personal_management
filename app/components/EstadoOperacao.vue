@@ -83,3 +83,104 @@ useBloquearScroll(computed(() => processando.value || resultado.value?.tipo === 
     </div>
   </Teleport>
 </template>
+
+<style scoped>
+/* ---------- Operações (gastos, rendimentos): spinner e resultado ---------- */
+
+/* Spinner flutuante enquanto o servidor processa: bloqueia a página por trás. */
+.operacao-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 940;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--espaco-4);
+  background: rgba(2, 6, 18, 0.45);
+  cursor: progress;
+}
+
+.operacao-spinner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espaco-3);
+  padding: var(--espaco-5) var(--espaco-6);
+  background: var(--fundo-2);
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+  box-shadow: var(--sombra);
+  color: var(--texto-fraco);
+  font-size: var(--letra-md);
+  animation: operacao-entrar 0.15s ease-out;
+}
+
+.operacao-spinner__roda {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  border: 4px solid var(--borda);
+  border-top-color: var(--primaria);
+  animation: carregando-girar 0.8s linear infinite;
+}
+
+/* Popup de sucesso: flutua por cima da página sem a bloquear e fecha sozinho. */
+.operacao-flutuante {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 1.5rem;
+  z-index: 940;
+  display: flex;
+  justify-content: center;
+  padding: 0 var(--espaco-4);
+  pointer-events: none;
+}
+
+.operacao-resultado {
+  text-align: center;
+  animation: operacao-entrar 0.2s ease-out;
+}
+
+.operacao-resultado h2 {
+  margin: var(--espaco-1) 0 var(--espaco-2);
+}
+
+.operacao-resultado__icone {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  font-size: var(--letra-xl);
+  font-weight: 700;
+  color: #fff;
+}
+
+.operacao-resultado--sucesso {
+  border-color: var(--ok, #16a34a);
+}
+
+.operacao-resultado--sucesso .operacao-resultado__icone {
+  background: var(--ok, #16a34a);
+}
+
+.operacao-resultado--erro {
+  border-color: var(--erro);
+}
+
+.operacao-resultado--erro .operacao-resultado__icone {
+  background: var(--erro);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .operacao-spinner__roda {
+    animation-duration: 2.5s;
+  }
+
+  .operacao-spinner,
+  .operacao-resultado {
+    animation: none;
+  }
+}
+</style>

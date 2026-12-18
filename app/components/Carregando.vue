@@ -41,3 +41,16 @@ const valor = computed(() => props.progresso ?? estimado.value)
     <span>{{ rotulo ?? t('comum.aCarregar') }}</span>
   </div>
 </template>
+
+<style scoped>
+.carregando {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espaco-2);
+  padding: 2.5rem var(--espaco-4);
+  color: var(--texto-fraco);
+  font-size: var(--letra-md);
+}
+</style>

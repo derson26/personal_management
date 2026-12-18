@@ -44,3 +44,72 @@ const largura = (valor: number) => `${(Math.max(0, valor) / maximo.value) * 100}
     </div>
   </figure>
 </template>
+
+<style scoped>
+.grafico-barras__grupo {
+  display: grid;
+  grid-template-columns: minmax(6rem, 9rem) 1fr;
+  align-items: center;
+  gap: var(--espaco-3);
+  padding: var(--espaco-2) 0;
+  border-top: 1px solid var(--borda);
+}
+
+.grafico-barras__grupo:first-of-type {
+  border-top: 0;
+}
+
+.grafico-barras__grupo--destaque .grafico-barras__rotulo {
+  color: var(--primaria);
+}
+
+.grafico-barras__rotulo {
+  font-size: var(--letra-sm);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.grafico-barras__barras {
+  display: grid;
+  gap: var(--espaco-1);
+  min-width: 0;
+}
+
+.grafico-barras__linha {
+  display: grid;
+  /* Coluna do valor com largura fixa: os trilhos de todas as barras ficam iguais. */
+  grid-template-columns: 1fr 8.5rem;
+  align-items: center;
+  gap: var(--espaco-2);
+}
+
+.grafico-barras__trilho {
+  display: block;
+  height: 0.7rem;
+  background: var(--fundo-3);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.grafico-barras__barra {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 3px;
+}
+
+.grafico-barras__valor {
+  text-align: right;
+  font-size: var(--letra-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 479px) {
+  .grafico-barras__grupo {
+    grid-template-columns: 1fr;
+    gap: var(--espaco-1);
+  }
+}
+</style>

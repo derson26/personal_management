@@ -56,3 +56,54 @@ const arcos = computed(() => {
     </ul>
   </figure>
 </template>
+
+<style scoped>
+.grafico-circular {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espaco-4) var(--espaco-5);
+}
+
+.grafico-circular__anel {
+  position: relative;
+  width: 9.5rem;
+  height: 9.5rem;
+  flex: none;
+  margin: 0 auto;
+}
+
+.grafico-circular__anel svg {
+  width: 100%;
+  height: 100%;
+}
+
+.grafico-circular__fundo,
+.grafico-circular__fatia {
+  fill: none;
+  stroke-width: 6;
+}
+
+.grafico-circular__fundo {
+  stroke: var(--fundo-3);
+}
+
+.grafico-circular__centro {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  padding: var(--espaco-5);
+}
+
+.grafico-circular__centro strong {
+  font-size: var(--letra-sm);
+  overflow-wrap: anywhere;
+}
+
+.grafico-circular__centro small {
+  font-size: var(--letra-xs);
+  color: var(--texto-fraco);
+}
+</style>

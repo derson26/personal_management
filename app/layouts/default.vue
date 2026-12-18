@@ -20,6 +20,24 @@ const { t } = useI18n()
 </template>
 
 <style scoped>
+/* ---------- Conteúdo ---------- */
+
+.conteudo {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: var(--espaco-4) var(--espaco-4) 3rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-4);
+}
+
+@media (min-width: 768px) {
+  .conteudo {
+    padding: var(--espaco-5) var(--espaco-5) 4rem;
+  }
+}
+
+
 .aviso-offline {
   max-width: 48rem;
   margin: 0.75rem auto 0;

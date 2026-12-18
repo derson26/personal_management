@@ -38,3 +38,29 @@ onBeforeUnmount(() => parar?.())
     </div>
   </Teleport>
 </template>
+
+<style scoped>
+/* Carregamento global por cima de tudo (entrar, mudar de espaço). */
+.progresso-global {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.75);
+}
+
+.progresso-global__cartao {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espaco-3);
+  padding: var(--espaco-5) var(--espaco-6);
+  background: var(--fundo-2, var(--fundo));
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+  color: var(--texto-fraco);
+  font-size: var(--letra-md);
+}
+</style>

@@ -430,3 +430,69 @@ async function guardarTaxas() {
     </template>
   </div>
 </template>
+
+<style scoped>
+/* ---------- Análise integrada: pares de câmbio (moeda ⇄ moeda) ---------- */
+
+.par-cambio {
+  display: grid;
+  gap: var(--espaco-1);
+  margin-bottom: var(--espaco-4);
+}
+
+.par-cambio__campos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: var(--espaco-2);
+}
+
+.par-cambio__lado {
+  display: grid;
+  gap: var(--espaco-1);
+  min-width: 0;
+}
+
+.par-cambio__lado label {
+  font-size: var(--letra-xs);
+  color: var(--texto-fraco);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.par-cambio__campo {
+  position: relative;
+}
+
+.par-cambio__campo input {
+  width: 100%;
+  padding-right: 3.2rem;
+}
+
+.par-cambio__sigla {
+  position: absolute;
+  right: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  font-weight: 700;
+  color: var(--texto-fraco);
+  pointer-events: none;
+}
+
+.par-cambio__trocar {
+  align-self: end;
+  height: 2.6rem;
+  min-width: 2.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--borda);
+  background: var(--fundo-3);
+  color: var(--texto);
+  font-size: var(--letra-lg);
+  cursor: pointer;
+}
+
+.par-cambio__trocar:hover {
+  border-color: var(--primaria);
+}
+</style>

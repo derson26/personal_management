@@ -21,3 +21,45 @@ defineProps<{ titulo: string; subtitulo?: string; direita?: string }>()
     </div>
   </header>
 </template>
+
+<style scoped>
+.painel-cabecalho {
+  background: linear-gradient(135deg, #1c3357, #24406b);
+  border: 1px solid #2e4a78;
+  border-radius: var(--raio);
+  padding: var(--espaco-4) var(--espaco-4);
+  color: #fff;
+  box-shadow: var(--sombra);
+}
+
+.painel-cabecalho__topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--espaco-3);
+}
+
+.painel-cabecalho__titulo {
+  font-size: var(--letra-xl);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.painel-cabecalho__subtitulo {
+  margin: var(--espaco-1) 0 0;
+  color: #cbd6e8;
+  font-size: var(--letra-md);
+}
+
+.painel-cabecalho__direita {
+  white-space: nowrap;
+  font-size: var(--letra-md);
+}
+
+.painel-cabecalho__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-2);
+  margin-top: var(--espaco-3);
+}
+</style>

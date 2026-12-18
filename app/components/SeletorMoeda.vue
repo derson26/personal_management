@@ -25,3 +25,20 @@ const { siglas, sigla, escolher } = useMoedaAtiva()
     </div>
   </div>
 </template>
+
+<style scoped>
+/* Seletor de moeda (um plano por mês e por moeda). */
+.seletor-moeda {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--espaco-2);
+  margin: 0 0 var(--espaco-3);
+}
+
+.seletor-moeda__rotulo {
+  color: var(--texto-fraco);
+  font-size: var(--letra-xs);
+  font-weight: 600;
+}
+</style>

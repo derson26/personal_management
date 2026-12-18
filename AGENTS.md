@@ -68,6 +68,15 @@ into `main`.
     `data-testid="menu-acoes-conta"`.
   - `app/components/RendimentosLista.vue` / `GastosLista.vue` - listas de
     `/rendimentos` e `/gastos`, também usadas no painel; `BotoesPdf.vue` - PDF.
+  - `app/pages/contas/index.vue` - página das contas; as partes grandes são
+    componentes: `ContaMenuAcoes` (menu «Ações» de cada conta), `ContaExtrato`
+    (extrato com filtros, paginação e o menu de cada movimento; o menu aberto é
+    controlado pela página, um de cada vez), `ModalValorAtual`/`ModalInvestir`/
+    `ModalResgatar` (emitem `guardado` com a mensagem), `PopupAcoes` (lista,
+    pesquisa e PDF das ações; página e pesquisa em `useState` `pm.contas.*`) e
+    `DetalheAcao`. Os textos das ações (moeda, preços convertidos, câmbio,
+    variação, ganho/perda) vêm de `useTextoAcoes(siglaDaConta)` e o PDF das ações
+    de `gerarPdfAcoes` (`app/utils/pdf-acoes.ts`).
   - `app/pages/contas/movimentar.vue` - depósito, transferência entre contas e levantamento.
   - `app/pages/cambios/` - câmbios do utilizador (Ver/Inserir).
   - `app/utils/` - `formato.ts` (dinheiro/%/mês), `dominio.ts` (listas permitidas +
@@ -155,6 +164,10 @@ into `main`.
     **Escalas**: tamanhos de letra só com `--letra-xs|sm|md|base|lg|xl|2xl` e
     espaçamentos (gap/margin/padding) com `--espaco-1…6` (0,25 a 2 rem), definidos
     em `:root`; não acrescentar tamanhos soltos.
+    **Estilos por componente**: as classes usadas por um só componente ficam no
+    `<style scoped>` dele (incluindo as regras `@media` dessas classes, para não
+    perderem para a especificidade do scoped); o `main.css` fica com o tema, as
+    utilidades e as classes partilhadas.
 - `db/schema.sql` - tabelas + triggers. Aplicado pelo worker.
 - `scripts/generate-icons.mjs` - regenera os ícones PWA (Node puro).
 - **Guia «passo a passo» da Informação** (`app/pages/informacao.vue`): cada item de
