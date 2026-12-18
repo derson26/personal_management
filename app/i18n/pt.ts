@@ -723,8 +723,7 @@ export const pt = {
   'erros.poupancaTransferenciaOrdem': 'Uma conta Poupança só pode transferir para a sua conta à Ordem associada.',
   'erros.ordemTransferencia':
     'Uma conta à Ordem só pode transferir para outras contas à Ordem, carteiras físicas, uma corretora ou as contas Poupança/investimento ligadas a ela.',
-  'erros.semPlanoTaxa':
-    'Não existe um plano para o mês da transferência. Cria o plano antes de aplicar taxa.',
+  'erros.semPlanoTaxa': 'Precisas de um plano ativo na moeda da conta de origem para aplicar a taxa de transferência.',
   'erros.orcamentoNecessidadeTaxa': 'Orçamento de Necessidade insuficiente para a taxa de transferência.',
   'erros.ficheiroSqliteInvalido': 'O ficheiro não é uma base de dados SQLite válida.',
   'erros.ficheiroTabelas': 'O ficheiro não parece ser uma cópia desta app (tabelas em falta).',
@@ -1003,7 +1002,8 @@ export const pt = {
   'contas.acoesInseridas': 'Ações inseridas',
   'rendimentos.alocadoEm': 'Creditado em:',
   'erros.rendimentoSemPlanoAtivo': 'Só podes registar rendimentos no plano ativo.',
-  'erros.operacaoSemPlanoAtivo': 'Só podes registar movimentos e transferências no mês do plano ativo. Cria o plano primeiro.',
+  'erros.operacaoSemPlanoAtivo': 'Não tens um plano ativo na moeda desta conta. Cria o plano antes de registar esta operação.',
+  'erros.dataFutura': 'A data não pode ser futura: só podes registar transferências que já aconteceram.',
   'planos.poupancaAtualContas': 'Contas Poupança',
   'planos.poupancaAtualInvestimento': 'Poupança Investimento',
   'planos.poupancaAtualTotal': 'Total',

@@ -98,13 +98,15 @@ function somarPorPlano<T extends { mes_ano: string; sigla_da_moeda: string; valo
 export type TransferenciasPoupanca = { transferido: number; reforco: number }
 
 /**
- * Soma, por plano («MM-AAAA|SIGLA»: mês da data e moeda da conta), o que foi
+ * Soma, por plano («MM-AAAA|SIGLA»: o plano gravado na transferência — `mes_plano`,
+ * o Ativo quando foi registada — ou, nas antigas, o mês da data; e a moeda da conta), o que foi
  * transferido da Ordem para Poupança (`transferido`) e da Poupança para a Ordem
  * (`reforco`). Usa a perna de crédito de cada transferência (valor > 0) e o tipo
  * da conta contraparte.
  */
 export function transferenciasPoupancaPorMes(
-  movimentos: Pick<Movimento, 'id_conta' | 'id_conta_contraparte' | 'data' | 'valor' | 'id_transferencia'>[],
+  movimentos: (Pick<Movimento, 'id_conta' | 'id_conta_contraparte' | 'data' | 'valor' | 'id_transferencia'> &
+    Partial<Pick<Movimento, 'mes_plano'>>)[],
   contas: Pick<Conta, 'id_conta' | 'tipo_de_conta' | 'sigla_da_moeda'>[],
 ): Record<string, TransferenciasPoupanca> {
   const tipo = new Map(contas.map((c) => [c.id_conta, c.tipo_de_conta]))
@@ -114,7 +116,8 @@ export function transferenciasPoupancaPorMes(
     if (!m.id_transferencia || !m.id_conta_contraparte || m.valor <= 0 || !m.data) continue
     const destino = tipo.get(m.id_conta)
     const origem = tipo.get(m.id_conta_contraparte)
-    const mesAno = chavePlano(`${m.data.slice(5, 7)}-${m.data.slice(0, 4)}`, sigla.get(m.id_conta) ?? '')
+    const mes = m.mes_plano || `${m.data.slice(5, 7)}-${m.data.slice(0, 4)}`
+    const mesAno = chavePlano(mes, sigla.get(m.id_conta) ?? '')
     if (origem === 'Ordem' && destino === 'Poupança') {
       ;(mapa[mesAno] ??= { transferido: 0, reforco: 0 }).transferido += m.valor
     } else if (origem === 'Poupança' && destino === 'Ordem') {

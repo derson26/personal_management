@@ -734,8 +734,7 @@ export const fr: Record<ChaveMensagem, string> = {
     'Un compte Épargne ne peut transférer que vers son compte courant associé.',
   'erros.ordemTransferencia':
     'Un compte courant ne peut transférer que vers d’autres comptes courants, des portefeuilles physiques, un courtier ou les comptes Épargne/investissement qui lui sont liés.',
-  'erros.semPlanoTaxa':
-    'Aucun plan pour le mois du transfert. Crée le plan avant d\u2019appliquer des frais.',
+  'erros.semPlanoTaxa': 'Il te faut un plan actif dans la devise du compte d\'origine pour appliquer les frais de virement.',
   'erros.orcamentoNecessidadeTaxa': 'Budget Besoins insuffisant pour les frais de transfert.',
   'erros.ficheiroSqliteInvalido': 'Le fichier n\u2019est pas une base de données SQLite valide.',
   'erros.ficheiroTabelas':
@@ -1015,7 +1014,8 @@ export const fr: Record<ChaveMensagem, string> = {
   'contas.acoesInseridas': 'Actions ajoutées',
   'rendimentos.alocadoEm': 'Crédité sur :',
   'erros.rendimentoSemPlanoAtivo': 'Tu ne peux enregistrer des revenus que dans le plan actif.',
-  'erros.operacaoSemPlanoAtivo': 'Tu ne peux enregistrer des mouvements et des virements que dans le mois du plan actif. Crée d\'abord le plan.',
+  'erros.operacaoSemPlanoAtivo': 'Tu n\'as pas de plan actif dans la devise de ce compte. Crée le plan avant d\'enregistrer cette opération.',
+  'erros.dataFutura': 'La date ne peut pas être future : tu ne peux enregistrer que des virements déjà effectués.',
   'planos.poupancaAtualContas': "Comptes d'épargne",
   'planos.poupancaAtualInvestimento': 'Épargne investissement',
   'planos.poupancaAtualTotal': 'Total',

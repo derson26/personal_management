@@ -731,8 +731,7 @@ export const de: Record<ChaveMensagem, string> = {
     'Ein Sparkonto kann nur auf sein verknüpftes Girokonto überweisen.',
   'erros.ordemTransferencia':
     'Ein Girokonto kann nur auf andere Girokonten, Geldbörsen, einen Broker oder die damit verknüpften Spar-/Investmentkonten überweisen.',
-  'erros.semPlanoTaxa':
-    'Kein Plan für den Überweisungsmonat. Erstelle den Plan, bevor du eine Gebühr anwendest.',
+  'erros.semPlanoTaxa': 'Für die Überweisungsgebühr brauchst du einen aktiven Plan in der Währung des Ausgangskontos.',
   'erros.orcamentoNecessidadeTaxa': 'Unzureichendes Bedürfnisse-Budget für die Überweisungsgebühr.',
   'erros.ficheiroSqliteInvalido': 'Die Datei ist keine gültige SQLite-Datenbank.',
   'erros.ficheiroTabelas': 'Die Datei scheint keine Kopie dieser App zu sein (Tabellen fehlen).',
@@ -1011,7 +1010,8 @@ export const de: Record<ChaveMensagem, string> = {
   'contas.acoesInseridas': 'Hinzugefügte Aktien',
   'rendimentos.alocadoEm': 'Gutgeschrieben auf:',
   'erros.rendimentoSemPlanoAtivo': 'Einnahmen können nur im aktiven Plan erfasst werden.',
-  'erros.operacaoSemPlanoAtivo': 'Buchungen und Überweisungen sind nur im Monat des aktiven Plans möglich. Lege zuerst den Plan an.',
+  'erros.operacaoSemPlanoAtivo': 'Du hast keinen aktiven Plan in der Währung dieses Kontos. Lege den Plan an, bevor du diesen Vorgang erfasst.',
+  'erros.dataFutura': 'Das Datum darf nicht in der Zukunft liegen: Du kannst nur Überweisungen erfassen, die bereits stattgefunden haben.',
   'planos.poupancaAtualContas': 'Sparkonten',
   'planos.poupancaAtualInvestimento': 'Investment-Ersparnisse',
   'planos.poupancaAtualTotal': 'Gesamt',

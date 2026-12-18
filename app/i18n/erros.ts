@@ -57,7 +57,7 @@ export const MAPA_ERROS: Record<string, ChaveMensagem> = {
     'erros.poupancaTransferenciaOrdem',
   'Uma conta à Ordem só pode transferir para outras contas à Ordem, carteiras físicas, uma corretora ou as contas Poupança/investimento ligadas a ela.':
     'erros.ordemTransferencia',
-  'Não existe um plano para o mês da transferência. Cria o plano antes de aplicar taxa.':
+  'Precisas de um plano ativo na moeda da conta de origem para aplicar a taxa de transferência.':
     'erros.semPlanoTaxa',
   'Orçamento de Necessidade insuficiente para a taxa de transferência.':
     'erros.orcamentoNecessidadeTaxa',
@@ -134,7 +134,9 @@ export const MAPA_ERROS: Record<string, ChaveMensagem> = {
   'Escolhe a categoria do rendimento (Necessidade, Lazer ou Poupança).': 'erros.categoriaRendimento',
   'Depósitos e transferências bancárias não são rendimentos do plano: regista-os no extrato da conta.':
     'erros.tipoRendimento',
-  'Só podes registar movimentos e transferências no mês do plano ativo. Cria o plano primeiro.': 'erros.operacaoSemPlanoAtivo',
+  'Não tens um plano ativo na moeda desta conta. Cria o plano antes de registar esta operação.':
+    'erros.operacaoSemPlanoAtivo',
+  'A data não pode ser futura: só podes registar transferências que já aconteceram.': 'erros.dataFutura',
   'Já existe um plano neste mês nesta moeda.': 'erros.planoDuplicado',
   'A moeda tem de ser a da conta escolhida.': 'erros.moedaConta',
   'As contas Refeição só aceitam gastos do subtipo Alimentação.': 'erros.refeicaoAlimentacao',

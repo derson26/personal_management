@@ -376,6 +376,11 @@ async function guardarTransferencia() {
     erro.value = t('comum.erroData')
     return
   }
+  // Só transferências que já aconteceram (o servidor também recusa datas futuras).
+  if (transferencia.data > dataHoje()) {
+    erro.value = t('erros.dataFutura')
+    return
+  }
   if (paraCentimos(transferencia.valor) <= 0) {
     erro.value = t('comum.erroValorZero')
     return

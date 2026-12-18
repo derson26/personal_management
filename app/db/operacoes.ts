@@ -9,6 +9,7 @@
 import { distribuirPorPercentagens } from '../utils/plano'
 import { configRecurso, criarRecurso, ErroRecurso, type ContextoBD, type Linha } from './repositorio'
 import { registarCambioSeNaoExistir } from './cambios'
+import { mesDoPlanoAtivo } from './regras-operacoes'
 
 function erro(mensagem: string): ErroRecurso {
   return new ErroRecurso(mensagem, 400)
@@ -155,6 +156,8 @@ export const ERRO_LEVANTAMENTO_CARTEIRA = 'Escolhe a carteira física / bolso qu
 export const ERRO_LEVANTAMENTO_CARTEIRA_MOEDA = 'A carteira física / bolso tem de ser da mesma moeda da conta à Ordem.'
 export const ERRO_TRANSFERENCIA_MOEDA =
   'Só é possível transferir entre moedas diferentes de uma conta à Ordem para outra conta à Ordem.'
+export const ERRO_TAXA_SEM_PLANO =
+  'Precisas de um plano ativo na moeda da conta de origem para aplicar a taxa de transferência.'
 export const ERRO_TRANSFERENCIA_CAMBIO = 'Indica a taxa de câmbio (quanto vale 1 unidade da moeda de origem).'
 
 /** Taxa de câmbio em texto («1 EUR = 24,5 STN»). */
@@ -343,18 +346,12 @@ export function transferencia(
     cambioUsado = cambio
   }
 
-  // Taxa de transferência: valida o orçamento do plano (Necessidade) antes de registar.
+  // Taxa de transferência: é um gasto de Necessidade do plano Ativo da moeda da
+  // conta de origem (como a transferência, não depende do mês da data).
   let mesAnoTaxa = ''
   if (taxa > 0) {
-    mesAnoTaxa = data.slice(5, 7) + '-' + data.slice(0, 4)
-    // A taxa é um gasto no plano do mês na moeda da conta de origem.
-    const plano = ctx.consultar('SELECT mes_ano FROM Plano WHERE mes_ano = ? AND sigla_da_moeda = ?', [
-      mesAnoTaxa,
-      origem.sigla_da_moeda,
-    ])[0]
-    if (!plano) {
-      throw erro('Não existe um plano para o mês da transferência. Cria o plano antes de aplicar taxa.')
-    }
+    mesAnoTaxa = mesDoPlanoAtivo(ctx, origem.sigla_da_moeda) ?? ''
+    if (!mesAnoTaxa) throw erro(ERRO_TAXA_SEM_PLANO)
     if (taxa > saldoDisponivelNecessidade(ctx, mesAnoTaxa, origem.sigla_da_moeda)) {
       throw erro('Orçamento de Necessidade insuficiente para a taxa de transferência.')
     }
@@ -388,6 +385,16 @@ export function transferencia(
     // A taxa usada fica nos câmbios do utilizador, se o par ainda não existir.
     if (cambioUsado > 0) {
       registarCambioSeNaoExistir(ctx, origem.sigla_da_moeda, destino.sigla_da_moeda, cambioUsado)
+    }
+    // Cada perna conta para o plano Ativo da moeda da sua conta (`mes_plano`),
+    // não para o mês da data (ex.: feita em novembro com o plano de dezembro já criado).
+    for (const [linha, conta] of [
+      [resOrigem, origem],
+      [resDestino, destino],
+    ] as const) {
+      const mesPlano = mesDoPlanoAtivo(ctx, conta.sigla_da_moeda)
+      ctx.executar('UPDATE Movimento SET mes_plano = ? WHERE id_movimento = ?', [mesPlano, linha.id_movimento])
+      linha.mes_plano = mesPlano
     }
     let gasto: Linha | null = null
     if (taxa > 0) {
