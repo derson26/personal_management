@@ -1,3 +1,10 @@
+## [0.116.1](https://github.com/derson26/personal_management/compare/v0.116.0...v0.116.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **operacoes:** transferências contam para o plano ativo, sem depender da data ([#144](https://github.com/derson26/personal_management/issues/144)) ([f6fcfb9](https://github.com/derson26/personal_management/commit/f6fcfb9cc9633965c0c0bc29f954697a49f3ebd8))
+
 # [0.116.0](https://github.com/derson26/personal_management/compare/v0.115.0...v0.116.0) (2026-12-18)
 
 
