@@ -27,6 +27,6 @@ const { t } = useI18n()
   background: var(--fundo-3);
   border: 1px solid var(--aviso);
   border-radius: 10px;
-  font-size: 0.9rem;
+  font-size: var(--letra-md);
 }
 </style>

@@ -83,7 +83,7 @@ useHead({ title: computed(() => `${t('informacao.titulo')} — Personal Manageme
     <p>{{ t('informacao.termos2') }}</p>
   </section>
 
-  <footer class="fraco" style="margin-top: 1.5rem; text-align: center; font-size: 0.9rem">
+  <footer class="fraco" style="margin-top: 1.5rem; text-align: center; font-size: var(--letra-md)">
     {{ t('informacao.rodape', { versao }) }}
   </footer>
 </template>

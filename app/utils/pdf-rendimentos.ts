@@ -7,6 +7,7 @@
  */
 import type { Conta, Rendimento } from '~/types/dominio'
 import { traduzir as t } from '~/composables/useI18n'
+import { rotuloTipoRendimento } from '~/utils/dominio'
 import { formatarData, formatarMontante, nomeDoMes } from '~/utils/formato'
 import type { TipoCategoria } from '~/utils/plano'
 import {
@@ -132,7 +133,7 @@ export async function gerarPdfRendimentos(o: OpcoesPdfRendimentos): Promise<Uint
     linhas.push(...ordenados.map((r) => ({
       celulas: [
         r.descricao,
-        r.tipo_de_rendimento,
+        rotuloTipoRendimento(r.tipo_de_rendimento, t),
         nomeDoMes(r.mes_ano),
         nomes.get(r.id_conta) ?? '—',
         r.data ? formatarData(r.data) : '—',

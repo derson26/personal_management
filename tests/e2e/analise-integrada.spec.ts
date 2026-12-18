@@ -52,9 +52,12 @@ test('análise integrada: total por moeda e conversão com taxas guardadas', asy
 
   // PDF (descarregar e imprimir).
   await expect(page.getByTestId('pdf-imprimir')).toBeEnabled()
+  // Os botões do PDF estão no menu «⋯».
+  await page.getByTestId('pdf-menu').click()
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('pdf-descarregar').click()])
   expect(download.suggestedFilename()).toMatch(/analise-integrada-.*\.pdf/)
   // Painel: património total, um cartão por moeda, a conversão e as contas de cada moeda.
+  await page.getByTestId('pdf-menu').click()
   const pdf = await textoDoPdf(page, page.getByTestId('pdf-descarregar'))
   for (const texto of ['Património total (GBP)', '1800,00 GBP', 'Total por moeda', '1 GBP = 1,25 EUR', 'Corretora', 'BISTP', 'Valor Atual da Carteira', 'Página 1 de']) {
     expect(pdf, texto).toContain(texto)

@@ -83,7 +83,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', aoCarregarTecla))
 
 .guia__numero {
   margin: 0 0 0.2rem;
-  font-size: 0.8rem;
+  font-size: var(--letra-xs);
   font-weight: 600;
   color: var(--texto-fraco);
   text-transform: uppercase;

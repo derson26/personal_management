@@ -70,7 +70,7 @@ export const pt = {
   'backup.erroEscolher': 'Escolhe primeiro o ficheiro de backup.',
   'backup.confirmarRestaurar':
     'Restaurar este backup? Os dados atuais serão substituídos pelos dados do ficheiro.',
-  'backup.sucessoRestaurado': 'Backup restaurado ({contas} conta(s)). A recarregar…',
+  'backup.sucessoRestaurado': 'Backup restaurado ({contas} conta). A recarregar… | Backup restaurado ({contas} contas). A recarregar…',
   'backup.confirmarApagar':
     'Apagar TODOS os dados e criar uma base de dados nova e vazia? Esta operação é irreversível.',
   'backup.sucessoApagado': 'Base de dados apagada e recriada. A recarregar…',
@@ -289,7 +289,7 @@ export const pt = {
   'planos.poupancaDoPlano': 'Poupança do plano',
   'planos.saldoComReforcos': 'Saldo = rendimentos + reforços − gastos.',
   'planos.reforcarTitulo': 'Reforçar plano',
-  'planos.reforcarDescricao': 'Acrescenta um valor extra (reforço) às Necessidades ou ao Lazer do plano; os reforços somam-se aos anteriores. Com «Editar reforço» podes mudar o valor de um reforço, desde que a categoria não fique com o total negativo.',
+  'planos.reforcarDescricao': 'Acrescenta um valor extra às Necessidades ou ao Lazer do plano ativo.',
   'planos.semPlanosReforcar': 'Ainda não há planos para reforçar.',
   'planos.disponivelReforco': 'Disponível para Reforço: {valor}',
   'planos.reforcoNecessidades': 'Acrescentar às Necessidades (€)',
@@ -305,8 +305,7 @@ export const pt = {
 
   // Contas
   'contas.titulo': 'Contas bancárias',
-  'contas.descricao':
-    'O saldo é atualizado pelos gastos, rendimentos e movimentos do extrato; editar o valor serve para corrigir o saldo.',
+  'contas.descricao': 'As tuas contas e os seus saldos, atualizados pelos movimentos.',
   'contas.resumoCategoria': 'Resumo por categoria',
   'contas.totalGeral': 'Total geral',
   'contas.totalOrdem': 'Total à Ordem',
@@ -520,8 +519,7 @@ export const pt = {
 
   // Gastos
   'gastos.titulo': 'Gastos',
-  'gastos.descricao':
-    'Cada gasto debita a conta escolhida; se o saldo não chegar, a base de dados recusa.',
+  'gastos.descricao': 'Os gastos do plano, debitados na conta escolhida.',
   'gastos.movimentos': 'Movimentos',
   'gastos.filtrarMes': 'Filtrar por mês',
   'gastos.filtrarConta': 'Filtrar por conta',
@@ -552,7 +550,7 @@ export const pt = {
   'gastos.doTotal': '% do total',
   'gastos.orcado': 'Orçado',
   'gastos.disponivel': 'Disponível',
-  'gastos.numGastos': '{n} gasto(s)',
+  'gastos.numGastos': '{n} gasto | {n} gastos',
   'gastos.planoAnalise': 'Plano',
   'gastos.todosPlanos': 'Todos os planos',
   'gastos.listaGastos': 'Gastos',
@@ -560,8 +558,7 @@ export const pt = {
 
   // Rendimentos
   'rendimentos.titulo': 'Rendimentos',
-  'rendimentos.descricao':
-    'Cada rendimento credita a conta escolhida. Reverter um rendimento é recusado se deixar a conta com saldo negativo.',
+  'rendimentos.descricao': 'Os rendimentos do plano, creditados na conta escolhida.',
   'rendimentos.registados': 'Rendimentos registados',
   'rendimentos.filtrarMes': 'Filtrar por mês',
   'rendimentos.filtrarConta': 'Filtrar por conta',
@@ -577,6 +574,9 @@ export const pt = {
   'rendimentos.protegidoMovimento':
     'Este rendimento tem gastos posteriores; o valor apenas pode ser mantido ou aumentado.',
   'rendimentos.placeholderSalario': 'Salário mensal',
+  'rendimentos.tipoOutros': 'Outros Rendimentos',
+  'rendimentos.tipoPorCategoria': 'Por Categoria',
+  'rendimentos.tipoSalario': 'Salário',
   'rendimentos.registarRendimento': 'Registar rendimento',
   'rendimentos.verRendimentos': 'Ver rendimentos',
   'rendimentos.detalheRendimento': 'Detalhe do rendimento',
@@ -601,7 +601,7 @@ export const pt = {
   'rendimentos.de': 'de',
   'rendimentos.registadosCurto': 'Registados',
   'rendimentos.numeroRendimentos': 'N.º de rendimentos',
-  'rendimentos.numRendimentos': '{n} rendimento(s)',
+  'rendimentos.numRendimentos': '{n} rendimento | {n} rendimentos',
   'rendimentos.totalFiltrado': 'Total filtrado',
   'rendimentos.reparticao': 'Repartição por categoria',
   'rendimentos.totalPorTipo': 'Total por tipo',
@@ -611,8 +611,7 @@ export const pt = {
 
   // Desafios
   'desafios.titulo': 'Desafios financeiros',
-  'desafios.descricao':
-    'Define uma percentagem alvo e uma data de maturidade. O sistema calcula a duração, o valor de retorno e o total no vencimento, a partir do valor poupado/investido atual.',
+  'desafios.descricao': 'Um objetivo de crescimento da tua poupança e investimento, ano a ano.',
   'desafios.criarContaAntes':
     'Cria primeiro uma conta Poupança ou de investimento para usar os desafios.',
   'desafios.metaRetorno': '{pct}% da meta de retorno',
@@ -825,7 +824,7 @@ export const pt = {
   'conta.confirmarTerminar': 'Terminar a sessão em «{dispositivo}»?',
   'conta.sairDescricao': 'Termina a sessão neste dispositivo e apaga a cópia dos dados guardada aqui. Os dados continuam na tua conta.',
   'partilha.titulo': 'Partilha',
-  'partilha.descricao': 'Partilha os teus dados (contas, planos, gastos, rendimentos e desafios) com outras pessoas. Quem for convidado pode ver e editar tudo no espaço partilhado.',
+  'partilha.descricao': 'Partilha um espaço com outras pessoas: todos veem e editam tudo.',
   'partilha.convitesRecebidos': 'Convites recebidos',
   'partilha.conviteDe': '{nome} convidou-te para «{espaco}»',
   'partilha.aceitar': 'Aceitar',
@@ -1030,9 +1029,9 @@ export const pt = {
   'contas.taxaCambio': 'Taxa de câmbio',
   'contas.semTaxaCambio': 'sem taxa de câmbio',
   'nav.lembrete': 'Lembrete',
-  'nav.lembretesPendentes': '{n} lembrete(s) no plano ativo',
+  'nav.lembretesPendentes': '{n} lembrete no plano ativo | {n} lembretes no plano ativo',
   'lembretes.titulo': 'Lembretes de gastos',
-  'lembretes.descricao': 'Avisos de gastos fixos (débitos, pagamentos) com a data, para saberes quando vão acontecer. Não mexem no saldo das contas. Ao criar um plano novo, os lembretes do plano anterior passam para ele; exclui os que já não precisares.',
+  'lembretes.descricao': 'Gastos fixos com data marcada. Não mexem nos saldos.',
   'lembretes.novo': 'Novo lembrete',
   'lembretes.editar': 'Editar lembrete',
   'lembretes.plano': 'Plano',
@@ -1055,7 +1054,7 @@ export const pt = {
   'lembretes.semPlano': 'Cria primeiro um plano para inserir lembretes.',
   'erros.lembretePlano': 'Escolhe o plano do lembrete.',
   'erros.lembreteData': 'Indica a data do lembrete.',
-  'lembretes.numero': '{n} lembrete(s)',
+  'lembretes.numero': '{n} lembrete | {n} lembretes',
   'lembretes.numeroRotulo': 'N.º de lembretes',
   'lembretes.proximo': 'Próximo lembrete',
   'lembretes.quando': 'Quando',
@@ -1069,7 +1068,7 @@ export const pt = {
   'lembretes.filtrados': '{n} de {total} lembretes',
   'nav.cambios': 'Câmbios',
   'cambios.titulo': 'Câmbios',
-  'cambios.descricao': 'As tuas taxas de câmbio. São usadas automaticamente nas transferências entre moedas, nas ações noutra moeda e na análise integrada.',
+  'cambios.descricao': 'As tuas taxas de câmbio, usadas nas conversões entre moedas.',
   'cambios.lista': 'Câmbios inseridos',
   'cambios.inserir': 'Inserir câmbios',
   'cambios.editar': 'Editar câmbio',
@@ -1107,7 +1106,7 @@ export const pt = {
   'planos.reforcoSoAtivo': 'Este plano está {estado}: só o plano Ativo pode ser reforçado. Em baixo vês os reforços dele.',
   'contas.integradaTitulo': 'Análise integrada',
   'contas.integradaDescricao': 'O total das tuas contas em cada moeda (saldo e, nas contas de investimento, a carteira).',
-  'contas.integradaNumContas': '{n} conta(s)',
+  'contas.integradaNumContas': '{n} conta | {n} contas',
   'contas.integradaConverter': 'Converter para uma moeda',
   'contas.integradaConverterDescricao':
     'Escolhe uma moeda e, em cada par, indica quanto vale na moeda das tuas contas (ex.: 1 GBP ⇄ 1,25 EUR, ou 100 GBP ⇄ 125 EUR). As setas trocam os lados. As taxas ficam guardadas e a conversão funciona sem internet.',

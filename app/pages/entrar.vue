@@ -221,7 +221,7 @@ async function naoImportar() {
 .entrar__esqueci {
   margin-top: 0.75rem;
   text-align: right;
-  font-size: 0.9rem;
+  font-size: var(--letra-md);
 }
 
 .entrar__nota {

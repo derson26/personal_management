@@ -65,7 +65,7 @@ export const de: Record<ChaveMensagem, string> = {
   'backup.erroEscolher': 'Wähle zuerst die Backup-Datei aus.',
   'backup.confirmarRestaurar':
     'Dieses Backup wiederherstellen? Die aktuellen Daten werden durch die Dateidaten ersetzt.',
-  'backup.sucessoRestaurado': 'Backup wiederhergestellt ({contas} Konto/Konten). Wird neu geladen…',
+  'backup.sucessoRestaurado': 'Backup wiederhergestellt ({contas} Konto). Wird neu geladen… | Backup wiederhergestellt ({contas} Konten). Wird neu geladen…',
   'backup.confirmarApagar':
     'ALLE Daten löschen und eine neue, leere Datenbank erstellen? Dieser Vorgang ist unumkehrbar.',
   'backup.sucessoApagado': 'Datenbank gelöscht und neu erstellt. Wird neu geladen…',
@@ -283,7 +283,7 @@ export const de: Record<ChaveMensagem, string> = {
   'planos.poupancaDoPlano': 'Ersparnis des Plans',
   'planos.saldoComReforcos': 'Saldo = Einnahmen + Aufstockungen − Ausgaben.',
   'planos.reforcarTitulo': 'Plan aufstocken',
-  'planos.reforcarDescricao': 'Füge dem Bedarf oder der Freizeit des Plans einen Zusatzbetrag (Aufstockung) hinzu; Aufstockungen addieren sich. Mit «Aufstockung bearbeiten» kannst du eine Aufstockung ändern, solange die Kategoriesumme nicht negativ wird.',
+  'planos.reforcarDescricao': 'Füge dem Bedarf oder der Freizeit des aktiven Plans einen Zusatzbetrag hinzu.',
   'planos.semPlanosReforcar': 'Es gibt noch keine Pläne zum Aufstocken.',
   'planos.disponivelReforco': 'Verfügbar für Aufstockung: {valor}',
   'planos.reforcoNecessidades': 'Zum Bedarf hinzufügen (€)',
@@ -301,8 +301,7 @@ export const de: Record<ChaveMensagem, string> = {
   'planos.reforcosGuardados': 'Aufstockungen gespeichert.',
 
   'contas.titulo': 'Bankkonten',
-  'contas.descricao':
-    'Der Saldo wird durch Ausgaben, Einnahmen und Kontoauszugs-Bewegungen aktualisiert; das Bearbeiten des Werts dient der Saldokorrektur.',
+  'contas.descricao': 'Deine Konten und ihre Salden, durch die Bewegungen aktuell gehalten.',
   'contas.resumoCategoria': 'Zusammenfassung nach Kategorie',
   'contas.totalGeral': 'Gesamtsumme',
   'contas.totalOrdem': 'Summe Girokonten',
@@ -521,8 +520,7 @@ export const de: Record<ChaveMensagem, string> = {
   'contas.erroDataMovimento': 'Gib das Datum der Bewegung an.',
 
   'gastos.titulo': 'Ausgaben',
-  'gastos.descricao':
-    'Jede Ausgabe belastet das gewählte Konto; reicht der Saldo nicht, verweigert die Datenbank.',
+  'gastos.descricao': 'Die Ausgaben des Plans, vom gewählten Konto abgebucht.',
   'gastos.movimentos': 'Bewegungen',
   'gastos.filtrarMes': 'Nach Monat filtern',
   'gastos.filtrarConta': 'Nach Konto filtern',
@@ -554,15 +552,14 @@ export const de: Record<ChaveMensagem, string> = {
   'gastos.doTotal': '% der Summe',
   'gastos.orcado': 'Budgetiert',
   'gastos.disponivel': 'Verfügbar',
-  'gastos.numGastos': '{n} Ausgabe(n)',
+  'gastos.numGastos': '{n} Ausgabe | {n} Ausgaben',
   'gastos.planoAnalise': 'Plan',
   'gastos.todosPlanos': 'Alle Pläne',
   'gastos.listaGastos': 'Ausgaben',
   'gastos.semGastosAnalise': 'Es gibt noch keine Ausgaben zu analysieren.',
 
   'rendimentos.titulo': 'Einnahmen',
-  'rendimentos.descricao':
-    'Jede Einnahme schreibt dem gewählten Konto gut. Das Rückgängigmachen einer Einnahme wird verweigert, wenn das Konto dadurch negativ würde.',
+  'rendimentos.descricao': 'Die Einnahmen des Plans, dem gewählten Konto gutgeschrieben.',
   'rendimentos.registados': 'Erfasste Einnahmen',
   'rendimentos.filtrarMes': 'Nach Monat filtern',
   'rendimentos.filtrarConta': 'Nach Konto filtern',
@@ -579,6 +576,9 @@ export const de: Record<ChaveMensagem, string> = {
   'rendimentos.protegidoMovimento':
     'Diese Einnahme hat spätere Ausgaben; der Betrag kann nur beibehalten oder erhöht werden.',
   'rendimentos.placeholderSalario': 'Monatsgehalt',
+  'rendimentos.tipoOutros': 'Sonstige Einnahmen',
+  'rendimentos.tipoPorCategoria': 'Nach Kategorie',
+  'rendimentos.tipoSalario': 'Gehalt',
   'rendimentos.registarRendimento': 'Einnahme erfassen',
   'rendimentos.verRendimentos': 'Einnahmen anzeigen',
   'rendimentos.detalheRendimento': 'Einnahmedetails',
@@ -603,7 +603,7 @@ export const de: Record<ChaveMensagem, string> = {
   'rendimentos.de': 'von',
   'rendimentos.registadosCurto': 'Erfasst',
   'rendimentos.numeroRendimentos': 'Anzahl Einnahmen',
-  'rendimentos.numRendimentos': '{n} Einnahme(n)',
+  'rendimentos.numRendimentos': '{n} Einnahme | {n} Einnahmen',
   'rendimentos.totalFiltrado': 'Gefilterte Summe',
   'rendimentos.reparticao': 'Aufteilung nach Kategorie',
   'rendimentos.totalPorTipo': 'Summe nach Typ',
@@ -613,8 +613,7 @@ export const de: Record<ChaveMensagem, string> = {
     'Es gibt noch keine Einnahmen zu analysieren.',
 
   'desafios.titulo': 'Finanzielle Herausforderungen',
-  'desafios.descricao':
-    'Lege einen Zielprozentsatz und ein Fälligkeitsdatum fest. Das System berechnet die Dauer, den Renditewert und den Gesamtbetrag bei Fälligkeit, ausgehend vom aktuell gesparten/investierten Wert.',
+  'desafios.descricao': 'Ein Wachstumsziel für deine Ersparnisse und Investitionen, Jahr für Jahr.',
   'desafios.criarContaAntes':
     'Erstelle zuerst ein Spar- oder Investmentkonto, um die Herausforderungen zu nutzen.',
   'desafios.metaRetorno': '{pct} % des Renditeziels',
@@ -833,7 +832,7 @@ export const de: Record<ChaveMensagem, string> = {
   'conta.confirmarTerminar': '„{dispositivo}“ abmelden?',
   'conta.sairDescricao': 'Meldet dich auf diesem Gerät ab und löscht die hier gespeicherte Kopie der Daten. Deine Daten bleiben in deinem Konto.',
   'partilha.titulo': 'Teilen',
-  'partilha.descricao': 'Teile deine Daten (Konten, Pläne, Ausgaben, Einnahmen und Herausforderungen) mit anderen. Eingeladene Personen können im geteilten Bereich alles sehen und bearbeiten.',
+  'partilha.descricao': 'Teile einen Bereich mit anderen: alle können alles sehen und bearbeiten.',
   'partilha.convitesRecebidos': 'Erhaltene Einladungen',
   'partilha.conviteDe': '{nome} hat dich zu „{espaco}“ eingeladen',
   'partilha.aceitar': 'Annehmen',
@@ -1038,9 +1037,9 @@ export const de: Record<ChaveMensagem, string> = {
   'contas.taxaCambio': 'Wechselkurs',
   'contas.semTaxaCambio': 'ohne Wechselkurs',
   'nav.lembrete': 'Erinnerung',
-  'nav.lembretesPendentes': '{n} Erinnerung(en) im aktiven Plan',
+  'nav.lembretesPendentes': '{n} Erinnerung im aktiven Plan | {n} Erinnerungen im aktiven Plan',
   'lembretes.titulo': 'Ausgaben-Erinnerungen',
-  'lembretes.descricao': 'Hinweise auf feste Ausgaben (Lastschriften, Zahlungen) mit Datum, damit du weißt, wann sie anfallen. Sie ändern keine Kontostände. Beim Erstellen eines neuen Plans werden die Erinnerungen des vorherigen Plans übernommen; lösche die, die du nicht mehr brauchst.',
+  'lembretes.descricao': 'Feste Ausgaben mit festem Datum. Sie ändern keine Salden.',
   'lembretes.novo': 'Neue Erinnerung',
   'lembretes.editar': 'Erinnerung bearbeiten',
   'lembretes.plano': 'Plan',
@@ -1063,7 +1062,7 @@ export const de: Record<ChaveMensagem, string> = {
   'lembretes.semPlano': 'Erstelle zuerst einen Plan, um Erinnerungen hinzuzufügen.',
   'erros.lembretePlano': 'Wähle den Plan der Erinnerung.',
   'erros.lembreteData': 'Gib das Erinnerungsdatum an.',
-  'lembretes.numero': '{n} Erinnerung(en)',
+  'lembretes.numero': '{n} Erinnerung | {n} Erinnerungen',
   'lembretes.numeroRotulo': 'Anzahl der Erinnerungen',
   'lembretes.proximo': 'Nächste Erinnerung',
   'lembretes.quando': 'Wann',
@@ -1077,7 +1076,7 @@ export const de: Record<ChaveMensagem, string> = {
   'lembretes.filtrados': '{n} von {total} Erinnerungen',
   'nav.cambios': 'Wechselkurse',
   'cambios.titulo': 'Wechselkurse',
-  'cambios.descricao': 'Deine Wechselkurse. Sie werden automatisch bei Überweisungen zwischen Währungen, bei Aktien in einer anderen Währung und in der integrierten Analyse verwendet.',
+  'cambios.descricao': 'Deine Wechselkurse, für Umrechnungen zwischen Währungen.',
   'cambios.lista': 'Gespeicherte Wechselkurse',
   'cambios.inserir': 'Wechselkurse hinzufügen',
   'cambios.editar': 'Wechselkurs bearbeiten',
@@ -1115,7 +1114,7 @@ export const de: Record<ChaveMensagem, string> = {
   'planos.reforcoSoAtivo': 'Dieser Plan ist {estado}: Nur der aktive Plan kann aufgestockt werden. Seine Aufstockungen siehst du unten.',
   'contas.integradaTitulo': 'Integrierte Analyse',
   'contas.integradaDescricao': 'Die Summe deiner Konten in jeder Währung (Saldo und bei Anlagekonten das Portfolio).',
-  'contas.integradaNumContas': '{n} Konto/Konten',
+  'contas.integradaNumContas': '{n} Konto | {n} Konten',
   'contas.integradaConverter': 'In eine Währung umrechnen',
   'contas.integradaConverterDescricao':
     'Wähle eine Währung und gib in jedem Paar an, wie viel sie in der Währung deiner Konten wert ist (z. B. 1 GBP ⇄ 1,25 EUR oder 100 GBP ⇄ 125 EUR). Die Pfeile tauschen die Seiten. Die Kurse werden gespeichert und die Umrechnung funktioniert offline.',

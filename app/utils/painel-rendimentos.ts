@@ -9,6 +9,7 @@
  */
 import type { Conta, Gasto, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
 import { traduzir as t } from '~/composables/useI18n'
+import { rotuloTipoRendimento } from '~/utils/dominio'
 import { formatarPercentagem, indiceMesAno, nomeDoMes } from '~/utils/formato'
 import { calcularPlanos, distribuirPorPercentagens, percentagensPorPlano, type TipoCategoria } from '~/utils/plano'
 import { percentagem, type Formatar, type Indicador } from '~/utils/painel-contas'
@@ -181,7 +182,7 @@ export function composicaoPorCategoria(
     if (parte.valor !== 0) r[cat].push(parte)
   }
   for (const x of rendimentos) {
-    const descricao = x.descricao?.trim() || x.tipo_de_rendimento
+    const descricao = x.descricao?.trim() || rotuloTipoRendimento(x.tipo_de_rendimento, t)
     if (x.categoria) {
       juntar(x.categoria, { tipo: 'categoria', percentagem: 1, base: x.valor, descricao, mes_ano: x.mes_ano, valor: x.valor })
       continue
@@ -233,7 +234,7 @@ export function partesParaCartao(partes: ParteCategoria[], sigla: string, fmt: F
 export const corDaCategoriaRendimento = (tipo: TipoCategoria): string => CORES_CATEGORIA_GASTO[tipo]
 
 export const totaisPorTipoDeRendimento = (rendimentos: Rendimento[]) =>
-  totaisAgrupados(rendimentos, (x) => x.tipo_de_rendimento)
+  totaisAgrupados(rendimentos, (x) => x.tipo_de_rendimento, (k) => rotuloTipoRendimento(k, t))
 
 export function totaisPorConta(rendimentos: Rendimento[], contas: Conta[]) {
   const nomes = new Map(contas.map((c) => [String(c.id_conta), c.nome]))

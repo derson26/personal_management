@@ -137,7 +137,7 @@ async function copiar(texto: string) {
     <h2>{{ t('admin.temporariaTitulo') }}</h2>
     <p>{{ t('admin.temporariaPara', { email: temporaria.email }) }}</p>
     <p class="linha" style="align-items: center">
-      <code style="font-size: 1.2rem; letter-spacing: 0.05em">{{ temporaria.password }}</code>
+      <code style="font-size: var(--letra-lg); letter-spacing: 0.05em">{{ temporaria.password }}</code>
       <button class="btn btn--pequeno" type="button" @click="copiar(temporaria.password)">
         {{ t('admin.copiar') }}
       </button>

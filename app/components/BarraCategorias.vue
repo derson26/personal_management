@@ -66,7 +66,7 @@ const visiveis = computed(() => props.partes.filter((p) => p.valor > 0))
   margin: 0.6rem 0 0;
   padding: 0;
   list-style: none;
-  font-size: 0.82rem;
+  font-size: var(--letra-xs);
   color: var(--texto-fraco);
 }
 

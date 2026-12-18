@@ -45,6 +45,7 @@ test('contas: o resumo por categoria também envia o PDF por email', async ({ pa
   })
   await page.goto('/contas')
   const resumo = page.getByTestId('painel-cabecalho')
+  await resumo.getByTestId('pdf-menu').click()
   await resumo.getByTestId('pdf-email').click()
   await expect(resumo.getByTestId('pdf-email-estado')).toContainText(conta)
 })

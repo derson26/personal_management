@@ -46,7 +46,7 @@ test('a sobra de Necessidade + Lazer passa para o plano seguinte como rendimento
 
   // Sem plano novo ainda não há rendimento transferido (nem linhas a 0 %).
   await page.goto('/rendimentos')
-  await expect(page.getByText('Salário').first()).toBeVisible()
+  await expect(page.locator('li.item').getByText('Salário').first()).toBeVisible()
   await expect(page.getByTestId('rendimento-transferido')).toHaveCount(0)
 
   // Plano novo 50/10/40: os 100 € dão 50 €, 10 € e 40 €.

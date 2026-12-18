@@ -46,7 +46,7 @@ defineProps<{
 }
 
 .bloco__titulo {
-  font-size: 1rem;
+  font-size: var(--letra-base);
   margin: 0 0 0.4rem;
 }
 
@@ -70,7 +70,7 @@ defineProps<{
 
 .bloco__rotulo {
   color: var(--texto-fraco);
-  font-size: 0.85rem;
+  font-size: var(--letra-sm);
 }
 
 .bloco__valor {

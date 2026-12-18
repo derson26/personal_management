@@ -79,6 +79,12 @@ into `main`.
   - `app/i18n/` - traduções: um ficheiro por língua (`pt.ts` é a fonte de
     verdade das chaves; `en.ts`, `fr.ts`, `de.ts`), `erros.ts` (mensagens de erro
     PT -> chave) e `index.ts` (línguas + `mensagens`).
+    **Plurais**: «singular | plural» na mensagem (ex.: `'{n} gasto | {n} gastos'`);
+    `t` escolhe pela `params.n` (ou o 1.º parâmetro numérico) com `Intl.PluralRules`
+    (`escolherPlural` em `useI18n.ts`; pt = pt-PT). Nunca «gasto(s)».
+    **Tipos de rendimento**: o valor da BD («Salario», sem acento) mostra-se sempre
+    com `rotuloTipoRendimento` (`app/utils/dominio.ts`: Salário, Por Categoria,
+    Outros Rendimentos, traduzidos).
   - `app/composables/useConta.ts` - conta com sessão, espaços, espaço atual
     (`entrar`, `registar`, `sair`, `mudarEspaco`); `app/plugins/conta.client.ts`
     abre a fotografia guardada, confirma a sessão e verifica a versão a cada 15 s.
@@ -146,6 +152,9 @@ into `main`.
   - `app/middleware/entrar.global.ts` - bloqueio de sessão (verifica se a BD está
     encriptada via o worker).
   - `app/assets/css/main.css` - tema escuro (registado em `nuxt.config.ts` `css`).
+    **Escalas**: tamanhos de letra só com `--letra-xs|sm|md|base|lg|xl|2xl` e
+    espaçamentos (gap/margin/padding) com `--espaco-1…6` (0,25 a 2 rem), definidos
+    em `:root`; não acrescentar tamanhos soltos.
 - `db/schema.sql` - tabelas + triggers. Aplicado pelo worker.
 - `scripts/generate-icons.mjs` - regenera os ícones PWA (Node puro).
 - **Guia «passo a passo» da Informação** (`app/pages/informacao.vue`): cada item de
@@ -475,7 +484,8 @@ into `main`.
 - **Página das contas em painel** (`contas/index.vue`, como a Análise de Contas; o pai
   `contas.vue` não mostra o título/descrição em `/contas`, só nas subpáginas):
   `PainelCabecalho` (título «Contas bancárias», moeda, n.º de contas e as ações Nova
-  conta, Análise, Análise integrada, Descarregar PDF, Imprimir e Enviar por email),
+  conta, Análise, Análise integrada e, no menu «⋯» (`BotoesPdf recolhido`, como na
+  Análise de Contas e na Análise integrada), Descarregar PDF, Imprimir e Enviar por email),
   seletor de moeda, `PainelIndicadores` (`indicadoresContas`), o resumo por categoria
   (`PainelResumoContas.vue`, partilhado com a Análise; `prefixo` dá os testids
   `contas-resumo`/`contas-total-geral` e `analise-resumo`/`analise-total-geral`) e as
