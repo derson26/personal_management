@@ -17,6 +17,8 @@ import {
 import {
   aplicarOperacao,
   limparCacheEspacos,
+  limparCacheParada,
+  espacosEmCache,
   lerOperacao,
   listarBackups,
   obterSnapshot,
@@ -238,6 +240,45 @@ describe('motor do espaço (SQLite por espaço no servidor)', opcoes, () => {
     const SQL = await initSqlJs()
     const db = new SQL.Database((await obterSnapshot(id)).bytes)
     expect(db.exec('SELECT COUNT(*) FROM Conta')[0]!.values[0]![0]).toBe(10)
+  })
+
+  it('o backup automático tem os mesmos dados da versão gravada', async () => {
+    const { u, id } = await espacoNovo()
+    await aplicarOperacao(id, u.id, { tipo: 'criar', recurso: 'contas', corpo: conta })
+    const [backup] = await listarBackups(id)
+    const { rows } = await (await bd()).consulta('SELECT dados FROM espacos_backups WHERE id = $1', [backup!.id])
+    const { rows: atual } = await (await bd()).consulta('SELECT dados FROM espacos WHERE id = $1', [id])
+    expect(Buffer.from(rows[0]!.dados as Uint8Array).equals(Buffer.from(atual[0]!.dados as Uint8Array))).toBe(true)
+  })
+
+  it('memória: depois de um erro das regras o espaço volta a abrir e continua a funcionar', async () => {
+    const { u, id } = await espacoNovo()
+    await aplicarOperacao(id, u.id, { tipo: 'criar', recurso: 'contas', corpo: { ...conta, valor: 0 } })
+    await expect(
+      aplicarOperacao(id, u.id, { tipo: 'criar', recurso: 'movimentos', corpo: { id_conta: 1, data: '2026-12-01', tipo_operacao: 'Depósito', valor: -500, descricao: 'x' } }),
+    ).rejects.toBeTruthy()
+    expect(espacosEmCache()).toBe(0) // a base com a escrita a meio foi fechada
+    await aplicarOperacao(id, u.id, { tipo: 'criar', recurso: 'contas', corpo: { ...conta, nome: 'Outra' } })
+    expect(await obterVersao(id)).toBe(2)
+  })
+
+  it('memória: a cache guarda poucos espaços e fecha os parados', async () => {
+    const ids: Array<{ u: number; id: number }> = []
+    for (let i = 0; i < 6; i++) {
+      const u = await registarUtilizador(`p${i}@x.pt`, `P${i}`, 'password1')
+      const [e] = await listarEspacos(u.id)
+      await aplicarOperacao(e!.id, u.id, { tipo: 'criar', recurso: 'contas', corpo: conta })
+      ids.push({ u: u.id, id: e!.id })
+    }
+    expect(espacosEmCache()).toBeLessThanOrEqual(4)
+    // Um espaço que saiu da cache volta a abrir do Postgres, com os dados certos.
+    await aplicarOperacao(ids[0]!.id, ids[0]!.u, { tipo: 'criar', recurso: 'contas', corpo: { ...conta, nome: 'Mais' } })
+    expect(await obterVersao(ids[0]!.id)).toBe(2)
+    // Parados há mais de 10 minutos: fechados.
+    expect(limparCacheParada(Date.now() + 11 * 60 * 1000)).toBeGreaterThan(0)
+    expect(espacosEmCache()).toBe(0)
+    const db = new (await initSqlJs()).Database((await obterSnapshot(ids[5]!.id)).bytes)
+    expect(db.exec('SELECT COUNT(*) FROM Conta')[0]!.values[0]![0]).toBe(1)
   })
 })
 
