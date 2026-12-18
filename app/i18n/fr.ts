@@ -65,7 +65,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'backup.erroEscolher': 'Choisis d\u2019abord le fichier de sauvegarde.',
   'backup.confirmarRestaurar':
     'Restaurer cette sauvegarde ? Les données actuelles seront remplacées par celles du fichier.',
-  'backup.sucessoRestaurado': 'Sauvegarde restaurée ({contas} compte(s)). Rechargement…',
+  'backup.sucessoRestaurado': 'Sauvegarde restaurée ({contas} compte). Rechargement… | Sauvegarde restaurée ({contas} comptes). Rechargement…',
   'backup.confirmarApagar':
     'Supprimer TOUTES les données et créer une nouvelle base vide ? Cette opération est irréversible.',
   'backup.sucessoApagado': 'Base de données supprimée et recréée. Rechargement…',
@@ -282,7 +282,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'planos.poupancaDoPlano': 'Épargne du plan',
   'planos.saldoComReforcos': 'Solde = revenus + renforts − dépenses.',
   'planos.reforcarTitulo': 'Renforcer le plan',
-  'planos.reforcarDescricao': 'Ajoute un montant supplémentaire (renfort) aux Besoins ou aux Loisirs du plan ; les renforts s\'additionnent. Avec «Modifier le renfort», tu peux changer un renfort, tant que le total de la catégorie ne devient pas négatif.',
+  'planos.reforcarDescricao': 'Ajoute un montant supplémentaire aux Besoins ou aux Loisirs du plan actif.',
   'planos.semPlanosReforcar': 'Il n\u2019y a pas encore de plans à renforcer.',
   'planos.disponivelReforco': 'Disponible pour renfort : {valor}',
   'planos.reforcoNecessidades': 'Ajouter aux Besoins (€)',
@@ -299,8 +299,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'planos.reforcosGuardados': 'Renforts enregistrés.',
 
   'contas.titulo': 'Comptes bancaires',
-  'contas.descricao':
-    'Le solde est mis à jour par les dépenses, les revenus et les mouvements de l\u2019extrait ; modifier la valeur sert à corriger le solde.',
+  'contas.descricao': 'Tes comptes et leurs soldes, mis à jour par les mouvements.',
   'contas.resumoCategoria': 'Résumé par catégorie',
   'contas.totalGeral': 'Total général',
   'contas.totalOrdem': 'Total comptes courants',
@@ -523,8 +522,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'contas.erroDataMovimento': 'Indique la date du mouvement.',
 
   'gastos.titulo': 'Dépenses',
-  'gastos.descricao':
-    'Chaque dépense débite le compte choisi ; si le solde est insuffisant, la base de données refuse.',
+  'gastos.descricao': 'Les dépenses du plan, débitées du compte choisi.',
   'gastos.movimentos': 'Mouvements',
   'gastos.filtrarMes': 'Filtrer par mois',
   'gastos.filtrarConta': 'Filtrer par compte',
@@ -556,7 +554,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'gastos.doTotal': '% du total',
   'gastos.orcado': 'Budgété',
   'gastos.disponivel': 'Disponible',
-  'gastos.numGastos': '{n} dépense(s)',
+  'gastos.numGastos': '{n} dépense | {n} dépenses',
   'gastos.planoAnalise': 'Plan',
   'gastos.todosPlanos': 'Tous les plans',
   'gastos.listaGastos': 'Dépenses',
@@ -564,8 +562,7 @@ export const fr: Record<ChaveMensagem, string> = {
     'Il n\u2019y a pas encore de dépenses à analyser.',
 
   'rendimentos.titulo': 'Revenus',
-  'rendimentos.descricao':
-    'Chaque revenu crédite le compte choisi. Inverser un revenu est refusé si cela laisse le compte avec un solde négatif.',
+  'rendimentos.descricao': 'Les revenus du plan, crédités sur le compte choisi.',
   'rendimentos.registados': 'Revenus enregistrés',
   'rendimentos.filtrarMes': 'Filtrer par mois',
   'rendimentos.filtrarConta': 'Filtrer par compte',
@@ -582,6 +579,9 @@ export const fr: Record<ChaveMensagem, string> = {
   'rendimentos.protegidoMovimento':
     'Ce revenu a des dépenses ultérieures ; le montant ne peut être que conservé ou augmenté.',
   'rendimentos.placeholderSalario': 'Salaire mensuel',
+  'rendimentos.tipoOutros': 'Autres revenus',
+  'rendimentos.tipoPorCategoria': 'Par catégorie',
+  'rendimentos.tipoSalario': 'Salaire',
   'rendimentos.registarRendimento': 'Enregistrer le revenu',
   'rendimentos.verRendimentos': 'Voir les revenus',
   'rendimentos.detalheRendimento': 'Détail du revenu',
@@ -606,7 +606,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'rendimentos.de': 'de',
   'rendimentos.registadosCurto': 'Enregistrés',
   'rendimentos.numeroRendimentos': 'Nb de revenus',
-  'rendimentos.numRendimentos': '{n} revenu(s)',
+  'rendimentos.numRendimentos': '{n} revenu | {n} revenus',
   'rendimentos.totalFiltrado': 'Total filtré',
   'rendimentos.reparticao': 'Répartition par catégorie',
   'rendimentos.totalPorTipo': 'Total par type',
@@ -616,8 +616,7 @@ export const fr: Record<ChaveMensagem, string> = {
     'Il n\u2019y a pas encore de revenus à analyser.',
 
   'desafios.titulo': 'Défis financiers',
-  'desafios.descricao':
-    'Définis un pourcentage cible et une date d\u2019échéance. Le système calcule la durée, la valeur de retour et le total à l\u2019échéance, à partir de la valeur épargnée/investie actuelle.',
+  'desafios.descricao': 'Un objectif de croissance de ton épargne et de tes investissements, année après année.',
   'desafios.criarContaAntes':
     'Crée d\u2019abord un compte épargne ou d\u2019investissement pour utiliser les défis.',
   'desafios.metaRetorno': '{pct} % de l\u2019objectif de retour',
@@ -837,7 +836,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'conta.confirmarTerminar': 'Déconnecter « {dispositivo} » ?',
   'conta.sairDescricao': 'Te déconnecte sur cet appareil et supprime la copie des données stockée ici. Tes données restent dans ton compte.',
   'partilha.titulo': 'Partage',
-  'partilha.descricao': 'Partage tes données (comptes, plans, dépenses, revenus et défis) avec d’autres personnes. Les personnes invitées peuvent tout voir et modifier dans l’espace partagé.',
+  'partilha.descricao': 'Partage un espace avec d’autres personnes : chacun peut tout voir et modifier.',
   'partilha.convitesRecebidos': 'Invitations reçues',
   'partilha.conviteDe': '{nome} t’a invité à « {espaco} »',
   'partilha.aceitar': 'Accepter',
@@ -1042,9 +1041,9 @@ export const fr: Record<ChaveMensagem, string> = {
   'contas.taxaCambio': 'Taux de change',
   'contas.semTaxaCambio': 'sans taux de change',
   'nav.lembrete': 'Rappel',
-  'nav.lembretesPendentes': '{n} rappel(s) dans le plan actif',
+  'nav.lembretesPendentes': '{n} rappel dans le plan actif | {n} rappels dans le plan actif',
   'lembretes.titulo': 'Rappels de dépenses',
-  'lembretes.descricao': 'Avis de dépenses fixes (prélèvements, paiements) avec leur date, pour savoir quand elles auront lieu. Ils ne modifient pas le solde des comptes. En créant un nouveau plan, les rappels du plan précédent y sont reportés ; supprime ceux dont tu n’as plus besoin.',
+  'lembretes.descricao': 'Dépenses fixes à date prévue. Elles ne modifient pas les soldes.',
   'lembretes.novo': 'Nouveau rappel',
   'lembretes.editar': 'Modifier le rappel',
   'lembretes.plano': 'Plan',
@@ -1067,7 +1066,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'lembretes.semPlano': 'Crée d’abord un plan pour ajouter des rappels.',
   'erros.lembretePlano': 'Choisis le plan du rappel.',
   'erros.lembreteData': 'Indique la date du rappel.',
-  'lembretes.numero': '{n} rappel(s)',
+  'lembretes.numero': '{n} rappel | {n} rappels',
   'lembretes.numeroRotulo': 'Nombre de rappels',
   'lembretes.proximo': 'Prochain rappel',
   'lembretes.quando': 'Quand',
@@ -1081,7 +1080,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'lembretes.filtrados': '{n} sur {total} rappels',
   'nav.cambios': 'Taux de change',
   'cambios.titulo': 'Taux de change',
-  'cambios.descricao': "Tes taux de change. Ils sont utilisés automatiquement dans les virements entre devises, les actions dans une autre devise et l'analyse intégrée.",
+  'cambios.descricao': 'Tes taux de change, utilisés pour les conversions entre devises.',
   'cambios.lista': 'Taux de change enregistrés',
   'cambios.inserir': 'Ajouter des taux de change',
   'cambios.editar': 'Modifier le taux de change',
@@ -1119,7 +1118,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'planos.reforcoSoAtivo': 'Ce plan est {estado} : seul le plan Actif peut être renforcé. Ses renforts sont affichés ci-dessous.',
   'contas.integradaTitulo': 'Analyse intégrée',
   'contas.integradaDescricao': 'Le total de tes comptes dans chaque devise (solde et, pour les comptes d’investissement, le portefeuille).',
-  'contas.integradaNumContas': '{n} compte(s)',
+  'contas.integradaNumContas': '{n} compte | {n} comptes',
   'contas.integradaConverter': 'Convertir dans une devise',
   'contas.integradaConverterDescricao':
     'Choisis une devise et, dans chaque paire, indique sa valeur dans la devise de tes comptes (ex. : 1 GBP ⇄ 1,25 EUR, ou 100 GBP ⇄ 125 EUR). Les flèches inversent les côtés. Les taux sont enregistrés et la conversion fonctionne hors ligne.',

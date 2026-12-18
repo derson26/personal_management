@@ -24,7 +24,7 @@ test('rendimento «Por Categoria»: escolhe a categoria e reforça só essa cate
   })
 
   await page.goto('/rendimentos/inserir')
-  await expect(page.locator('#rend-tipo option')).toHaveText(['Salario', 'Por Categoria', 'Outros Rendimentos'])
+  await expect(page.locator('#rend-tipo option')).toHaveText(['Salário', 'Por Categoria', 'Outros Rendimentos'])
   // O campo da categoria só aparece no tipo «Por Categoria».
   await expect(page.locator('#rend-categoria')).toHaveCount(0)
   await page.selectOption('#rend-tipo', 'Por Categoria')

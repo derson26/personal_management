@@ -65,7 +65,7 @@ export const en: Record<ChaveMensagem, string> = {
   'backup.erroEscolher': 'First choose the backup file.',
   'backup.confirmarRestaurar':
     'Restore this backup? The current data will be replaced by the file data.',
-  'backup.sucessoRestaurado': 'Backup restored ({contas} account(s)). Reloading…',
+  'backup.sucessoRestaurado': 'Backup restored ({contas} account). Reloading… | Backup restored ({contas} accounts). Reloading…',
   'backup.confirmarApagar':
     'Delete ALL data and create a new, empty database? This operation is irreversible.',
   'backup.sucessoApagado': 'Database deleted and recreated. Reloading…',
@@ -280,7 +280,7 @@ export const en: Record<ChaveMensagem, string> = {
   'planos.poupancaDoPlano': 'Plan savings',
   'planos.saldoComReforcos': 'Balance = income + top-ups − expenses.',
   'planos.reforcarTitulo': 'Top up plan',
-  'planos.reforcarDescricao': 'Add an extra amount (top-up) to the plan\'s Needs or Leisure; top-ups add up to the previous ones. With «Edit top-up» you can change a top-up, as long as the category total does not become negative.',
+  'planos.reforcarDescricao': 'Add an extra amount to the active plan’s Needs or Leisure.',
   'planos.semPlanosReforcar': 'There are no plans to top up yet.',
   'planos.disponivelReforco': 'Available for top-up: {valor}',
   'planos.reforcoNecessidades': 'Add to Needs (€)',
@@ -295,8 +295,7 @@ export const en: Record<ChaveMensagem, string> = {
   'planos.reforcosGuardados': 'Top-ups saved.',
 
   'contas.titulo': 'Bank accounts',
-  'contas.descricao':
-    'The balance is updated by expenses, income and statement movements; editing the value is used to correct the balance.',
+  'contas.descricao': 'Your accounts and their balances, kept up to date by the movements.',
   'contas.resumoCategoria': 'Summary by category',
   'contas.totalGeral': 'Grand total',
   'contas.totalOrdem': 'Total current accounts',
@@ -509,8 +508,7 @@ export const en: Record<ChaveMensagem, string> = {
   'contas.erroDataMovimento': 'Enter the movement date.',
 
   'gastos.titulo': 'Expenses',
-  'gastos.descricao':
-    'Each expense debits the chosen account; if the balance is insufficient, the database refuses.',
+  'gastos.descricao': 'The plan’s expenses, debited from the chosen account.',
   'gastos.movimentos': 'Movements',
   'gastos.filtrarMes': 'Filter by month',
   'gastos.filtrarConta': 'Filter by account',
@@ -542,15 +540,14 @@ export const en: Record<ChaveMensagem, string> = {
   'gastos.doTotal': '% of total',
   'gastos.orcado': 'Budgeted',
   'gastos.disponivel': 'Available',
-  'gastos.numGastos': '{n} expense(s)',
+  'gastos.numGastos': '{n} expense | {n} expenses',
   'gastos.planoAnalise': 'Plan',
   'gastos.todosPlanos': 'All plans',
   'gastos.listaGastos': 'Expenses',
   'gastos.semGastosAnalise': 'There are no expenses to analyse yet.',
 
   'rendimentos.titulo': 'Income',
-  'rendimentos.descricao':
-    'Each income credits the chosen account. Reversing an income is refused if it leaves the account with a negative balance.',
+  'rendimentos.descricao': 'The plan’s income, credited to the chosen account.',
   'rendimentos.registados': 'Registered income',
   'rendimentos.filtrarMes': 'Filter by month',
   'rendimentos.filtrarConta': 'Filter by account',
@@ -566,6 +563,9 @@ export const en: Record<ChaveMensagem, string> = {
   'rendimentos.protegidoMovimento':
     'This income has later expenses; the amount can only be kept or increased.',
   'rendimentos.placeholderSalario': 'Monthly salary',
+  'rendimentos.tipoOutros': 'Other Income',
+  'rendimentos.tipoPorCategoria': 'By Category',
+  'rendimentos.tipoSalario': 'Salary',
   'rendimentos.registarRendimento': 'Record income',
   'rendimentos.verRendimentos': 'View income',
   'rendimentos.detalheRendimento': 'Income details',
@@ -590,7 +590,7 @@ export const en: Record<ChaveMensagem, string> = {
   'rendimentos.de': 'of',
   'rendimentos.registadosCurto': 'Recorded',
   'rendimentos.numeroRendimentos': 'No. of incomes',
-  'rendimentos.numRendimentos': '{n} income(s)',
+  'rendimentos.numRendimentos': '{n} income | {n} incomes',
   'rendimentos.totalFiltrado': 'Filtered total',
   'rendimentos.reparticao': 'Split by category',
   'rendimentos.totalPorTipo': 'Total by type',
@@ -599,8 +599,7 @@ export const en: Record<ChaveMensagem, string> = {
   'rendimentos.semRendimentosAnalise': 'There is no income to analyse yet.',
 
   'desafios.titulo': 'Financial challenges',
-  'desafios.descricao':
-    'Set a target percentage and a maturity date. The system calculates the duration, the return value and the total at maturity, from the current saved/invested value.',
+  'desafios.descricao': 'A growth goal for your savings and investments, year by year.',
   'desafios.criarContaAntes':
     'First create a savings or investment account to use the challenges.',
   'desafios.metaRetorno': '{pct}% of the return goal',
@@ -810,7 +809,7 @@ export const en: Record<ChaveMensagem, string> = {
   'conta.confirmarTerminar': 'Sign out of “{dispositivo}”?',
   'conta.sairDescricao': 'Signs out on this device and deletes the copy of the data stored here. Your data stays in your account.',
   'partilha.titulo': 'Sharing',
-  'partilha.descricao': 'Share your data (accounts, plans, expenses, income and challenges) with other people. Anyone you invite can view and edit everything in the shared space.',
+  'partilha.descricao': 'Share a space with other people: everyone can view and edit everything.',
   'partilha.convitesRecebidos': 'Invitations received',
   'partilha.conviteDe': '{nome} invited you to “{espaco}”',
   'partilha.aceitar': 'Accept',
@@ -1015,9 +1014,9 @@ export const en: Record<ChaveMensagem, string> = {
   'contas.taxaCambio': 'Exchange rate',
   'contas.semTaxaCambio': 'no exchange rate',
   'nav.lembrete': 'Reminder',
-  'nav.lembretesPendentes': '{n} reminder(s) in the active plan',
+  'nav.lembretesPendentes': '{n} reminder in the active plan | {n} reminders in the active plan',
   'lembretes.titulo': 'Expense reminders',
-  'lembretes.descricao': 'Notices of fixed expenses (debits, payments) with their date, so you know when they will happen. They do not change account balances. When you create a new plan, the previous plan’s reminders are carried over; delete the ones you no longer need.',
+  'lembretes.descricao': 'Fixed expenses with a set date. They do not change balances.',
   'lembretes.novo': 'New reminder',
   'lembretes.editar': 'Edit reminder',
   'lembretes.plano': 'Plan',
@@ -1040,7 +1039,7 @@ export const en: Record<ChaveMensagem, string> = {
   'lembretes.semPlano': 'Create a plan first to add reminders.',
   'erros.lembretePlano': 'Choose the reminder’s plan.',
   'erros.lembreteData': 'Enter the reminder date.',
-  'lembretes.numero': '{n} reminder(s)',
+  'lembretes.numero': '{n} reminder | {n} reminders',
   'lembretes.numeroRotulo': 'Number of reminders',
   'lembretes.proximo': 'Next reminder',
   'lembretes.quando': 'When',
@@ -1054,7 +1053,7 @@ export const en: Record<ChaveMensagem, string> = {
   'lembretes.filtrados': '{n} of {total} reminders',
   'nav.cambios': 'Exchange rates',
   'cambios.titulo': 'Exchange rates',
-  'cambios.descricao': 'Your exchange rates. They are used automatically in transfers between currencies, in shares in another currency and in the integrated analysis.',
+  'cambios.descricao': 'Your exchange rates, used for conversions between currencies.',
   'cambios.lista': 'Saved exchange rates',
   'cambios.inserir': 'Add exchange rates',
   'cambios.editar': 'Edit exchange rate',
@@ -1092,7 +1091,7 @@ export const en: Record<ChaveMensagem, string> = {
   'planos.reforcoSoAtivo': 'This plan is {estado}: only the Active plan can be topped up. Its top-ups are shown below.',
   'contas.integradaTitulo': 'Integrated analysis',
   'contas.integradaDescricao': 'The total of your accounts in each currency (balance and, in investment accounts, the portfolio).',
-  'contas.integradaNumContas': '{n} account(s)',
+  'contas.integradaNumContas': '{n} account | {n} accounts',
   'contas.integradaConverter': 'Convert to one currency',
   'contas.integradaConverterDescricao':
     'Choose a currency and, in each pair, enter how much it is worth in your account currency (e.g. 1 GBP ⇄ 1.25 EUR, or 100 GBP ⇄ 125 EUR). The arrows swap the sides. The rates are saved and the conversion works offline.',

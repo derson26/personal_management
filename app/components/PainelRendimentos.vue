@@ -221,7 +221,7 @@ const nomePdf = computed(() =>
         <label for="filtro-rend-tipo">{{ t('rendimentos.filtrarTipo') }}</label>
         <select id="filtro-rend-tipo" v-model="filtroTipo">
           <option value="">{{ t('comum.todos') }}</option>
-          <option v-for="tipo in TIPOS_DE_RENDIMENTO" :key="tipo" :value="tipo">{{ tipo }}</option>
+          <option v-for="tipo in TIPOS_DE_RENDIMENTO" :key="tipo" :value="tipo">{{ rotuloTipoRendimento(tipo, t) }}</option>
         </select>
       </div>
     </div>

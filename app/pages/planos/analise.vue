@@ -161,7 +161,7 @@ async function descarregarAnalise() {
 }
 
 .analise-v__nota {
-  font-size: 0.8rem;
+  font-size: var(--letra-xs);
   margin: 0;
 }
 </style>

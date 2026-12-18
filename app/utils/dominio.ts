@@ -96,6 +96,19 @@ export const TIPOS_DE_RENDIMENTO = ['Salario', 'Por Categoria', 'Outros Rendimen
  * reforço da categoria escolhida (Necessidade, Lazer ou Poupança).
  */
 export const TIPO_RENDIMENTO_POR_CATEGORIA = 'Por Categoria'
+
+/** Chave i18n do nome de cada tipo de rendimento (o valor da BD não tem acentos: «Salario»). */
+const CHAVE_TIPO_RENDIMENTO: Record<string, ChaveMensagem> = {
+  Salario: 'rendimentos.tipoSalario',
+  'Por Categoria': 'rendimentos.tipoPorCategoria',
+  'Outros Rendimentos': 'rendimentos.tipoOutros',
+}
+
+/** Nome do tipo de rendimento para mostrar (traduzido; tipos antigos ficam como estão). */
+export function rotuloTipoRendimento(tipo: string, t: (chave: ChaveMensagem) => string): string {
+  const chave = CHAVE_TIPO_RENDIMENTO[tipo]
+  return chave ? t(chave) : tipo
+}
 export const CATEGORIAS_RENDIMENTO = ['Necessidade', 'Lazer', 'Poupanca'] as const
 
 /** Chave i18n do nome de cada categoria do plano. */

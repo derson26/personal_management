@@ -333,7 +333,7 @@ async function terminarSessao() {
 .conta__codigo {
   max-width: 10rem;
   font-family: monospace;
-  font-size: 1.25rem;
+  font-size: var(--letra-lg);
   letter-spacing: 0.3em;
 }
 </style>

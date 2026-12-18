@@ -156,7 +156,8 @@ const transferidos = computed(() => {
 
 /** Tipo do rendimento; no «Por Categoria», também a categoria («Por Categoria · Lazer»). */
 function tipoDoRendimento(r: Rendimento): string {
-  return r.categoria ? `${r.tipo_de_rendimento} · ${t(CHAVE_CATEGORIA[r.categoria]!)}` : r.tipo_de_rendimento
+  const tipo = rotuloTipoRendimento(r.tipo_de_rendimento, t)
+  return r.categoria ? `${tipo} · ${t(CHAVE_CATEGORIA[r.categoria]!)}` : tipo
 }
 
 /** Subdivisão do salário segundo a estratégia (percentagens) do mês. */
@@ -311,7 +312,7 @@ async function apagar(rendimento: Rendimento) {
       <label for="filtro-rend-tipo">{{ t('rendimentos.filtrarTipo') }}</label>
       <select id="filtro-rend-tipo" v-model="filtroTipo">
         <option value="">{{ t('comum.todos') }}</option>
-        <option v-for="tp in TIPOS_DE_RENDIMENTO" :key="tp" :value="tp">{{ tp }}</option>
+        <option v-for="tp in TIPOS_DE_RENDIMENTO" :key="tp" :value="tp">{{ rotuloTipoRendimento(tp, t) }}</option>
       </select>
     </div>
     </template>

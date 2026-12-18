@@ -743,6 +743,7 @@ async function apagarPosicao(posicao: PosicaoInvestimento) {
       :nome="nomeAnalise('contas-resumo')"
       :desativado="!contasDaMoeda.length"
       :email="`${t('contas.titulo')} (${sigla})`"
+      recolhido
     />
   </PainelCabecalho>
 

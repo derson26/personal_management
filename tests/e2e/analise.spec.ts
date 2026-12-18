@@ -38,6 +38,7 @@ test('análise de contas: PDF em painel (Descarregar PDF e Imprimir)', async ({ 
   await expect(page.getByTestId('painel-conta')).toHaveCount(2)
   await expect(page.getByTestId('painel-conta-carteira')).toContainText('+50,00')
   await expect(page.getByTestId('pdf-imprimir')).toBeEnabled()
+  await page.getByTestId('pdf-menu').click()
   const pdf = await textoDoPdf(page, page.getByTestId('pdf-descarregar'))
   for (const texto of ['Análise de Contas', 'Total geral', '1850,00 EUR', 'Resumo por categoria', 'Banco Principal', 'Corretora', 'Carteira de Investimento', '+50,00 EUR', 'TOTAL GERAL', 'Total à Ordem', 'Poupança / Investimento']) {
     expect(pdf, texto).toContain(texto)

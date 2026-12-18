@@ -22,8 +22,23 @@ function carregarLingua(): Lingua {
 const lingua = ref<Lingua>('pt')
 lingua.value = carregarLingua()
 
+/**
+ * Plural: uma mensagem com «singular | plural» (ex.: '{n} gasto | {n} gastos')
+ * escolhe a forma pelo n.º em `params.n` (ou no primeiro parâmetro numérico),
+ * com as regras da língua (`Intl.PluralRules`: em francês 0 também é singular).
+ */
+export function escolherPlural(texto: string, lingua: Lingua, params?: Record<string, string | number>): string {
+  if (!texto.includes(' | ')) return texto
+  const [um, outros] = texto.split(' | ') as [string, string]
+  const n = typeof params?.n === 'number' ? params.n : Object.values(params ?? {}).find((v) => typeof v === 'number')
+  if (typeof n !== 'number') return outros
+  // pt-PT: só 1 é singular (no `pt` genérico, do Brasil, 0 também seria).
+  return new Intl.PluralRules(lingua === 'pt' ? 'pt-PT' : lingua).select(n) === 'one' ? um : outros
+}
+
 function t(chave: ChaveMensagem, params?: Record<string, string | number>): string {
-  let texto = mensagens[lingua.value][chave] ?? mensagens.pt[chave] ?? chave
+  const proprio = mensagens[lingua.value][chave]
+  let texto = escolherPlural(proprio ?? mensagens.pt[chave] ?? chave, proprio !== undefined ? lingua.value : 'pt', params)
   if (params) {
     for (const [chaveParam, valor] of Object.entries(params)) {
       texto = texto.replaceAll(`{${chaveParam}}`, String(valor))

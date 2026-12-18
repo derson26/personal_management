@@ -274,7 +274,7 @@ async function guardarTaxas() {
       :direita="t('contas.integradaNumContas', { n: (contas ?? []).length })"
     >
       <NuxtLink class="btn btn--pequeno" to="/contas">{{ t('contas.verContas') }}</NuxtLink>
-      <BotoesPdf :gerar="gerarPdf" :nome="nomeAnalise('integrada')" :desativado="!totais.length" />
+      <BotoesPdf :gerar="gerarPdf" :nome="nomeAnalise('integrada')" :desativado="!totais.length" recolhido />
     </PainelCabecalho>
 
     <Carregando v-if="pending && !contas" />

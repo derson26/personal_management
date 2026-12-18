@@ -89,7 +89,7 @@ function focar() {
   justify-content: center;
   width: 2.5rem;
   height: 3rem;
-  font-size: 1.5rem;
+  font-size: var(--letra-xl);
   font-variant-numeric: tabular-nums;
   color: var(--texto);
   background: var(--fundo-2);

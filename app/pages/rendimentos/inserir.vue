@@ -156,7 +156,7 @@ async function guardar() {
     tipo_de_rendimento: form.tipo_de_rendimento,
     categoria: porCategoria.value ? form.categoria : null,
     valor: paraCentimos(form.valor),
-    descricao: form.descricao.trim() || form.tipo_de_rendimento,
+    descricao: form.descricao.trim() || rotuloTipoRendimento(form.tipo_de_rendimento, t),
     data: form.data || null,
   }
 
@@ -236,7 +236,7 @@ async function guardar() {
         <div class="campo">
           <label for="rend-tipo">{{ t('comum.tipo') }}</label>
           <select id="rend-tipo" v-model="form.tipo_de_rendimento">
-            <option v-for="tipo in TIPOS_DE_RENDIMENTO" :key="tipo" :value="tipo">{{ tipo }}</option>
+            <option v-for="tipo in TIPOS_DE_RENDIMENTO" :key="tipo" :value="tipo">{{ rotuloTipoRendimento(tipo, t) }}</option>
           </select>
         </div>
         <div v-if="porCategoria" class="campo">

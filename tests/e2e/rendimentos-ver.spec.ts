@@ -42,7 +42,7 @@ test('cada rendimento mostra quem inseriu com a data e tem a opção Ver', async
   await expect(detalhe).toBeVisible()
   await expect(detalhe).toContainText('Salário')
   await expect(detalhe).toContainText('1000,00')
-  await expect(detalhe).toContainText('Salario')
+  await expect(detalhe).toContainText('Salário')
   await expect(detalhe).toContainText('Ordem')
   await expect(detalhe).toContainText('05/11/2026')
   // Repartição pelas percentagens do plano.

@@ -494,7 +494,7 @@ async function rebasar() {
   flex-direction: column;
   gap: 0.5rem;
   color: var(--texto-fraco);
-  font-size: 0.85rem;
+  font-size: var(--letra-sm);
 }
 
 .contas-desafio li {
@@ -510,7 +510,7 @@ async function rebasar() {
   flex-wrap: wrap;
   gap: 0.25rem 0.75rem;
   margin-top: 0.4rem;
-  font-size: 0.85rem;
+  font-size: var(--letra-sm);
 }
 
 .variacao__linha:first-of-type {
@@ -526,7 +526,7 @@ async function rebasar() {
 /* Valor disponível e carteira de investimento, por baixo de cada conta (mais pequeno). */
 .conta-valor {
   display: block;
-  font-size: 0.78rem;
+  font-size: var(--letra-xs);
 }
 
 .conta-valor--disponivel {
