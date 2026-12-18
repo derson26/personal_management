@@ -375,3 +375,42 @@ async function excluir(lembrete: LembreteGasto) {
     <p v-else class="vazio" data-testid="lembretes-vazio">{{ t('lembretes.semLembretes') }}</p>
   </section>
 </template>
+
+<style scoped>
+/* Filtros da lista de lembretes: pesquisa a toda a largura no telemóvel; a partir
+   de 640 px, tudo numa linha. */
+.lembretes-filtros {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--espaco-3);
+  align-items: end;
+  margin-top: var(--espaco-3);
+}
+
+.lembretes-filtros > * {
+  min-width: 0;
+}
+
+.lembretes-filtros__pesquisa {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 640px) {
+  .lembretes-filtros {
+    grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr));
+  }
+
+  .lembretes-filtros__pesquisa {
+    grid-column: auto;
+  }
+}
+
+.lembretes-filtros__estado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espaco-2);
+  margin-bottom: var(--espaco-2);
+}
+</style>

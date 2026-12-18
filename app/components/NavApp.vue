@@ -326,3 +326,15 @@ function escolherLingua(nova: Lingua) {
     <div v-if="aberto" class="menu-escuro" data-testid="menu-fundo-escuro" aria-hidden="true" />
   </Transition>
 </template>
+
+<style scoped>
+/* Fundo escuro por trás do menu aberto: a página fica quase invisível e o menu
+   em destaque. Fica abaixo da barra superior (z-index 30); clicar nele fecha o
+   menu (clique fora do cabeçalho). */
+.menu-escuro {
+  position: fixed;
+  inset: 0;
+  z-index: 29;
+  background: rgba(2, 6, 23, 0.82);
+}
+</style>
