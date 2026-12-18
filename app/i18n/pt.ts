@@ -309,6 +309,7 @@ export const pt = {
     'O saldo é atualizado pelos gastos, rendimentos e movimentos do extrato; editar o valor serve para corrigir o saldo.',
   'contas.resumoCategoria': 'Resumo por categoria',
   'contas.totalGeral': 'Total geral',
+  'contas.totalOrdem': 'Total à Ordem',
   'contas.tipoOrdem': 'Conta à Ordem',
   'contas.tipoCarteira': 'Carteira Física / Bolso',
   'contas.tipoPoupanca': 'Conta Poupança',

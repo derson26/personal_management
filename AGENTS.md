@@ -434,12 +434,13 @@ into `main`.
   na **Análise de Contas** (`contas/analise.vue`), todos com `BotoesPdf` —
   Descarregar PDF / Imprimir; contas da moeda escolhida): indicadores, a tabela do
   **resumo por categoria** e as contas agrupadas por categoria. Os dados vêm de
-  `app/utils/painel-contas.ts`, partilhado com o ecrã: `indicadoresContas` (**Total
-  geral** com saldo e n.º de contas; **Poupança / Investimento** = Poupanças + Total
-  investido, com essas duas linhas — `poupancaInvestimento`: Poupanças = contas do
-  tipo Poupança, com a carteira das Poupança Investimento; Total investido = contas
-  do tipo Investimento, saldo + carteira; só com contas desses tipos; e **Conta à
-  Ordem** — sempre esta, em todas as moedas, mesmo a 0 — com n.º e % do total), `resumoCategorias` (as 5 categorias com n.º, valor e %
+  `app/utils/painel-contas.ts`, partilhado com o ecrã: `indicadoresContas` (**um só
+  cartão «Total geral»**, sem a linha «Saldo», com as linhas **Total à Ordem** — sempre,
+  em todas as moedas, mesmo a 0, com a % do total —, **Poupança / Investimento** =
+  Poupanças + Total investido — `poupancaInvestimento`: Poupanças = contas do tipo
+  Poupança, com a carteira das Poupança Investimento; Total investido = contas do
+  tipo Investimento, saldo + carteira; só com contas desses tipos — e o n.º de
+  contas; no ecrã com `PainelIndicadores compacto`), `resumoCategorias` (as 5 categorias com n.º, valor e %
   do total), `gruposPorTipo` (por nome) e as cores dos tipos (`CORES_TIPO_CONTA`,
   hex; o PDF converte com `hexParaRgb`).
 - **Ecrã em painel** (Análise de Contas e Análise integrada): o mesmo desenho do PDF,
@@ -568,15 +569,18 @@ into `main`.
   subtipo a toda a largura); indicadores compactos (`indicadoresGastos(...,
   compacto)`: Total gasto com o N.º; Necessidades e Lazer com a % e, com um plano, o
   **Disponível**; Poupança só com gastos dela — média, maior gasto, orçado e n.º por
-  categoria ficam na Análise; nos cartões das categorias o valor fica à direita,
-  na linha do rótulo — `PainelIndicadores valor-direita`,
-  `.painel-indicadores--valor-direita`; se não couber passa inteiro para baixo);
+  categoria ficam na Análise; tudo num **só cartão**, ver «Cartão único»);
   `BarraCategorias prefixo="gastos-barra"` (gastos por
   categoria); «Gastos por plano» (Plano, N.º, Total) só com «Todos os planos»; sem
   «Total por tipo»/«Total por subtipo»; a lista só mostra o total com um filtro
   (`gastos.totalFiltrado`, `gastos-total`); subtítulo só com a moeda e PDF no menu
-  «⋯». Os cartões das categorias ficam numa linha por baixo do Total
-  (`--colunas` = n.º de categorias). **Rendimentos**: uma só **barra de filtros**
+  «⋯». **Cartão único** (`PainelIndicadores compacto`, nas páginas Rendimentos e
+  Gastos e nas Contas): um só `.painel-indicador--unico` com o Total em cima
+  (`.painel-indicador__principal`) e as categorias como secções do mesmo cartão
+  (`.painel-indicador__parte`, rótulo à esquerda e valor à direita, separadas por
+  um traço; lado a lado a partir de 640 px, `--colunas` = n.º de categorias); cada
+  parte mantém o `data-testid` `painel-indicador-<id>` (teste
+  `indicadores-cartao-unico.spec.ts`). **Rendimentos**: uma só **barra de filtros**
   (`.painel-filtros`, `rendimentos-filtros`: seletor de moeda, `#analise-plano`,
   `#filtro-rend-conta` e `#filtro-rend-tipo` — os filtros da lista, ligados por
   `v-model:conta`/`v-model:tipo` em `rendimentos/index.vue` e passados à

@@ -120,54 +120,39 @@ export function poupancaInvestimento(contas: Conta[]): { poupancas: number; inve
 }
 
 /**
- * Os cartões de indicadores das contas de uma moeda: Total geral (saldo e n.º de
- * contas), Poupança / Investimento (Poupanças e Total investido) e a Conta à Ordem
- * (total, n.º de contas e % do total) — sempre esta, em todas as moedas.
+ * O indicador das contas de uma moeda: **um só cartão** «Total geral» (saldo +
+ * carteiras) e, por baixo, o **Total à Ordem** (com a % do total — sempre, em
+ * todas as moedas, mesmo a 0), a **Poupança / Investimento** (Poupanças + Total
+ * investido, `poupancaInvestimento`; só com contas desses tipos) e o n.º de contas.
  */
 export function indicadoresContas(contas: Conta[], sigla: string, fmt: Formatar): Indicador[] {
   const m = (v: number) => fmt(v, sigla)
   const totais = totaisPorTipoDeConta(contas)
   const totalGeral = contas.reduce((s, c) => s + valorTotalDaConta(c), 0)
-  const saldo = contas.reduce((s, c) => s + c.valor, 0)
   const pi = poupancaInvestimento(contas)
+  const ordem = totais.Ordem ?? 0
+  const tomOrdem = tomDoValor(ordem)
+  const tomPi = tomDoValor(pi.total)
 
-  const cartoes: Indicador[] = [
+  return [
     {
       id: 'total-geral',
       rotulo: t('contas.totalGeral'),
       valor: m(totalGeral),
       tom: tomDoValor(totalGeral),
       linhas: [
-        { rotulo: t('comum.saldo'), valor: m(saldo) },
+        {
+          rotulo: t('contas.totalOrdem'),
+          valor: `${m(ordem)} (${percentagem(ordem, totalGeral)})`,
+          ...(tomOrdem ? { tom: tomOrdem } : {}),
+        },
+        ...(pi.existe
+          ? [{ rotulo: t('contas.poupancaInvestimento'), valor: m(pi.total), ...(tomPi ? { tom: tomPi } : {}) }]
+          : []),
         { rotulo: t('painel.contas'), valor: String(contas.length) },
       ],
     },
   ]
-  if (pi.existe) {
-    cartoes.push({
-      id: 'poupanca-investimento',
-      rotulo: t('contas.poupancaInvestimento'),
-      valor: m(pi.total),
-      tom: tomDoValor(pi.total),
-      linhas: [
-        { rotulo: t('contas.poupancas'), valor: m(pi.poupancas), tom: tomDoValor(pi.poupancas) },
-        { rotulo: t('contas.totalInvestido'), valor: m(pi.investido), tom: tomDoValor(pi.investido) },
-      ],
-    })
-  }
-  // Sempre a Conta à Ordem (em todas as moedas, mesmo sem contas à Ordem).
-  const ordem = totais.Ordem ?? 0
-  cartoes.push({
-    id: 'conta-ordem',
-    rotulo: nomeDoTipoDeConta('Ordem'),
-    valor: m(ordem),
-    tom: tomDoValor(ordem),
-    linhas: [
-      { rotulo: t('painel.contas'), valor: String(contas.filter((c) => c.tipo_de_conta === 'Ordem').length) },
-      { rotulo: '%', valor: percentagem(ordem, totalGeral) },
-    ],
-  })
-  return cartoes
 }
 
 export type LinhaResumoCategoria = { tipo: string; nome: string; cor: string; contas: number; valor: number; percentagem: string }

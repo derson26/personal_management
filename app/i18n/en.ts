@@ -299,6 +299,7 @@ export const en: Record<ChaveMensagem, string> = {
     'The balance is updated by expenses, income and statement movements; editing the value is used to correct the balance.',
   'contas.resumoCategoria': 'Summary by category',
   'contas.totalGeral': 'Grand total',
+  'contas.totalOrdem': 'Total current accounts',
   'contas.tipoOrdem': 'Current account',
   'contas.tipoCarteira': 'Physical wallet / Pocket',
   'contas.tipoPoupanca': 'Savings account',
