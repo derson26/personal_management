@@ -305,6 +305,7 @@ export const de: Record<ChaveMensagem, string> = {
     'Der Saldo wird durch Ausgaben, Einnahmen und Kontoauszugs-Bewegungen aktualisiert; das Bearbeiten des Werts dient der Saldokorrektur.',
   'contas.resumoCategoria': 'Zusammenfassung nach Kategorie',
   'contas.totalGeral': 'Gesamtsumme',
+  'contas.totalOrdem': 'Summe Girokonten',
   'contas.tipoOrdem': 'Girokonto',
   'contas.tipoCarteira': 'Geldbörse / Bargeld',
   'contas.tipoPoupanca': 'Sparkonto',

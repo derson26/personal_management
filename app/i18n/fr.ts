@@ -303,6 +303,7 @@ export const fr: Record<ChaveMensagem, string> = {
     'Le solde est mis à jour par les dépenses, les revenus et les mouvements de l\u2019extrait ; modifier la valeur sert à corriger le solde.',
   'contas.resumoCategoria': 'Résumé par catégorie',
   'contas.totalGeral': 'Total général',
+  'contas.totalOrdem': 'Total comptes courants',
   'contas.tipoOrdem': 'Compte courant',
   'contas.tipoCarteira': 'Portefeuille physique / Poche',
   'contas.tipoPoupanca': 'Compte épargne',

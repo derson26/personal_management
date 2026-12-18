@@ -27,17 +27,19 @@ test('análise de contas: PDF em painel (Descarregar PDF e Imprimir)', async ({ 
   await page.goto('/contas/analise')
   // O ecrã tem o mesmo desenho do PDF: indicadores, resumo por categoria e cartões das contas.
   await expect(page.getByTestId('painel-cabecalho')).toContainText('Análise de Contas')
-  const pi = page.getByTestId('painel-indicador-poupanca-investimento')
-  await expect(pi).toContainText('Poupança / Investimento')
-  await expect(pi).toContainText('Poupanças')
-  await expect(pi).toContainText('Total investido')
-  await expect(pi.getByTestId('painel-indicador-valor')).toContainText('350,00') // 100 + 250 de carteira
+  // Um só cartão: Total geral com o Total à Ordem e a Poupança / Investimento por baixo.
+  await expect(page.locator('.painel-indicador')).toHaveCount(1)
+  const total = page.getByTestId('painel-indicador-total-geral')
+  await expect(total.getByTestId('painel-indicador-valor')).toContainText('1850,00')
+  await expect(total).not.toContainText('Saldo')
+  await expect(total.locator('.painel-indicador__linha', { hasText: 'Total à Ordem' })).toContainText('1500,00')
+  await expect(total.locator('.painel-indicador__linha', { hasText: 'Poupança / Investimento' })).toContainText('350,00') // 100 + 250 de carteira
   await expect(page.getByTestId('analise-total-geral')).toContainText('1850,00')
   await expect(page.getByTestId('painel-conta')).toHaveCount(2)
   await expect(page.getByTestId('painel-conta-carteira')).toContainText('+50,00')
   await expect(page.getByTestId('pdf-imprimir')).toBeEnabled()
   const pdf = await textoDoPdf(page, page.getByTestId('pdf-descarregar'))
-  for (const texto of ['Análise de Contas', 'Total geral', '1850,00 EUR', 'Resumo por categoria', 'Banco Principal', 'Corretora', 'Carteira de Investimento', '+50,00 EUR', 'POUPANÇA / INVESTIMENTO', 'Poupanças', 'Total investido']) {
+  for (const texto of ['Análise de Contas', 'Total geral', '1850,00 EUR', 'Resumo por categoria', 'Banco Principal', 'Corretora', 'Carteira de Investimento', '+50,00 EUR', 'TOTAL GERAL', 'Total à Ordem', 'Poupança / Investimento']) {
     expect(pdf, texto).toContain(texto)
   }
 })

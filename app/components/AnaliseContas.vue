@@ -50,7 +50,7 @@ async function gerarPdf(): Promise<Uint8Array> {
     <Carregando v-if="pending && !lista" />
     <p v-else-if="!contas.length" class="cartao fraco">{{ t('contas.semContasAnalise') }}</p>
     <template v-else>
-      <PainelIndicadores :cartoes="indicadores" />
+      <PainelIndicadores :cartoes="indicadores" compacto />
 
       <PainelResumoContas :contas="contas" :sigla="sigla" prefixo="analise" />
 

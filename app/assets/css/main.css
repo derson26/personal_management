@@ -2042,33 +2042,6 @@ optgroup {
   }
 }
 
-/* Indicadores compactos (páginas Rendimentos e Gastos): o Total a toda a
-   largura, com as linhas lado a lado, e as categorias por baixo, numa linha a
-   partir de 640 px (`--colunas` = n.º de categorias; cada uma só com o essencial). */
-@media (min-width: 640px) {
-  .painel-indicadores--compacto {
-    grid-template-columns: repeat(var(--colunas, 3), minmax(0, 1fr));
-  }
-
-  .painel-indicadores--compacto > .painel-indicador:first-child {
-    grid-column: 1 / -1;
-  }
-
-  .painel-indicadores--compacto > .painel-indicador:first-child .painel-indicador__linhas {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 1.75rem;
-  }
-
-  .painel-indicadores--compacto > .painel-indicador:first-child .painel-indicador__linha {
-    gap: 0 0.5rem;
-  }
-
-  .painel-indicadores--compacto > .painel-indicador:first-child .painel-indicador__linha dd {
-    margin-left: 0;
-  }
-}
-
 .painel-indicador {
   position: relative;
   background: var(--fundo-2);
@@ -2125,31 +2098,87 @@ optgroup {
 }
 
 /*
- * Página Gastos (`valorDireita`): nos cartões das categorias, rótulo à esquerda
- * e valor à direita na mesma linha; se não couber, o valor passa inteiro para
- * a linha de baixo, à direita.
+ * Indicadores compactos (páginas Rendimentos e Gastos, `PainelIndicadores
+ * compacto`): um só cartão. O Total em cima (linhas lado a lado a partir de
+ * 640 px) e as categorias como secções do mesmo cartão, separadas por um traço:
+ * rótulo à esquerda e valor à direita (passa inteiro para baixo se não couber).
  */
-.painel-indicadores--valor-direita > .painel-indicador:not(:first-child) {
+.painel-indicador__partes {
+  display: grid;
+  grid-template-columns: 1fr;
+  margin-top: 0.85rem;
+  border-top: 1px solid var(--borda);
+}
+
+.painel-indicador__parte {
+  min-width: 0;
+  padding: 0.75rem 0 0.25rem;
+}
+
+.painel-indicador__parte + .painel-indicador__parte {
+  border-top: 1px solid var(--borda);
+}
+
+.painel-indicador__parte-topo {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  column-gap: 0.75rem;
+  gap: 0.15rem 0.75rem;
 }
 
-.painel-indicadores--valor-direita > .painel-indicador:not(:first-child) > * {
-  flex-basis: 100%;
-}
-
-.painel-indicadores--valor-direita > .painel-indicador:not(:first-child) > .painel-indicador__rotulo {
+.painel-indicador__parte-topo > .painel-indicador__rotulo {
   flex: 1 1 auto;
 }
 
-.painel-indicadores--valor-direita > .painel-indicador:not(:first-child) > .painel-indicador__valor {
-  flex: 0 0 auto;
+.painel-indicador__parte-valor {
   margin-left: auto;
-  margin-top: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
   white-space: nowrap;
   text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.painel-indicador__parte > .painel-indicador__selo {
+  display: block;
+  margin-top: 0.15rem;
+}
+
+@media (min-width: 640px) {
+  .painel-indicador--unico .painel-indicador__principal .painel-indicador__linhas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.75rem;
+  }
+
+  .painel-indicador--unico .painel-indicador__principal .painel-indicador__linha {
+    gap: 0 0.5rem;
+  }
+
+  .painel-indicador--unico .painel-indicador__principal .painel-indicador__linha dd {
+    margin-left: 0;
+  }
+
+  .painel-indicador__partes {
+    grid-template-columns: repeat(var(--colunas, 3), minmax(0, 1fr));
+  }
+
+  .painel-indicador__parte {
+    padding: 0.75rem 1rem 0.25rem;
+  }
+
+  .painel-indicador__parte:first-child {
+    padding-left: 0;
+  }
+
+  .painel-indicador__parte:last-child {
+    padding-right: 0;
+  }
+
+  .painel-indicador__parte + .painel-indicador__parte {
+    border-top: 0;
+    border-left: 1px solid var(--borda);
+  }
 }
 
 .painel-indicador__linhas {

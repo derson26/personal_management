@@ -750,7 +750,7 @@ async function apagarPosicao(posicao: PosicaoInvestimento) {
 
   <Carregando v-if="pending && !lista" />
   <template v-else>
-    <PainelIndicadores v-if="contasDaMoeda.length" :cartoes="indicadores" />
+    <PainelIndicadores v-if="contasDaMoeda.length" :cartoes="indicadores" compacto />
     <PainelResumoContas :contas="contasDaMoeda" :sigla="sigla" prefixo="contas" />
 
     <section

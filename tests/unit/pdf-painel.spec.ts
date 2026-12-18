@@ -43,25 +43,21 @@ describe('PDF em painel das contas', () => {
     ]
     expect(poupancaInvestimento(contas)).toEqual({ poupancas: 60000, investido: 10000, total: 70000, existe: true })
     const fmt = (v: number, s: string) => `${v} ${s}`
-    const cartao = indicadoresContas(contas, 'EUR', fmt).find((c) => c.id === 'poupanca-investimento')!
-    expect(cartao.rotulo).toBe('Poupança / Investimento')
-    expect(cartao.valor).toBe('70000 EUR')
-    expect(cartao.linhas.map((l) => [l.rotulo, l.valor])).toEqual([['Poupanças', '60000 EUR'], ['Total investido', '10000 EUR']])
-    // O 3.º cartão é sempre a Conta à Ordem, mesmo quando a Poupança tem mais.
-    const stn = [
-      conta({ id_conta: 5, sigla_da_moeda: 'STN', valor: 130700 }),
-      conta({ id_conta: 6, sigla_da_moeda: 'STN', tipo_de_conta: 'Poupança', subtipo_de_conta: 'Poupança Normal', valor: 2000000 }),
-    ]
-    const cartoes = indicadoresContas(stn, 'STN', fmt)
-    expect(cartoes.map((c) => c.id)).toEqual(['total-geral', 'poupanca-investimento', 'conta-ordem'])
-    expect(cartoes[2]!.rotulo).toBe('Conta à Ordem')
-    expect(cartoes[2]!.valor).toBe('130700 STN')
-    expect(cartoes[2]!.linhas.map((l) => l.valor)).toEqual(['1', '6,1%'])
-    // Sem contas à Ordem, o cartão aparece a 0.
-    const semOrdem = indicadoresContas([stn[1]!], 'STN', fmt).find((c) => c.id === 'conta-ordem')!
-    expect(semOrdem.valor).toBe('0 STN')
-    // Sem contas Poupança nem Investimento, não há cartão.
-    expect(indicadoresContas([conta()], 'EUR', fmt).some((c) => c.id === 'poupanca-investimento')).toBe(false)
+    // Um só cartão: Total geral, com o Total à Ordem (e a %), a Poupança /
+    // Investimento e o n.º de contas por baixo (sem o «Saldo»).
+    const cartoes = indicadoresContas(contas, 'EUR', fmt)
+    expect(cartoes.map((c) => c.id)).toEqual(['total-geral'])
+    expect(cartoes[0]!.valor).toBe('170000 EUR')
+    expect(cartoes[0]!.linhas.map((l) => [l.rotulo, l.valor])).toEqual([
+      ['Total à Ordem', '100000 EUR (58,8%)'],
+      ['Poupança / Investimento', '70000 EUR'],
+      ['Contas', '4'],
+    ])
+    // Sem contas à Ordem, o Total à Ordem aparece a 0.
+    const stn = [conta({ id_conta: 6, sigla_da_moeda: 'STN', tipo_de_conta: 'Poupança', subtipo_de_conta: 'Poupança Normal', valor: 2000000 })]
+    expect(indicadoresContas(stn, 'STN', fmt)[0]!.linhas[0]!.valor).toBe('0 STN (0,0%)')
+    // Sem contas Poupança nem Investimento, não há a linha Poupança / Investimento.
+    expect(indicadoresContas([conta()], 'EUR', fmt)[0]!.linhas.map((l) => l.rotulo)).toEqual(['Total à Ordem', 'Contas'])
   })
 
   it('gera o PDF das contas (várias páginas com muitas contas) e sem contas', async () => {
