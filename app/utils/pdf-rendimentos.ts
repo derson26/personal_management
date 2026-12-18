@@ -52,15 +52,16 @@ export async function gerarPdfRendimentos(o: OpcoesPdfRendimentos): Promise<Uint
     return await painel.guardar()
   }
 
-  painel.indicadores(
+  // Um só cartão: o Total em cima e as categorias por baixo, como no ecrã.
+  const [principal, ...partes] =
     indicadoresRendimentos(o.porPlano, o.reparticao, o.sigla, formatarMontante, o.plano).map((c) => ({
       rotulo: c.rotulo,
       ...(c.selo ? { selo: c.selo } : {}),
       valor: c.valor,
       corValor: corDoTom(c.tom),
       linhas: c.linhas.map((l) => ({ rotulo: l.rotulo, valor: l.valor, cor: l.tom ? corDoTom(l.tom) : undefined })),
-    })),
-  )
+    }))
+  if (principal) painel.indicadorUnico(principal, partes)
 
   const soma = (k: 'registados' | 'transferido') => o.porPlano.reduce((s, p) => s + p[k], 0)
   const categorias: [TipoCategoria, string][] = [

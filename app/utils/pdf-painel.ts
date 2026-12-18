@@ -135,6 +135,8 @@ export type PdfPainel = {
   /** Título de secção; `reservar` garante esse espaço por baixo (o título nunca fica sozinho no fim da página). */
   seccao: (titulo: string, cor?: RGB, reservar?: number) => void
   indicadores: (cartoes: CartaoIndicador[]) => void
+  /** Um só cartão: o Total em cima e as categorias por baixo, em colunas. */
+  indicadorUnico: (principal: CartaoIndicador, partes: CartaoIndicador[]) => void
   tabela: (titulo: string, colunas: ColunaPainel[], linhas: LinhaPainel[]) => void
   contas: (grupos: GrupoContas[], rotulos?: RotulosConta) => void
   aviso: (texto: string) => void
@@ -228,6 +230,88 @@ export async function criarPdfPainel(titulo: string, opcoes: OpcoesPainel): Prom
     pagina.drawRectangle({ x: MARGEM, y: y - 2, width: 3, height: 13, color: cor })
     texto(t, MARGEM + 9, y, 10.5, negrito, COR_PRIMARIA)
     y -= 16
+  }
+
+  /**
+   * Um só cartão a toda a largura: o `principal` (o Total: rótulo, valor e as
+   * linhas lado a lado) em cima e, por baixo de um traço, as `partes` (as
+   * categorias) em colunas separadas por traços verticais — cada uma com o
+   * rótulo à esquerda e o valor à direita, o selo e as suas linhas. O mesmo
+   * desenho de `PainelIndicadores compacto` no ecrã.
+   */
+  function indicadorUnico(principal: CartaoIndicador, partes: CartaoIndicador[]) {
+    const w = LARGURA_UTIL
+    const dentro = MARGEM + 12
+    const direita = MARGEM + w - 12
+    const larguraDentro = w - 24
+    const linhasPrincipal = principal.linhas ?? []
+    const hPrincipal = 52 + (linhasPrincipal.length ? 16 : 0)
+    const porLinha = Math.min(3, Math.max(1, partes.length))
+    const larguraParte = larguraDentro / porLinha
+    const temSelo = partes.some((p) => p.selo)
+    const nLinhas = Math.max(0, ...partes.map((p) => p.linhas?.length ?? 0))
+    const hParte = 22 + (temSelo ? 11 : 0) + (nLinhas ? 8 + nLinhas * 11 : 0)
+    const nFilas = Math.ceil(partes.length / porLinha)
+    const h = hPrincipal + (partes.length ? 6 + nFilas * hParte : 0) + 4
+    garantir(h + 8)
+    cartao(MARGEM, y, w, h)
+    pagina.drawRectangle({ x: MARGEM + RAIO, y: y - 3, width: w - 2 * RAIO, height: 3, color: COR_PRIMARIA })
+
+    texto(quebrarTexto(textoPdf(principal.rotulo.toUpperCase()), negrito, larguraDentro, 8)[0] ?? '', dentro, y - 20, 8, negrito, COR_SUAVE)
+    texto(principal.valor, dentro, y - 42, tamanhoQueCabe(principal.valor, negrito, larguraDentro, 17, 9), negrito, principal.corValor ?? COR_TEXTO)
+    if (linhasPrincipal.length) {
+      pagina.drawLine({ start: { x: dentro, y: y - 52 }, end: { x: direita, y: y - 52 }, thickness: 0.5, color: COR_BORDA })
+      // As linhas do Total lado a lado: «rótulo valor», em colunas iguais.
+      const larguraCol = larguraDentro / linhasPrincipal.length
+      linhasPrincipal.forEach((l, k) => {
+        const x = dentro + k * larguraCol
+        const tamanho = 7.5
+        const larguraValor = negrito.widthOfTextAtSize(textoPdf(l.valor), tamanho)
+        const tamanhoRotulo = tamanhoQueCabe(l.rotulo, fonte, larguraCol - larguraValor - 12, 7.5, 5.5)
+        texto(l.rotulo, x, y - 63, tamanhoRotulo, fonte, COR_SUAVE)
+        const xValor = x + fonte.widthOfTextAtSize(textoPdf(l.rotulo), tamanhoRotulo) + 4
+        texto(l.valor, xValor, y - 63, tamanhoQueCabe(l.valor, negrito, larguraCol - (xValor - x) - 6, 7.5, 5.5), negrito, l.cor ?? COR_TEXTO)
+      })
+    }
+
+    if (partes.length) {
+      const topo = y - hPrincipal - 2
+      pagina.drawLine({ start: { x: dentro, y: topo }, end: { x: direita, y: topo }, thickness: 0.5, color: COR_BORDA })
+      partes.forEach((p, i) => {
+        const fila = Math.floor(i / porLinha)
+        const coluna = i % porLinha
+        const yTopo = topo - fila * hParte
+        const x0 = dentro + coluna * larguraParte
+        const esquerda = x0 + (coluna ? 10 : 0)
+        const fim = x0 + larguraParte - (coluna < porLinha - 1 ? 10 : 0)
+        const largura = fim - esquerda
+        if (coluna) {
+          pagina.drawLine({ start: { x: x0, y: yTopo - 6 }, end: { x: x0, y: yTopo - hParte + 4 }, thickness: 0.5, color: COR_BORDA })
+        }
+        const tamanhoValor = tamanhoQueCabe(p.valor, negrito, largura * 0.6, 11, 7)
+        const larguraValor = negrito.widthOfTextAtSize(textoPdf(p.valor), tamanhoValor)
+        const rotulo = quebrarTexto(textoPdf(p.rotulo.toUpperCase()), negrito, largura - larguraValor - 8, 7.5)[0] ?? ''
+        texto(rotulo, esquerda, yTopo - 18, 7.5, negrito, COR_SUAVE)
+        textoDireita(p.valor, fim, yTopo - 18, tamanhoValor, negrito, p.corValor ?? COR_TEXTO)
+        let yy = yTopo - 18
+        if (p.selo) {
+          yy -= 11
+          texto(p.selo, esquerda, yy, tamanhoQueCabe(p.selo, negrito, largura, 7.5, 5.5), negrito, COR_POSITIVO)
+        }
+        if (p.linhas?.length) {
+          yy -= 6
+          pagina.drawLine({ start: { x: esquerda, y: yy }, end: { x: fim, y: yy }, thickness: 0.4, color: COR_BORDA })
+          p.linhas.forEach((l) => {
+            yy -= 11
+            const tv = tamanhoQueCabe(l.valor, negrito, largura * 0.55, 7.5, 5.5)
+            const lv = negrito.widthOfTextAtSize(textoPdf(l.valor), tv)
+            texto(l.rotulo, esquerda, yy, tamanhoQueCabe(l.rotulo, fonte, largura - lv - 6, 7.5, 5.5), fonte, COR_SUAVE)
+            textoDireita(l.valor, fim, yy, tv, negrito, l.cor ?? COR_TEXTO)
+          })
+        }
+      })
+    }
+    y -= h + 20
   }
 
   function indicadores(cartoes: CartaoIndicador[]) {
@@ -554,5 +638,5 @@ export async function criarPdfPainel(titulo: string, opcoes: OpcoesPainel): Prom
   }
 
   novaPagina(true)
-  return { seccao, indicadores, tabela, contas, aviso, vazio, paragrafo, barras, circular, progresso, guardar }
+  return { seccao, indicadores, indicadorUnico, tabela, contas, aviso, vazio, paragrafo, barras, circular, progresso, guardar }
 }
