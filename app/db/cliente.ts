@@ -202,10 +202,22 @@ export async function consultar(sql: string, params: unknown[] = []): Promise<Li
  * Erro da API com a mensagem para o utilizador (vem em `data.mensagem`, com os
  * acentos intactos) e o código HTTP em `statusCode`.
  */
+/** Resposta 5xx sem mensagem (ex.: o servidor foi abaixo e o alojamento respondeu 502). */
+export const ERRO_SERVIDOR = 'O servidor não conseguiu concluir o pedido. Tenta de novo dentro de momentos.'
+
 export function erroDaApi(erro: unknown): Error {
-  const e = erro as { data?: { data?: { mensagem?: string }; statusMessage?: string }; statusCode?: number }
-  const mensagem = e?.data?.data?.mensagem ?? e?.data?.statusMessage
-  if (!mensagem) return erro instanceof Error ? erro : new Error(String(erro))
+  const e = erro as {
+    data?: { data?: { mensagem?: string }; statusMessage?: string }
+    statusCode?: number
+    status?: number
+  }
+  // `||`: o h3 em produção manda `statusMessage: ''` nos erros 500.
+  const mensagem = e?.data?.data?.mensagem || e?.data?.statusMessage
+  if (!mensagem) {
+    const estado = e?.statusCode ?? e?.status ?? 0
+    if (estado >= 500) return Object.assign(new Error(ERRO_SERVIDOR, { cause: erro }), { statusCode: estado })
+    return erro instanceof Error ? erro : new Error(String(erro))
+  }
   return Object.assign(new Error(mensagem, { cause: erro }), { statusCode: e.statusCode })
 }
 

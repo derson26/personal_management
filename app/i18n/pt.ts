@@ -762,6 +762,7 @@ export const pt = {
   'erros.codigoDeOutro': 'Este código pertence a outro dispositivo.',
   'erros.chaveSyncInvalida': 'Chave de sincronização inválida.',
   'erros.inesperado': 'Ocorreu um erro inesperado.',
+  'erros.servidor': 'O servidor não conseguiu concluir o pedido. Tenta de novo dentro de momentos.',
   'nav.partilha': 'Partilha',
   'nav.conta': 'A minha conta',
   'nav.sair': 'Terminar sessão',

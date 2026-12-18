@@ -770,6 +770,7 @@ export const de: Record<ChaveMensagem, string> = {
   'erros.codigoDeOutro': 'Dieser Code gehört zu einem anderen Gerät.',
   'erros.chaveSyncInvalida': 'Ungültiger Synchronisierungsschlüssel.',
   'erros.inesperado': 'Ein unerwarteter Fehler ist aufgetreten.',
+  'erros.servidor': 'Der Server konnte die Anfrage nicht abschließen. Versuche es gleich noch einmal.',
   'nav.partilha': 'Teilen',
   'nav.conta': 'Mein Konto',
   'nav.sair': 'Abmelden',

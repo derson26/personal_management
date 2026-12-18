@@ -159,6 +159,18 @@ into `main`.
     - `server/lib/bd.ts` - Postgres (`DATABASE_URL`) ou PGlite em `.data/pglite`; cria
       as tabelas `utilizadores`, `sessoes`, `espacos`, `membros`, `convites`,
       `espacos_backups`.
+      **Ligações que caem** (o Neon fecha as paradas): o pool tem `pool.on('error')`
+      (sem ele o processo caía e o Render respondia 502), `idleTimeoutMillis` curto e
+      `keepAlive`; `executorSobrePool` repete uma vez as consultas e as transações que
+      falharam por erro de ligação (`ehErroDeLigacao`) antes do COMMIT (depois do
+      COMMIT não, pode ter ficado gravada) e destrói a ligação estragada.
+    - **Erros inesperados** (`comErroHttp` em `server/utils/sessao.ts`): ficam no
+      registo do servidor (`[api] erro inesperado`) e respondem 500 com
+      `ERRO_SERVIDOR` («O servidor não conseguiu concluir o pedido…», `erros.servidor`).
+      No cliente, `erroDaApi` dá a mesma mensagem a um 5xx sem texto (ex.: 502 do
+      alojamento) e `mensagemDeErro` usa `||` (um `statusMessage: ''` não é mensagem);
+      «Ocorreu um erro inesperado.» fica só para erros sem nenhum texto. Teste
+      `erros-servidor.spec.ts`.
     - `server/lib/contas.ts` - registo, autenticação (scrypt), sessões, espaços.
     - `server/lib/espaco.ts` - motor do espaço: aplica operações (fila por espaço +
       versão otimista), fotografia, importar/restaurar, backups automáticos.
