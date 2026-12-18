@@ -1,3 +1,10 @@
+# [0.115.0](https://github.com/derson26/personal_management/compare/v0.114.0...v0.115.0) (2026-12-18)
+
+
+### Features
+
+* **rendimentos,gastos,contas:** indicadores num só cartão ([#139](https://github.com/derson26/personal_management/issues/139)) ([a337a0f](https://github.com/derson26/personal_management/commit/a337a0f042fd611a85945429b41c27008d113b51))
+
 # [0.114.0](https://github.com/derson26/personal_management/compare/v0.113.0...v0.114.0) (2026-12-18)
 
 
