@@ -53,7 +53,7 @@ useBloquearScroll(computed(() => processando.value || resultado.value?.tipo === 
       @click.self="fecharResultadoOperacao"
     >
       <div class="modal operacao-resultado operacao-resultado--erro" role="alertdialog" aria-modal="true" aria-labelledby="operacao-titulo">
-        <span class="operacao-resultado__icone" aria-hidden="true">✕</span>
+        <span class="operacao-resultado__icone"><Icone nome="fechar" /></span>
         <h2 id="operacao-titulo">{{ t('operacao.erroTitulo') }}</h2>
         <p class="modal__texto" data-testid="operacao-mensagem">{{ resultado.mensagem }}</p>
         <div class="acoes">
@@ -71,7 +71,7 @@ useBloquearScroll(computed(() => processando.value || resultado.value?.tipo === 
       data-resultado="sucesso"
     >
       <div class="modal operacao-resultado operacao-resultado--sucesso" role="status" aria-live="polite">
-        <span class="operacao-resultado__icone" aria-hidden="true">✓</span>
+        <span class="operacao-resultado__icone"><Icone nome="certo" /></span>
         <h2>{{ t('operacao.sucessoTitulo') }}</h2>
         <p class="modal__texto" data-testid="operacao-mensagem">{{ resultado.mensagem }}</p>
         <div class="acoes">

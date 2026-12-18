@@ -100,7 +100,7 @@ async function enviarEmail() {
       aria-haspopup="true"
       @click="alternar"
     >
-      ⋯
+      <Icone nome="maisOpcoes" />
     </button>
     <div v-show="!recolhido || aberto" :class="recolhido ? 'botoes-pdf__menu' : 'botoes-pdf__botoes'">
     <button

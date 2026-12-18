@@ -44,7 +44,7 @@ const simbolo = computed(() => simboloDeMoeda(props.conta.sigla_da_moeda))
               {{ conta.nome }}
               <small>{{ conta.subtipo_de_conta ?? tituloTipo }} · {{ conta.moeda }}</small>
             </span>
-            <button class="menu__fechar" :aria-label="t('comum.fechar')" @click="emit('fechar')">✕</button>
+            <button class="menu__fechar" :aria-label="t('comum.fechar')" @click="emit('fechar')"><Icone nome="fechar" /></button>
           </div>
           <NuxtLink :to="`/contas/inserir?id=${conta.id_conta}`">{{ t('comum.editar') }}</NuxtLink>
           <template v-if="investimento">

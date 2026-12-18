@@ -338,7 +338,7 @@ async function excluir(lembrete: LembreteGasto) {
       >
         <span class="item__principal">
           <span>
-            <span aria-hidden="true">🔔</span> {{ lembrete.descricao }}
+            <Icone nome="sino" /> {{ lembrete.descricao }}
           </span>
           <small>
             <span class="badge" :class="CLASSE_TIPO_GASTO[lembrete.tipo_de_gasto]">{{ lembrete.tipo_de_gasto }}</span>

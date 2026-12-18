@@ -38,7 +38,7 @@ useHead({ title: computed(() => `${t('informacao.titulo')} — Personal Manageme
             :data-testid="`ver-passos-${item.id}`"
             @click="guiaAberto = item"
           >
-            📷 {{ t('informacao.verPassos') }}
+            <Icone nome="camara" /> {{ t('informacao.verPassos') }}
           </button>
         </div>
       </li>

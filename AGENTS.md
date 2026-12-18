@@ -29,16 +29,22 @@ into `main`.
     sessão, o menu mostra só o idioma e a Informação (que tem um botão **Login** no
     topo, para `/entrar`).
   - `app/components/SubNav.vue` - abas Ver/Inserir de cada secção.
+  - **Ícones** (`app/components/Icone.vue`, `<Icone nome="…" />`): ícones de linha em
+    SVG (traço `currentColor`, tamanho 1em, `aria-hidden`) no menu, nos botões ✕
+    (fechar), «⋯» (`maisOpcoes`), no resultado das operações, nos lembretes, no guia
+    e no aviso dos câmbios. **Não usar emojis** na interface (variam de sistema para
+    sistema); para um ícone novo, acrescentar o caminho em `ICONES`. As bandeiras do
+    menu Idioma continuam emojis.
   - **Menu «Finanças»** (antes «Ver / Inserir»; `NavApp.vue`, chave `nav.financas`,
-    ícone 💼, `data-testid="menu-ver-inserir"`): um só submenu com as secções (Plano, Contas, Rendimentos, Gastos, Câmbios, Desafios;
-    `.menu__seccao`). O nome abre o Ver da secção e, ao lado, os botões **👁 Ver**
+    ícone «pasta», `data-testid="menu-ver-inserir"`): um só submenu com as secções (Plano, Contas, Rendimentos, Gastos, Câmbios, Desafios;
+    `.menu__seccao`). O nome abre o Ver da secção e, ao lado, os botões **Ver** (ícone olho)
     (`.menu__ver`, `data-testid="menu-ver"`, também abre o Ver — só para ser mais
-    evidente) e **＋ Inserir** (`.menu__inserir`) abre o Inserir; os Desafios só têm o
+    evidente) e **+ Inserir** (`.menu__inserir`) abre o Inserir; os Desafios só têm o
     Ver (Ver e Inserir na mesma página; um `.menu__inserir--vazio` invisível mantém os
     botões alinhados). **Alinhamento**: o submenu é uma grelha de 3 colunas
     (`.menu__submenu--seccoes`: nome | Ver | Inserir; cada `.menu__seccao` é uma linha
     com `display: contents`), por isso todos os Ver e todos os Inserir ficam na mesma
-    coluna e com a mesma largura (a do maior, em qualquer língua); o 🔔 Lembrete dos
+    coluna e com a mesma largura (a do maior, em qualquer língua); o Lembrete (ícone sino) dos
     Gastos ocupa as colunas Ver + Inserir na linha de baixo. O nome de cada secção
     nunca passa por baixo dos botões (menu de 26rem a partir de 768 px; «…» se ainda
     assim não couber; testes em `menus.spec.ts` a 320/375/768/1280 px, incluindo o
@@ -389,17 +395,17 @@ into `main`.
   Em andamento (x%) / Por alcançar), Total no final / Juros acumulados e, por
   último, «Contas do desafio» (valor, disponível, carteira).
 - **PDF no painel**: cada modo do Analisar (Rendimento, Gastos, Contas, Dados do
-  plano) tem `BotoesPdf.vue` («Descarregar PDF» e «Imprimir»). Os PDF usam
-  `gerarPdfAnalise` (`app/utils/analise.ts`: tabelas com **bordas** em cada célula e
-  cabeçalho com fundo cinzento — as linhas vazias, usadas como espaço antes dos totais,
-  ficam sem bordas —, pesos das colunas, texto cortado com «…»,
-  linhas `_negrito`, `textoPdf` troca caracteres fora do WinAnsi por «?»). Imprimir
+  plano) tem `BotoesPdf.vue` («Descarregar PDF» e «Imprimir»). **Todos os PDF
+  usam o formato em painel** (`criarPdfPainel`, ver «PDF em painel»); as tabelas
+  simples (listas de gastos/rendimentos, Dados do plano, ações) passam por
+  `gerarPdfAnalise` (`app/utils/analise.ts`), que é só um atalho para
+  `criarPdfPainel` + `tabela` (pesos das colunas, linhas `_negrito` = total a
+  negrito com fundo cinzento, linha vazia = espaço sem bordas, `seccoes` = tabelas
+  com título, `paisagem`). Os textos nunca são cortados com «…» (continuam na
+  linha seguinte); `textoPdf` troca caracteres fora do WinAnsi por «?». A Análise
+  dos planos desenha uma tabela por bloco com `criarPdfPainel`. Imprimir
   (`imprimirPdf` em `app/utils/download.ts`) carrega o PDF num iframe escondido e
   chama `print()`; se falhar, abre-o num separador.
-  Os PDF de **gastos e rendimentos** (`GastosLista.vue`, `RendimentosLista.vue`,
-  `gastos/analise.vue`, `rendimentos/analise.vue`) e o das ações usam
-  `{ quebrarLinhas: true }`: textos e títulos das colunas aparecem completos
-  (continuam na linha seguinte), sem «…».
 - **Câmbios** (`/cambios`, menu Finanças › Câmbios; `cambios.vue` +
   `cambios/index.vue` e `cambios/inserir.vue`): as taxas de câmbio do utilizador, na
   mesma tabela `Taxa_Cambio` da Análise integrada («1 `sigla_destino` = `valor`
@@ -670,7 +676,7 @@ into `main`.
   (`formatarDataHoraUtc`, hora local: «Inserido por: Ana · 16/11/2026 14:32»). Os
   registos antigos não mostram autor nem data.
 - **Lembretes de gastos** (`/gastos/lembretes`, `app/pages/gastos/lembretes.vue`; menu
-  Finanças › Gastos › **🔔 Lembrete**, `menu-lembrete`, numa linha própria por baixo
+  Finanças › Gastos › **Lembrete**, `menu-lembrete`, numa linha própria por baixo
   de Ver/Inserir, `.menu__seccao-extra`): avisos de gastos fixos (débitos,
   pagamentos) com a **data do lembrete**, para o utilizador ver quando acontecem.
   Tabela `Lembrete_Gasto` (migração `migrarLembreteGasto`, recurso `lembretes-gasto`,
@@ -844,10 +850,10 @@ into `main`.
   **Variação** (atual − investido e % sobre o investido) lado a lado, na linha de
   títulos, com os valores na linha de baixo. A variação
   (de cada ação e da carteira) leva a **seta de direção** (`setaVariacao`: ↑/↓/→): as
-  fontes do PDF não têm setas, por isso `gerarPdfAnalise` desenha um triângulo
+  fontes do PDF não têm setas, por isso a `tabela` de `criarPdfPainel` desenha um triângulo
   (verde/vermelho/cinzento) quando o texto da célula começa por ↑, ↓ ou →
   (`separarSeta`). Usa
-  `gerarPdfAnalise(..., { quebrarLinhas: true })`: nome do ativo, indústria e
+  `gerarPdfAnalise(..., { paisagem: true })`: nome do ativo, indústria e
   títulos das colunas aparecem **completos** (passam para a linha seguinte,
   `quebrarTexto`), nunca cortados com «…»; título e subtítulo do PDF também quebram. Paginação: `app/components/Paginacao.vue` +
   `paginar()` (`app/utils/paginacao.ts`). Cada ação tem **Ver**, Editar, Transferir e

@@ -145,7 +145,7 @@ const nomeContraparte = (mov: Movimento) => props.nomeDaConta(mov.id_conta_contr
                       {{ mov.descricao || mov.tipo_operacao }}
                       <small>{{ conta.nome }} · {{ formatarData(mov.data) }} {{ formatarHoraUtc(mov.criado_em) }}</small>
                     </span>
-                    <button class="menu__fechar" :aria-label="t('comum.fechar')" @click="emit('fecharMenu')">✕</button>
+                    <button class="menu__fechar" :aria-label="t('comum.fechar')" @click="emit('fecharMenu')"><Icone nome="fechar" /></button>
                   </div>
                   <NuxtLink :to="linkMovimento(mov)">{{ t('comum.ver') }}</NuxtLink>
                   <NuxtLink :to="linkMovimento(mov)">{{ t('comum.editar') }}</NuxtLink>

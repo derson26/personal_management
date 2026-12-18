@@ -120,9 +120,8 @@ async function gerarPdf(): Promise<Uint8Array> {
     ],
     linhas,
     filtros.join(' · '),
-    // Descrição, conta, subtipo e títulos das colunas sempre completos (sem «…»);
-    // a seguir, os totais por tipo e por subtipo.
-    { quebrarLinhas: true, seccoes: totaisPdf() },
+    // A seguir, os totais por tipo e por subtipo.
+    { seccoes: totaisPdf() },
   )
 }
 

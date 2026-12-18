@@ -43,14 +43,12 @@ describe('quebrarTexto (PDF sem «…»)', () => {
     for (const l of linhas) expect(fonte.widthOfTextAtSize(l, 9)).toBeLessThanOrEqual(50)
   })
 
-  it('gera o PDF com quebrarLinhas (várias páginas)', async () => {
+  it('gera o PDF com textos compridos (várias páginas)', async () => {
     const linhas = Array.from({ length: 60 }, (_, i) => ({ nome: `ATIVO ${i} COM UM NOME MUITO COMPRIDO MESMO`, total: '1' }))
     const bytes = await gerarPdfAnalise(
       'Ações inseridas - CORRETORA COM UM NOME BASTANTE COMPRIDO PARA PARTIR A LINHA DO TÍTULO',
       [{ rotulo: 'Nome do ativo', chave: 'nome', peso: 1 }, { rotulo: 'Quantidade (unidades)', chave: 'total', peso: 0.3 }],
       linhas,
-      undefined,
-      { quebrarLinhas: true },
     )
     expect(String.fromCharCode(...bytes.slice(0, 5))).toBe('%PDF-')
   })
@@ -91,7 +89,7 @@ describe('setas de direção no PDF', () => {
     expect(textos).toContain('+5,00 €'.replace('€', '\x80'))
     expect(textos.join(' ')).not.toContain('?')
     // Verde (a subir) e vermelho (a descer) como cor de preenchimento.
-    expect(conteudo).toMatch(/0\.09 0\.6 0\.3 rg/)
-    expect(conteudo).toMatch(/0\.8 0\.15 0\.15 rg/)
+    expect(conteudo).toMatch(/0\.09 0\.5 0\.27 rg/)
+    expect(conteudo).toMatch(/0\.75 0\.16 0\.16 rg/)
   })
 })
