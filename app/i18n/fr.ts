@@ -774,6 +774,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'erros.codigoDeOutro': 'Ce code appartient à un autre appareil.',
   'erros.chaveSyncInvalida': 'Clé de synchronisation invalide.',
   'erros.inesperado': 'Une erreur inattendue est survenue.',
+  'erros.servidor': "Le serveur n'a pas pu terminer la demande. Réessaie dans un instant.",
   'nav.partilha': 'Partage',
   'nav.conta': 'Mon compte',
   'nav.sair': 'Se déconnecter',

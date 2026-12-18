@@ -34,25 +34,94 @@ export function emailsAdmin(): string[] {
 let executor: ExecutorPg | null = null
 let pronto: Promise<void> | null = null
 
-function executorPostgres(url: string): ExecutorPg {
-  const pool = new Pool({ connectionString: url, ssl: { rejectUnauthorized: false }, max: 5 })
-  return {
-    consulta: (sql, params) => pool.query(sql, params),
-    async transacao(fn) {
-      const cliente = await pool.connect()
+/**
+ * Erros de ligação ao Postgres (ligação fechada pelo servidor, rede, ...): o
+ * Neon fecha as ligações paradas e a primeira consulta a seguir falha com
+ * «Connection terminated unexpectedly». Nestes casos vale a pena tentar outra vez.
+ */
+export function ehErroDeLigacao(erro: unknown): boolean {
+  const e = erro as { code?: string; message?: string } | null
+  const codigo = String(e?.code ?? '')
+  if (['ECONNRESET', 'ECONNREFUSED', 'EPIPE', 'ETIMEDOUT', 'ENOTFOUND', 'EAI_AGAIN', '57P01', '57P02', '57P03', '08000', '08003', '08006', '08001', '08004'].includes(codigo)) {
+    return true
+  }
+  return /connection terminated|connection (was )?closed|terminating connection|server closed the connection|timeout exceeded when trying to connect|client has encountered a connection error|socket hang up|read ECONNRESET/i.test(
+    String(e?.message ?? ''),
+  )
+}
+
+/** O mínimo do `Pool` do `pg` que o executor usa (os testes passam um falso). */
+export type PoolPg = {
+  query(sql: string, params?: unknown[]): Promise<{ rows: Linha[] }>
+  connect(): Promise<{
+    query(sql: string, params?: unknown[]): Promise<{ rows: Linha[] }>
+    release(destruir?: boolean | Error): void
+  }>
+}
+
+/**
+ * Executor sobre um pool do `pg`, com uma nova tentativa quando a ligação falha:
+ * - consultas soltas: repetidas uma vez (as que escrevem usam verificação de
+ *   versão, por isso repetir não duplica nada);
+ * - transações: repetidas só se a falha foi antes do COMMIT (o ROLLBACK, ou a
+ *   ligação que caiu, desfaz tudo); a ligação estragada é destruída, não volta
+ *   ao pool.
+ */
+export function executorSobrePool(pool: PoolPg, tentativas = 2): ExecutorPg {
+  async function comTentativas<T>(fn: () => Promise<T>, podeRepetir: (erro: unknown) => boolean): Promise<T> {
+    for (let i = 1; ; i++) {
       try {
-        await cliente.query('BEGIN')
-        const resultado = await fn((sql, params) => cliente.query(sql, params))
-        await cliente.query('COMMIT')
-        return resultado
+        return await fn()
       } catch (erro) {
-        await cliente.query('ROLLBACK').catch(() => {})
-        throw erro
-      } finally {
-        cliente.release()
+        if (i >= tentativas || !ehErroDeLigacao(erro) || !podeRepetir(erro)) throw erro
+        console.warn(`[bd] ligação ao Postgres falhou (${(erro as Error).message}); nova tentativa.`)
       }
+    }
+  }
+  return {
+    consulta: (sql, params) => comTentativas(() => pool.query(sql, params), () => true),
+    transacao(fn) {
+      let commitEnviado = false
+      return comTentativas(
+        async () => {
+          commitEnviado = false
+          const cliente = await pool.connect()
+          let estragado: Error | undefined
+          try {
+            await cliente.query('BEGIN')
+            const resultado = await fn((sql, params) => cliente.query(sql, params))
+            commitEnviado = true
+            await cliente.query('COMMIT')
+            return resultado
+          } catch (erro) {
+            if (ehErroDeLigacao(erro)) estragado = erro as Error
+            else await cliente.query('ROLLBACK').catch(() => {})
+            throw erro
+          } finally {
+            cliente.release(estragado)
+          }
+        },
+        // Depois de enviar o COMMIT não se sabe se ficou gravado: não repete.
+        () => !commitEnviado,
+      )
     },
   }
+}
+
+function executorPostgres(url: string): ExecutorPg {
+  const pool = new Pool({
+    connectionString: url,
+    ssl: { rejectUnauthorized: false },
+    max: 5,
+    // O Neon fecha as ligações paradas: não as guardar muito tempo e manter o TCP vivo.
+    idleTimeoutMillis: 30_000,
+    keepAlive: true,
+    connectionTimeoutMillis: 15_000,
+  })
+  // Sem este handler, uma ligação parada fechada pelo servidor faz cair o processo
+  // (o Render responde 502 e a app mostra «Ocorreu um erro inesperado.»).
+  pool.on('error', (erro) => console.error('[bd] ligação parada do Postgres fechada:', erro.message))
+  return executorSobrePool(pool as unknown as PoolPg)
 }
 
 /** Executor sobre o PGlite (memória quando `pasta` é omitida). */

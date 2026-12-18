@@ -31,12 +31,14 @@ export function mensagemDeErro(erro: unknown): string {
     statusMessage?: string
     message?: string
   }
+  // `||` e não `??`: um texto vazio (ex.: `statusMessage: ''` de um erro 500 ou
+  // do HTTP/2) não é uma mensagem, passa ao seguinte.
   const bruto =
-    qualquer?.data?.data?.mensagem ??
-    qualquer?.data?.statusMessage ??
-    qualquer?.data?.message ??
-    qualquer?.statusMessage ??
-    qualquer?.message ??
+    qualquer?.data?.data?.mensagem ||
+    qualquer?.data?.statusMessage ||
+    qualquer?.data?.message ||
+    qualquer?.statusMessage ||
+    qualquer?.message ||
     ''
 
   if (!bruto) return traduzir('erros.inesperado')

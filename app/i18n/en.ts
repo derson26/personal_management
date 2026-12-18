@@ -748,6 +748,7 @@ export const en: Record<ChaveMensagem, string> = {
   'erros.codigoDeOutro': 'This code belongs to another device.',
   'erros.chaveSyncInvalida': 'Invalid sync key.',
   'erros.inesperado': 'An unexpected error occurred.',
+  'erros.servidor': "The server couldn't complete the request. Try again in a moment.",
   'nav.partilha': 'Sharing',
   'nav.conta': 'My account',
   'nav.sair': 'Sign out',

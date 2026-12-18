@@ -136,6 +136,7 @@ export const MAPA_ERROS: Record<string, ChaveMensagem> = {
     'erros.tipoRendimento',
   'Não tens um plano ativo na moeda desta conta. Cria o plano antes de registar esta operação.':
     'erros.operacaoSemPlanoAtivo',
+  'O servidor não conseguiu concluir o pedido. Tenta de novo dentro de momentos.': 'erros.servidor',
   'A data não pode ser futura: só podes registar transferências que já aconteceram.': 'erros.dataFutura',
   'Já existe um plano neste mês nesta moeda.': 'erros.planoDuplicado',
   'A moeda tem de ser a da conta escolhida.': 'erros.moedaConta',

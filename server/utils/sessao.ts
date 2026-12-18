@@ -8,6 +8,9 @@ import { ErroHttp } from '../lib/erros'
  * aceita ASCII (o h3 tira os acentos ao `statusMessage`), por isso a mensagem
  * completa vai também no corpo (`data.mensagem`), que é o que o cliente mostra.
  */
+/** Mensagem dos erros inesperados do servidor (traduzida no cliente). */
+export const ERRO_SERVIDOR = 'O servidor não conseguiu concluir o pedido. Tenta de novo dentro de momentos.'
+
 export function erroComMensagem(statusCode: number, mensagem: string) {
   return createError({ statusCode, statusMessage: mensagem, data: { mensagem } })
 }
@@ -76,6 +79,11 @@ export async function comErroHttp<T>(fn: () => Promise<T>): Promise<T> {
     if (erro instanceof Error && erro.name === 'ErroRecurso') {
       throw erroComMensagem((erro as { statusCode?: number }).statusCode ?? 400, erro.message)
     }
-    throw erro
+    // Erros já preparados pelo h3 (ex.: `createError`) passam como estão.
+    if ((erro as { statusCode?: number } | null)?.statusCode) throw erro
+    // Erro inesperado (ex.: a ligação ao Postgres caiu): fica no registo do servidor
+    // e o utilizador recebe uma mensagem (antes chegava vazia, «erro inesperado»).
+    console.error('[api] erro inesperado:', erro)
+    throw erroComMensagem(500, ERRO_SERVIDOR)
   }
 }
