@@ -21,7 +21,13 @@ const partes = computed(() => props.cartoes.slice(1))
 <template>
   <div v-if="compacto && principal" class="painel-indicador painel-indicador--unico">
     <div class="painel-indicador__principal" :data-testid="`painel-indicador-${principal.id}`">
-      <span class="painel-indicador__rotulo">{{ principal.rotulo }}</span>
+      <div v-if="principal.direita" class="painel-indicador__topo">
+        <span class="painel-indicador__rotulo">{{ principal.rotulo }}</span>
+        <span class="painel-indicador__direita" data-testid="painel-indicador-direita">
+          {{ principal.direita.rotulo }} <strong>{{ principal.direita.valor }}</strong>
+        </span>
+      </div>
+      <span v-else class="painel-indicador__rotulo">{{ principal.rotulo }}</span>
       <span class="painel-indicador__valor" :class="principal.tom && `tom--${principal.tom}`" data-testid="painel-indicador-valor">
         {{ principal.valor }}
       </span>
@@ -69,9 +75,12 @@ const partes = computed(() => props.cartoes.slice(1))
       class="painel-indicador"
       :data-testid="`painel-indicador-${c.id}`"
     >
-      <div v-if="c.selo" class="painel-indicador__topo">
+      <div v-if="c.selo || c.direita" class="painel-indicador__topo">
         <span class="painel-indicador__rotulo">{{ c.rotulo }}</span>
-        <span class="painel-indicador__selo" data-testid="painel-indicador-selo">{{ c.selo }}</span>
+        <span v-if="c.selo" class="painel-indicador__selo" data-testid="painel-indicador-selo">{{ c.selo }}</span>
+        <span v-else-if="c.direita" class="painel-indicador__direita" data-testid="painel-indicador-direita">
+          {{ c.direita.rotulo }} <strong>{{ c.direita.valor }}</strong>
+        </span>
       </div>
       <span v-else class="painel-indicador__rotulo">{{ c.rotulo }}</span>
       <span class="painel-indicador__valor" :class="c.tom && `tom--${c.tom}`" data-testid="painel-indicador-valor">

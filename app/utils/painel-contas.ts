@@ -47,6 +47,8 @@ export type Indicador = {
   valor: string
   tom?: Tom
   linhas: LinhaIndicador[]
+  /** Rótulo + valor à direita do título do cartão (ex.: «Contas 23» no Total geral). */
+  direita?: { rotulo: string; valor: string }
   /** Partes que compõem o valor (só no ecrã; ex.: as categorias dos rendimentos). */
   composicao?: ParteComposicao[]
 }
@@ -121,35 +123,34 @@ export function poupancaInvestimento(contas: Conta[]): { poupancas: number; inve
 
 /**
  * O indicador das contas de uma moeda: **um só cartão** «Total geral» (saldo +
- * carteiras) e, por baixo, o **Total à Ordem** (com a % do total — sempre, em
- * todas as moedas, mesmo a 0), a **Poupança / Investimento** (Poupanças + Total
- * investido, `poupancaInvestimento`; só com contas desses tipos) e o n.º de contas.
+ * carteiras), com o n.º de contas à direita do título (`direita`) e, por baixo,
+ * o **Total à Ordem** (com a % do total — sempre, em todas as moedas, mesmo a 0)
+ * e, em separado, a **Poupança** (contas Poupança, com a carteira das Poupança
+ * Investimento) e o **Investimento** (contas de Investimento, saldo + carteira),
+ * cada um com a % do total e só com contas desse tipo (`poupancaInvestimento`).
  */
 export function indicadoresContas(contas: Conta[], sigla: string, fmt: Formatar): Indicador[] {
   const m = (v: number) => fmt(v, sigla)
   const totais = totaisPorTipoDeConta(contas)
   const totalGeral = contas.reduce((s, c) => s + valorTotalDaConta(c), 0)
   const pi = poupancaInvestimento(contas)
-  const ordem = totais.Ordem ?? 0
-  const tomOrdem = tomDoValor(ordem)
-  const tomPi = tomDoValor(pi.total)
+  const linha = (rotulo: string, valor: number): LinhaIndicador => {
+    const tom = tomDoValor(valor)
+    return { rotulo, valor: `${m(valor)} (${percentagem(valor, totalGeral)})`, ...(tom ? { tom } : {}) }
+  }
+  const tem = (tipo: string) => contas.some((c) => c.tipo_de_conta === tipo)
 
   return [
     {
       id: 'total-geral',
       rotulo: t('contas.totalGeral'),
+      direita: { rotulo: t('painel.contas'), valor: String(contas.length) },
       valor: m(totalGeral),
       tom: tomDoValor(totalGeral),
       linhas: [
-        {
-          rotulo: t('contas.totalOrdem'),
-          valor: `${m(ordem)} (${percentagem(ordem, totalGeral)})`,
-          ...(tomOrdem ? { tom: tomOrdem } : {}),
-        },
-        ...(pi.existe
-          ? [{ rotulo: t('contas.poupancaInvestimento'), valor: m(pi.total), ...(tomPi ? { tom: tomPi } : {}) }]
-          : []),
-        { rotulo: t('painel.contas'), valor: String(contas.length) },
+        linha(t('contas.totalOrdem'), totais.Ordem ?? 0),
+        ...(tem('Poupança') ? [linha(t('contas.linhaPoupanca'), pi.poupancas)] : []),
+        ...(tem('Investimento') ? [linha(t('contas.linhaInvestimento'), pi.investido)] : []),
       ],
     },
   ]
