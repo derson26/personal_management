@@ -58,6 +58,7 @@ test('Rendimentos, Gastos (páginas e Análises) e Contas: os indicadores ficam 
   await expect(contas).toHaveCount(1)
   await expect(contas).not.toContainText('Saldo')
   await expect(contas.locator('.painel-indicador__linha', { hasText: 'Total à Ordem' })).toContainText('800,00')
-  await expect(contas.locator('.painel-indicador__linha', { hasText: 'Poupança / Investimento' })).toContainText('300,00')
+  await expect(contas.locator('.painel-indicador__linha', { hasText: 'Poupança' })).toContainText('300,00')
+  await expect(contas.getByTestId('painel-indicador-direita')).toHaveText(/Contas\s*2/)
   await page.screenshot({ path: process.env.PM_CAPTURAS ? `${process.env.PM_CAPTURAS}/contas.png` : undefined })
 })

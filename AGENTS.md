@@ -489,12 +489,13 @@ into `main`.
   Descarregar PDF / Imprimir; contas da moeda escolhida): indicadores, a tabela do
   **resumo por categoria** e as contas agrupadas por categoria. Os dados vêm de
   `app/utils/painel-contas.ts`, partilhado com o ecrã: `indicadoresContas` (**um só
-  cartão «Total geral»**, sem a linha «Saldo», com as linhas **Total à Ordem** — sempre,
-  em todas as moedas, mesmo a 0, com a % do total —, **Poupança / Investimento** =
-  Poupanças + Total investido — `poupancaInvestimento`: Poupanças = contas do tipo
-  Poupança, com a carteira das Poupança Investimento; Total investido = contas do
-  tipo Investimento, saldo + carteira; só com contas desses tipos — e o n.º de
-  contas; no ecrã com `PainelIndicadores compacto`), `resumoCategorias` (as 5 categorias com n.º, valor e %
+  cartão «Total geral»**, sem a linha «Saldo», com o **n.º de contas à direita do
+  título** — `Indicador.direita`, `painel-indicador-direita`; no PDF é a última
+  linha — e as linhas **Total à Ordem** — sempre, em todas as moedas, mesmo a 0 —,
+  **Poupança** (contas do tipo Poupança, com a carteira das Poupança Investimento)
+  e **Investimento** (contas do tipo Investimento, saldo + carteira), cada uma com a
+  % do total e só com contas desse tipo — `poupancaInvestimento`; no ecrã com
+  `PainelIndicadores compacto`), `resumoCategorias` (as 5 categorias com n.º, valor e %
   do total), `gruposPorTipo` (por nome) e as cores dos tipos (`CORES_TIPO_CONTA`,
   hex; o PDF converte com `hexParaRgb`).
 - **Ecrã em painel** (Análise de Contas e Análise integrada): o mesmo desenho do PDF,

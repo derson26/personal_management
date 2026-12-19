@@ -44,7 +44,10 @@ export async function gerarPdfContas(titulo: string, contas: Conta[], sigla: str
       rotulo: c.rotulo,
       valor: c.valor,
       corValor: corDoTom(c.tom),
-      linhas: c.linhas.map((l) => ({ rotulo: l.rotulo, valor: l.valor, cor: l.tom ? corDoTom(l.tom) : undefined })),
+      linhas: [
+        ...c.linhas.map((l) => ({ rotulo: l.rotulo, valor: l.valor, cor: l.tom ? corDoTom(l.tom) : undefined })),
+        ...(c.direita ? [{ rotulo: c.direita.rotulo, valor: c.direita.valor }] : []),
+      ],
     })),
   )
 

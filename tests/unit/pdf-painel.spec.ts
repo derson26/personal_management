@@ -43,21 +43,22 @@ describe('PDF em painel das contas', () => {
     ]
     expect(poupancaInvestimento(contas)).toEqual({ poupancas: 60000, investido: 10000, total: 70000, existe: true })
     const fmt = (v: number, s: string) => `${v} ${s}`
-    // Um só cartão: Total geral, com o Total à Ordem (e a %), a Poupança /
-    // Investimento e o n.º de contas por baixo (sem o «Saldo»).
+    // Um só cartão: Total geral, com o n.º de contas à direita do título e, por
+    // baixo, o Total à Ordem, a Poupança e o Investimento (cada um com a %).
     const cartoes = indicadoresContas(contas, 'EUR', fmt)
     expect(cartoes.map((c) => c.id)).toEqual(['total-geral'])
     expect(cartoes[0]!.valor).toBe('170000 EUR')
     expect(cartoes[0]!.linhas.map((l) => [l.rotulo, l.valor])).toEqual([
       ['Total à Ordem', '100000 EUR (58,8%)'],
-      ['Poupança / Investimento', '70000 EUR'],
-      ['Contas', '4'],
+      ['Poupança', '60000 EUR (35,3%)'],
+      ['Investimento', '10000 EUR (5,9%)'],
     ])
+    expect(cartoes[0]!.direita).toEqual({ rotulo: 'Contas', valor: '4' })
     // Sem contas à Ordem, o Total à Ordem aparece a 0.
     const stn = [conta({ id_conta: 6, sigla_da_moeda: 'STN', tipo_de_conta: 'Poupança', subtipo_de_conta: 'Poupança Normal', valor: 2000000 })]
     expect(indicadoresContas(stn, 'STN', fmt)[0]!.linhas[0]!.valor).toBe('0 STN (0,0%)')
-    // Sem contas Poupança nem Investimento, não há a linha Poupança / Investimento.
-    expect(indicadoresContas([conta()], 'EUR', fmt)[0]!.linhas.map((l) => l.rotulo)).toEqual(['Total à Ordem', 'Contas'])
+    // Sem contas Poupança nem Investimento, não há essas linhas.
+    expect(indicadoresContas([conta()], 'EUR', fmt)[0]!.linhas.map((l) => l.rotulo)).toEqual(['Total à Ordem'])
   })
 
   it('gera o PDF das contas (várias páginas com muitas contas) e sem contas', async () => {
