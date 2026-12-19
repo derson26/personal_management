@@ -1,3 +1,10 @@
+# [0.119.0](https://github.com/derson26/personal_management/compare/v0.118.0...v0.119.0) (2026-12-19)
+
+
+### Features
+
+* **contas:** campo ISIN no formulário «Inserir ação» ([#149](https://github.com/derson26/personal_management/issues/149)) ([3a5ece5](https://github.com/derson26/personal_management/commit/3a5ece5e4cb06a3c8e33e83af7959119e7b55769))
+
 # [0.118.0](https://github.com/derson26/personal_management/compare/v0.117.0...v0.118.0) (2026-12-19)
 
 
