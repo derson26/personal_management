@@ -1,3 +1,10 @@
+# [0.117.0](https://github.com/derson26/personal_management/compare/v0.116.2...v0.117.0) (2026-12-19)
+
+
+### Features
+
+* **contas:** n.º de contas ao lado do Total geral e Poupança e Investimento em separado ([#147](https://github.com/derson26/personal_management/issues/147)) ([eb09bf1](https://github.com/derson26/personal_management/commit/eb09bf154a2f515eefc78e74c8bae6fb4860d74f))
+
 ## [0.116.2](https://github.com/derson26/personal_management/compare/v0.116.1...v0.116.2) (2026-12-18)
 
 
