@@ -841,7 +841,9 @@ into `main`.
   na horizontal) e `transferirAcoes` copia-os para a parte transferida.
   Depois de **registar** uma ação (nos dois formulários) a página **não sai**: mostra
   «Ação «X» registada.», limpa os campos e mantém a conta e o tipo, para registar a
-  seguinte. O formulário é o componente `FormPosicao.vue` (props `id`, `idConta`,
+  seguinte. Quando a conta escolhida já tem ações, aparece o botão **Ver ações desta
+  conta (N)** (`ver-acoes-conta`, fora do popup), que abre `/contas?acoes=<id_conta>`
+  (o popup das ações dessa conta). O formulário é o componente `FormPosicao.vue` (props `id`, `idConta`,
   `modal`; emite `guardado`/`cancelar`), usado pela página `posicao-inserir` e pelo
   popup «Editar ação» de `/contas`. Na página, guardar a edição volta a
   `/contas?acoes=<id_conta>` (abre o popup das ações).

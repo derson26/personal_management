@@ -209,3 +209,43 @@ test('editar ação: Cancelar volta ao popup das ações sem gravar; a página p
   await expect(page.getByTestId('popup-acoes')).toBeVisible()
   await expect(page.getByTestId('acao')).toContainText('4 un')
 })
+
+test('registar ação: botão «Ver ações desta conta» abre a lista de ações da conta', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  const idConta = await page.evaluate(async () => {
+    const conta = await window.__db!.criar('contas', {
+      moeda: 'Euro',
+      sigla_da_moeda: 'EUR',
+      tipo_de_conta: 'Investimento',
+      iban_id: 'PT54',
+      valor: 0,
+      nome: 'Corretora Lista',
+    })
+    return conta.id_conta
+  })
+
+  // Nas duas páginas de registo: sem ações não há botão; depois de registar aparece.
+  for (const [url, prefixo, n] of [
+    [`/contas/posicao-inserir?id_conta=${idConta}`, 'posicao', 0],
+    [`/contas/inserir?tipo=Investimento&id_conta=${idConta}`, 'acao', 1],
+  ] as const) {
+    await page.goto(url)
+    await expect(page.locator(`#${prefixo}-nome`)).toBeVisible()
+    if (n) await expect(page.getByTestId('ver-acoes-conta')).toContainText(`(${n})`)
+    else await expect(page.getByTestId('ver-acoes-conta')).toHaveCount(0)
+    await page.fill(`#${prefixo}-nome`, `Ativo ${prefixo}`)
+    await page.fill(`#${prefixo}-industria`, 'Tecnologia')
+    await page.fill(`#${prefixo}-quantidade`, '1')
+    await page.locator('button[type="submit"]').click()
+    await expect(page.getByText(`Ação «Ativo ${prefixo}» registada.`)).toBeVisible()
+    await expect(page.getByTestId('ver-acoes-conta')).toContainText(`(${n + 1})`)
+  }
+
+  await page.getByTestId('ver-acoes-conta').click()
+  await expect(page).toHaveURL(/\/contas/)
+  const popup = page.getByTestId('popup-acoes')
+  await expect(popup).toBeVisible()
+  await expect(popup).toContainText('Corretora Lista')
+  await expect(popup.getByTestId('total-acoes')).toContainText('2')
+})

@@ -999,6 +999,7 @@ export const pt = {
   'contas.pesquisarAcoes': 'Pesquisar por nome do ativo, ISIN, estratégia ou capitalização',
   'contas.semAcoesPesquisa': 'Nenhuma ação corresponde à pesquisa.',
   'contas.verAcoes': 'Ver ações',
+  'contas.verAcoesConta': 'Ver ações desta conta ({n})',
   'contas.semAcoesParaVer': 'Ainda não há ações inseridas nesta conta.',
   'contas.acoesInseridas': 'Ações inseridas',
   'rendimentos.alocadoEm': 'Creditado em:',
