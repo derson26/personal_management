@@ -1,3 +1,10 @@
+# [0.118.0](https://github.com/derson26/personal_management/compare/v0.117.0...v0.118.0) (2026-12-19)
+
+
+### Features
+
+* **contas:** botão «Ver ações desta conta» no registo de ações ([#148](https://github.com/derson26/personal_management/issues/148)) ([e97140f](https://github.com/derson26/personal_management/commit/e97140f0f500187b22d27df7292dae3f9fd33c73))
+
 # [0.117.0](https://github.com/derson26/personal_management/compare/v0.116.2...v0.117.0) (2026-12-19)
 
 
