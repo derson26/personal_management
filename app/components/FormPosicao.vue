@@ -41,6 +41,11 @@ const contasInvestimento = computed(() =>
 )
 const semContaInvestimento = computed(() => !contasInvestimento.value.length)
 
+/** N.º de ações da conta escolhida (botão «Ver ações desta conta», fora do popup). */
+const numAcoesConta = computed(() =>
+  form.id_conta ? (listaPosicoes.value ?? []).filter((p) => p.id_conta === Number(form.id_conta)).length : 0,
+)
+
 const form = reactive({
   id_conta: '' as string | number,
   tipo: 'Ação',
@@ -278,7 +283,15 @@ async function guardar() {
       <button v-if="modal" class="btn" type="button" :disabled="aProcessar" @click="emit('cancelar')">
         {{ t('comum.cancelar') }}
       </button>
-      <NuxtLink v-else class="btn" to="/contas">{{ t('contas.verContas') }}</NuxtLink>
+      <NuxtLink
+        v-if="!modal && numAcoesConta"
+        class="btn"
+        :to="`/contas?acoes=${form.id_conta}`"
+        data-testid="ver-acoes-conta"
+      >
+        {{ t('contas.verAcoesConta', { n: numAcoesConta }) }}
+      </NuxtLink>
+      <NuxtLink v-if="!modal" class="btn" to="/contas">{{ t('contas.verContas') }}</NuxtLink>
     </div>
   </form>
   </div>

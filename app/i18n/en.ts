@@ -985,6 +985,7 @@ export const en: Record<ChaveMensagem, string> = {
   'contas.pesquisarAcoes': 'Search by asset name, ISIN, strategy or market cap',
   'contas.semAcoesPesquisa': 'No shares match the search.',
   'contas.verAcoes': 'View shares',
+  'contas.verAcoesConta': 'View this account\u2019s holdings ({n})',
   'contas.semAcoesParaVer': 'No shares have been added to this account yet.',
   'contas.acoesInseridas': 'Added shares',
   'rendimentos.alocadoEm': 'Credited to:',

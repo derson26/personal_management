@@ -8,6 +8,7 @@ const { t } = useI18n()
 const contas = useRecursos<Conta>('contas')
 const posicoes = useRecursos<PosicaoInvestimento>('posicoes-investimento')
 const { data: lista } = useDados<Conta>('contas')
+const { data: listaPosicoes } = useDados<PosicaoInvestimento>('posicoes-investimento')
 const { moedas, siglaDe } = useMoedas()
 
 const erro = ref('')
@@ -106,6 +107,11 @@ watch(
     modoAcao.value = false
   },
   { immediate: true },
+)
+
+/** N.º de ações da conta de investimento escolhida (botão «Ver ações desta conta»). */
+const numAcoesConta = computed(() =>
+  formAcao.id_conta ? (listaPosicoes.value ?? []).filter((p) => p.id_conta === Number(formAcao.id_conta)).length : 0,
 )
 
 /** Pré-selecção da conta de investimento (?id_conta=). */
@@ -427,6 +433,14 @@ async function guardarAcao() {
           >
             {{ aProcessar ? t('comum.aGuardar') : t('contas.registarAcao') }}
           </button>
+          <NuxtLink
+            v-if="numAcoesConta"
+            class="btn"
+            :to="`/contas?acoes=${formAcao.id_conta}`"
+            data-testid="ver-acoes-conta"
+          >
+            {{ t('contas.verAcoesConta', { n: numAcoesConta }) }}
+          </NuxtLink>
           <NuxtLink class="btn" to="/contas">{{ t('contas.verContas') }}</NuxtLink>
         </div>
       </template>
