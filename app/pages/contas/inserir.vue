@@ -39,6 +39,7 @@ const formAcao = reactive({
   id_conta: '' as string | number,
   tipo: 'Ação',
   nome: '',
+  isin: '',
   industria: '',
   quantidade: 0,
   data_compra: '',
@@ -244,6 +245,7 @@ async function guardarAcao() {
     // O ticker deixou de ser pedido: guarda-se o nome do ativo (a coluna é obrigatória).
     ticker: formAcao.nome.trim(),
     nome: formAcao.nome.trim(),
+    isin: formAcao.isin.trim() || null,
     industria: formAcao.industria.trim(),
     quantidade: Number(formAcao.quantidade),
     data_compra: formAcao.data_compra || null,
@@ -265,6 +267,7 @@ async function guardarAcao() {
     // Fica no formulário para registar a ação seguinte (mantém a conta e o tipo).
     sucesso.value = t('contas.acaoRegistada', { nome: corpo.nome })
     formAcao.nome = ''
+    formAcao.isin = ''
     formAcao.industria = ''
     formAcao.quantidade = 0
     formAcao.data_compra = ''
@@ -403,6 +406,10 @@ async function guardarAcao() {
           <div class="campo">
             <label for="acao-data">{{ t('contas.dataCompra') }}</label>
             <input id="acao-data" v-model="formAcao.data_compra" type="date" :max="dataHoje()" />
+          </div>
+          <div class="campo">
+            <label for="acao-isin">{{ t('contas.isinOpcional') }}</label>
+            <input id="acao-isin" v-model="formAcao.isin" type="text" placeholder="US0378331005" />
           </div>
         </div>
 

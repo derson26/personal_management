@@ -249,3 +249,32 @@ test('registar ação: botão «Ver ações desta conta» abre a lista de açõe
   await expect(popup).toContainText('Corretora Lista')
   await expect(popup.getByTestId('total-acoes')).toContainText('2')
 })
+
+test('registar ação em Contas › Inserir: tem o campo ISIN e grava-o', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  const idConta = await page.evaluate(async () => {
+    const conta = await window.__db!.criar('contas', {
+      moeda: 'Euro',
+      sigla_da_moeda: 'EUR',
+      tipo_de_conta: 'Investimento',
+      iban_id: 'PT55',
+      valor: 0,
+      nome: 'Corretora ISIN',
+    })
+    return conta.id_conta
+  })
+
+  await page.goto(`/contas/inserir?tipo=Investimento&id_conta=${idConta}`)
+  await page.fill('#acao-nome', 'Apple Inc.')
+  await page.fill('#acao-industria', 'Tecnologia')
+  await page.fill('#acao-quantidade', '3')
+  await page.fill('#acao-isin', 'US0378331005')
+  await page.locator('button[type="submit"]').click()
+  await expect(page.getByText('Ação «Apple Inc.» registada.')).toBeVisible()
+  // Limpa o ISIN para a ação seguinte.
+  await expect(page.locator('#acao-isin')).toHaveValue('')
+  await expect
+    .poll(async () => page.evaluate(async () => window.__db!.listar('posicoes-investimento')))
+    .toMatchObject([{ nome: 'Apple Inc.', isin: 'US0378331005', quantidade: 3 }])
+})
