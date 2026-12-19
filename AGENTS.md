@@ -778,8 +778,8 @@ into `main`.
   ativo é obrigatório**. A coluna `Posicao_Investimento.ticker` continua `NOT NULL`:
   as posições novas guardam lá o nome do ativo e as antigas mantêm o ticker que tinham.
   A lista mostra o nome (ou o ticker, nas antigas sem nome).
-  Ordem dos campos: Nome do ativo, Tipo de produto, Indústria, Quantidade e Data de
-  compra (`.linha`: um por linha no telemóvel, dois por linha a partir de 480 px).
+  Ordem dos campos: Nome do ativo, Tipo de produto, Indústria, Quantidade, Data de
+  compra e ISIN (opcional, nos dois formulários; `acao-isin`/`posicao-isin`) (`.linha`: um por linha no telemóvel, dois por linha a partir de 480 px).
   A seguir, os campos da **estratégia** (`CamposEstrategiaAcao.vue`, ids
   `<prefixo>-preco-medio`, `<prefixo>-paqvh`, `<prefixo>-estrategia`), todos opcionais:
   **Preço médio** e **Preço Ao Qual Venderia Hoje (PAQVH)** — por unidade, na moeda da
