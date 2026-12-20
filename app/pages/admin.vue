@@ -41,6 +41,8 @@ function nomeContagem(nome: string): string {
   return nome
 }
 const filtro = ref('')
+/** Popup «Ver contas» (nome, apelido e email). */
+const verContas = ref(false)
 /** Password temporária acabada de gerar (mostrada uma única vez). */
 const temporaria = ref<{ email: string; password: string } | null>(null)
 
@@ -200,6 +202,9 @@ async function copiar(texto: string) {
     <section class="cartao">
       <div class="cartao__topo">
         <h2>{{ t('admin.listaContas') }}</h2>
+        <button class="btn btn--pequeno" type="button" data-testid="admin-ver-contas-botao" @click="verContas = true">
+          <Icone nome="olho" /> {{ t('admin.verContas') }}
+        </button>
       </div>
       <div class="campo">
         <label for="admin-filtro">{{ t('admin.procurar') }}</label>
@@ -252,5 +257,7 @@ async function copiar(texto: string) {
         </li>
       </ul>
     </section>
+
+    <AdminVerContas :aberto="verContas" :contas="utilizadores" @fechar="verContas = false" />
   </template>
 </template>

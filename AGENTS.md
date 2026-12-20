@@ -1008,6 +1008,11 @@ into `main`.
   pessoa e marca `password_temporaria`. Com ela, a pessoa só abre `/conta` (o
   middleware redireciona e o servidor recusa as rotas do espaço) até escolher uma
   password nova.
+  **Ver contas** (`admin-ver-contas-botao`, ao lado de «Contas registadas»): abre o
+  popup `AdminVerContas.vue` (`admin-ver-contas`, Teleport; fecha no ✕/Fechar, no
+  fundo ou com Escape) com a tabela Nome | Apelido | Email de todas as contas. A BD só
+  tem `nome`: o apelido é o que vem depois da primeira palavra (`separarNome` em
+  `app/utils/nomes.ts`).
 - **Partilha**: o dono convida um **email** (`/api/espacos/:id/convites`); quem entrar
   com esse email vê o convite em `/partilha` e aceita-o (passa a **membro**: lê e
   edita tudo). Um convite só serve para o email convidado. O dono pode remover
