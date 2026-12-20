@@ -1,3 +1,10 @@
+# [0.120.0](https://github.com/derson26/personal_management/compare/v0.119.0...v0.120.0) (2026-12-20)
+
+
+### Features
+
+* **admin:** botão «Ver contas» com nome, apelido e email das contas registadas ([#151](https://github.com/derson26/personal_management/issues/151)) ([820d146](https://github.com/derson26/personal_management/commit/820d146e8505f4d1dff02e50b9fa5bfb129d487b))
+
 # [0.119.0](https://github.com/derson26/personal_management/compare/v0.118.0...v0.119.0) (2026-12-19)
 
 
