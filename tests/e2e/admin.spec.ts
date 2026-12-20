@@ -80,3 +80,27 @@ test('o admin vê a utilização e repõe a password; a pessoa tem de a mudar', 
   await contextoAdmin.close()
   await contextoNovo.close()
 })
+
+test('o admin vê o nome, o apelido e o email das contas em «Ver contas»', async ({ browser }) => {
+  const contextoUser = await browser.newContext()
+  const user = await contextoUser.newPage()
+  const email = emailUnico('vercontas')
+  await novaConta(user, 'Ana Maria Costa', email)
+
+  const contextoAdmin = await browser.newContext()
+  const admin = await contextoAdmin.newPage()
+  await entrarComoAdmin(admin)
+  await admin.goto('/admin')
+  await admin.getByTestId('admin-ver-contas-botao').click()
+  const popup = admin.getByTestId('admin-ver-contas')
+  await expect(popup).toBeVisible()
+  const linha = popup.getByTestId('admin-conta-linha').filter({ hasText: email })
+  await expect(linha.getByTestId('admin-conta-nome')).toHaveText('Ana')
+  await expect(linha.getByTestId('admin-conta-apelido')).toHaveText('Maria Costa')
+  await expect(linha.getByTestId('admin-conta-email')).toHaveText(email)
+  await admin.keyboard.press('Escape')
+  await expect(popup).toHaveCount(0)
+
+  await contextoUser.close()
+  await contextoAdmin.close()
+})
