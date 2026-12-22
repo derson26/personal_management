@@ -1,3 +1,10 @@
+## [0.120.1](https://github.com/derson26/personal_management/compare/v0.120.0...v0.120.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **relatorio:** total de rendimento igual ao de Painel › Rendimento ([#152](https://github.com/derson26/personal_management/issues/152)) ([14d1e2f](https://github.com/derson26/personal_management/commit/14d1e2f7cc9896d537cad798825ed585890c2bc8))
+
 # [0.120.0](https://github.com/derson26/personal_management/compare/v0.119.0...v0.120.0) (2026-12-20)
 
 
