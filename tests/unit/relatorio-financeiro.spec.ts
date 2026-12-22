@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { PDFDocument } from 'pdf-lib'
-import type { Conta, Desafio, Gasto, Plano } from '../../app/types/dominio'
-import type { ResumoPlano } from '../../app/utils/plano'
+import type { Conta, Desafio, Gasto, PercentagensPlano, Plano, Rendimento } from '../../app/types/dominio'
+import { calcularPlanos, type ResumoPlano } from '../../app/utils/plano'
+import { rendimentosPorPlano, reparticaoPorCategoria } from '../../app/utils/painel-rendimentos'
 import {
   dadosDesafio,
   dadosRelatorioFinanceiro,
@@ -165,6 +166,43 @@ describe('relatório financeiro do plano', () => {
     expect(vazio.categorias).toEqual([])
     const bytesVazio = await gerarPdfRelatorioFinanceiro(vazio)
     expect((await PDFDocument.load(bytesVazio)).getPageCount()).toBe(1)
+  })
+})
+
+describe('total de rendimento igual ao de Painel › Rendimento', () => {
+  it('«Por Categoria» conta como registado e Poupança → Ordem não é rendimento', () => {
+    const percentagens = [
+      {
+        mes_ano: '12-2026',
+        sigla_da_moeda: 'EUR',
+        percentagem_necessidade: 0.65,
+        percentagem_lazer: 0.05,
+        percentagem_poupanca: 0.3,
+        reforco_necessidade: 100246,
+        reforco_lazer: 0,
+        reforco_poupanca: 0,
+      } as PercentagensPlano,
+    ]
+    const rendimento = (valor: number, categoria: Rendimento['categoria'] = null) =>
+      ({ mes_ano: '12-2026', sigla_da_moeda: 'EUR', id_conta: 1, tipo_de_rendimento: categoria ? 'Por Categoria' : 'Salario', categoria, valor }) as Rendimento
+    const rendimentos = [rendimento(379254), rendimento(84440, 'Necessidade')]
+    const gastosDez = [gasto('12-2026', 'Necessidade', 300000)]
+    const d = dadosRelatorioFinanceiro({
+      plano: dezembro,
+      resumos: calcularPlanos([dezembro], percentagens, rendimentos, gastosDez, {
+        [dezembro.id_plano]: { transferido: 253234, reforco: 492906 },
+      }),
+      planos: [dezembro],
+      gastos: gastosDez,
+      contas: [],
+      desafios: [],
+    })
+    const [painel] = rendimentosPorPlano(rendimentos, [dezembro], percentagens, 'EUR', '12-2026')
+    const reparticao = reparticaoPorCategoria(rendimentos, [dezembro], percentagens, 'EUR', '12-2026')
+    expect(d.entradas).toBe(painel!.total)
+    expect([d.registado, d.transferido, d.reforcos]).toEqual([463694, 0, 100246])
+    expect(d.categorias.map((c) => c.orcado)).toEqual([reparticao.Necessidade.total, reparticao.Lazer.total, reparticao.Poupanca.total])
+    expect(d.categorias.reduce((s, c) => s + c.disponivel, 0)).toBe(d.saldo)
   })
 })
 

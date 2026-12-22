@@ -544,8 +544,10 @@ into `main`.
   performance financeira do plano escolhido num só documento, simplificado e com
   gráficos. Dados em `dadosRelatorioFinanceiro` (`app/utils/relatorio-financeiro.ts`,
   só números — o ecrã e o PDF mostram sempre o mesmo): resumo numa frase
-  (`relatorio-resumo`), indicadores (**Entradas do plano** = soma do orçado =
-  registados + transferido + reforços; **Gastos** com n.º e % usado; **Saldo do
+  (`relatorio-resumo`), indicadores (**Total de rendimento** = soma do orçado =
+  registados (com os «Por Categoria») + transferido + reforços de Necessidade/Lazer,
+  **igual ao de Painel › Rendimento**; as transferências Poupança → Ordem não contam,
+  nem no orçado da Poupança, e o disponível é orçado − gasto, a somar o saldo; **Gastos** com n.º e % usado; **Saldo do
   plano** com o património e a poupança + investimento), **Orçamento por categoria**
   (barras orçado × gasto e o disponível de cada uma), **Gastos por categoria** e
   **Contas por tipo** (circulares, lado a lado a partir de 900 px), **Evolução** dos

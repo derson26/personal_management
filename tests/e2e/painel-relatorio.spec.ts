@@ -50,6 +50,7 @@ test('painel › Analisar › Relatório: primeira opção, gráficos do plano, 
   // Entradas 2000 €, gastos 500 € (25%), saldo 1500 €.
   await expect(relatorio.getByTestId('relatorio-resumo')).toContainText('25%')
   await expect(relatorio.getByTestId('painel-indicador-entradas')).toContainText('2000,00')
+  await expect(relatorio.getByTestId('painel-indicador-entradas')).toContainText('Total de rendimento')
   await expect(relatorio.getByTestId('painel-indicador-gastos')).toContainText('500,00')
   await expect(relatorio.getByTestId('painel-indicador-saldo')).toContainText('1500,00')
   // Gráficos: barras do orçamento por categoria e circulares dos gastos e das contas.
