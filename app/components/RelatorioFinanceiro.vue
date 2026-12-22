@@ -8,10 +8,10 @@
  * Descarregar PDF / Imprimir / Enviar por email geram o mesmo relatório
  * (`gerarPdfRelatorioFinanceiro`).
  */
-import type { Conta, Desafio, Gasto, Movimento, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
+import type { Conta, Desafio, Gasto, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
 import { nomeAnalise } from '~/utils/analise'
 import type { Indicador } from '~/utils/painel-contas'
-import { calcularPlanos, transferenciasPoupancaPorMes } from '~/utils/plano'
+import { calcularPlanos } from '~/utils/plano'
 import { gerarPdfRelatorioFinanceiro } from '~/utils/pdf-relatorio-financeiro'
 import {
   COR_ENTRADAS,
@@ -32,7 +32,6 @@ const { data: percentagens } = useDados<PercentagensPlano>('percentagens-plano')
 const { data: gastos } = useDados<Gasto>('gastos')
 const { data: rendimentos } = useDados<Rendimento>('rendimentos')
 const { data: contas } = useDados<Conta>('contas')
-const { data: movimentos } = useDados<Movimento>('movimentos')
 const { data: desafios } = useDados<Desafio>('desafios')
 
 const dados = computed(() => {
@@ -42,7 +41,6 @@ const dados = computed(() => {
     percentagens.value ?? [],
     rendimentos.value ?? [],
     gastos.value ?? [],
-    transferenciasPoupancaPorMes(movimentos.value ?? [], contas.value ?? []),
   )
   return dadosRelatorioFinanceiro({
     plano: props.plano,

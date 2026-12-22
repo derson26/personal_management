@@ -13,7 +13,7 @@ import { indiceMesAno } from '~/utils/formato'
 import { anoEmCurso, progressoAno, simularJurosCompostos } from '~/utils/juros'
 import { CORES_CATEGORIA_GASTO, nomeDaCategoriaGasto, totaisPorCategoria } from '~/utils/painel-gastos'
 import { resumoCategorias, valorTotalDaConta } from '~/utils/painel-contas'
-import type { ResumoPlano, TipoCategoria } from '~/utils/plano'
+import type { ResumoCategoria, ResumoPlano, TipoCategoria } from '~/utils/plano'
 import { agruparValorBase } from '~/utils/valor-base'
 
 /** Quantos planos (da mesma moeda, até ao escolhido) entram na evolução. */
@@ -39,10 +39,10 @@ export type CategoriaRelatorio = {
   cor: string
   /** Percentagem do plano (0–1). */
   percentagem: number
-  /** Orçado = parte do rendimento + reforço. */
+  /** Parte do total de rendimento desta categoria (a Poupança sem as transferências para a Ordem). */
   orcado: number
   gasto: number
-  /** Orçado − gasto − transferido (pode ser negativo). */
+  /** Orçado − gasto (pode ser negativo); a soma das categorias dá o saldo. */
   disponivel: number
   /** Gasto em % do orçado (0–100+; 0 sem orçado). */
   usado: number
@@ -76,13 +76,13 @@ export type DadosRelatorioFinanceiro = {
   sigla: string
   moeda: string
   estado: string
-  /** Rendimentos registados (repartidos pelas percentagens). */
+  /** Rendimentos registados, incluindo os «Por Categoria». */
   registado: number
   /** Sobra do plano anterior. */
   transferido: number
-  /** Reforços de Necessidade/Lazer e os rendimentos «Por Categoria». */
+  /** Reforços de Necessidade e Lazer. */
   reforcos: number
-  /** Tudo o que o plano recebeu: registado + transferido + reforços (= soma do orçado). */
+  /** Total de rendimento, como em Painel › Rendimento: registado + transferido + reforços (= soma do orçado). */
   entradas: number
   gastos: number
   nGastos: number
@@ -111,12 +111,23 @@ export function percentagemDe(parte: number, total: number): number {
   return total > 0 ? (parte / total) * 100 : 0
 }
 
-/** Entradas do plano: a soma do orçado das categorias (ou o rendimento, sem percentagens). */
+const somaPorCategoria = (resumo: ResumoPlano): number =>
+  Object.values(resumo.rendimentoPorCategoria).reduce((s, v) => s + v, 0)
+
+/**
+ * Orçado da categoria só com rendimento. Na Poupança o reforço de `calcularPlanos`
+ * inclui as transferências Poupança → Ordem, que só mudam dinheiro de conta: aqui
+ * contam apenas a sua parte do rendimento e os rendimentos «Por Categoria».
+ */
+function orcadoDe(resumo: ResumoPlano, c: ResumoCategoria): number {
+  return c.tipo === 'Poupanca' ? c.base + resumo.rendimentoPorCategoria.Poupanca : c.orcado
+}
+
+/** Total de rendimento do plano (o mesmo de Painel › Rendimento): a soma do orçado, ou só o rendimento sem percentagens. */
 function entradasDe(resumo: ResumoPlano | undefined): number {
   if (!resumo) return 0
-  if (resumo.categorias.length) return resumo.categorias.reduce((s, c) => s + c.orcado, 0)
-  const porCategoria = Object.values(resumo.rendimentoPorCategoria).reduce((s, v) => s + v, 0)
-  return resumo.rendimentoTotal + porCategoria
+  if (resumo.categorias.length) return resumo.categorias.reduce((s, c) => s + orcadoDe(resumo, c), 0)
+  return resumo.rendimentoTotal + somaPorCategoria(resumo)
 }
 
 /** Dados do desafio da moeda, com as taxas do desafio em todos os anos. */
@@ -163,21 +174,24 @@ export function dadosRelatorioFinanceiro(e: EntradaRelatorio): DadosRelatorioFin
 
   const categorias: CategoriaRelatorio[] = [...(resumo?.categorias ?? [])]
     .sort((a, b) => ORDEM.indexOf(a.tipo) - ORDEM.indexOf(b.tipo))
-    .map((c) => ({
-      tipo: c.tipo,
-      nome: nomeDaCategoriaGasto(c.tipo),
-      cor: CORES_CATEGORIA_GASTO[c.tipo],
-      percentagem: c.percentagem,
-      orcado: c.orcado,
-      gasto: c.gasto,
-      disponivel: c.restante,
-      usado: percentagemDe(c.gasto, c.orcado),
-    }))
+    .map((c) => {
+      const orcado = orcadoDe(resumo!, c)
+      return {
+        tipo: c.tipo,
+        nome: nomeDaCategoriaGasto(c.tipo),
+        cor: CORES_CATEGORIA_GASTO[c.tipo],
+        percentagem: c.percentagem,
+        orcado,
+        gasto: c.gasto,
+        disponivel: orcado - c.gasto,
+        usado: percentagemDe(c.gasto, orcado),
+      }
+    })
 
   const gastosDoPlano = e.gastos.filter((g) => g.mes_ano === plano.mes_ano && g.sigla_da_moeda === sigla)
   const totalGastos = gastosDoPlano.reduce((s, g) => s + g.valor, 0)
   const entradas = entradasDe(resumo)
-  const registado = resumo?.rendimentoRegistado ?? 0
+  const registado = resumo ? resumo.rendimentoRegistado + somaPorCategoria(resumo) : 0
   const transferido = resumo?.rendimentoTransferido ?? 0
 
   const porCategoria = totaisPorCategoria(gastosDoPlano)
