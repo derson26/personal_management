@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Conta, Gasto, Movimento, PercentagensPlano, Plano, ReforcoPlano, Rendimento } from '~/types/dominio'
-import { calcularPlanos, transferenciasPoupancaPorMes, type TipoCategoria } from '~/utils/plano'
+import { calcularPlanos, transferenciasPoupancaPorMes } from '~/utils/plano'
 
 const { t } = useI18n()
 
@@ -69,35 +69,6 @@ const resumos = computed(() =>
   ),
 )
 
-const ROTULO_CATEGORIA = computed<Record<TipoCategoria, string>>(() => ({
-  Necessidade: t('comum.necessidades'),
-  Lazer: t('comum.lazer'),
-  Poupanca: t('comum.poupanca'),
-}))
-
-const CLASSE_CATEGORIA: Record<TipoCategoria, string> = {
-  Necessidade: 'badge--necessidade',
-  Lazer: 'badge--lazer',
-  Poupanca: 'badge--poupanca',
-}
-
-/** As três categorias de um plano com orçado, gasto, restante e progresso. */
-function categoriasDoPlano(plano: Plano) {
-  const resumo = resumos.value[plano.id_plano]
-  if (!resumo?.categorias.length) return null
-  return resumo.categorias.map((c) => ({
-    rotulo: ROTULO_CATEGORIA.value[c.tipo],
-    classe: CLASSE_CATEGORIA[c.tipo],
-    tipo: c.tipo,
-    percentagem: c.percentagem,
-    reforco: c.reforco,
-    valor: c.base,
-    gasto: c.gasto,
-    total: c.restante,
-    progresso: c.progresso,
-  }))
-}
-
 function transferidoDoPlano(plano: Plano): number {
   return resumos.value[plano.id_plano]?.rendimentoTransferido ?? 0
 }
@@ -160,97 +131,46 @@ async function apagar(idPlano: string) {
         style="align-items: flex-start"
         data-testid="plano"
       >
-        <div class="item__principal" style="flex: 1 1 14rem">
+        <div class="item__principal" style="flex: 1 1 10rem">
           <span>
             <strong>{{ nomeDoMes(plano.mes_ano) }}</strong>
-            <small class="fraco"> · {{ plano.moeda }} ({{ plano.sigla_da_moeda }})</small>
+            <small class="fraco">{{ plano.moeda }} ({{ plano.sigla_da_moeda }})</small>
           </span>
         </div>
 
         <span class="badge" :class="CLASSE_ESTADO[plano.estado]">{{ plano.estado }}</span>
 
-        <small v-if="transferidoDoPlano(plano) > 0" style="flex-basis: 100%; margin-top: 0.4rem">
+        <small
+          v-if="transferidoDoPlano(plano) > 0"
+          style="flex-basis: 100%"
+          :title="t('planos.rendimentoTransferidoNota')"
+        >
           ↪ {{ t('planos.rendimentoTransferido') }}:
           <strong>{{ formatarDinheiro(transferidoDoPlano(plano), plano.sigla_da_moeda) }}</strong>
-          <span class="fraco"> · {{ t('planos.rendimentoTransferidoNota') }}</span>
         </small>
 
-        <div
-          v-if="categoriasDoPlano(plano)"
-          class="grelha grelha--pct"
-          style="flex-basis: 100%; margin-top: 0.5rem"
-        >
-          <div
-            v-for="categoria in categoriasDoPlano(plano)"
-            :key="categoria.rotulo"
-            class="pct"
-            :class="{ 'pct--poupanca': categoria.tipo === 'Poupanca' }"
-          >
-            <!-- Poupança: cartão próprio (na mesma linha no desktop; empilhado no telemóvel). -->
-            <PoupancaAtual
-              v-if="categoria.tipo === 'Poupanca'"
-              :plano="plano"
-              :contas="listaContas ?? []"
-              :percentagem="categoria.percentagem"
-              :valor="categoria.valor"
-              :rendimento-registado="resumos[plano.id_plano]?.rendimentoRegistado ?? 0"
-              :rendimento-transferido="transferidoDoPlano(plano)"
-            />
-            <template v-else>
-              <!-- Cabeçalho: rótulo à esquerda, percentagem à direita e, por baixo, o valor
-                   alinhado com a percentagem. -->
-              <div class="pct__topo">
-                <span class="badge" :class="categoria.classe">{{ categoria.rotulo }}</span>
-                <span class="pct__percentagem">{{ formatarPercentagem(categoria.percentagem) }}</span>
-              </div>
-              <span class="pct__valor">{{ formatarDinheiro(categoria.valor, plano.sigla_da_moeda) }}</span>
-              <div class="pct__barra" aria-hidden="true">
-                <span :style="{ width: `${categoria.progresso}%` }" />
-              </div>
-              <hr class="pct__traco" />
-              <div class="pct__gasto">
-                <span class="pct__gasto-rotulo">{{ t('comum.gasto') }}</span>
-                <span class="pct__gasto-valor">
-                  {{ formatarDinheiro(categoria.gasto, plano.sigla_da_moeda) }}
-                </span>
-              </div>
-              <hr class="pct__traco" />
-              <div class="pct__reforco">
-                <span class="pct__reforco-rotulo">{{ t('comum.reforco') }}</span>
-                <span class="pct__reforco-valor">
-                  {{ formatarDinheiro(categoria.reforco, plano.sigla_da_moeda) }}
-                </span>
-              </div>
-              <hr class="pct__traco" />
-              <div class="pct__total">
-                <span class="pct__total-rotulo">{{ t('comum.total') }}</span>
-                <span
-                  class="pct__total-valor"
-                  :class="{ 'pct__valor--erro': categoria.total < 0 }"
-                >
-                  {{ formatarDinheiro(categoria.total, plano.sigla_da_moeda) }}
-                </span>
-              </div>
-            </template>
-          </div>
-        </div>
+        <CategoriasPlano
+          v-if="resumos[plano.id_plano]?.categorias.length"
+          :plano="plano"
+          :resumo="resumos[plano.id_plano]!"
+          :contas="listaContas ?? []"
+        />
         <small v-else class="fraco" style="flex-basis: 100%; margin-top: 0.25rem">
           {{ t('planos.semPercentagens') }}
         </small>
 
+        <!-- Só o plano Ativo se altera ou apaga; os outros só têm a Análise. -->
         <div class="acoes" style="flex-basis: 100%; justify-content: center">
           <button
+            v-if="plano.estado === 'Ativo'"
             class="btn btn--pequeno"
-            :disabled="plano.estado !== 'Ativo'"
-            :title="plano.estado !== 'Ativo' ? t('planos.erroSoAtivoAlterar') : ''"
             @click="editarPercentagens(plano.id_plano)"
           >
             {{ t('planos.editarPercentagens') }}
           </button>
           <button
+            v-if="plano.estado === 'Ativo'"
             class="btn btn--pequeno"
-            :disabled="plano.estado !== 'Ativo'"
-            :title="plano.estado !== 'Ativo' ? t('planos.erroSoAtivoAlterar') : ''"
             @click="navigateTo(`/planos/reforcar?plano=${encodeURIComponent(plano.id_plano)}`)"
           >
             {{ t('comum.reforcar') }}
@@ -259,6 +179,7 @@ async function apagar(idPlano: string) {
             {{ t('comum.analise') }}
           </button>
           <button
+            v-if="plano.estado === 'Ativo'"
             class="btn btn--pequeno btn--perigo"
             data-testid="apagar-plano"
             :disabled="!!bloqueioApagar(plano)"

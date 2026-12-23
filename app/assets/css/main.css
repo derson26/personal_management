@@ -1518,22 +1518,20 @@ optgroup {
   white-space: nowrap;
 }
 
-/* ---------- Cartão de percentagem (plano) ---------- */
-
-.pct {
-  border: 1px solid var(--borda);
-  border-radius: 14px;
-  background: var(--fundo-3);
-  padding: var(--espaco-2) var(--espaco-3);
-  min-width: 0;
-}
+/* ---------- Categorias do plano (CategoriasPlano e PoupancaAtual) ---------- */
 
 .pct__topo {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--espaco-2);
+  gap: var(--espaco-1) var(--espaco-2);
   flex-wrap: wrap;
+}
+
+.pct__nome {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espaco-2);
 }
 
 .pct__percentagem {
@@ -1541,175 +1539,50 @@ optgroup {
   white-space: nowrap;
 }
 
-.pct__barra {
-  height: 0.4rem;
-  border-radius: 999px;
-  background: var(--fundo);
-  overflow: hidden;
-  margin: var(--espaco-2) 0;
-}
-
-.pct__barra > span {
-  display: block;
-  height: 100%;
-  background: linear-gradient(90deg, var(--primaria), var(--ok));
-  border-radius: 999px;
-}
-
+/* Se não couber ao lado do nome, desce inteiro para a linha de baixo, à direita. */
 .pct__valor {
-  display: block;
-  font-size: var(--letra-base);
-  font-weight: 600;
+  margin-left: auto;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  text-align: right;
 }
 
 .pct__valor--erro {
   color: var(--erro);
 }
 
-.pct__valor--ok {
-  color: var(--ok);
-}
-
-.pct__traco {
-  border: 0;
-  border-top: 1px solid var(--borda);
-  margin: var(--espaco-2) 0;
-}
-
-.pct__reforco {
+/* Linha pequena por baixo do valor: explicação à esquerda, legenda do valor à direita. */
+.pct__nota {
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0 var(--espaco-2);
-}
-
-.pct__gasto {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0 var(--espaco-2);
-}
-
-.pct__gasto-rotulo {
-  color: var(--texto-fraco);
-  font-size: var(--letra-xs);
-}
-
-.pct__gasto-valor {
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  /* Um valor longo passa inteiro para a linha de baixo, encostado à direita
-     (nunca parte o valor a meio). */
-  white-space: nowrap;
-  margin-left: auto;
-  text-align: right;
-}
-
-.pct__reforco-rotulo {
-  color: var(--texto-fraco);
-  font-size: var(--letra-xs);
-}
-
-.pct__reforco-valor {
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  /* Um valor longo passa inteiro para a linha de baixo, encostado à direita
-     (nunca parte o valor a meio). */
-  white-space: nowrap;
-  margin-left: auto;
-  text-align: right;
-}
-
-.pct__total {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0 var(--espaco-2);
-}
-
-.pct__total-rotulo {
-  color: var(--texto-fraco);
-  font-size: var(--letra-xs);
-  font-weight: 600;
-}
-
-.pct__total-valor {
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  /* Um valor longo passa inteiro para a linha de baixo, encostado à direita
-     (nunca parte o valor a meio). */
-  white-space: nowrap;
-  margin-left: auto;
-  text-align: right;
-}
-
-/* Base do cálculo da Poupança do plano (por baixo da linha principal). */
-.pct__base {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  margin-top: var(--espaco-1);
-  font-size: var(--letra-xs);
-}
-
-.pct__base-linha {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 var(--espaco-2);
-}
-
-.pct__base-valor {
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  margin-left: auto;
-}
-
-/* Cartões de percentagem: centrados; no mobile empilham a largura quase total. */
-.grelha--pct {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
   gap: var(--espaco-2);
-  width: 100%;
+  color: var(--texto-fraco);
+  font-size: var(--letra-xs);
+  font-variant-numeric: tabular-nums;
 }
 
-.grelha--pct .pct {
-  flex: 1 1 100%;
-  max-width: 98%;
+.pct__legenda {
+  margin-left: auto;
+  white-space: nowrap;
 }
 
-/* Desktop: Necessidade, Lazer e Poupança sempre na mesma linha, a dividir a
-   largura (os valores que não couberem descem inteiros, à direita). */
+/* Desktop: três colunas estreitas; o valor e a legenda ficam cada um na sua linha,
+   para as três colunas ficarem alinhadas. */
 @media (min-width: 768px) {
-  .grelha--pct {
-    flex-wrap: nowrap;
+  .pct__valor,
+  .pct__legenda {
+    flex-basis: 100%;
+    text-align: right;
   }
 
-  .grelha--pct .pct {
-    flex: 1 1 0;
-    max-width: 100%;
+  .pct__nota {
+    flex-wrap: wrap;
+    gap: 0;
   }
-}
 
-/* Cartão da Poupança do plano: no telemóvel ocupa a linha toda. */
-.grelha--pct .pct.pct--poupanca {
-  flex: 1 1 100%;
-  max-width: 98%;
-}
-
-/* No desktop fica na mesma linha de Necessidade e Lazer (um pouco mais larga,
-   pela base do cálculo); no telemóvel empilha como os outros. */
-@media (min-width: 768px) {
-  .grelha--pct .pct.pct--poupanca {
-    flex: 1.25 1 0;
-    max-width: 100%;
+  .pct__legenda {
+    order: -1;
   }
 }
 

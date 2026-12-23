@@ -48,4 +48,5 @@ test('rendimento «Por Categoria»: escolhe a categoria e reforça só essa cate
   // O Lazer do plano recebe os 150 € como reforço (não é repartido).
   await page.goto('/planos')
   await expect(page.locator('.pct').filter({ hasText: 'Lazer' }).first()).toContainText('150,00')
+  await expect(page.getByTestId('plano-categoria-Lazer').getByTestId('categoria-reforco')).toContainText('150,00')
 })
