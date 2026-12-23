@@ -362,27 +362,29 @@ into `main`.
   (limitado ao que o plano tem para poupar) e Poupança → Ordem soma como reforço.
   Estes valores contam para a regra dos gastos de Poupança, mas já não aparecem
   no cartão.
-- **Cartão da Poupança do plano** (painel e `/planos`, `PoupancaAtual.vue`, classe
-  `.pct--poupanca`): no **desktop** (≥ 768 px) fica **na mesma linha** de Necessidade
-  e Lazer (`.grelha--pct` sem quebra; os três dividem a largura, a Poupança com
-  um pouco mais); no telemóvel os três empilham. Cabeçalho como os outros: «Poupança atual» e a percentagem, e o valor do plano
-  por baixo (`data-testid="poupanca-atual"`); por baixo, a **base do cálculo**
-  (`poupanca-base`: «30% de X», rendimentos registados e, se houver, o transferido
-  do plano anterior — o valor é a parte da Poupança de registados + transferido,
-  `calcularPlanos`); depois **Contas Poupança** (todas as contas do tipo Poupança, incluindo a
-  Poupança Investimento com a carteira) e **Poupança Investimento** (contas do tipo
-  Investimento, saldo + carteira) — separadas pelo **tipo de conta**, como o resumo
-  de `/contas` —, de `composicaoPoupanca` (`app/utils/poupanca-plano.ts`, a mesma soma do
-  desafio, `agruparValorBase`, na moeda do plano) e, no fim, o **Total** das duas
-  (`poupanca-atual-total`, `composicao.total`). Sem Gasto, Transferido, Reforço nem
-  Antes/Depois/Variação. O servidor continua a gravar a fotografia da
-  poupança ao criar o plano (`Plano.poupanca_inicial`/`poupanca_inicial_em`,
+- **Cartão do plano** (`CategoriasPlano.vue`, `plano-categorias`; em `/planos` e
+  Painel › Dados do plano): **um só cartão compacto** com Necessidade, Lazer e
+  Poupança em secções (`.pct`, `plano-categoria-<tipo>`) separadas por um traço —
+  empilhadas no telemóvel, em 3 colunas a partir de 768 px. Cada secção: rótulo e
+  percentagem à esquerda e o valor principal à direita (`.pct__valor`, com a legenda
+  por baixo, `.pct__legenda`; nunca parte a meio; no desktop o valor e a legenda têm
+  linha própria, para as colunas ficarem alinhadas). Necessidade e Lazer: o
+  **Disponível** (`categoria-disponivel`, a vermelho se negativo), «Gasto X de Y»
+  (`categoria-gasto`, Y = base + reforço), a barra do que já foi **gasto** e, só se
+  houver reforço, «base + reforço» (`categoria-reforco`). Em `/planos`, Editar
+  percentagens, Reforçar e Apagar só aparecem no plano **Ativo** (os outros só têm
+  Análise).
+- **Poupança no cartão do plano** (`PoupancaAtual.vue`, `.pct--poupanca`): «Poupança
+  atual», a percentagem e o valor do plano (`poupanca-plano-valor`); a **base do
+  cálculo** (`poupanca-base`: «30% de X» e, se houver transferido do plano anterior,
+  «(registados + transferido)»); depois **Contas Poupança** (contas do tipo Poupança,
+  incluindo a Poupança Investimento com a carteira), **Poupança Investimento** (contas
+  do tipo Investimento, saldo + carteira) — separadas pelo **tipo de conta**, de
+  `composicaoPoupanca` (`app/utils/poupanca-plano.ts`, a mesma soma do desafio, na
+  moeda do plano) — e o **Total** (`poupanca-atual-total`). Sem Gasto, Reforço nem
+  Antes/Depois/Variação. O servidor continua a gravar a fotografia da poupança ao
+  criar o plano (`Plano.poupanca_inicial`/`poupanca_inicial_em`,
   `app/db/poupanca-plano.ts`, migração `migrarPoupancaPlano`), mas já não é mostrada.
-- **Cabeçalho dos cartões do plano** (Necessidade, Lazer e Poupança atual): rótulo à
-  esquerda e percentagem à direita (`.pct__topo`); por baixo, o valor (`.pct__valor`)
-  alinhado à direita, com a percentagem. O resto do cartão fica igual.
-- **Valores nos cartões do plano** (`.pct__*-valor`): nunca partem a meio; se não
-  couberem ao lado do rótulo passam inteiros para a linha de baixo, à direita.
 - **Cartões das contas** (`.item--conta` em `/contas` e no painel): nome e IBAN quebram
   linha dentro da sua coluna (`overflow-wrap: anywhere`) e, no telemóvel (< 768 px), o
   saldo fica na linha de baixo; o resumo por categoria (`.grelha--resumo`, 2 × 2 a

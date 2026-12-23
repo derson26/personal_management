@@ -72,26 +72,19 @@ const ROTULO_CATEGORIA = {
   Lazer: 'painel.lazer',
   Poupanca: 'painel.poupanca',
 } as const satisfies Record<TipoCategoria, string>
-const CLASSE_CATEGORIA: Record<TipoCategoria, string> = {
-  Necessidade: 'badge--necessidade',
-  Lazer: 'badge--lazer',
-  Poupanca: 'badge--poupanca',
-}
 
-/** Categorias do plano (idêntico à card de "Planos registados"). */
+/** Categorias do plano (linhas do PDF). */
 const categoriasDoPlanoSelecionado = computed(() => {
   const resumo = resumoSelecionado.value
   if (!resumo?.categorias.length) return null
   return resumo.categorias.map((c) => ({
     rotulo: t(ROTULO_CATEGORIA[c.tipo]),
-    classe: CLASSE_CATEGORIA[c.tipo],
     tipo: c.tipo,
     percentagem: c.percentagem,
     reforco: c.reforco,
     valor: c.base,
     gasto: c.gasto,
     total: c.restante,
-    progresso: c.progresso,
   }))
 })
 
@@ -229,11 +222,11 @@ async function gerarPdfPlano(): Promise<Uint8Array> {
 
     <template v-if="modo === 'Plano'">
       <div style="display: flex; align-items: flex-start; flex-wrap: wrap; gap: 0.75rem">
-        <div class="item__principal" style="flex: 1 1 14rem">
+        <div class="item__principal" style="flex: 1 1 10rem">
           <span>
             <strong>{{ nomeDoMes(mesAnoSelecionado) }}</strong>
             <small class="fraco">
-              · {{ planoSelecionado.moeda }} ({{ planoSelecionado.sigla_da_moeda }})
+              {{ planoSelecionado.moeda }} ({{ planoSelecionado.sigla_da_moeda }})
             </small>
           </span>
         </div>
@@ -247,65 +240,12 @@ async function gerarPdfPlano(): Promise<Uint8Array> {
           <strong>{{ formatarDinheiro(rendimentoTransferido, planoSelecionado.sigla_da_moeda) }}</strong>
         </small>
 
-        <div
-          v-if="categoriasDoPlanoSelecionado"
-          class="grelha grelha--pct"
-          style="flex-basis: 100%; margin-top: 0.5rem"
-        >
-          <div
-            v-for="categoria in categoriasDoPlanoSelecionado"
-            :key="categoria.rotulo"
-            class="pct"
-            :class="{ 'pct--poupanca': categoria.tipo === 'Poupanca' }"
-          >
-            <!-- Poupança: cartão próprio (na mesma linha no desktop; empilhado no telemóvel). -->
-            <PoupancaAtual
-              v-if="categoria.tipo === 'Poupanca'"
-              :plano="planoSelecionado"
-              :contas="contas ?? []"
-              :percentagem="categoria.percentagem"
-              :valor="categoria.valor"
-              :rendimento-registado="resumoSelecionado?.rendimentoRegistado ?? 0"
-              :rendimento-transferido="rendimentoTransferido"
-            />
-            <template v-else>
-              <!-- Cabeçalho: rótulo à esquerda, percentagem à direita e, por baixo, o valor
-                   alinhado com a percentagem. -->
-              <div class="pct__topo">
-                <span class="badge" :class="categoria.classe">{{ categoria.rotulo }}</span>
-                <span class="pct__percentagem">{{ formatarPercentagem(categoria.percentagem) }}</span>
-              </div>
-              <span class="pct__valor">{{ formatarDinheiro(categoria.valor, planoSelecionado.sigla_da_moeda) }}</span>
-              <div class="pct__barra" aria-hidden="true">
-                <span :style="{ width: `${categoria.progresso}%` }" />
-              </div>
-              <hr class="pct__traco" />
-              <div class="pct__gasto">
-                <span class="pct__gasto-rotulo">{{ t('painel.gasto') }}</span>
-                <span class="pct__gasto-valor">
-                  {{ formatarDinheiro(categoria.gasto, planoSelecionado.sigla_da_moeda) }}
-                </span>
-              </div>
-              <hr class="pct__traco" />
-              <div class="pct__reforco">
-                <span class="pct__reforco-rotulo">{{ t('painel.reforco') }}</span>
-                <span class="pct__reforco-valor">
-                  {{ formatarDinheiro(categoria.reforco, planoSelecionado.sigla_da_moeda) }}
-                </span>
-              </div>
-              <hr class="pct__traco" />
-              <div class="pct__total">
-                <span class="pct__total-rotulo">{{ t('painel.total') }}</span>
-                <span
-                  class="pct__total-valor"
-                  :class="{ 'pct__valor--erro': categoria.total < 0 }"
-                >
-                  {{ formatarDinheiro(categoria.total, planoSelecionado.sigla_da_moeda) }}
-                </span>
-              </div>
-            </template>
-          </div>
-        </div>
+        <CategoriasPlano
+          v-if="resumoSelecionado?.categorias.length"
+          :plano="planoSelecionado"
+          :resumo="resumoSelecionado"
+          :contas="contas ?? []"
+        />
         <small v-else class="fraco" style="flex-basis: 100%; margin-top: 0.25rem">
           {{ t('painel.semPercentagens') }}
         </small>

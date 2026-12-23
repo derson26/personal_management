@@ -1,7 +1,6 @@
 <script setup lang="ts">
 /**
- * Cartão da Poupança do plano (ocupa a linha toda, por baixo de Necessidade e
- * Lazer): «Poupança atual», a percentagem e o valor do plano; por baixo, a base
+ * Secção da Poupança no cartão do plano (`CategoriasPlano`): «Poupança atual», a percentagem e o valor do plano; por baixo, a base
  * do cálculo (percentagem × (rendimentos registados + transferido do plano
  * anterior)) e a poupança atual separada em contas Poupança e investimento,
  * com o total das duas.
@@ -27,48 +26,80 @@ const dinheiro = (valor: number) => formatarDinheiro(valor, sigla.value)
 </script>
 
 <template>
-  <!-- Cabeçalho como Necessidade e Lazer: rótulo à esquerda, percentagem à
-       direita e, por baixo, o valor alinhado com a percentagem. -->
-  <div data-testid="poupanca-atual">
-    <div class="pct__topo">
+  <div class="pct__topo" data-testid="poupanca-atual">
+    <span class="pct__nome">
       <span class="badge badge--poupanca">{{ t('planos.poupancaAtual') }}</span>
       <span class="pct__percentagem">{{ formatarPercentagem(percentagem) }}</span>
-    </div>
-    <span class="pct__valor" data-testid="poupanca-plano-valor">{{ dinheiro(valor) }}</span>
+    </span>
+    <strong class="pct__valor" data-testid="poupanca-plano-valor">{{ dinheiro(valor) }}</strong>
   </div>
 
   <!-- Base do cálculo: percentagem × (rendimentos registados + transferido). -->
-  <div class="pct__base fraco" data-testid="poupanca-base">
-    <span>
+  <div class="pct__nota">
+    <span data-testid="poupanca-base">
       {{ t('planos.poupancaBase', {
         pct: formatarPercentagem(percentagem),
         total: dinheiro(rendimentoRegistado + rendimentoTransferido),
       }) }}
+      <template v-if="rendimentoTransferido > 0">
+        ({{ t('planos.poupancaBaseTransferido', {
+          registado: dinheiro(rendimentoRegistado),
+          transferido: dinheiro(rendimentoTransferido),
+        }) }})
+      </template>
     </span>
-    <span class="pct__base-linha">
-      <span>{{ t('planos.poupancaRendimentos') }}</span>
-      <span class="pct__base-valor">{{ dinheiro(rendimentoRegistado) }}</span>
-    </span>
-    <span v-if="rendimentoTransferido > 0" class="pct__base-linha">
-      <span>+ {{ t('planos.poupancaTransferido') }}</span>
-      <span class="pct__base-valor">{{ dinheiro(rendimentoTransferido) }}</span>
-    </span>
+    <span class="pct__legenda">{{ t('painel.plano') }}</span>
   </div>
 
-  <hr class="pct__traco" />
-  <div class="pct__gasto" data-testid="poupanca-atual-contas">
-    <span class="pct__gasto-rotulo">{{ t('planos.poupancaAtualContas') }}</span>
-    <span class="pct__gasto-valor">{{ dinheiro(composicao.poupanca) }}</span>
-  </div>
-  <hr class="pct__traco" />
-  <div class="pct__gasto" data-testid="poupanca-atual-investimento">
-    <span class="pct__gasto-rotulo">{{ t('planos.poupancaAtualInvestimento') }}</span>
-    <span class="pct__gasto-valor">{{ dinheiro(composicao.investimento) }}</span>
-  </div>
-  <!-- Total: Contas Poupança + Poupança Investimento. -->
-  <hr class="pct__traco" />
-  <div class="pct__total" data-testid="poupanca-atual-total">
-    <span class="pct__total-rotulo">{{ t('planos.poupancaAtualTotal') }}</span>
-    <span class="pct__total-valor">{{ dinheiro(composicao.total) }}</span>
+  <div class="poupanca__contas">
+    <div class="poupanca__linha" data-testid="poupanca-atual-contas">
+      <span class="poupanca__rotulo">{{ t('planos.poupancaAtualContas') }}</span>
+      <span class="poupanca__valor">{{ dinheiro(composicao.poupanca) }}</span>
+    </div>
+    <div class="poupanca__linha" data-testid="poupanca-atual-investimento">
+      <span class="poupanca__rotulo">{{ t('planos.poupancaAtualInvestimento') }}</span>
+      <span class="poupanca__valor">{{ dinheiro(composicao.investimento) }}</span>
+    </div>
+    <!-- Total: Contas Poupança + Poupança Investimento. -->
+    <div class="poupanca__linha poupanca__linha--total" data-testid="poupanca-atual-total">
+      <span>{{ t('planos.poupancaAtualTotal') }}</span>
+      <span class="poupanca__valor">{{ dinheiro(composicao.total) }}</span>
+    </div>
   </div>
 </template>
+
+<style scoped>
+.poupanca__contas {
+  margin-top: var(--espaco-1);
+  font-size: var(--letra-sm);
+}
+
+.poupanca__linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--espaco-2);
+}
+
+.poupanca__linha--total {
+  font-weight: 700;
+}
+
+.poupanca__rotulo {
+  color: var(--texto-fraco);
+}
+
+.poupanca__valor {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Colunas estreitas: o rótulo e o valor cabem na mesma linha. */
+@media (min-width: 768px) {
+  .poupanca__contas {
+    font-size: var(--letra-xs);
+  }
+}
+</style>

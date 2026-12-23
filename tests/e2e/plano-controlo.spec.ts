@@ -89,11 +89,16 @@ test('Poupança do plano: percentagem, base do cálculo e contas; rendimento mos
   })
 
   await page.goto('/planos')
+  // Necessidade: 50% de 1000 €, nada gasto e sem reforço (a linha não aparece).
+  const necessidade = page.getByTestId('plano-categoria-Necessidade')
+  await expect(necessidade.getByTestId('categoria-disponivel')).toContainText('500,00')
+  await expect(necessidade.getByTestId('categoria-gasto')).toContainText(/Gasto 0,00.*de 500,00/)
+  await expect(necessidade.getByTestId('categoria-reforco')).toHaveCount(0)
   const poupanca = page.locator('.pct', { hasText: 'Poupança' }).first()
   // Sem Gasto nem Transferido na Poupança.
   await expect(poupanca.getByText('Gasto')).toHaveCount(0)
   await expect(poupanca.getByText('Transferido')).toHaveCount(0)
-  // Cartão próprio da Poupança, na linha toda, sem Antes/Depois/Variação.
+  // Secção própria da Poupança, sem Antes/Depois/Variação.
   await expect(poupanca).toHaveClass(/pct--poupanca/)
   await expect(poupanca.getByText('Antes')).toHaveCount(0)
   await expect(poupanca.getByText('Variação')).toHaveCount(0)
