@@ -1,3 +1,10 @@
+# [0.121.0](https://github.com/derson26/personal_management/compare/v0.120.1...v0.121.0) (2026-12-23)
+
+
+### Features
+
+* **planos:** cartão do plano mais compacto e fácil de ler ([#153](https://github.com/derson26/personal_management/issues/153)) ([9b48072](https://github.com/derson26/personal_management/commit/9b48072faeeadfd85723dac3d231527ab3e0d54d))
+
 ## [0.120.1](https://github.com/derson26/personal_management/compare/v0.120.0...v0.120.1) (2026-12-22)
 
 
