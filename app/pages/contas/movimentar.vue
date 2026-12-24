@@ -13,7 +13,6 @@ const movimentos = useRecursos<Movimento>('movimentos')
 const { data: contas, refresh: refreshContas } = useDados<Conta>('contas')
 
 const erro = ref('')
-const sucesso = ref('')
 const aProcessar = ref(false)
 
 type TipoOperacao = 'deposito' | 'transferencia' | 'levantamento'
@@ -308,7 +307,6 @@ const sigla = computed(() => {
 
 async function guardarDeposito() {
   erro.value = ''
-  sucesso.value = ''
 
   if (!deposito.id_conta) {
     erro.value = t('contas.erroEscolherConta')
@@ -329,14 +327,14 @@ async function guardarDeposito() {
 
   aProcessar.value = true
   try {
-    await movimentos.criar({
+    const corpo = {
       id_conta: Number(deposito.id_conta),
       tipo_operacao: negativo ? 'Acerto' : 'Depósito',
       data: deposito.data,
       descricao: deposito.descricao.trim() || (negativo ? 'Acerto' : 'Depósito'),
       valor: valorCentimos,
-    })
-    sucesso.value = t('contas.depositoRegistado')
+    } as const
+    await comOperacao(t('contas.aRegistar'), () => movimentos.criar(corpo), t('contas.depositoRegistado'))
     deposito.valor = 0
     deposito.descricao = ''
     await refreshContas()
@@ -349,7 +347,6 @@ async function guardarDeposito() {
 
 async function guardarLevantamento() {
   erro.value = ''
-  sucesso.value = ''
 
   const conta = contaLevantamento.value
   if (!conta) {
@@ -382,15 +379,15 @@ async function guardarLevantamento() {
 
   aProcessar.value = true
   try {
-    await levantar({
+    const corpo = {
       id_conta: conta.id_conta,
       id_conta_destino: carteira.id_conta,
       data: levantamento.data,
       valor,
       taxa,
       descricao: levantamento.descricao.trim(),
-    })
-    sucesso.value = t('contas.levantamentoRegistado')
+    }
+    await comOperacao(t('contas.aRegistar'), () => levantar(corpo), t('contas.levantamentoRegistado'))
     levantamento.valor = 0
     levantamento.taxa = 0
     levantamento.descricao = ''
@@ -404,7 +401,6 @@ async function guardarLevantamento() {
 
 async function guardarTransferencia() {
   erro.value = ''
-  sucesso.value = ''
 
   if (!transferencia.id_conta_origem || !transferencia.id_conta_destino) {
     erro.value = t('contas.erroOrigemDestino')
@@ -480,7 +476,7 @@ async function guardarTransferencia() {
   <section class="cartao">
     <h2>{{ pendenteEmEdicao ? t('contas.editarPendente') : t('contas.depositoTransferenciaTitulo') }}</h2>
 
-    <Avisos :erro="erro" :sucesso="sucesso" />
+    <Avisos :erro="erro" />
 
     <p v-if="semConta" class="aviso aviso--erro">
       {{ t('comum.semConta') }}
