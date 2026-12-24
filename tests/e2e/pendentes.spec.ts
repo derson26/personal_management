@@ -121,7 +121,7 @@ test('transferência pendente: extrato das duas contas, menu, editar, efetuar e 
     await page.fill('#trans-descricao', descricao)
     await page.selectOption('#trans-estado', 'Pendente')
     await page.click('button[type="submit"]')
-    await expect(page.getByText('Transferência pendente registada')).toBeVisible()
+    await expect(page.getByTestId('operacao-resultado')).toContainText('Transferência pendente registada')
   }
   await inserir('30', 'Renda')
   await inserir('5', 'Engano')

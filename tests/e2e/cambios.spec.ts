@@ -90,7 +90,7 @@ test('câmbios: preenchem a taxa nas ações e nas transferências, e as novas f
   await page.fill('#trans-valor', '10')
   await page.fill('#trans-cambio-valor', '24,5')
   await page.click('button[type="submit"]')
-  await expect(page.locator('.aviso--ok')).toContainText('Transferência registada')
+  await expect(page.getByTestId('operacao-resultado')).toContainText('Transferência registada')
 
   await page.goto(`/contas/movimentar?operacao=transferencia&origem=${ids.eur}`)
   await page.locator('#trans-destino').selectOption(String(ids.stn))
