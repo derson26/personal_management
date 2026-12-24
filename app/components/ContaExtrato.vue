@@ -3,14 +3,18 @@
  * Extrato de uma conta (`/contas`, botão Extrato): Novo movimento, filtros por
  * dia/mês/ano, os movimentos paginados (10 por página) e o menu «Ações» de cada
  * movimento (cartão ao centro). O menu aberto é controlado pela página, para
- * haver só um aberto de cada vez (também com os das contas).
+ * haver só um aberto de cada vez (também com os das contas). As transferências
+ * pendentes da conta aparecem primeiro, com o mesmo filtro de datas (sem saldo).
  */
-import type { Conta, Movimento } from '~/types/dominio'
+import type { Conta, Movimento, TransferenciaPendente } from '~/types/dominio'
 
 const props = defineProps<{
   conta: Conta
   /** Movimentos desta conta, do mais recente para o mais antigo. */
   movimentos: Movimento[]
+  /** Transferências pendentes em que esta conta é origem ou destino. */
+  pendentes: TransferenciaPendente[]
+  contas: Conta[]
   /** Movimentos que não se podem apagar (`calcularMovimentosProtegidos`). */
   protegidos: Set<number>
   /** Nome de uma conta pelo id (contraparte das transferências). */
@@ -18,7 +22,7 @@ const props = defineProps<{
   /** Movimento com o menu «Ações» aberto. */
   menuAberto: number | null
 }>()
-const emit = defineEmits<{ alternarMenu: [id: number]; fecharMenu: []; apagar: [mov: Movimento] }>()
+const emit = defineEmits<{ alternarMenu: [id: number]; fecharMenu: []; apagar: [mov: Movimento]; mudou: [] }>()
 const { t } = useI18n()
 
 const filtroModo = ref<'todos' | 'dia' | 'mes' | 'ano'>('todos')
@@ -33,17 +37,16 @@ const OPCOES_FILTRO = computed(() => [
   { valor: 'ano' as const, rotulo: t('comum.ano') },
 ])
 
-/** Movimentos filtrados por dia/mês/ano. */
-const filtrados = computed(() => {
-  const todos = props.movimentos
-  if (filtroModo.value === 'dia' && filtroDia.value) return todos.filter((mov) => mov.data === filtroDia.value)
-  if (filtroModo.value === 'mes' && filtroMes.value) return todos.filter((mov) => mov.data.startsWith(filtroMes.value))
-  if (filtroModo.value === 'ano' && filtroAno.value) return todos.filter((mov) => mov.data.startsWith(filtroAno.value))
-  return todos
-})
+/** Linhas (movimentos ou pendentes) filtradas por dia/mês/ano. */
+function filtrar<T extends { data: string }>(todos: T[]): T[] {
+  const filtro = { todos: '', dia: filtroDia.value, mes: filtroMes.value, ano: filtroAno.value }[filtroModo.value]
+  return filtro ? todos.filter((linha) => linha.data.startsWith(filtro)) : todos
+}
+const filtrados = computed(() => filtrar(props.movimentos))
+const pendentesFiltrados = computed(() => filtrar(props.pendentes))
 
 /** Anos com movimentos, para o filtro por ano. */
-const anos = computed(() => [...new Set(props.movimentos.filter((m) => m.data).map((m) => m.data.slice(0, 4)))].sort().reverse())
+const anos = computed(() => [...new Set([...props.movimentos, ...props.pendentes].filter((m) => m.data).map((m) => m.data.slice(0, 4)))].sort().reverse())
 
 const pagina = ref(1)
 const porPagina = ref(10)
@@ -102,6 +105,15 @@ const nomeContraparte = (mov: Movimento) => props.nomeDaConta(mov.id_conta_contr
       </select>
       <button class="btn btn--pequeno" @click="limparFiltro">{{ t('comum.limpar') }}</button>
     </div>
+
+    <TransferenciasPendentes
+      v-if="pendentesFiltrados.length"
+      class="extrato__pendentes"
+      :pendentes="pendentesFiltrados"
+      :contas="contas"
+      :id-conta="conta.id_conta"
+      @mudou="emit('mudou')"
+    />
 
     <ul v-if="filtrados.length" class="lista">
       <li v-for="mov in paginados" :key="mov.id_movimento" class="item" data-testid="movimento">
@@ -164,7 +176,7 @@ const nomeContraparte = (mov: Movimento) => props.nomeDaConta(mov.id_conta_contr
         </div>
       </li>
     </ul>
-    <p v-else class="vazio">{{ t('contas.semMovimentos') }}</p>
+    <p v-else-if="!pendentesFiltrados.length" class="vazio">{{ t('contas.semMovimentos') }}</p>
     <Paginacao
       :id="`extrato-por-pagina-${conta.id_conta}`"
       v-model:pagina="pagina"
@@ -173,3 +185,9 @@ const nomeContraparte = (mov: Movimento) => props.nomeDaConta(mov.id_conta_contr
     />
   </div>
 </template>
+
+<style scoped>
+.extrato__pendentes {
+  margin-bottom: var(--espaco-2);
+}
+</style>

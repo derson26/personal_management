@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Conta, Gasto, Movimento, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
+import type { Conta, EstadoLancamento, Gasto, Movimento, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
 import { calcularPlanos, chavePlano, percentagensPorPlano, transferenciasPoupancaPorMes } from '~/utils/plano'
 
 const { t } = useI18n()
@@ -49,7 +49,17 @@ const form = reactive({
   valor: 0,
   descricao: '',
   data: '',
+  /** «Pendente»: conta para o plano, mas só debita a conta ao passar a «Efetuado». */
+  estado: 'Efetuado' as EstadoLancamento,
 })
+
+// Um gasto pendente pode ter uma data futura (prevista); efetuado, no máximo hoje.
+watch(
+  () => form.estado,
+  (estado) => {
+    if (estado === 'Efetuado' && form.data > dataHoje()) form.data = dataHoje()
+  },
+)
 
 // Moeda escolhida nas páginas: o plano por omissão é dessa moeda.
 const { sigla: siglaAtiva } = useMoedaAtiva()
@@ -68,6 +78,7 @@ watch(
     form.valor = euroDeCentimos(registo.valor)
     form.descricao = registo.descricao
     form.data = registo.data ?? ''
+    form.estado = registo.estado ?? 'Efetuado'
   },
   { immediate: true },
 )
@@ -243,11 +254,44 @@ function aoEscapePopup(evento: KeyboardEvent) {
 onMounted(() => window.addEventListener('keydown', aoEscapePopup))
 onBeforeUnmount(() => window.removeEventListener('keydown', aoEscapePopup))
 
+/** Dados do gasto como o formulário os envia (null sem plano ou conta). */
+const corpoGasto = computed(() => {
+  const plano = planoEscolhido.value
+  const conta = contaSelecionada.value
+  if (!plano || !conta) return null
+  return {
+    mes_ano: plano.mes_ano,
+    id_conta: Number(form.id_conta),
+    moeda: conta.moeda,
+    sigla_da_moeda: conta.sigla_da_moeda,
+    tipo_de_gasto: form.tipo_de_gasto,
+    subtipo: form.subtipo,
+    valor: paraCentimos(form.valor),
+    descricao: form.descricao.trim() || form.subtipo,
+    data: form.data || null,
+    estado: form.estado,
+  }
+})
+
+/**
+ * Ao editar, mudar só o estado (e a data) não mexe no orçamento: é aceite mesmo que
+ * o plano já não seja o Ativo (a mesma regra do servidor).
+ */
+const soMudaEstado = computed(() => {
+  const original = gastoOriginal.value
+  const corpo = corpoGasto.value
+  if (!original || !corpo || corpo.estado === (original.estado ?? 'Efetuado')) return false
+  return (Object.keys(corpo) as (keyof typeof corpo)[]).every(
+    (campo) => campo === 'estado' || campo === 'data' || corpo[campo] === original[campo],
+  )
+})
+
 const bloqueadoPeloPlano = computed(
   () =>
-    planoInativo.value ||
-    semPercentagens.value ||
-    (excedePlano.value && !categoriaReforcavel.value),
+    !soMudaEstado.value &&
+    (planoInativo.value ||
+      semPercentagens.value ||
+      (excedePlano.value && !categoriaReforcavel.value)),
 )
 
 async function guardar() {
@@ -268,22 +312,12 @@ async function guardar() {
   }
   if (bloqueadoPeloPlano.value) return
   // Reforço adicional: sem fundos avisa; senão pede para aceitar antes de registar.
-  if (reforcoAdicional.value > 0 && !reforcoEstaAceite.value) {
+  if (reforcoAdicional.value > 0 && !reforcoEstaAceite.value && !soMudaEstado.value) {
     popup.value = semFundosParaReforco.value ? 'semFundos' : 'reforco'
     return
   }
 
-  const corpo = {
-    mes_ano: planoEscolhido.value.mes_ano,
-    id_conta: Number(form.id_conta),
-    moeda: contaSelecionada.value.moeda,
-    sigla_da_moeda: contaSelecionada.value.sigla_da_moeda,
-    tipo_de_gasto: form.tipo_de_gasto,
-    subtipo: form.subtipo,
-    valor: paraCentimos(form.valor),
-    descricao: form.descricao.trim() || form.subtipo,
-    data: form.data || null,
-  }
+  const corpo = corpoGasto.value!
 
   aProcessar.value = true
   try {
@@ -423,13 +457,21 @@ async function guardar() {
         </div>
       </div>
 
-      <div class="campo">
-        <label for="gasto-data">{{ t('comum.diaOpcional') }}</label>
-        <input id="gasto-data" v-model="form.data" type="date" :max="dataHoje()" />
-        <small class="fraco">{{ t('comum.diaBranco') }}</small>
+      <div class="linha">
+        <div class="campo">
+          <label for="gasto-data">{{ t('comum.diaOpcional') }}</label>
+          <input
+            id="gasto-data"
+            v-model="form.data"
+            type="date"
+            :max="form.estado === 'Pendente' ? undefined : dataHoje()"
+          />
+          <small class="fraco">{{ t('comum.diaBranco') }}</small>
+        </div>
+        <CampoEstado id="gasto-estado" v-model="form.estado" :nota="t('gastos.pendenteNota')" />
       </div>
 
-      <p v-if="planoInativo" class="aviso aviso--erro">{{ t('gastos.planoNaoAtivo') }}</p>
+      <p v-if="planoInativo && !soMudaEstado" class="aviso aviso--erro">{{ t('gastos.planoNaoAtivo') }}</p>
       <p v-else-if="semPercentagens" class="aviso aviso--erro">
         {{ t('planos.semPercentagensDefinidas') }}
         <NuxtLink :to="`/planos/inserir?plano=${encodeURIComponent(form.plano)}`">{{ t('planos.definePercentagens') }}</NuxtLink>

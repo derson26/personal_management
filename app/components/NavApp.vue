@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { LINGUAS, type ChaveMensagem, type Lingua } from '~/i18n'
-import type { LembreteGasto, Plano } from '~/types/dominio'
+import type { Gasto, LembreteGasto, Plano, TransferenciaPendente } from '~/types/dominio'
 import type { NomeIcone } from '~/components/Icone.vue'
 
 type Seccao = { rotulo: ChaveMensagem; to: string; icone: NomeIcone }
@@ -10,19 +10,19 @@ const route = useRoute()
 
 // Submenu "Finanças": cada secção abre o Ver e, ao lado, tem o atalho
 // «+ Inserir» (os Desafios veem-se e inserem-se na mesma página).
-type SeccaoDados = Seccao & { inserir?: string; lembrete?: string }
+type SeccaoDados = Seccao & { inserir?: string; lembrete?: string; pendente?: string }
 const seccoes: SeccaoDados[] = [
   { rotulo: 'nav.plano', to: '/planos', inserir: '/planos/inserir', icone: 'calendario' },
-  { rotulo: 'nav.contas', to: '/contas', inserir: '/contas/inserir', icone: 'banco' },
+  { rotulo: 'nav.contas', to: '/contas', inserir: '/contas/inserir', pendente: '/contas/pendentes', icone: 'banco' },
   { rotulo: 'nav.rendimentos', to: '/rendimentos', inserir: '/rendimentos/inserir', icone: 'rendimento' },
-  { rotulo: 'nav.gastos', to: '/gastos', inserir: '/gastos/inserir', lembrete: '/gastos/lembretes', icone: 'gasto' },
+  { rotulo: 'nav.gastos', to: '/gastos', inserir: '/gastos/inserir', lembrete: '/gastos/lembretes', pendente: '/gastos/pendentes', icone: 'gasto' },
   { rotulo: 'nav.cambios', to: '/cambios', inserir: '/cambios/inserir', icone: 'cambio' },
   { rotulo: 'nav.desafios', to: '/desafios', icone: 'alvo' },
 ]
 
-/** Ativa a secção (Ver) só fora do Inserir/Lembrete dela; esses botões ficam ativos nas suas páginas. */
+/** Ativa a secção (Ver) só fora do Inserir/Lembrete/Pendente dela; esses botões ficam ativos nas suas páginas. */
 function verAtivo(s: SeccaoDados): boolean {
-  return estaAtiva(s.to) && !(s.inserir && estaAtiva(s.inserir)) && !(s.lembrete && estaAtiva(s.lembrete))
+  return estaAtiva(s.to) && ![s.inserir, s.lembrete, s.pendente].some((to) => to && estaAtiva(to))
 }
 
 // Submenu "Conta" (ligações; o botão "Terminar sessão" é adicionado no template).
@@ -46,6 +46,30 @@ const numeroLembretes = computed(() => {
   if (!comSessao.value) return 0
   const ativos = new Set((planosNav.value ?? []).filter((p) => p.estado === 'Ativo').map((p) => p.id_plano))
   return (lembretesGasto.value ?? []).filter((l) => ativos.has(`${l.mes_ano}|${l.sigla_da_moeda}`)).length
+})
+
+/**
+ * Pendentes por secção (botão «Pendente», só visível quando há): transferências nas
+ * Contas e gastos nos Gastos, de todos os planos e moedas.
+ */
+const { data: transferenciasPendentes } = useDados<TransferenciaPendente>('transferencias-pendentes')
+const { data: gastosPendentes } = useDados<Gasto>('gastos', { estado: 'Pendente' })
+const pendentes = computed<Record<string, { n: number; rotulo: string }>>(() => {
+  const transferencias = comSessao.value ? (transferenciasPendentes.value ?? []).length : 0
+  const gastos = comSessao.value ? (gastosPendentes.value ?? []).length : 0
+  return {
+    '/contas': { n: transferencias, rotulo: t('nav.transferenciasPendentes', { n: transferencias }) },
+    '/gastos': { n: gastos, rotulo: t('nav.gastosPendentes', { n: gastos }) },
+  }
+})
+
+/** Badge do Finanças: lembretes + pendentes; o `title` diz o que são. */
+const avisos = computed(() => {
+  const lista = [
+    { n: numeroLembretes.value, rotulo: t('nav.lembretesPendentes', { n: numeroLembretes.value }) },
+    ...Object.values(pendentes.value),
+  ].filter((a) => a.n > 0)
+  return { n: lista.reduce((soma, a) => soma + a.n, 0), titulo: lista.map((a) => a.rotulo).join(' · ') }
 })
 
 const aberto = ref(false)
@@ -190,11 +214,11 @@ function escolherLingua(nova: Lingua) {
           <Icone nome="pasta" />
           <span>{{ t('nav.financas') }}</span>
           <span
-            v-if="numeroLembretes"
+            v-if="avisos.n"
             class="menu__badge"
-            :title="t('nav.lembretesPendentes', { n: numeroLembretes })"
+            :title="avisos.titulo"
             data-testid="menu-financas-badge"
-          >{{ numeroLembretes }}</span>
+          >{{ avisos.n }}</span>
           <span class="menu__seta" :class="{ 'menu__seta--aberta': submenu === 'seccoes' }" aria-hidden="true">▾</span>
         </button>
 
@@ -253,6 +277,21 @@ function escolherLingua(nova: Lingua) {
               <Icone nome="sino" />
               <span>{{ t('nav.lembrete') }}</span>
               <span v-if="numeroLembretes" class="menu__badge" data-testid="menu-lembrete-badge">{{ numeroLembretes }}</span>
+            </NuxtLink>
+          </div>
+          <!-- Contas e Gastos: «Pendente», só enquanto houver transferências/gastos pendentes. -->
+          <div v-if="seccao.pendente && pendentes[seccao.to]?.n" class="menu__seccao-extra">
+            <NuxtLink
+              :to="seccao.pendente"
+              class="menu__inserir menu__pendente"
+              :class="{ 'menu__inserir--ativo': estaAtiva(seccao.pendente) }"
+              :aria-label="`${t('nav.pendente')}: ${pendentes[seccao.to]!.rotulo}`"
+              :data-testid="`menu-pendente-${seccao.to.slice(1)}`"
+              @click="fecharTudo"
+            >
+              <Icone nome="relogio" />
+              <span>{{ t('nav.pendente') }}</span>
+              <span class="menu__badge" :data-testid="`menu-pendente-${seccao.to.slice(1)}-badge`">{{ pendentes[seccao.to]!.n }}</span>
             </NuxtLink>
           </div>
           <!-- Risco entre as secções (não depois da última). -->

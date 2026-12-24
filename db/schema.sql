@@ -114,6 +114,25 @@ CREATE TABLE IF NOT EXISTS Gasto (
   data TEXT,
   -- Quem inseriu (nome ou email da conta) e quando (UTC), gravados pelo servidor ao criar.
   inserido_por TEXT,
+  inserido_em TEXT,
+  -- «Pendente»: conta para o plano, mas não tem Movimento (não sai da conta) até
+  -- passar a «Efetuado».
+  estado TEXT NOT NULL DEFAULT 'Efetuado' CHECK (estado IN ('Pendente', 'Efetuado'))
+);
+
+-- Transferências pendentes: ainda não mexem em saldos nem criam movimentos. Ao
+-- passarem a «Efetuado» o servidor faz a transferência e apaga a linha
+-- (`efetuarTransferencia` em app/db/operacoes.ts).
+CREATE TABLE IF NOT EXISTS Transferencia_Pendente (
+  id_pendente INTEGER PRIMARY KEY AUTOINCREMENT,
+  id_conta_origem INTEGER NOT NULL REFERENCES Conta(id_conta),
+  id_conta_destino INTEGER NOT NULL REFERENCES Conta(id_conta),
+  valor INTEGER NOT NULL CHECK (valor > 0),
+  taxa INTEGER NOT NULL DEFAULT 0 CHECK (taxa >= 0),
+  cambio REAL CHECK (cambio IS NULL OR cambio > 0),
+  data TEXT NOT NULL CHECK (data GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  descricao TEXT NOT NULL DEFAULT '',
+  inserido_por TEXT,
   inserido_em TEXT
 );
 
@@ -321,7 +340,9 @@ END;
 -- espaço de IDs positivos dos movimentos sincronizados/criados manualmente — evita
 -- colisões de IDs ao importar eventos de outros dispositivos. A paridade separa os
 -- dois tipos: Gasto -> par (-id*2), Rendimento -> ímpar (-(id*2+1)).
+-- Um gasto «Pendente» não tem movimento: só o cria ao passar a «Efetuado».
 CREATE TRIGGER IF NOT EXISTS trg_gasto_criar_movimento AFTER INSERT ON Gasto
+WHEN NEW.estado = 'Efetuado'
 BEGIN
   INSERT INTO Movimento (id_movimento, id_conta, tipo_operacao, data, descricao, valor, origem, origem_id)
   VALUES (
@@ -343,7 +364,22 @@ BEGIN
          data = COALESCE(NEW.data, substr(NEW.mes_ano, 4, 4) || '-' || substr(NEW.mes_ano, 1, 2) || '-01'),
          descricao = NEW.descricao,
          valor = -NEW.valor
-   WHERE origem = 'Gasto' AND origem_id = NEW.id_gasto;
+   WHERE origem = 'Gasto' AND origem_id = NEW.id_gasto AND NEW.estado = 'Efetuado';
+  -- Efetuado -> Pendente: o valor volta para a conta.
+  DELETE FROM Movimento
+   WHERE origem = 'Gasto' AND origem_id = NEW.id_gasto AND NEW.estado = 'Pendente';
+  -- Pendente -> Efetuado: só agora a conta é debitada.
+  INSERT INTO Movimento (id_movimento, id_conta, tipo_operacao, data, descricao, valor, origem, origem_id)
+  SELECT
+    -NEW.id_gasto * 2,
+    NEW.id_conta,
+    'Pagamento',
+    COALESCE(NEW.data, substr(NEW.mes_ano, 4, 4) || '-' || substr(NEW.mes_ano, 1, 2) || '-01'),
+    NEW.descricao,
+    -NEW.valor,
+    'Gasto',
+    NEW.id_gasto
+   WHERE OLD.estado = 'Pendente' AND NEW.estado = 'Efetuado';
 END;
 
 CREATE TRIGGER IF NOT EXISTS trg_gasto_apagar_movimento AFTER DELETE ON Gasto

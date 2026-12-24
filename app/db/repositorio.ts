@@ -139,6 +139,7 @@ export const RECURSOS: Record<string, ConfigRecurso> = {
       'valor',
       'descricao',
       'data',
+      'estado',
     ],
     obrigatorios: [
       'mes_ano',
@@ -152,7 +153,7 @@ export const RECURSOS: Record<string, ConfigRecurso> = {
     ],
     inteiros: ['id_conta', 'valor'],
     decimais: [],
-    filtros: ['mes_ano', 'id_conta', 'tipo_de_gasto', 'subtipo'],
+    filtros: ['mes_ano', 'id_conta', 'tipo_de_gasto', 'subtipo', 'estado'],
     ordem: 'id_gasto DESC',
   },
   rendimentos: {
@@ -246,6 +247,18 @@ export const RECURSOS: Record<string, ConfigRecurso> = {
     decimais: [],
     filtros: ['id_conta', 'tipo_operacao', 'data'],
     ordem: 'data DESC, id_movimento DESC',
+  },
+  // Transferências pendentes: não mexem em saldos até serem efetuadas
+  // (operação `efetuar-transferencia`).
+  'transferencias-pendentes': {
+    tabela: 'Transferencia_Pendente',
+    chave: 'id_pendente',
+    colunas: ['id_conta_origem', 'id_conta_destino', 'valor', 'taxa', 'cambio', 'data', 'descricao'],
+    obrigatorios: ['id_conta_origem', 'id_conta_destino', 'valor', 'data'],
+    inteiros: ['id_conta_origem', 'id_conta_destino', 'valor', 'taxa'],
+    decimais: ['cambio'],
+    filtros: [],
+    ordem: 'data DESC, id_pendente DESC',
   },
   // Lembretes de gastos (débitos fixos, ...): avisos com a data, por plano; não
   // mexem em saldos. Copiados para o plano novo da mesma moeda (app/db/lembretes.ts).

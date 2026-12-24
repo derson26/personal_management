@@ -20,6 +20,10 @@
  * **Contas Refeição**: os cartões de refeição são só para alimentação, por isso
  * um gasto numa conta Refeição só é aceite com o subtipo «Alimentação».
  *
+ * **Estado**: um gasto «Pendente» já conta para o plano (o valor fica reservado na
+ * categoria), só não debita a conta. Mudar só o estado (e a data) não mexe no
+ * orçamento, por isso é aceite mesmo que o plano já não seja o Ativo.
+ *
  * O orçamento vem de `calcularPlanos` (o mesmo cálculo que o painel mostra).
  * Como o rendimento transferido depende de todos os planos anteriores, a regra
  * corre depois de gravar, numa transação: se a categoria ficar negativa (e
@@ -37,6 +41,7 @@ export const ERRO_SEM_DISPONIVEL = 'O gasto excede o valor disponível no plano.
 export const ERRO_SEM_FUNDOS_REFORCO = 'Não tens fundos suficientes para o reforço adicional deste gasto.'
 export const ERRO_REFORCO_CATEGORIA = 'Só se reforçam as categorias Necessidade e Lazer.'
 export const ERRO_MOEDA_CONTA = 'A moeda tem de ser a da conta escolhida.'
+export const ERRO_ESTADO_GASTO = 'O estado do gasto tem de ser Pendente ou Efetuado.'
 export const ERRO_REFEICAO_ALIMENTACAO = 'As contas Refeição só aceitam gastos do subtipo Alimentação.'
 
 /** Orçamento de todos os planos do espaço (o mesmo cálculo do painel). */
@@ -84,6 +89,15 @@ function disponivel(ctx: ContextoBD, mesAno: string, sigla: string, tipo: string
   return categoria ? categoria.restante : null
 }
 
+/** A alteração só muda o estado (e/ou a data): os outros campos ficam iguais? */
+function soMudaEstado(corpo: Record<string, unknown>, atual: Linha): boolean {
+  return (
+    corpo.estado !== undefined &&
+    corpo.estado !== atual.estado &&
+    Object.entries(corpo).every(([campo, valor]) => campo === 'estado' || campo === 'data' || valor === atual[campo])
+  )
+}
+
 /**
  * Executa a escrita de um gasto (`escrever`) e aplica as regras do plano.
  * `atual` é o gasto antes da alteração (só ao atualizar).
@@ -95,6 +109,11 @@ export function comRegrasDeGasto<T>(
   escrever: () => T,
   reforco: { valor?: unknown; autor?: string } = {},
 ): T {
+  if (corpo.estado !== undefined && corpo.estado !== 'Pendente' && corpo.estado !== 'Efetuado') {
+    throw new ErroRecurso(ERRO_ESTADO_GASTO)
+  }
+  if (atual && soMudaEstado(corpo, atual)) return escrever()
+
   const reforcoMax = Math.max(0, Math.round(Number(reforco.valor) || 0))
   const mesAno = String(corpo.mes_ano ?? atual?.mes_ano ?? '')
   const tipo = String(corpo.tipo_de_gasto ?? atual?.tipo_de_gasto ?? '')

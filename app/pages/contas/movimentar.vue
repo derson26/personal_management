@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { Conta, Movimento, TaxaCambio } from '~/types/dominio'
+import type { Conta, EstadoLancamento, Movimento, TaxaCambio, TransferenciaPendente } from '~/types/dominio'
 import { taxaEntre } from '~/utils/cambios'
-import { levantamento as levantar, transferencia as transferir } from '~/db/cliente'
+import { efetuarTransferencia, levantamento as levantar, transferencia as transferir } from '~/db/cliente'
 
 const { t } = useI18n()
 
@@ -39,7 +39,25 @@ const transferencia = reactive({
   /** Quanto vale 1 unidade da moeda de origem na moeda de destino (só entre moedas diferentes). */
   cambio: null as number | null,
   descricao: '',
+  /** «Pendente»: fica guardada sem mexer nos saldos, até passar a «Efetuado». */
+  estado: 'Efetuado' as EstadoLancamento,
 })
+
+// Uma transferência pendente pode ter data futura (prevista); efetuada, no máximo hoje.
+watch(
+  () => transferencia.estado,
+  (estado) => {
+    if (estado === 'Efetuado' && transferencia.data > dataHoje()) transferencia.data = dataHoje()
+  },
+)
+
+// Editar uma transferência pendente (`?operacao=transferencia&pendente=<id>`).
+const transferenciasPendentes = useRecursos<TransferenciaPendente>('transferencias-pendentes')
+const { data: listaPendentes } = useDados<TransferenciaPendente>('transferencias-pendentes')
+const idPendente = computed(() => (route.query.pendente ? Number(route.query.pendente) : null))
+const pendenteEmEdicao = computed(
+  () => (listaPendentes.value ?? []).find((p) => p.id_pendente === idPendente.value) ?? null,
+)
 
 const levantamento = reactive({
   id_conta: '' as string | number,
@@ -179,6 +197,30 @@ watch(
     }
     // Os câmbios chegaram depois: preenche se o campo estiver vazio.
     if (!(Number(transferencia.cambio) > 0) && cambioGuardado.value) transferencia.cambio = cambioGuardado.value
+  },
+  { immediate: true },
+)
+
+// Preenche o formulário com a transferência pendente (com as contas já carregadas).
+let preenchida: number | null = null
+watch(
+  [pendenteEmEdicao, contas],
+  ([p, lista]) => {
+    if (!p || !lista?.length || preenchida === p.id_pendente) return
+    preenchida = p.id_pendente
+    operacao.value = 'transferencia'
+    Object.assign(transferencia, {
+      id_conta_origem: p.id_conta_origem,
+      id_conta_destino: p.id_conta_destino,
+      data: p.data,
+      valor: euroDeCentimos(p.valor),
+      taxa: euroDeCentimos(p.taxa),
+      cambio: p.cambio,
+      descricao: p.descricao,
+      estado: 'Pendente',
+    })
+    // O câmbio é o da transferência: o par não conta como «outro par de moedas».
+    ultimoParCambio = parCambio.value
   },
   { immediate: true },
 )
@@ -377,7 +419,8 @@ async function guardarTransferencia() {
     return
   }
   // Só transferências que já aconteceram (o servidor também recusa datas futuras).
-  if (transferencia.data > dataHoje()) {
+  const pendente = transferencia.estado === 'Pendente'
+  if (!pendente && transferencia.data > dataHoje()) {
     erro.value = t('erros.dataFutura')
     return
   }
@@ -394,9 +437,10 @@ async function guardarTransferencia() {
     return
   }
 
+  const idEditar = pendenteEmEdicao.value?.id_pendente ?? null
   aProcessar.value = true
   try {
-    await transferir({
+    const corpo = {
       id_conta_origem: Number(transferencia.id_conta_origem),
       id_conta_destino: Number(transferencia.id_conta_destino),
       data: transferencia.data,
@@ -404,8 +448,19 @@ async function guardarTransferencia() {
       valor: paraCentimos(transferencia.valor),
       taxa: paraCentimos(transferencia.taxa),
       ...(comCambio.value ? { cambio: Number(transferencia.cambio) } : {}),
-    })
-    sucesso.value = t('contas.transferenciaRegistada')
+    }
+    if (idEditar !== null) {
+      await comOperacao(
+        t(pendente ? 'comum.aGuardar' : 'contas.aTransferir'),
+        () => (pendente ? transferenciasPendentes.atualizar(idEditar, corpo) : efetuarTransferencia(idEditar, corpo)),
+        t(pendente ? 'contas.pendenteAtualizada' : 'contas.transferenciaEfetuada'),
+      )
+      await navigateTo(pendente ? '/contas/pendentes' : '/contas')
+      return
+    }
+    await (pendente ? transferenciasPendentes.criar(corpo) : transferir(corpo))
+    sucesso.value = t(pendente ? 'contas.pendenteRegistada' : 'contas.transferenciaRegistada')
+    transferencia.estado = 'Efetuado'
     transferencia.valor = 0
     transferencia.taxa = 0
     transferencia.descricao = ''
@@ -420,7 +475,7 @@ async function guardarTransferencia() {
 
 <template>
   <section class="cartao">
-    <h2>{{ t('contas.depositoTransferenciaTitulo') }}</h2>
+    <h2>{{ pendenteEmEdicao ? t('contas.editarPendente') : t('contas.depositoTransferenciaTitulo') }}</h2>
 
     <Avisos :erro="erro" :sucesso="sucesso" />
 
@@ -430,7 +485,7 @@ async function guardarTransferencia() {
     </p>
 
     <template v-else>
-      <div class="filtros" style="margin-bottom: 1rem">
+      <div v-if="idPendente === null" class="filtros" style="margin-bottom: 1rem">
         <button
           class="btn"
           :class="{ 'filtros__item--ativo': operacao === 'deposito' }"
@@ -632,7 +687,7 @@ async function guardarTransferencia() {
         <div class="linha">
           <div class="campo">
             <label for="trans-data">{{ t('comum.data') }}</label>
-            <input id="trans-data" v-model="transferencia.data" type="date" :max="dataHoje()" />
+            <input id="trans-data" v-model="transferencia.data" type="date" :max="transferencia.estado === 'Pendente' ? undefined : dataHoje()" />
           </div>
           <div class="campo">
             <label for="trans-valor">{{ t('comum.valorSigla', { sigla: siglaOrigem }) }}</label>
@@ -699,9 +754,18 @@ async function guardarTransferencia() {
           <input id="trans-descricao" v-model="transferencia.descricao" type="text" :placeholder="t('contas.placeholderTransferencia')" />
         </div>
 
+        <CampoEstado id="trans-estado" v-model="transferencia.estado" :nota="t('contas.pendenteNota')" />
+
         <div class="acoes">
-          <button class="btn btn--primario" type="submit" :disabled="aProcessar || semContaTransferencia">
-            {{ aProcessar ? t('contas.aTransferir') : t('contas.transferir') }}
+          <button
+            class="btn btn--primario"
+            type="submit"
+            :disabled="aProcessar || semContaTransferencia || (idPendente !== null && !pendenteEmEdicao)"
+          >
+            <template v-if="transferencia.estado === 'Pendente'">
+              {{ aProcessar ? t('comum.aGuardar') : pendenteEmEdicao ? t('comum.guardarAlteracoes') : t('contas.registarPendente') }}
+            </template>
+            <template v-else>{{ aProcessar ? t('contas.aTransferir') : t('contas.transferir') }}</template>
           </button>
           <NuxtLink class="btn" to="/contas">{{ t('contas.verContas') }}</NuxtLink>
         </div>

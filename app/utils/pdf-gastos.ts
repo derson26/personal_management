@@ -98,7 +98,7 @@ export async function gerarPdfGastos(o: OpcoesPdfGastos): Promise<Uint8Array> {
   const ordenados = [...o.gastos].sort((a, b) => (a.data ?? '').localeCompare(b.data ?? '') || a.mes_ano.localeCompare(b.mes_ano))
   const linhasGastos: LinhaPainel[] = ordenados.map((g) => ({
     celulas: [
-      g.descricao,
+      g.estado === 'Pendente' ? `${g.descricao} (${t('estado.pendente')})` : g.descricao,
       `${nomeDaCategoriaGasto(g.tipo_de_gasto)}${g.subtipo ? ` · ${g.subtipo}` : ''}`,
       nomeDoMes(g.mes_ano),
       o.nomeDaConta(g.id_conta),

@@ -7,7 +7,7 @@
  */
 
 import { distribuirPorPercentagens } from '../utils/plano'
-import { configRecurso, criarRecurso, ErroRecurso, type ContextoBD, type Linha } from './repositorio'
+import { configRecurso, criarRecurso, ErroRecurso, obterRecurso, type ContextoBD, type Linha } from './repositorio'
 import { registarCambioSeNaoExistir } from './cambios'
 import { mesDoPlanoAtivo } from './regras-operacoes'
 
@@ -260,23 +260,18 @@ type ContaTransferencia = {
   sigla_da_moeda: string
 }
 
-/** Transfere dinheiro entre duas contas (dois movimentos atómicos + taxa opcional). */
-export function transferencia(
-  ctx: ContextoBD,
-  corpo: Record<string, unknown>,
-): { ok: true; origem: Linha; destino: Linha; gasto: Linha | null; id_transferencia: number } {
-  const config = configRecurso('movimentos')
-
+/**
+ * Valida uma transferência (contas, valores, data e as regras entre tipos de conta
+ * e moedas) e calcula o que entra no destino. Usada ao transferir e ao guardar uma
+ * transferência pendente; não olha para o saldo nem para o plano.
+ */
+function validarTransferencia(ctx: ContextoBD, corpo: Record<string, unknown>) {
   const idOrigem = Number(corpo.id_conta_origem)
   const idDestino = Number(corpo.id_conta_destino)
   const valor = Math.round(Number(corpo.valor))
   const taxa = Math.round(Number(corpo.taxa ?? 0))
   const data = typeof corpo.data === 'string' ? corpo.data : ''
   const descricao = typeof corpo.descricao === 'string' ? corpo.descricao.trim() : ''
-  // Identificador estável da transferência (partilhado pelas duas pernas), para
-  // poder anulá-la por inteiro e sincronizar a anulação. Se veio no corpo (replay
-  // de uma sincronização), preserva-o; caso contrário gera um novo.
-  const idTransferencia = obterIdTransferencia(ctx, corpo)
 
   if (!Number.isInteger(idOrigem) || !Number.isInteger(idDestino)) {
     throw erro('Escolhe as contas de origem e destino.')
@@ -346,6 +341,22 @@ export function transferencia(
     cambioUsado = cambio
   }
 
+  return { origem, destino, idOrigem, idDestino, valor, taxa, data, descricao, valorDestino, notaCambio, cambioUsado }
+}
+
+/** Transfere dinheiro entre duas contas (dois movimentos atómicos + taxa opcional). */
+export function transferencia(
+  ctx: ContextoBD,
+  corpo: Record<string, unknown>,
+): { ok: true; origem: Linha; destino: Linha; gasto: Linha | null; id_transferencia: number } {
+  const config = configRecurso('movimentos')
+  // Identificador estável da transferência (partilhado pelas duas pernas), para
+  // poder anulá-la por inteiro e sincronizar a anulação. Se veio no corpo (replay
+  // de uma sincronização), preserva-o; caso contrário gera um novo.
+  const idTransferencia = obterIdTransferencia(ctx, corpo)
+  const { origem, destino, idOrigem, idDestino, valor, taxa, data, descricao, valorDestino, notaCambio, cambioUsado } =
+    validarTransferencia(ctx, corpo)
+
   // Taxa de transferência: é um gasto de Necessidade do plano Ativo da moeda da
   // conta de origem (como a transferência, não depende do mês da data).
   let mesAnoTaxa = ''
@@ -414,6 +425,47 @@ export function transferencia(
   })
 
   return { ok: true, id_transferencia: idTransferencia, ...resultado }
+}
+
+const CAMPOS_PENDENTE = ['id_conta_origem', 'id_conta_destino', 'valor', 'taxa', 'cambio', 'data', 'descricao'] as const
+
+/** Campos de uma transferência pendente: os do `corpo` por cima dos de `atual`. */
+function camposDaPendente(atual: Linha | null, corpo: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(CAMPOS_PENDENTE.map((c) => [c, corpo[c] !== undefined ? corpo[c] : atual?.[c]]))
+}
+
+/**
+ * Transferência pendente (criar/atualizar): as mesmas validações da transferência,
+ * exceto saldo, plano e data futura (verificados ao efetuar). Entre contas da
+ * mesma moeda a taxa de câmbio fica a NULL.
+ */
+export function normalizarTransferenciaPendente(
+  ctx: ContextoBD,
+  corpo: Record<string, unknown>,
+  atual: Linha | null,
+): void {
+  const { origem, destino } = validarTransferencia(ctx, camposDaPendente(atual, corpo))
+  if (origem.sigla_da_moeda === destino.sigla_da_moeda) corpo.cambio = null
+}
+
+/**
+ * Passa uma transferência pendente a «Efetuado»: apaga-a e faz a transferência com
+ * os seus dados (`corpo` pode alterá-los), na mesma transação. `verificar` aplica as
+ * regras do servidor (data e plano) aos dados finais.
+ */
+export function efetuarTransferencia(
+  ctx: ContextoBD,
+  idPendente: number,
+  corpo: Record<string, unknown> = {},
+  verificar: (dados: Record<string, unknown>) => void = () => {},
+): ReturnType<typeof transferencia> {
+  const pendente = obterRecurso(ctx, configRecurso('transferencias-pendentes'), idPendente)
+  const dados = camposDaPendente(pendente, corpo)
+  verificar(dados)
+  return ctx.transacao(() => {
+    ctx.executar('DELETE FROM Transferencia_Pendente WHERE id_pendente = ?', [idPendente])
+    return transferencia(ctx, dados)
+  })
 }
 
 /**

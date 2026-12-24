@@ -38,7 +38,16 @@ import {
   movimentoPrecisaDePlano,
   transferenciaPrecisaDePlano,
 } from '../../app/db/regras-operacoes'
-import { anularTransferencia, investir, levantamento, resgatar, transferencia, transferirAcoes } from '../../app/db/operacoes'
+import {
+  anularTransferencia,
+  efetuarTransferencia,
+  investir,
+  levantamento,
+  normalizarTransferenciaPendente,
+  resgatar,
+  transferencia,
+  transferirAcoes,
+} from '../../app/db/operacoes'
 import { garantirSchemaSync } from '../../app/db/migracoes'
 import { validarBackup } from '../../app/db/backup'
 import { bd } from './bd'
@@ -57,6 +66,7 @@ export type Operacao =
   | { tipo: 'investir'; corpo: Record<string, unknown> }
   | { tipo: 'resgatar'; corpo: Record<string, unknown> }
   | { tipo: 'transferencia'; corpo: Record<string, unknown> }
+  | { tipo: 'efetuar-transferencia'; idPendente: number; corpo: Record<string, unknown> }
   | { tipo: 'levantamento'; corpo: Record<string, unknown> }
   | { tipo: 'transferir-acoes'; corpo: Record<string, unknown> }
   | { tipo: 'anular-transferencia'; idMovimento: number }
@@ -258,7 +268,16 @@ async function gravar(idEspaco: number, atual: EmCache, idUtilizador: number): P
 }
 
 /** Recursos que guardam quem os inseriu e quando (`inserido_por`/`inserido_em`, mostrados nos cards). */
-const COM_AUTOR = new Set(['gastos', 'rendimentos', 'lembretes-gasto'])
+const COM_AUTOR = new Set(['gastos', 'rendimentos', 'lembretes-gasto', 'transferencias-pendentes'])
+
+/**
+ * Só transferências que já aconteceram; a data não tem de cair no mês do plano: a
+ * transferência conta para o plano Ativo (app/db/regras-operacoes.ts).
+ */
+function exigirTransferenciaPermitida(ctx: ContextoBD, corpo: Record<string, unknown>): void {
+  exigirDataNaoFutura(corpo.data)
+  if (transferenciaPrecisaDePlano(ctx, corpo)) exigirPlanoAtivo(ctx, corpo.id_conta_origem)
+}
 
 function aplicar(ctx: ContextoBD, op: Operacao, autor: string): unknown {
   // Recursos só de leitura (ex.: histórico dos reforços) não se escrevem pela API.
@@ -288,6 +307,7 @@ function aplicar(ctx: ContextoBD, op: Operacao, autor: string): unknown {
       if (op.recurso === 'contas') exigirMaeNaMesmaMoeda(ctx, corpo, null)
       if (op.recurso === 'posicoes-investimento') normalizarMoedaPosicao(ctx, corpo, null)
       if (op.recurso === 'lembretes-gasto') normalizarLembrete(ctx, corpo, null)
+      if (op.recurso === 'transferencias-pendentes') normalizarTransferenciaPendente(ctx, corpo, null)
       if (op.recurso === 'movimentos' && movimentoPrecisaDePlano(corpo.tipo_operacao)) {
         exigirPlanoAtivo(ctx, corpo.id_conta)
       }
@@ -315,6 +335,9 @@ function aplicar(ctx: ContextoBD, op: Operacao, autor: string): unknown {
       if (op.recurso === 'rendimentos') exigirPlanoAtivoRendimento(ctx, corpo, obterRecurso(ctx, config, chave))
       if (op.recurso === 'contas') exigirMaeNaMesmaMoeda(ctx, corpo, obterRecurso(ctx, config, chave))
       if (op.recurso === 'lembretes-gasto') normalizarLembrete(ctx, corpo, obterRecurso(ctx, config, chave))
+      if (op.recurso === 'transferencias-pendentes') {
+        normalizarTransferenciaPendente(ctx, corpo, obterRecurso(ctx, config, chave))
+      }
       if (op.recurso === 'posicoes-investimento') {
         normalizarMoedaPosicao(ctx, corpo, obterRecurso(ctx, config, chave))
       }
@@ -345,11 +368,10 @@ function aplicar(ctx: ContextoBD, op: Operacao, autor: string): unknown {
     case 'resgatar':
       return resgatar(ctx, op.corpo ?? {})
     case 'transferencia':
-      // Só transferências que já aconteceram; a data não tem de cair no mês do
-      // plano: a transferência conta para o plano Ativo (app/db/regras-operacoes.ts).
-      exigirDataNaoFutura(op.corpo?.data)
-      if (transferenciaPrecisaDePlano(ctx, op.corpo ?? {})) exigirPlanoAtivo(ctx, op.corpo?.id_conta_origem)
+      exigirTransferenciaPermitida(ctx, op.corpo ?? {})
       return transferencia(ctx, op.corpo ?? {})
+    case 'efetuar-transferencia':
+      return efetuarTransferencia(ctx, op.idPendente, op.corpo ?? {}, (dados) => exigirTransferenciaPermitida(ctx, dados))
     case 'levantamento':
       // Como o depósito, o levantamento de uma conta à Ordem não precisa de plano.
       return levantamento(ctx, op.corpo ?? {})
@@ -370,6 +392,7 @@ function aplicar(ctx: ContextoBD, op: Operacao, autor: string): unknown {
         ctx.executar('DELETE FROM Plano')
         if (op.zerar) {
           ctx.executar('DELETE FROM Movimento')
+          ctx.executar('DELETE FROM Transferencia_Pendente')
           ctx.executar('UPDATE Conta SET valor = 0, valor_investido = 0, valor_atual = 0')
         }
       })
@@ -523,6 +546,8 @@ export function lerOperacao(corpo: unknown): Operacao {
     case 'levantamento':
     case 'transferir-acoes':
       return { tipo: o.tipo, corpo: objeto(o.corpo) }
+    case 'efetuar-transferencia':
+      return { tipo: 'efetuar-transferencia', idPendente: Number(o.idPendente), corpo: objeto(o.corpo) }
     case 'anular-transferencia':
       return { tipo: 'anular-transferencia', idMovimento: Number(o.idMovimento) }
     case 'apagar-mantendo-contas':

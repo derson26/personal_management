@@ -76,7 +76,28 @@ export type Gasto = {
   inserido_por?: string | null
   /** Quando foi inserido (UTC, «AAAA-MM-DD HH:MM:SS»); NULL nos registos antigos. */
   inserido_em?: string | null
+  /** «Pendente» não debita a conta; ausente numa fotografia antiga = «Efetuado». */
+  estado?: EstadoLancamento
   conta_nome?: string | null
+}
+
+/** Estado de um gasto ou de uma transferência. */
+export type EstadoLancamento = 'Pendente' | 'Efetuado'
+
+/** Transferência por efetuar (não mexe em saldos nem cria movimentos). */
+export type TransferenciaPendente = {
+  id_pendente: number
+  id_conta_origem: number
+  id_conta_destino: number
+  /** Valor na moeda da conta de origem. */
+  valor: number
+  taxa: number
+  /** Quanto vale 1 unidade da moeda de origem na de destino (só entre moedas). */
+  cambio: number | null
+  data: string
+  descricao: string
+  inserido_por?: string | null
+  inserido_em?: string | null
 }
 
 /** Lembrete de gasto (débito fixo, pagamento, ...): aviso com a data, por plano. */

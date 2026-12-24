@@ -739,6 +739,35 @@ into `main`.
   total e o PDF seguem os filtros (o subtítulo do PDF diz «n de N lembretes»); com
   filtros aparece «n de N lembretes» (`lembretes-filtrados`) e **Limpar filtros**
   (`limpar-filtros-lembretes`); sem resultados, `lembretes-sem-resultados`.
+- **Estado Pendente / Efetuado** (`CampoEstado.vue`, tipo `EstadoLancamento`; em Inserir
+  gasto `#gasto-estado` e na transferência `#trans-estado`; por omissão «Efetuado»):
+  - **Gastos** (`Gasto.estado`, migração `migrarGastoEstado`, a **primeira** a correr: os
+    triggers do schema usam a coluna): um gasto «Pendente» **já conta para o plano** (o
+    valor fica reservado na categoria e entra nos totais), mas não tem `Movimento`: a
+    conta só é debitada (e o saldo só é verificado) quando passa a «Efetuado»; voltar a
+    «Pendente» devolve o valor (triggers `trg_gasto_*`, repetidos em
+    `garantirSchemaSync`). Mudar só o estado (e a data) é aceite mesmo que o plano já
+    não seja o Ativo (`soMudaEstado` em `regras-gastos.ts` e no formulário). Na lista e
+    no Ver aparece o estado; nos PDF, «(Pendente)» a seguir à descrição.
+  - **Transferências** (tabela própria `Transferencia_Pendente`, migração
+    `migrarTransferenciaPendente`, recurso `transferencias-pendentes`): não criam
+    movimentos nem mexem em saldos, plano ou câmbios. Ao guardar aplicam-se as regras
+    entre contas (`validarTransferencia`, em `operacoes.ts`); saldo, plano Ativo, taxa e
+    data não futura só ao efetuar (operação `efetuar-transferencia` →
+    `efetuarTransferencia`: apaga a pendente e faz a transferência na mesma transação).
+    Editam-se em `/contas/movimentar?operacao=transferencia&pendente=<id>`. Depois de
+    efetuada, a transferência não volta a pendente (anula-se no extrato). Aparecem no
+    extrato das duas contas, antes dos movimentos e sem saldo
+    (`TransferenciasPendentes.vue`), e impedem apagar a conta. Depósitos e levantamentos
+    não têm estado.
+  - Um pendente pode ter **data futura**; «Marcar como efetuado» muda-a para hoje.
+  - **Menu Finanças › Pendente** (`menu-pendente-contas`/`menu-pendente-gastos`, com
+    `-badge`): só aparece com pendentes, numa linha por baixo de Ver/Inserir (nos Gastos,
+    por baixo do Lembrete). Abre `/contas/pendentes` ou `/gastos/pendentes` (todas as
+    moedas e planos), com Marcar como efetuado, Editar e Eliminar. O badge do Finanças
+    soma lembretes e pendentes. Teste `pendentes.spec.ts` (unit e e2e).
+  - **Apagar/efetuar um gasto** passa por `useAcoesGasto` (lista, pendentes): confirmação,
+    spinner e popup do resultado (`comOperacao`); apagar no extrato faz o mesmo.
 - **Filtros de `/gastos`**: mês, conta, tipo e **subtipo** (`SUBTIPOS_DE_GASTO`:
   Habitação, Alimentação, ...; filtro `subtipo` do recurso `gastos`).
 - **Ver gasto / rendimento** (`/gastos`, `/rendimentos`): cada card tem **Ver**, Editar
@@ -1023,7 +1052,7 @@ into `main`.
   membros; um membro pode sair. **Só o dono** pode apagar/zerar dados e importar ou
   restaurar backups.
 - **Escritas**: `POST /api/espacos/:id/operacao` (`criar`, `atualizar`, `remover`,
-  `investir`, `resgatar`, `transferencia`, `levantamento`, `transferir-acoes`, `anular-transferencia`,
+  `investir`, `resgatar`, `transferencia`, `efetuar-transferencia`, `levantamento`, `transferir-acoes`, `anular-transferencia`,
   `apagar-mantendo-contas`, `apagar`). O servidor aplica-as com o código de
   `app/db/` (mesmos triggers), serializadas por espaço e gravadas com verificação de
   versão (`WHERE versao = $anterior`). Os erros das regras (ex.: «Saldo

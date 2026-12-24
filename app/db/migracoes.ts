@@ -352,6 +352,23 @@ CREATE INDEX IF NOT EXISTS idx_lembrete_gasto_plano ON Lembrete_Gasto(mes_ano, s
   `)
 }
 
+/**
+ * Estado dos gastos (Pendente/Efetuado). Os antigos ficam «Efetuado». Corre antes
+ * das outras migrações: elas reaplicam o schema, cujos triggers usam a coluna.
+ */
+export function migrarGastoEstado(db: Database): void {
+  const nomes = colunas(db, 'Gasto')
+  if (!nomes.length || nomes.includes('estado')) return
+  db.run(
+    "ALTER TABLE Gasto ADD COLUMN estado TEXT NOT NULL DEFAULT 'Efetuado' CHECK (estado IN ('Pendente', 'Efetuado'))",
+  )
+}
+
+/** Transferências pendentes (tabela nova). */
+export function migrarTransferenciaPendente(db: Database, schemaSql: string): void {
+  db.run(criarTabelaDoSchema(schemaSql, 'Transferencia_Pendente'))
+}
+
 /** Taxas de câmbio da análise integrada (tabela nova). */
 export function migrarTaxaCambio(db: Database): void {
   db.run(`
@@ -503,6 +520,7 @@ export function migrarRendimentosParaExtrato(db: Database): boolean {
  * gravados (a fotografia da poupança do plano); o resto é idempotente.
  */
 export function garantirSchemaSync(db: Database, schemaSql: string): boolean {
+  migrarGastoEstado(db)
   repararTriggersMovimento(db, schemaSql)
   migrarMovimento(db, schemaSql)
   migrarMovimentoMesPlano(db)
@@ -515,6 +533,7 @@ export function garantirSchemaSync(db: Database, schemaSql: string): boolean {
   migrarReforcoPlano(db)
   migrarTaxaCambio(db)
   migrarLembreteGasto(db)
+  migrarTransferenciaPendente(db, schemaSql)
   migrarEstrategiaPosicao(db)
   migrarMoedaPosicao(db)
   migrarCapitalizacaoPosicao(db)
@@ -542,11 +561,14 @@ export function garantirSchemaSync(db: Database, schemaSql: string): boolean {
   // Migração: os movimentos derivados de Gasto/Rendimento passam a usar
   // `id_movimento` negativo (par para Gasto, ímpar para Rendimento) para não
   // colidirem com os IDs positivos dos movimentos sincronizados. Recria os
-  // triggers (bases antigas tinham a versão sem id explícito).
+  // triggers (bases antigas tinham a versão sem id explícito). Os do Gasto têm em
+  // conta o estado: um gasto pendente não tem movimento.
   db.run(`
     DROP TRIGGER IF EXISTS trg_gasto_criar_movimento;
+    DROP TRIGGER IF EXISTS trg_gasto_sincronizar_movimento;
     DROP TRIGGER IF EXISTS trg_rendimento_criar_movimento;
     CREATE TRIGGER trg_gasto_criar_movimento AFTER INSERT ON Gasto
+    WHEN NEW.estado = 'Efetuado'
     BEGIN
       INSERT INTO Movimento (id_movimento, id_conta, tipo_operacao, data, descricao, valor, origem, origem_id)
       VALUES (
@@ -559,6 +581,30 @@ export function garantirSchemaSync(db: Database, schemaSql: string): boolean {
         'Gasto',
         NEW.id_gasto
       );
+    END;
+    CREATE TRIGGER trg_gasto_sincronizar_movimento AFTER UPDATE ON Gasto
+    BEGIN
+      UPDATE Movimento
+         SET id_conta = NEW.id_conta,
+             data = COALESCE(NEW.data, substr(NEW.mes_ano, 4, 4) || '-' || substr(NEW.mes_ano, 1, 2) || '-01'),
+             descricao = NEW.descricao,
+             valor = -NEW.valor
+       WHERE origem = 'Gasto' AND origem_id = NEW.id_gasto AND NEW.estado = 'Efetuado';
+      -- Efetuado -> Pendente: o valor volta para a conta.
+      DELETE FROM Movimento
+       WHERE origem = 'Gasto' AND origem_id = NEW.id_gasto AND NEW.estado = 'Pendente';
+      -- Pendente -> Efetuado: só agora a conta é debitada.
+      INSERT INTO Movimento (id_movimento, id_conta, tipo_operacao, data, descricao, valor, origem, origem_id)
+      SELECT
+        -NEW.id_gasto * 2,
+        NEW.id_conta,
+        'Pagamento',
+        COALESCE(NEW.data, substr(NEW.mes_ano, 4, 4) || '-' || substr(NEW.mes_ano, 1, 2) || '-01'),
+        NEW.descricao,
+        -NEW.valor,
+        'Gasto',
+        NEW.id_gasto
+       WHERE OLD.estado = 'Pendente' AND NEW.estado = 'Efetuado';
     END;
     CREATE TRIGGER trg_rendimento_criar_movimento AFTER INSERT ON Rendimento
     BEGIN

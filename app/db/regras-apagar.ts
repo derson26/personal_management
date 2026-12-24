@@ -4,7 +4,7 @@
  * o botão Apagar).
  *
  * - **Conta**: tem movimentos no extrato (como conta ou como contraparte de uma
- *   transferência), gastos, rendimentos ou ações registadas.
+ *   transferência), gastos, rendimentos, transferências pendentes ou ações registadas.
  * - **Plano**: tem gastos, rendimentos ou reforços (Necessidade/Lazer).
  */
 import { ErroRecurso, type ContextoBD } from './repositorio'
@@ -24,7 +24,8 @@ export function exigirContaSemMovimentos(ctx: ContextoBD, idConta: unknown): voi
   if (
     existe(ctx, 'SELECT 1 FROM Movimento WHERE id_conta = ? OR id_conta_contraparte = ?', [id, id]) ||
     existe(ctx, 'SELECT 1 FROM Gasto WHERE id_conta = ?', [id]) ||
-    existe(ctx, 'SELECT 1 FROM Rendimento WHERE id_conta = ?', [id])
+    existe(ctx, 'SELECT 1 FROM Rendimento WHERE id_conta = ?', [id]) ||
+    existe(ctx, 'SELECT 1 FROM Transferencia_Pendente WHERE id_conta_origem = ? OR id_conta_destino = ?', [id, id])
   ) {
     throw new ErroRecurso(ERRO_CONTA_COM_MOVIMENTOS)
   }

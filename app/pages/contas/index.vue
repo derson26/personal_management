@@ -6,7 +6,7 @@
  * (`ModalValorAtual`, `ModalInvestir`, `ModalResgatar`) e as ações
  * (`PopupAcoes`, `DetalheAcao`, popup «Editar ação» com `FormPosicao`).
  */
-import type { Conta, Gasto, Movimento, PosicaoInvestimento, Rendimento } from '~/types/dominio'
+import type { Conta, Gasto, Movimento, PosicaoInvestimento, Rendimento, TransferenciaPendente } from '~/types/dominio'
 import { anularTransferencia } from '~/db/cliente'
 import { calcularMovimentosProtegidos } from '~/utils/dominio'
 import { nomeAnalise } from '~/utils/analise'
@@ -25,6 +25,8 @@ const rendimentos = useRecursos<Rendimento>('rendimentos')
 const { data: lista, refresh, pending } = useDados<Conta>('contas')
 const { data: listaPosicoes, refresh: refreshPosicoes } = useDados<PosicaoInvestimento>('posicoes-investimento')
 const { data: listaMovimentos, refresh: refreshMovimentos } = useDados<Movimento>('movimentos')
+const { data: listaPendentes, refresh: refreshPendentes } = useDados<TransferenciaPendente>('transferencias-pendentes')
+const { data: gastosPendentes } = useDados<Gasto>('gastos', { estado: 'Pendente' })
 
 const erro = ref('')
 const sucesso = ref('')
@@ -118,6 +120,15 @@ const movimentosPorConta = computed(() => {
   }
   return mapa
 })
+
+/** Transferências pendentes de cada conta (como origem ou destino), para o extrato. */
+const pendentesDaConta = (idConta: number) =>
+  (listaPendentes.value ?? []).filter((p) => p.id_conta_origem === idConta || p.id_conta_destino === idConta)
+
+/** Uma pendente foi efetuada ou eliminada no extrato. */
+async function aoMudarPendentes() {
+  await Promise.all([refreshPendentes(), refreshMovimentos(), refresh()])
+}
 
 /**
  * Créditos "protegidos": têm, na mesma conta, débitos posteriores que ainda não
@@ -306,27 +317,35 @@ async function apagarMovimento(mov: Movimento) {
   if (!(await confirmar(t(chave, { rotulo })))) return
   erro.value = ''
   sucesso.value = ''
+  const ehGasto = mov.origem === 'Gasto'
+  const remover = () => {
+    if (ehGasto) return gastos.remover(mov.origem_id as number)
+    if (mov.origem === 'Rendimento') return rendimentos.remover(mov.origem_id as number)
+    if (ehTransferencia) return anularTransferencia(mov.id_movimento)
+    return movimentos.remover(mov.id_movimento)
+  }
   try {
-    if (mov.origem === 'Gasto') {
-      await gastos.remover(mov.origem_id as number)
-    } else if (mov.origem === 'Rendimento') {
-      await rendimentos.remover(mov.origem_id as number)
-    } else if (ehTransferencia) {
-      await anularTransferencia(mov.id_movimento)
-    } else {
-      await movimentos.remover(mov.id_movimento)
-    }
+    await comOperacao(
+      t(ehGasto ? 'gastos.aApagar' : 'contas.aApagar'),
+      remover,
+      t(ehGasto ? 'gastos.apagado' : 'contas.apagado'),
+    )
     await refreshMovimentos()
     await refresh()
-    sucesso.value = t('contas.apagado')
-  } catch (e) {
-    erro.value = mensagemDeErro(e)
+  } catch {
+    // o popup já mostra o erro
   }
 }
 
 /** Motivo (texto) para a conta não se poder apagar, ou '' (regra do servidor: `regras-apagar.ts`). */
 function bloqueioApagar(conta: Conta): string {
-  const motivo = bloqueioApagarConta(conta.id_conta, listaMovimentos.value ?? [], listaPosicoes.value ?? [])
+  // Os pendentes não têm movimento, mas também impedem apagar a conta.
+  const usos = [
+    ...(listaMovimentos.value ?? []),
+    ...(gastosPendentes.value ?? []).map((g) => ({ id_conta: g.id_conta, id_conta_contraparte: null })),
+    ...(listaPendentes.value ?? []).map((p) => ({ id_conta: p.id_conta_origem, id_conta_contraparte: p.id_conta_destino })),
+  ]
+  const motivo = bloqueioApagarConta(conta.id_conta, usos, listaPosicoes.value ?? [])
   if (motivo === 'movimentos') return t('erros.contaComMovimentos')
   if (motivo === 'acoes') return t('erros.contaComAcoes')
   return ''
@@ -459,12 +478,15 @@ async function apagarPosicao(posicao: PosicaoInvestimento) {
             v-if="extratoAberto === conta.id_conta"
             :conta="conta"
             :movimentos="movimentosPorConta[conta.id_conta] ?? []"
+            :pendentes="pendentesDaConta(conta.id_conta)"
+            :contas="lista ?? []"
             :protegidos="movimentosProtegidos"
             :nome-da-conta="nomeDaConta"
             :menu-aberto="menuMovimentoId"
             @alternar-menu="alternarMenuMovimento"
             @fechar-menu="fecharMenu"
             @apagar="apagarMovimento"
+            @mudou="aoMudarPendentes"
           />
 
           <dl v-if="ehContaInvestimento(conta)" class="painel-conta__carteira" data-testid="painel-conta-carteira">

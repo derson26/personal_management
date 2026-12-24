@@ -31,7 +31,7 @@ const props = defineProps<{
 }>()
 const { t } = useI18n()
 
-const gastos = useRecursos<Gasto>('gastos')
+const { apagarGasto, efetuarGasto } = useAcoesGasto()
 
 const { data: planos } = useDados<Plano>('planos')
 const { data: contas } = useDados<Conta>('contas')
@@ -58,9 +58,6 @@ const { data: lista, refresh, pending } = useDados<Gasto>('gastos', {
   tipo_de_gasto: filtroTipo,
   subtipo: filtroSubtipo,
 })
-
-const erro = ref('')
-const sucesso = ref('')
 
 const nomeDaConta = computed(() => {
   const mapa = new Map((contas.value ?? []).map((conta) => [conta.id_conta, conta.nome]))
@@ -92,7 +89,7 @@ watch(
 /** PDF (painel): os gastos que a lista mostra (com os filtros), com o total. */
 async function gerarPdf(): Promise<Uint8Array> {
   const linhas: LinhaAnalise[] = daMoeda.value.map((g) => ({
-    descricao: g.descricao,
+    descricao: descricaoPdf(g),
     tipo: g.tipo_de_gasto,
     subtipo: g.subtipo ?? '',
     conta: nomeDaConta.value(g.id_conta),
@@ -164,7 +161,7 @@ function detalhePdf(): SeccaoPdfAnalise {
   const linhas: LinhaAnalise[] = daMoeda.value.map((g) => {
     const iban = ibanDaConta.value(g.id_conta)
     return {
-      descricao: g.descricao,
+      descricao: descricaoPdf(g),
       tipo: g.tipo_de_gasto,
       subtipo: g.subtipo ?? '',
       plano: nomeDoMes(g.mes_ano),
@@ -198,22 +195,20 @@ defineExpose({ detalhePdf, totaisPdf })
 const aVer = ref<Gasto | null>(null)
 
 async function apagar(gasto: Gasto) {
-  if (!(await confirmar(t('gastos.confirmarApagar', { descricao: gasto.descricao })))) return
-  erro.value = ''
-  sucesso.value = ''
-  try {
-    await gastos.remover(gasto.id_gasto)
-    await refresh()
-    sucesso.value = t('gastos.apagado')
-  } catch (e) {
-    erro.value = mensagemDeErro(e)
-  }
+  if (await apagarGasto(gasto)) await refresh()
 }
+
+/** Passa um gasto pendente a «Efetuado» (debita a conta). */
+async function efetuar(gasto: Gasto) {
+  const conta = (contas.value ?? []).find((c) => c.id_conta === gasto.id_conta)
+  if (await efetuarGasto(gasto, conta)) await refresh()
+}
+
+/** Descrição nos PDF: os pendentes levam «(Pendente)». */
+const descricaoPdf = (g: Gasto) => (g.estado === 'Pendente' ? `${g.descricao} (${t('estado.pendente')})` : g.descricao)
 </script>
 
 <template>
-  <Avisos :erro="erro" :sucesso="sucesso" />
-
   <section class="cartao">
     <template v-if="!soLista">
     <div class="cartao__topo">
@@ -284,9 +279,14 @@ async function apagar(gasto: Gasto) {
     <Carregando v-if="pending && !lista" />
 
     <ul v-else-if="daMoeda.length" class="lista">
-      <li v-for="gasto in daMoeda" :key="gasto.id_gasto" class="item">
+      <li v-for="gasto in daMoeda" :key="gasto.id_gasto" class="item" :class="{ 'item--pendente': gasto.estado === 'Pendente' }">
         <span class="item__principal">
-          <span>{{ gasto.descricao }}</span>
+          <span>
+            {{ gasto.descricao }}
+            <span v-if="gasto.estado === 'Pendente'" class="badge badge--pendente" data-testid="gasto-estado-pendente">
+              {{ t('estado.pendente') }}
+            </span>
+          </span>
           <small>
             <span class="badge" :class="CLASSE_TIPO_GASTO[gasto.tipo_de_gasto]">
               {{ gasto.tipo_de_gasto }}
@@ -298,6 +298,15 @@ async function apagar(gasto: Gasto) {
           {{ formatarDinheiro(gasto.valor, gasto.sigla_da_moeda) }}
         </span>
         <div class="acoes">
+          <button
+            v-if="gasto.estado === 'Pendente'"
+            class="btn btn--pequeno btn--primario"
+            type="button"
+            data-testid="efetuar-gasto"
+            @click="efetuar(gasto)"
+          >
+            {{ t('estado.marcarEfetuado') }}
+          </button>
           <button class="btn btn--pequeno" type="button" data-testid="ver-gasto" @click="aVer = gasto">
             {{ t('comum.ver') }}
           </button>
@@ -350,6 +359,12 @@ async function apagar(gasto: Gasto) {
             <div class="detalhe__linha">
               <dt>{{ t('comum.subtipo') }}</dt>
               <dd>{{ aVer.subtipo }}</dd>
+            </div>
+            <div class="detalhe__linha">
+              <dt>{{ t('estado.rotulo') }}</dt>
+              <dd data-testid="gasto-detalhe-estado">
+                {{ t(aVer.estado === 'Pendente' ? 'estado.pendente' : 'estado.efetuado') }}
+              </dd>
             </div>
             <div class="detalhe__linha">
               <dt>{{ t('comum.plano') }}</dt>
