@@ -15,6 +15,7 @@ export const MAPA_ERROS: Record<string, ChaveMensagem> = {
   'Esta conta à Ordem tem contas Poupança associadas': 'erros.ordemPoupancasAssociadas',
   'Não podes criar um plano com data anterior ao plano ativo': 'erros.planoAnteriorAtivo',
   'Conta não encontrada': 'erros.contaNaoEncontrada',
+  'O estado do gasto tem de ser Pendente ou Efetuado.': 'erros.estadoGasto',
   'Saldo insuficiente': 'erros.saldoInsuficiente',
   'Escolhe o plano do lembrete.': 'erros.lembretePlano',
   'Indica a data do lembrete.': 'erros.lembreteData',

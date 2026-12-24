@@ -286,7 +286,8 @@ code {
   color: var(--texto);
 }
 
-/* Gastos: botão «Lembrete» numa linha própria, por baixo de Ver / Inserir. */
+/* Botões «Lembrete» (Gastos) e «Pendente» (Gastos e Contas, só com pendentes): cada
+   um numa linha própria, por baixo de Ver / Inserir. */
 .menu__seccao-extra {
   grid-column: 2 / -1;
   display: flex;
@@ -299,7 +300,7 @@ code {
   width: 100%;
 }
 
-/* N.º de lembretes do plano ativo (badge no botão «Lembrete»). */
+/* N.º de lembretes ou de pendentes (badge nos botões «Lembrete» e «Pendente»). */
 .menu__badge {
   display: inline-flex;
   align-items: center;
@@ -1141,6 +1142,16 @@ optgroup {
 .badge--anterior {
   color: #fcd34d;
   border-color: rgba(252, 211, 77, 0.4);
+}
+
+/* Gastos e transferências por efetuar. */
+.badge--pendente {
+  color: #fcd34d;
+  border-color: rgba(252, 211, 77, 0.5);
+}
+
+.item--pendente {
+  border-left: 3px solid #fcd34d;
 }
 
 .badge--arquivado {

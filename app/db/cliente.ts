@@ -300,6 +300,11 @@ export async function transferencia(corpo: Corpo): Promise<ResultadoTransferenci
   return { ok: true, origem: r.origem, destino: r.destino, gasto: r.gasto ?? null, id_transferencia: r.id_transferencia }
 }
 
+/** Passa uma transferência pendente a «Efetuado» (`corpo` pode alterar os seus dados). */
+export async function efetuarTransferencia(idPendente: number, corpo: Corpo = {}): Promise<void> {
+  await escrever({ tipo: 'efetuar-transferencia', idPendente, corpo })
+}
+
 /** Levantamento de uma conta à Ordem (valor + taxa opcional, debitados da conta). */
 export async function levantamento(corpo: Corpo): Promise<{ ok: boolean }> {
   await escrever({ tipo: 'levantamento', corpo })
