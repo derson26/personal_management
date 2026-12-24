@@ -23,7 +23,7 @@ test('transferência entre contas à Ordem de moedas diferentes pede a taxa de c
   await page.fill('#trans-cambio-valor', '24.5')
   await expect(page.getByTestId('trans-cambio-resumo')).toContainText('2450,00')
   await page.click('button[type="submit"]')
-  await expect(page.locator('.aviso--ok')).toContainText('Transferência registada')
+  await expect(page.getByTestId('operacao-resultado')).toContainText('Transferência registada')
 
   const saldos = await page.evaluate(async (ids) => {
     const contas = await window.__db!.listar('contas')

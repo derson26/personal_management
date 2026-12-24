@@ -458,8 +458,11 @@ async function guardarTransferencia() {
       await navigateTo(pendente ? '/contas/pendentes' : '/contas')
       return
     }
-    await (pendente ? transferenciasPendentes.criar(corpo) : transferir(corpo))
-    sucesso.value = t(pendente ? 'contas.pendenteRegistada' : 'contas.transferenciaRegistada')
+    await comOperacao(
+      t(pendente ? 'comum.aGuardar' : 'contas.aTransferir'),
+      () => (pendente ? transferenciasPendentes.criar(corpo) : transferir(corpo)),
+      t(pendente ? 'contas.pendenteRegistada' : 'contas.transferenciaRegistada'),
+    )
     transferencia.estado = 'Efetuado'
     transferencia.valor = 0
     transferencia.taxa = 0

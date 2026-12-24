@@ -103,3 +103,41 @@ test('gasto recusado pelo servidor: popup de erro que fica até fechar', async (
   // O erro também fica no formulário.
   await expect(page.locator('.aviso--erro').first()).toBeVisible()
 })
+
+test('transferência: spinner enquanto processa, popup de sucesso e popup de erro', async ({ page }) => {
+  await prepararPlano(page)
+  await page.evaluate(async () => {
+    await window.__db!.criar('contas', {
+      moeda: 'Euro',
+      sigla_da_moeda: 'EUR',
+      tipo_de_conta: 'Ordem',
+      iban_id: 'PT51',
+      valor: 0,
+      nome: 'Outra',
+    })
+  })
+  await atrasarEscritas(page)
+
+  await page.goto('/contas/movimentar?operacao=transferencia')
+  await page.selectOption('#trans-origem', { label: 'Ordem' })
+  await page.selectOption('#trans-destino', { label: 'Outra' })
+  await page.fill('#trans-valor', '100')
+  await page.click('button[type="submit"]')
+  await expect(page.getByTestId('operacao-processando')).toContainText('A transferir')
+  const popup = page.getByTestId('operacao-resultado')
+  await expect(popup).toHaveAttribute('data-resultado', 'sucesso')
+  await expect(popup).toContainText('Transferência registada')
+  await expect(page.getByTestId('operacao-processando')).toHaveCount(0)
+  const saldos = () => page.evaluate(async () => (await window.__db!.listar('contas')).map((c) => c.valor))
+  expect(await saldos()).toEqual([90000, 10000])
+
+  // Sem saldo: o popup de erro fica até fechar, o erro fica no formulário e o valor não se perde.
+  await page.fill('#trans-valor', '5000')
+  await page.click('button[type="submit"]')
+  await expect(page.getByTestId('operacao-processando')).toBeVisible()
+  await expect(popup).toHaveAttribute('data-resultado', 'erro')
+  await page.getByTestId('operacao-fechar').click()
+  await expect(page.locator('.aviso--erro').first()).toBeVisible()
+  await expect(page.locator('#trans-valor')).toHaveValue('5000')
+  expect(await saldos()).toEqual([90000, 10000])
+})
