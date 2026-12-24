@@ -1,3 +1,10 @@
+# [0.123.0](https://github.com/derson26/personal_management/compare/v0.122.0...v0.123.0) (2026-12-24)
+
+
+### Features
+
+* spinner e resultado na transferência bancária ([#155](https://github.com/derson26/personal_management/issues/155)) ([708cbf7](https://github.com/derson26/personal_management/commit/708cbf7464eb78ec921e78099d90e0227de7a01b))
+
 # [0.122.0](https://github.com/derson26/personal_management/compare/v0.121.0...v0.122.0) (2026-12-24)
 
 
