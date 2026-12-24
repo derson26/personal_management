@@ -1,3 +1,10 @@
+# [0.122.0](https://github.com/derson26/personal_management/compare/v0.121.0...v0.122.0) (2026-12-24)
+
+
+### Features
+
+* estado Pendente/Efetuado nos gastos e nas transferências ([#154](https://github.com/derson26/personal_management/issues/154)) ([e53d614](https://github.com/derson26/personal_management/commit/e53d614f68a3c00875080987154287173ce3dfaf))
+
 # [0.121.0](https://github.com/derson26/personal_management/compare/v0.120.1...v0.121.0) (2026-12-23)
 
 
