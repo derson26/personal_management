@@ -141,3 +141,57 @@ test('transferência: spinner enquanto processa, popup de sucesso e popup de err
   await expect(page.locator('#trans-valor')).toHaveValue('5000')
   expect(await saldos()).toEqual([90000, 10000])
 })
+
+test('depósito e levantamento: spinner enquanto processam e popup do resultado', async ({ page }) => {
+  await prepararPlano(page)
+  await page.evaluate(async () => {
+    await window.__db!.criar('contas', {
+      moeda: 'Euro',
+      sigla_da_moeda: 'EUR',
+      tipo_de_conta: 'Carteira',
+      iban_id: 'IBAN_CARTEIRA',
+      valor: 0,
+      nome: 'Bolso',
+    })
+  })
+  await atrasarEscritas(page)
+  const spinner = page.getByTestId('operacao-processando')
+  const popup = page.getByTestId('operacao-resultado')
+  const saldos = () =>
+    page.evaluate(async () =>
+      Object.fromEntries((await window.__db!.listar('contas')).map((c) => [c.nome, c.valor] as [string, number])),
+    )
+
+  await page.goto('/contas/movimentar?operacao=deposito')
+  await page.selectOption('#dep-conta', { label: 'Ordem' })
+  await page.fill('#dep-valor', '50')
+  await page.click('button[type="submit"]')
+  await expect(spinner).toContainText('A registar')
+  await expect(popup).toHaveAttribute('data-resultado', 'sucesso')
+  await expect(popup).toContainText('Depósito registado.')
+  expect(await saldos()).toEqual({ Ordem: 105000, Bolso: 0 })
+
+  await page.goto('/contas/movimentar?operacao=levantamento')
+  await page.getByLabel('Valor a levantar').fill('20')
+  await page.click('button[type="submit"]')
+  await expect(spinner).toContainText('A registar')
+  await expect(popup).toHaveAttribute('data-resultado', 'sucesso')
+  await expect(popup).toContainText('Levantamento registado.')
+  expect(await saldos()).toEqual({ Ordem: 103000, Bolso: 2000 })
+
+  // Recusado pelo servidor: popup de erro, erro no formulário e o valor não se perde.
+  await page.route('**/api/espacos/*/operacao', (rota) =>
+    rota.fulfill({
+      status: 400,
+      contentType: 'application/json',
+      body: JSON.stringify({ statusCode: 400, statusMessage: 'Recusado', data: { mensagem: 'Saldo insuficiente' } }),
+    }),
+  )
+  await page.getByLabel('Valor a levantar').fill('30')
+  await page.click('button[type="submit"]')
+  await expect(popup).toHaveAttribute('data-resultado', 'erro')
+  await page.getByTestId('operacao-fechar').click()
+  await expect(page.locator('.aviso--erro').first()).toBeVisible()
+  await expect(page.getByLabel('Valor a levantar')).toHaveValue('30')
+  expect(await saldos()).toEqual({ Ordem: 103000, Bolso: 2000 })
+})

@@ -50,7 +50,7 @@ test('levantamento da conta à Ordem para a carteira física / bolso', async ({ 
   await form.getByLabel('Taxa do levantamento').fill('1.5')
   await expect(page.getByTestId('levantamento-resumo')).toContainText('51,50')
   await form.getByRole('button', { name: 'Registar levantamento' }).click()
-  await expect(page.getByText('Levantamento registado.')).toBeVisible()
+  await expect(page.getByTestId('operacao-resultado')).toContainText('Levantamento registado.')
   await expect(page.getByTestId('levantamento-disponivel')).toContainText('48,50')
 
   const contas = await page.evaluate(() => window.__db!.listar('contas'))

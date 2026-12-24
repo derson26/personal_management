@@ -128,8 +128,8 @@ into `main`.
       (prop `progresso`).
   - **Spinner e resultado das operações** (`app/composables/useOperacao.ts` +
     `EstadoOperacao.vue` em `app.vue`): ao registar/editar um **gasto**, um
-    **rendimento** ou uma **transferência** (também pendente; a página fica no
-    formulário, só com o popup), `comOperacao(texto, acao, sucesso)` mostra um spinner flutuante
+    **rendimento**, uma **transferência** (também pendente), um **depósito** ou um
+    **levantamento** (nestes três a página fica no formulário, só com o popup), `comOperacao(texto, acao, sucesso)` mostra um spinner flutuante
     (`data-testid="operacao-processando"`, bloqueia a página) enquanto o servidor
     processa e, no fim, um popup (`operacao-resultado`, `data-resultado` =
     `sucesso`/`erro`, mensagem em `operacao-mensagem`, botão `operacao-fechar`).
