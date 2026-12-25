@@ -5,7 +5,9 @@ import {
   alterarPassword,
   autenticarUtilizador,
   criarSessao,
+  espacoAtualDaConta,
   exigirMembro,
+  guardarEspacoAtual,
   listarEspacos,
   listarSessoes,
   obterSessao,
@@ -26,6 +28,7 @@ import {
   substituirDados,
   temDados,
 } from '../../server/lib/espaco'
+import { aceitarConvite, criarConvite, removerMembro } from '../../server/lib/partilha'
 import { SCHEMA_SQL } from '../../app/db/schema'
 
 // Cada teste arranca um Postgres em WASM (PGlite).
@@ -89,6 +92,22 @@ describe('contas e sessões', opcoes, () => {
     const [espacoAna] = await listarEspacos(ana.id)
     await expect(exigirMembro(espacoAna!.id, ana.id, true)).resolves.toBe('dono')
     await expect(exigirMembro(espacoAna!.id, rui.id)).rejects.toMatchObject({ statusCode: 404 })
+  })
+
+  it('guarda o último espaço escolhido na conta (só se for membro)', async () => {
+    const ana = await registarUtilizador('ana@x.pt', 'Ana', 'password1')
+    const rui = await registarUtilizador('rui@x.pt', 'Rui', 'password1')
+    const id = (await listarEspacos(ana.id))[0]!.id
+    expect(await espacoAtualDaConta(rui.id)).toBeNull()
+    await expect(guardarEspacoAtual(rui.id, id)).rejects.toMatchObject({ statusCode: 404 })
+
+    const convite = await criarConvite(id, ana.id, 'rui@x.pt')
+    await aceitarConvite(convite.id, rui.id, 'rui@x.pt')
+    await guardarEspacoAtual(rui.id, id)
+    expect(await espacoAtualDaConta(rui.id)).toBe(id)
+
+    await removerMembro(id, rui.id)
+    expect(await espacoAtualDaConta(rui.id)).toBeNull()
   })
 })
 

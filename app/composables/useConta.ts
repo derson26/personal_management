@@ -7,6 +7,7 @@
  * fotografia de cada espaço, só para leitura.
  */
 import { atualizarFotografia, definirEspaco, esquecerDados, obterVersaoLocal } from '~/db/cliente'
+import { espacoInicial } from '~/utils/espaco-inicial'
 import { comProgresso, faseProgresso } from '~/utils/progresso'
 import {
   CHAVE_CONTA,
@@ -27,7 +28,13 @@ export type Utilizador = {
 export type Papel = 'dono' | 'membro'
 export type Espaco = { id: number; nome: string; papel: Papel; versao: number }
 export type ConvitePendente = { id: number; id_espaco: number; espaco: string; convidado_por: string }
-export type Conta = { utilizador: Utilizador; espacos: Espaco[]; convites: ConvitePendente[] }
+export type Conta = {
+  utilizador: Utilizador
+  espacos: Espaco[]
+  convites: ConvitePendente[]
+  /** Último espaço escolhido pela conta, em qualquer dispositivo. */
+  espacoAtual?: number | null
+}
 
 function lerLocal<T>(chave: string): T | null {
   try {
@@ -93,7 +100,7 @@ export function useConta() {
   }
 
   /**
-   * Escolhe o espaço (o guardado neste dispositivo, senão o primeiro) e abre a fotografia.
+   * Escolhe o espaço (ver `espacoInicial`) e abre a fotografia.
    *
    * - `esperarRede: false` (arranque): se já houver fotografia guardada, não
    *   espera pela versão mais recente — descarrega-a em segundo plano e as
@@ -108,7 +115,7 @@ export function useConta() {
     const meio = de + (ate - de) * 0.3
     const espacos = conta.value?.espacos ?? []
     const guardado = preferido ?? lerLocal<number>(CHAVE_ESPACO_LOCAL)
-    const escolhido = espacos.find((e) => e.id === guardado) ?? espacos[0] ?? null
+    const escolhido = espacoInicial(espacos, guardado, conta.value?.espacoAtual)
     idEspaco.value = escolhido?.id ?? null
     gravarLocal(CHAVE_ESPACO_LOCAL, idEspaco.value)
     faseProgresso(de, meio)
@@ -136,7 +143,10 @@ export function useConta() {
    */
   async function atualizarConta(): Promise<boolean> {
     try {
-      aplicarConta(await $fetch<Conta>('/api/conta'))
+      const nova = await $fetch<Conta>('/api/conta')
+      aplicarConta(nova)
+      // Dispositivos que já usavam um espaço partilhado antes de a escolha ficar na conta.
+      if (nova.espacoAtual == null && espaco.value?.papel === 'membro') void guardarEspacoNaConta(espaco.value.id)
       return true
     } catch (erro) {
       if (estadoHttp(erro) === 401) {
@@ -181,7 +191,18 @@ export function useConta() {
     await terminarLocalmente()
   }
 
+  /** Guarda a escolha na conta, para os outros dispositivos abrirem no mesmo espaço. */
+  async function guardarEspacoNaConta(id: number): Promise<void> {
+    try {
+      await $fetch('/api/conta/espaco', { method: 'POST', body: { id } })
+      if (conta.value) aplicarConta({ ...conta.value, espacoAtual: id })
+    } catch {
+      // sem rede: a escolha fica só neste dispositivo
+    }
+  }
+
   async function mudarEspaco(id: number): Promise<void> {
+    void guardarEspacoNaConta(id)
     await comProgresso(null, () => escolherEspaco(id, { progresso: [5, 100] }))
   }
 

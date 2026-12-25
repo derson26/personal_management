@@ -246,6 +246,10 @@ async function prepararSchema(bd: ExecutorPg): Promise<void> {
   await bd.consulta(
     'ALTER TABLE utilizadores ADD COLUMN IF NOT EXISTS password_temporaria BOOLEAN NOT NULL DEFAULT false',
   )
+  // Último espaço escolhido pela conta: é o que abre ao entrar noutro dispositivo.
+  await bd.consulta(
+    'ALTER TABLE utilizadores ADD COLUMN IF NOT EXISTS id_espaco_atual BIGINT REFERENCES espacos(id) ON DELETE SET NULL',
+  )
   // Sistema operativo de cada sessão (detetado pelo user-agent), para /admin.
   await bd.consulta(`ALTER TABLE sessoes ADD COLUMN IF NOT EXISTS sistema TEXT NOT NULL DEFAULT ''`)
   // Sessões antigas: o nome do dispositivo era o sistema detetado, se não foi mudado.

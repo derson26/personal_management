@@ -1052,6 +1052,13 @@ into `main`.
   edita tudo). Um convite só serve para o email convidado. O dono pode remover
   membros; um membro pode sair. **Só o dono** pode apagar/zerar dados e importar ou
   restaurar backups.
+- **Espaço que abre ao entrar** (`espacoInicial` em `app/utils/espaco-inicial.ts`): o
+  escolhido neste dispositivo (`localStorage`); senão, o último escolhido pela conta
+  em qualquer dispositivo (`utilizadores.id_espaco_atual`, gravado por
+  `POST /api/conta/espaco` em cada `mudarEspaco` e devolvido em `GET /api/conta` como
+  `espacoAtual`); senão, um espaço partilhado se os próprios nunca foram usados
+  (versão 0); senão, o pessoal. Dispositivos que já estavam num espaço partilhado
+  gravam-no na conta ao arrancar.
 - **Escritas**: `POST /api/espacos/:id/operacao` (`criar`, `atualizar`, `remover`,
   `investir`, `resgatar`, `transferencia`, `efetuar-transferencia`, `levantamento`, `transferir-acoes`, `anular-transferencia`,
   `apagar-mantendo-contas`, `apagar`). O servidor aplica-as com o código de

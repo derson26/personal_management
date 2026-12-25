@@ -66,6 +66,42 @@ test('convidar, aceitar e editar um espaço partilhado', async ({ browser }) => 
   await ctxRui.close()
 })
 
+test('o espaço partilhado abre ao entrar noutro dispositivo', async ({ browser }) => {
+  const ctxAna = await browser.newContext()
+  const ctxRui = await browser.newContext()
+  const ana = await ctxAna.newPage()
+  const rui = await ctxRui.newPage()
+  await novaConta(ana, 'Ana')
+  const emailRui = await novaConta(rui, 'Rui')
+  // O Rui também tem dados no espaço pessoal: conta a escolha, não o espaço vazio.
+  await rui.evaluate(async (c) => window.__db!.criar('contas', { ...c, nome: 'Conta do Rui' }), CONTA)
+  await ana.evaluate(async (c) => window.__db!.criar('contas', { ...c, nome: 'Conta da Ana' }), CONTA)
+  const idEspacoAna = await ana.evaluate(() => window.__db!.obterEspacoAtual())
+  await ana.request.post(`/api/espacos/${idEspacoAna}/convites`, { data: { email: emailRui } })
+
+  await rui.goto('/partilha')
+  await rui.click('button:has-text("Aceitar")')
+  await expect(rui.locator('#partilha-espaco')).toHaveValue(String(idEspacoAna))
+  await expect
+    .poll(async () => (await (await rui.request.get('/api/conta')).json()).espacoAtual)
+    .toBe(idEspacoAna)
+
+  // Outro dispositivo (sem nada guardado): entra com email e password.
+  const ctxNovo = await browser.newContext()
+  const novo = await ctxNovo.newPage()
+  await novo.goto('/entrar')
+  await novo.fill('input[type="email"]', emailRui)
+  await novo.fill('input[type="password"]', 'password-de-teste')
+  await novo.click('form button[type="submit"]')
+  await novo.waitForURL('/')
+  await esperarDados(novo)
+  expect(await novo.evaluate(async () => (await window.__db!.listar('contas')).map((c) => c.nome))).toEqual(['Conta da Ana'])
+
+  await ctxAna.close()
+  await ctxRui.close()
+  await ctxNovo.close()
+})
+
 test('um convite só serve para o email convidado', async ({ browser }) => {
   const ctxAna = await browser.newContext()
   const ctxEva = await browser.newContext()
