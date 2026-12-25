@@ -1,3 +1,15 @@
+# [0.124.0](https://github.com/derson26/personal_management/compare/v0.123.0...v0.124.0) (2026-12-25)
+
+
+### Bug Fixes
+
+* abrir o espaço partilhado ao entrar noutro dispositivo ([#157](https://github.com/derson26/personal_management/issues/157)) ([645db41](https://github.com/derson26/personal_management/commit/645db41347772bf7d3dc407f58e0b02c04683b5f))
+
+
+### Features
+
+* spinner e resultado nos depósitos e levantamentos ([#156](https://github.com/derson26/personal_management/issues/156)) ([fb94bfc](https://github.com/derson26/personal_management/commit/fb94bfc60057c7b3f5f67c62b9f65121b10c67a5))
+
 # [0.123.0](https://github.com/derson26/personal_management/compare/v0.122.0...v0.123.0) (2026-12-24)
 
 
