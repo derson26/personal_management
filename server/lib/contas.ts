@@ -272,6 +272,24 @@ export async function listarEspacos(idUtilizador: number): Promise<EspacoResumo[
   return rows.map((l) => ({ id: Number(l.id), nome: String(l.nome), papel: l.papel as Papel, versao: Number(l.versao) }))
 }
 
+/** Último espaço escolhido pela conta (em qualquer dispositivo), se ainda for membro dele. */
+export async function espacoAtualDaConta(idUtilizador: number): Promise<number | null> {
+  const db = await bd()
+  const { rows } = await db.consulta(
+    `SELECT m.id_espaco FROM utilizadores u JOIN membros m ON m.id_utilizador = u.id AND m.id_espaco = u.id_espaco_atual
+      WHERE u.id = $1`,
+    [idUtilizador],
+  )
+  return rows[0] ? Number(rows[0].id_espaco) : null
+}
+
+/** Guarda o espaço escolhido, para os outros dispositivos da conta abrirem nele. */
+export async function guardarEspacoAtual(idUtilizador: number, idEspaco: number): Promise<void> {
+  await exigirMembro(idEspaco, idUtilizador)
+  const db = await bd()
+  await db.consulta('UPDATE utilizadores SET id_espaco_atual = $1 WHERE id = $2', [idEspaco, idUtilizador])
+}
+
 /** Papel do utilizador no espaço (ou null se não for membro). */
 export async function papelNoEspaco(idEspaco: number, idUtilizador: number): Promise<Papel | null> {
   const db = await bd()
