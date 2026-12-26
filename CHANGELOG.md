@@ -1,3 +1,10 @@
+# [1.1.0](https://github.com/derson26/personal_management/compare/v1.0.0...v1.1.0) (2026-12-26)
+
+
+### Features
+
+* notificações push e mensagens de voz ([#161](https://github.com/derson26/personal_management/issues/161)) ([fc14ff1](https://github.com/derson26/personal_management/commit/fc14ff13f7280b3eaa540b45f9b0e22e40dd6c22))
+
 # [1.0.0](https://github.com/derson26/personal_management/compare/v0.126.0...v1.0.0) (2026-12-26)
 
 
