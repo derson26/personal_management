@@ -1,3 +1,10 @@
+# [1.4.0](https://github.com/derson26/personal_management/compare/v1.3.0...v1.4.0) (2026-12-26)
+
+
+### Features
+
+* ficha técnica na Informação, só para administradores ([#165](https://github.com/derson26/personal_management/issues/165)) ([8917857](https://github.com/derson26/personal_management/commit/8917857a6ae5494d93b8358f9189d03c30f8f3fe))
+
 # [1.3.0](https://github.com/derson26/personal_management/compare/v1.2.0...v1.3.0) (2026-12-26)
 
 
