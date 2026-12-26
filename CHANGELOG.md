@@ -1,3 +1,10 @@
+# [0.126.0](https://github.com/derson26/personal_management/compare/v0.125.0...v0.126.0) (2026-12-26)
+
+
+### Features
+
+* bola de cor nos lembretes e texto do Pendente alinhado ([#159](https://github.com/derson26/personal_management/issues/159)) ([dc11ec8](https://github.com/derson26/personal_management/commit/dc11ec8a1acc454a2353d07ebbcb715e0cb685c7))
+
 # [0.125.0](https://github.com/derson26/personal_management/compare/v0.124.0...v0.125.0) (2026-12-26)
 
 
