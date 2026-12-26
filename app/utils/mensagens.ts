@@ -7,6 +7,8 @@ export type MensagemConversa = {
   minha: boolean
   texto: string
   apagada: boolean
+  /** Mensagem de voz (o som está em `/api/mensagens/audio/<id>`). */
+  audio: { duracaoMs: number } | null
   lida: boolean
   destinatarios: number
   criadaEm: string
@@ -21,6 +23,23 @@ export type ConversaAberta = {
 
 export const MAX_TEXTO_MENSAGEM = 2000
 export const MENSAGENS_POR_PAGINA = 50
+export const MAX_DURACAO_AUDIO_MS = 2 * 60 * 1000
+
+/** «1:05» */
+export function formatarDuracao(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000))
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
+
+/** Envia uma mensagem de voz a contas (ids) ou, só admin, a `'todos'`. */
+export function enviarVoz(para: number[] | 'todos', som: Blob, duracaoMs: number): Promise<{ enviadas: number }> {
+  return $fetch('/api/mensagens/voz', {
+    method: 'POST',
+    query: { para: para === 'todos' ? para : para.join(','), duracao: duracaoMs },
+    headers: { 'content-type': 'application/octet-stream' },
+    body: som,
+  })
+}
 
 /** «Admin - Ana Costa» para os administradores; o nome para as outras contas. */
 export function nomeContacto(c: ContactoMensagens): string {
@@ -30,7 +49,8 @@ export function nomeContacto(c: ContactoMensagens): string {
 /** O que se mostra na lista das conversas: o fim da conversa numa linha. */
 export function resumoMensagem(m: MensagemConversa): string {
   if (m.apagada) return t(m.minha ? 'mensagens.apagadaPorTi' : 'mensagens.apagada')
-  return m.minha ? t('mensagens.tu', { texto: m.texto }) : m.texto
+  const texto = m.audio ? t('mensagens.voz', { duracao: formatarDuracao(m.audio.duracaoMs) }) : m.texto
+  return m.minha ? t('mensagens.tu', { texto }) : texto
 }
 
 /** Dia local de uma data ISO (`AAAA-MM-DD`), para separar as mensagens por dia. */

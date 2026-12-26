@@ -90,6 +90,87 @@ test('user e admin trocam mensagens e apagam-nas para si ou para todos', async (
   await contextoAdmin.close()
 })
 
+test('mensagens de voz: gravar, ouvir, cancelar e enviar a várias pessoas', async ({ browser }) => {
+  const contextoAdmin = await browser.newContext({ permissions: ['microphone'] })
+  const admin = await contextoAdmin.newPage()
+  await entrarComoAdmin(admin)
+  const contextoUser = await browser.newContext({ permissions: ['microphone'] })
+  const user = await contextoUser.newPage()
+  const email = emailUnico('voz')
+  const nome = `Vera ${email.split('@')[0]}`
+  await novaConta(user, nome, email)
+
+  await user.goto('/mensagens')
+  // Cancelar não envia nada.
+  await user.getByTestId('voz-gravar').click()
+  await expect(user.getByTestId('voz-tempo')).toContainText('0:01')
+  await user.getByTestId('voz-cancelar').click()
+  await expect(user.getByTestId('voz-gravar')).toBeVisible()
+  await expect(user.getByTestId('mensagem-voz')).toHaveCount(0)
+
+  await user.getByTestId('voz-gravar').click()
+  await expect(user.getByTestId('voz-tempo')).toContainText('0:02')
+  if (process.env.CAPTURAS) await user.screenshot({ path: `${process.env.CAPTURAS}/${test.info().project.name}-gravar.png` })
+  await user.getByTestId('voz-enviar').click()
+  await expect(user.getByTestId('mensagem-voz')).toBeVisible()
+  await expect(user.getByTestId('mensagem-campo')).toBeVisible()
+
+  // Com texto escrito, o microfone dá lugar ao botão de enviar.
+  await user.getByTestId('mensagem-campo').fill('texto')
+  await expect(user.getByTestId('voz-gravar')).toHaveCount(0)
+  await user.getByTestId('mensagem-campo').fill('')
+
+  // O admin recebe-a e ouve-a até ao fim.
+  await admin.goto('/mensagens')
+  const conversa = admin.getByTestId('conversa').filter({ hasText: nome })
+  await expect(conversa).toContainText('Mensagem de voz (0:02)')
+  await conversa.click()
+  const voz = admin.getByTestId('mensagem-voz')
+  await voz.getByTestId('voz-ouvir').click()
+  await expect(voz).toHaveAttribute('data-tocando', '1')
+  if (process.env.CAPTURAS) await admin.screenshot({ path: `${process.env.CAPTURAS}/${test.info().project.name}-ouvir.png` })
+  await expect(voz).not.toHaveAttribute('data-tocando', '1', { timeout: 10_000 })
+  await expect(admin.getByTestId('voz-falhou')).toHaveCount(0)
+
+  // Por partes (o Safari exige-o) e nunca a quem não é da conversa.
+  const caminho = (await voz.locator('audio').getAttribute('src'))!
+  const parte = await admin.request.get(caminho, { headers: { range: 'bytes=0-1' } })
+  expect(parte.status()).toBe(206)
+  expect((await parte.body()).length).toBe(2)
+  expect(parte.headers()['content-range']).toMatch(/^bytes 0-1\/\d+$/)
+
+  // «Nova mensagem» também envia voz.
+  await admin.getByTestId('mensagens-voltar').or(admin.getByTestId('mensagem-nova')).filter({ visible: true }).first().click()
+  if (!(await admin.getByTestId('nova-mensagem').isVisible())) await admin.getByTestId('mensagem-nova').click()
+  await admin.fill('#nova-procurar', email)
+  await admin.getByTestId('nova-pessoa').locator('input').check()
+  await admin.getByTestId('nova-mensagem').getByTestId('voz-gravar').click()
+  await expect(admin.getByTestId('voz-tempo')).toContainText('0:01')
+  if (process.env.CAPTURAS) await admin.screenshot({ path: `${process.env.CAPTURAS}/${test.info().project.name}-nova-voz.png` })
+  await admin.getByTestId('nova-mensagem').getByTestId('voz-enviar').click()
+  await expect(admin.getByText('Mensagem enviada a 1 pessoa.')).toBeVisible()
+  await expect(user.getByTestId('mensagem-voz')).toHaveCount(2, { timeout: 15_000 })
+
+  // Apagar para todos: o som deixa de existir.
+  await user.getByTestId('mensagem').filter({ has: user.getByTestId('mensagem-voz') }).first().getByTestId('mensagem-opcoes').click()
+  await user.getByTestId('apagar-todos').click()
+  await expect(balao(user, 'Apagaste esta mensagem')).toBeVisible()
+  expect((await admin.request.get(caminho)).status()).toBe(404)
+  await contextoUser.close()
+  await contextoAdmin.close()
+})
+
+test('sem autorização para o microfone explica o que fazer', async ({ page }) => {
+  await novaConta(page)
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('x', 'NotAllowedError'))
+  })
+  await page.goto('/mensagens')
+  await page.getByTestId('voz-gravar').click()
+  await expect(page.getByText('Autoriza o microfone no browser para gravar.')).toBeVisible()
+  await expect(page.getByTestId('voz-gravar')).toBeVisible()
+})
+
 test('o admin escreve às pessoas escolhidas ou a todos e apaga em todas as conversas', async ({ browser }) => {
   const contextoAdmin = await browser.newContext()
   const admin = await contextoAdmin.newPage()

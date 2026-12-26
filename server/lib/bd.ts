@@ -10,7 +10,15 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { Pool } from 'pg'
-import { cifrarDados, contextoMensagem, decifrarDados, impressaoAtual } from './cifra-dados'
+import {
+  cifrarDados,
+  contextoAudio,
+  contextoConfig,
+  contextoMensagem,
+  decifrarDados,
+  impressaoAtual,
+  type ContextoCifra,
+} from './cifra-dados'
 
 export type Linha = Record<string, unknown>
 export type Consulta = (sql: string, params?: unknown[]) => Promise<{ rows: Linha[] }>
@@ -274,6 +282,34 @@ async function prepararSchema(bd: ExecutorPg): Promise<void> {
   await bd.consulta('CREATE INDEX IF NOT EXISTS mensagens_destinatario ON mensagens (id_destinatario, id_remetente, id)')
   await bd.consulta('CREATE INDEX IF NOT EXISTS mensagens_por_ler ON mensagens (id_destinatario) WHERE lida_em IS NULL')
   await bd.consulta('CREATE INDEX IF NOT EXISTS mensagens_difusao ON mensagens (id_difusao) WHERE id_difusao IS NOT NULL')
+  // Som das mensagens de voz, cifrado: um por envio, partilhado pelos destinatários.
+  await bd.consulta(`
+    CREATE TABLE IF NOT EXISTS mensagens_audio (
+      id UUID PRIMARY KEY,
+      id_remetente BIGINT NOT NULL REFERENCES utilizadores(id) ON DELETE CASCADE,
+      dados BYTEA NOT NULL,
+      tipo TEXT NOT NULL,
+      duracao_ms INTEGER NOT NULL,
+      criado_em TIMESTAMPTZ NOT NULL DEFAULT now()
+    )`)
+  await bd.consulta(
+    'ALTER TABLE mensagens ADD COLUMN IF NOT EXISTS id_audio UUID REFERENCES mensagens_audio(id) ON DELETE SET NULL',
+  )
+  await bd.consulta('CREATE INDEX IF NOT EXISTS mensagens_audio_remetente ON mensagens_audio (id_remetente)')
+  await bd.consulta('CREATE INDEX IF NOT EXISTS mensagens_id_audio ON mensagens (id_audio) WHERE id_audio IS NOT NULL')
+  // Notificações push (`notificacoes.ts`): um dispositivo por sessão, apagado com ela.
+  await bd.consulta(`
+    CREATE TABLE IF NOT EXISTS subscricoes_push (
+      endpoint TEXT PRIMARY KEY,
+      id_sessao BIGINT NOT NULL REFERENCES sessoes(id) ON DELETE CASCADE,
+      p256dh TEXT NOT NULL,
+      auth TEXT NOT NULL,
+      lingua TEXT NOT NULL DEFAULT 'pt',
+      criado_em TIMESTAMPTZ NOT NULL DEFAULT now()
+    )`)
+  await bd.consulta('CREATE INDEX IF NOT EXISTS subscricoes_push_sessao ON subscricoes_push (id_sessao)')
+  // Valores do próprio servidor (ex.: chaves das notificações), cifrados.
+  await bd.consulta('CREATE TABLE IF NOT EXISTS config_servidor (chave TEXT PRIMARY KEY, valor BYTEA NOT NULL)')
   // Primeiro(s) admin(s): os emails em PM_ADMIN_EMAILS passam a admin ao arrancar.
   const admins = emailsAdmin()
   if (admins.length) {
@@ -326,6 +362,29 @@ export async function cifrarDadosPendentes(bd: ExecutorPg): Promise<number> {
       n++
     } catch (erro) {
       console.error(`[cifra] não foi possível cifrar a mensagem ${String(m.id)}:`, (erro as Error).message)
+    }
+  }
+  // Sons das mensagens de voz e valores do servidor (um de cada vez: os sons podem ser grandes).
+  const outros: { tabela: string; id: string; coluna: string; contexto: (id: string) => ContextoCifra }[] = [
+    { tabela: 'mensagens_audio', id: 'id', coluna: 'dados', contexto: contextoAudio },
+    { tabela: 'config_servidor', id: 'chave', coluna: 'valor', contexto: contextoConfig },
+  ]
+  for (const { tabela, id, coluna, contexto } of outros) {
+    const { rows } = await bd.consulta(
+      `SELECT ${id} AS id FROM ${tabela} WHERE ${pendente.replaceAll('dados', coluna)}`,
+      params,
+    )
+    for (const linha of rows) {
+      const chave = String(linha.id)
+      try {
+        const { rows: r } = await bd.consulta(`SELECT ${coluna} AS dados FROM ${tabela} WHERE ${id} = $1`, [chave])
+        if (!r[0]) continue
+        const claro = decifrarDados(new Uint8Array(r[0].dados as Uint8Array), contexto(chave))
+        await bd.consulta(`UPDATE ${tabela} SET ${coluna} = $1 WHERE ${id} = $2`, [cifrarDados(claro, contexto(chave)), chave])
+        n++
+      } catch (erro) {
+        console.error(`[cifra] não foi possível cifrar ${tabela} ${chave}:`, (erro as Error).message)
+      }
     }
   }
   if (n) console.info(`[cifra] ${n} registo(s) cifrado(s) com a chave atual.`)

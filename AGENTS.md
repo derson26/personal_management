@@ -159,7 +159,8 @@ into `main`.
   - `server/` - API:
     - `server/lib/bd.ts` - Postgres (`DATABASE_URL`) ou PGlite em `.data/pglite`; cria
       as tabelas `utilizadores`, `sessoes`, `espacos`, `membros`, `convites`,
-      `espacos_backups`, `mensagens`.
+      `espacos_backups`, `mensagens`, `mensagens_audio`,
+      `subscricoes_push`, `config_servidor`.
       **Ligações que caem** (o Neon fecha as paradas): o pool tem `pool.on('error')`
       (sem ele o processo caía e o Render respondia 502), `idleTimeoutMillis` curto e
       `keepAlive`; `executorSobrePool` repete uma vez as consultas e as transações que
@@ -1119,6 +1120,34 @@ into `main`.
   a página atualiza a cada 5 s, com a app à vista. Só marca como lidas as que
   apareceram na conversa aberta («Vista»). Precisa de internet (não vai para o OPFS).
   Testes `mensagens.spec.ts` (unit e e2e).
+- **Mensagens de voz** (`GravadorVoz.vue` + `useGravador`, na conversa e em «Nova
+  mensagem»; `MensagemVoz.vue` toca uma de cada vez): sem texto escrito, o botão de
+  enviar é o do microfone (`voz-gravar`); a gravar, Apagar (`voz-cancelar`) e Enviar
+  (`voz-enviar`), no máximo 2 min / 3 MB; se o envio falhar, a gravação não se perde.
+  `POST /api/mensagens/voz?para=…&duracao=…` recebe o som em bruto (limite próprio em
+  `server/middleware/tamanho.ts`); o tipo é visto pelos bytes (`tipoDeAudio` em
+  `server/lib/audio.ts`: MP4, WebM ou Ogg), nunca pelo cliente. Tabela
+  `mensagens_audio` (cifrada, contexto `contextoAudio`): **um som por envio**, partilhado
+  pelas cópias (`mensagens.id_audio`; `texto` fica vazio) e apagado quando mais nenhuma
+  mensagem o usa (`limparAudio`). Um user pode ter no máximo 50 MB guardados (409).
+  `GET /api/mensagens/audio/<id da mensagem>` responde por partes (`Range`, exigido
+  pelo Safari) só a quem vê a mensagem. A duração vem da BD (o WebM não a traz). A
+  `Permissions-Policy` autoriza o microfone à própria app.
+- **Notificações push** (`server/lib/notificacoes.ts`, pacote `web-push`; API
+  `server/api/notificacoes/*`; `useNotificacoes`, `notificacoes.client.ts`,
+  `public/push-sw.js` carregado pelo service worker com `workbox.importScripts`): avisam
+  de uma mensagem nova com a app fechada. O aviso diz **só quem escreveu**, nunca o
+  texto, na língua do dispositivo; tocar nele abre a conversa e abrir a conversa
+  fecha-o. Ligam-se por dispositivo: faixa no topo de `/mensagens`
+  (`notificacoes-faixa`, dispensável) e cartão em `/conta` (`notificacoes-cartao`),
+  ambos `NotificacoesPush.vue`. No iPhone/iPad só com a app instalada no ecrã principal.
+  Tabela `subscricoes_push`, uma por **sessão** e apagada com ela; só se aceitam
+  endereços dos serviços dos browsers (`SERVICOS_PUSH`, senão o servidor chamaria
+  qualquer endereço); 404/410 apaga a subscrição. As chaves VAPID são geradas na
+  primeira utilização e guardadas cifradas em `config_servidor` (não há variável de
+  ambiente). O envio não atrasa nem falha a mensagem; os testes trocam-no com
+  `definirEnvioPush`. Não há service worker em desenvolvimento, por isso só se
+  experimentam com `npm run build && npm run preview`.
 - **Encriptação em repouso** (`server/lib/cifra-dados.ts`): os dados dos espaços
   (`espacos.dados`) e os backups (`espacos_backups.dados`) são guardados no
   Postgres cifrados com **AES-256-GCM** (formato `PMC1` + impressão da chave + IV +

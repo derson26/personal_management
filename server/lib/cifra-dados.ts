@@ -65,6 +65,10 @@ export type ContextoCifra = number | string
 /** Contexto do texto de uma mensagem: não abre noutra conversa nem com outro autor. */
 export const contextoMensagem = (remetente: number, destinatario: number): string =>
   `mensagem:${remetente}:${destinatario}`
+/** Contexto do som de uma mensagem de voz (partilhado pelas cópias de um envio a várias pessoas). */
+export const contextoAudio = (id: string): string => `audio:${id}`
+/** Contexto de um valor de `config_servidor`. */
+export const contextoConfig = (chave: string): string => `config:${chave}`
 
 const aad = (contexto: ContextoCifra) =>
   Buffer.from(typeof contexto === 'number' ? `espaco:${contexto}` : contexto)

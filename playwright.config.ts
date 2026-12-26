@@ -10,6 +10,8 @@ export default defineConfig({
   reporter: [['list']],
   use: {
     baseURL: 'http://localhost:3000',
+    // Microfone simulado (um apito), para gravar mensagens de voz.
+    launchOptions: { args: ['--use-fake-device-for-media-stream'] },
   },
   projects: [
     { name: 'mobile', use: { viewport: { width: 375, height: 667 } } },

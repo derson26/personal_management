@@ -1,0 +1,174 @@
+/**
+ * Notificações push (Web Push): avisam da mensagem nova mesmo com a app fechada.
+ *
+ * - Cada dispositivo que as ativa guarda aqui a sua subscrição, ligada à **sessão**:
+ *   terminar a sessão (ou mudar a password) apaga-a, e o dispositivo deixa de receber.
+ * - As chaves VAPID (que identificam este servidor perante o Google/Apple/Mozilla) são
+ *   geradas na primeira utilização e guardadas em `config_servidor`, cifradas.
+ * - O aviso diz só quem escreveu, nunca o texto: aparece no ecrã bloqueado.
+ */
+import { generateVAPIDKeys, sendNotification, type PushSubscription } from 'web-push'
+import { bd } from './bd'
+import { cifrarDados, contextoConfig, decifrarDados } from './cifra-dados'
+import { ErroHttp } from './erros'
+
+const CHAVE_VAPID = 'vapid'
+/** Envios em simultâneo (uma mensagem pode ir para todas as contas). */
+const EM_PARALELO = 10
+const MAX_POR_CONTA = 20
+
+/**
+ * Serviços de push dos browsers. O endereço vem do cliente e o servidor faz-lhe um
+ * pedido: sem esta lista, serviria para o pôr a chamar endereços internos.
+ */
+const SERVICOS_PUSH = [
+  /^fcm\.googleapis\.com$/,
+  /^([\w-]+\.)*push\.apple\.com$/,
+  /^([\w-]+\.)*push\.services\.mozilla\.com$/,
+  /^([\w-]+\.)*notify\.windows\.com$/,
+]
+
+type ChavesVapid = { publicKey: string; privateKey: string }
+export type Aviso = { titulo: string; corpo: string; url: string; etiqueta: string }
+export type EnvioPush = (subscricao: PushSubscription, aviso: Aviso, vapid: ChavesVapid) => Promise<void>
+
+/** Identificação exigida pelos serviços de push: o endereço da app. */
+function assuntoVapid(): string {
+  const url = process.env.PM_URL_APP ?? ''
+  return url.startsWith('https://') ? url : 'https://github.com/derson26/personal_management'
+}
+
+const enviarPorOmissao: EnvioPush = async (subscricao, aviso, vapid) => {
+  await sendNotification(subscricao, JSON.stringify(aviso), {
+    vapidDetails: { subject: assuntoVapid(), ...vapid },
+    TTL: 24 * 60 * 60,
+    urgency: 'high',
+    timeout: 10_000,
+  })
+}
+let enviar = enviarPorOmissao
+
+/** Os testes trocam o envio (sem argumento, repõe o verdadeiro). */
+export function definirEnvioPush(fn?: EnvioPush): void {
+  enviar = fn ?? enviarPorOmissao
+}
+
+export async function chavesVapid(): Promise<ChavesVapid> {
+  const db = await bd()
+  const ler = async () =>
+    (await db.consulta('SELECT valor FROM config_servidor WHERE chave = $1', [CHAVE_VAPID])).rows[0]?.valor
+  let valor = await ler()
+  if (!valor) {
+    const novas = Buffer.from(JSON.stringify(generateVAPIDKeys()))
+    // Se dois pedidos chegarem ao mesmo tempo, fica o primeiro par e ambos o usam.
+    await db.consulta('INSERT INTO config_servidor (chave, valor) VALUES ($1, $2) ON CONFLICT (chave) DO NOTHING', [
+      CHAVE_VAPID,
+      cifrarDados(new Uint8Array(novas), contextoConfig(CHAVE_VAPID)),
+    ])
+    valor = await ler()
+  }
+  const claro = decifrarDados(new Uint8Array(valor as Uint8Array), contextoConfig(CHAVE_VAPID))
+  return JSON.parse(Buffer.from(claro).toString('utf8')) as ChavesVapid
+}
+
+function validarSubscricao(bruta: unknown): PushSubscription {
+  const s = (bruta ?? {}) as { endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown } }
+  const { endpoint } = s
+  const p256dh = s.keys?.p256dh
+  const auth = s.keys?.auth
+  const invalida = () => new ErroHttp(400, 'Não foi possível ativar as notificações neste dispositivo.')
+  if (typeof endpoint !== 'string' || endpoint.length > 1000) throw invalida()
+  if (typeof p256dh !== 'string' || Buffer.from(p256dh, 'base64url').length !== 65) throw invalida()
+  if (typeof auth !== 'string' || Buffer.from(auth, 'base64url').length !== 16) throw invalida()
+  let url: URL
+  try {
+    url = new URL(endpoint)
+  } catch {
+    throw invalida()
+  }
+  if (url.protocol !== 'https:' || url.port || url.username || !SERVICOS_PUSH.some((r) => r.test(url.hostname))) {
+    throw invalida()
+  }
+  return { endpoint: url.href, keys: { p256dh, auth } }
+}
+
+const LINGUAS = ['pt', 'en', 'fr', 'de'] as const
+type Lingua = (typeof LINGUAS)[number]
+
+/** Guarda (ou passa para esta sessão) a subscrição do dispositivo. */
+export async function ativarNotificacoes(idSessao: number, bruta: unknown, lingua: unknown): Promise<void> {
+  const { endpoint, keys } = validarSubscricao(bruta)
+  const db = await bd()
+  await db.transacao(async (consulta) => {
+    // Uma só subscrição por sessão: o browser troca de endereço de vez em quando.
+    await consulta('DELETE FROM subscricoes_push WHERE id_sessao = $1 AND endpoint <> $2', [idSessao, endpoint])
+    await consulta(
+      `INSERT INTO subscricoes_push (endpoint, id_sessao, p256dh, auth, lingua) VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (endpoint) DO UPDATE
+         SET id_sessao = EXCLUDED.id_sessao, p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth, lingua = EXCLUDED.lingua`,
+      [endpoint, idSessao, keys.p256dh, keys.auth, LINGUAS.find((l) => l === lingua) ?? 'pt'],
+    )
+  })
+}
+
+export async function desativarNotificacoes(idSessao: number): Promise<void> {
+  const db = await bd()
+  await db.consulta('DELETE FROM subscricoes_push WHERE id_sessao = $1', [idSessao])
+}
+
+const TEXTOS: Record<Lingua, { texto: string; voz: string }> = {
+  pt: { texto: 'Enviou-te uma mensagem.', voz: 'Enviou-te uma mensagem de voz.' },
+  en: { texto: 'Sent you a message.', voz: 'Sent you a voice message.' },
+  fr: { texto: 'T’a envoyé un message.', voz: 'T’a envoyé un message vocal.' },
+  de: { texto: 'Hat dir eine Nachricht gesendet.', voz: 'Hat dir eine Sprachnachricht gesendet.' },
+}
+
+/** Avisa os dispositivos de `destinatarios` de uma mensagem nova. Nunca falha: só regista. */
+export async function notificarMensagem(
+  remetente: { id: number; nome: string; papel: string },
+  destinatarios: number[],
+  tipo: 'texto' | 'voz',
+): Promise<void> {
+  try {
+    const db = await bd()
+    const { rows } = await db.consulta(
+      `SELECT endpoint, p256dh, auth, lingua FROM (
+         SELECT p.*, row_number() OVER (PARTITION BY s.id_utilizador ORDER BY s.visto_em DESC) AS ordem
+           FROM subscricoes_push p
+           JOIN sessoes s ON s.id = p.id_sessao
+           JOIN utilizadores u ON u.id = s.id_utilizador
+          WHERE s.id_utilizador = ANY($1::bigint[]) AND s.expira_em > now() AND NOT u.password_temporaria
+       ) x WHERE ordem <= ${MAX_POR_CONTA}`,
+      [destinatarios],
+    )
+    if (!rows.length) return
+    const vapid = await chavesVapid()
+    const titulo = remetente.papel === 'admin' ? `Admin - ${remetente.nome}` : remetente.nome
+    for (let i = 0; i < rows.length; i += EM_PARALELO) {
+      await Promise.all(
+        rows.slice(i, i + EM_PARALELO).map(async (l) => {
+          const endpoint = String(l.endpoint)
+          const aviso: Aviso = {
+            titulo,
+            corpo: TEXTOS[l.lingua as Lingua]?.[tipo] ?? TEXTOS.pt[tipo],
+            url: `/mensagens?com=${remetente.id}`,
+            etiqueta: `mensagens-${remetente.id}`,
+          }
+          try {
+            await enviar({ endpoint, keys: { p256dh: String(l.p256dh), auth: String(l.auth) } }, aviso, vapid)
+          } catch (erro) {
+            const { statusCode, message } = erro as { statusCode?: number; message?: string }
+            // 404/410: o dispositivo desinstalou a app ou retirou a autorização.
+            if (statusCode === 404 || statusCode === 410) {
+              await db.consulta('DELETE FROM subscricoes_push WHERE endpoint = $1', [endpoint])
+            } else {
+              console.error(`[push] falhou um aviso (${statusCode ?? 'rede'}):`, message)
+            }
+          }
+        }),
+      )
+    }
+  } catch (erro) {
+    console.error('[push] não foi possível avisar:', (erro as Error).message)
+  }
+}
