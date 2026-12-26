@@ -213,6 +213,15 @@ into `main`.
   service worker só precacheia `png`, por isso não pesam na instalação (offline
   as imagens do guia não aparecem).
 
+- **Ficha Técnica** (`/ficha-tecnica`, `app/pages/ficha-tecnica.vue`; botão
+  `botao-ficha-tecnica` no topo da Informação): **só para admins** (`ehAdmin` no
+  botão, `SO_ADMIN` em `entrar.global.ts`). Um cartão por cenário (`ficha-<id>`:
+  interface, PWA, offline, servidor, dados, segurança, …) com a descrição (i18n
+  `ficha.<id>.titulo`/`.texto`) e as tecnologias, de `app/utils/ficha-tecnica.ts`; a
+  versão principal vem do `package.json`. É conteúdo estático, sem segredos (está no
+  JavaScript da app). Atualizar ao trocar ou acrescentar uma tecnologia. Teste
+  `ficha-tecnica.spec.ts` (unit e e2e).
+
 ## Convenções de dados (frontend <-> BD)
 
 - **Dinheiro**: a BD guarda cêntimos em `INTEGER`; o frontend mostra € e usa
