@@ -1,3 +1,10 @@
+# [0.125.0](https://github.com/derson26/personal_management/compare/v0.124.0...v0.125.0) (2026-12-26)
+
+
+### Features
+
+* dois badges no Lembrete e botões Ver/Inserir fixos ([#158](https://github.com/derson26/personal_management/issues/158)) ([49b0e53](https://github.com/derson26/personal_management/commit/49b0e53f965404daf208d0d75a87d3bce0421d5e))
+
 # [0.124.0](https://github.com/derson26/personal_management/compare/v0.123.0...v0.124.0) (2026-12-25)
 
 
