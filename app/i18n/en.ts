@@ -1027,6 +1027,8 @@ export const en: Record<ChaveMensagem, string> = {
   'contas.semTaxaCambio': 'no exchange rate',
   'nav.lembrete': 'Reminder',
   'nav.lembretesPendentes': '{n} reminder in the active plan | {n} reminders in the active plan',
+  'nav.lembretesPassados': '{n} reminder past its date | {n} reminders past their date',
+  'nav.lembretesPorVir': '{n} upcoming reminder | {n} upcoming reminders',
   'lembretes.titulo': 'Expense reminders',
   'lembretes.descricao': 'Fixed expenses with a set date. They do not change balances.',
   'lembretes.novo': 'New reminder',

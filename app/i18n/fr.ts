@@ -1053,6 +1053,8 @@ export const fr: Record<ChaveMensagem, string> = {
   'contas.semTaxaCambio': 'sans taux de change',
   'nav.lembrete': 'Rappel',
   'nav.lembretesPendentes': '{n} rappel dans le plan actif | {n} rappels dans le plan actif',
+  'nav.lembretesPassados': '{n} rappel dont la date est passée | {n} rappels dont la date est passée',
+  'nav.lembretesPorVir': '{n} rappel à venir | {n} rappels à venir',
   'lembretes.titulo': 'Rappels de dépenses',
   'lembretes.descricao': 'Dépenses fixes à date prévue. Elles ne modifient pas les soldes.',
   'lembretes.novo': 'Nouveau rappel',

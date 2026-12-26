@@ -317,6 +317,11 @@ code {
   line-height: 1;
 }
 
+/* Lembretes que já passaram da data. */
+.menu__badge--passados {
+  background: #15803d;
+}
+
 /* Desafios não têm Inserir: lugar vazio, para o «Ver» ficar alinhado com os outros. */
 .menu__inserir--vazio {
   visibility: hidden;
@@ -1990,10 +1995,6 @@ optgroup {
 
 .lembrete__quando--passou {
   opacity: 0.7;
-}
-
-.lembrete--edicao {
-  outline: 2px solid var(--primaria);
 }
 
 /* Tabela com bordas em cada célula (resumo por categoria e conversão). */
