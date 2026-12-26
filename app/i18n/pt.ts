@@ -1075,6 +1075,8 @@ export const pt = {
   'lembretes.pesquisar': 'Pesquisar',
   'lembretes.pesquisaPlaceholder': 'Descrição ou subtipo',
   'lembretes.porVir': 'Por vir',
+  'lembretes.bolaPassou': 'Já passou da data',
+  'lembretes.bolaPorVir': 'Ainda não passou da data',
   'lembretes.passados': 'Já passaram',
   'lembretes.semResultados': 'Nenhum lembrete com estes filtros.',
   'lembretes.limparFiltros': 'Limpar filtros',

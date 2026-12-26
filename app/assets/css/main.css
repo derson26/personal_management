@@ -8,6 +8,7 @@
   --primaria: #6366f1;
   --primaria-forte: #4f46e5;
   --ok: #22c55e;
+  --ok-forte: #15803d;
   --erro: #ef4444;
   --aviso: #f59e0b;
   --borda: #35415c;
@@ -300,6 +301,16 @@ code {
   width: 100%;
 }
 
+/* «Lembrete» e «Pendente»: ícone e texto à esquerda, badges à direita (centrados na
+   vertical), para os dois botões ficarem alinhados. */
+.menu__seccao-extra .menu__inserir {
+  justify-content: flex-start;
+}
+
+.menu__seccao-extra .menu__inserir > :not(.menu__badge) + .menu__badge {
+  margin-left: auto;
+}
+
 /* N.º de lembretes ou de pendentes (badge nos botões «Lembrete» e «Pendente»). */
 .menu__badge {
   display: inline-flex;
@@ -319,7 +330,7 @@ code {
 
 /* Lembretes que já passaram da data. */
 .menu__badge--passados {
-  background: #15803d;
+  background: var(--ok-forte);
 }
 
 /* Desafios não têm Inserir: lugar vazio, para o «Ver» ficar alinhado com os outros. */
