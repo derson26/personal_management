@@ -1,3 +1,10 @@
+## [1.1.1](https://github.com/derson26/personal_management/compare/v1.1.0...v1.1.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* caminhos do menu corretos na página Informação ([#162](https://github.com/derson26/personal_management/issues/162)) ([2eb6c4a](https://github.com/derson26/personal_management/commit/2eb6c4a7e881bb0e9659da3fbf8ec93689320846))
+
 # [1.1.0](https://github.com/derson26/personal_management/compare/v1.0.0...v1.1.0) (2026-12-26)
 
 
