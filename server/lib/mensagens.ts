@@ -13,12 +13,18 @@
  * todas as conversas do envio. Uma mensagem escondida pelos dois sai da BD.
  *
  * O texto é guardado cifrado (`cifra-dados.ts`), como os dados dos espaços.
+ *
+ * Mensagens de voz: o som fica em `mensagens_audio`, uma vez por envio (as cópias de
+ * um envio a várias pessoas apontam para o mesmo), e é apagado quando mais nenhuma
+ * mensagem o usa.
  */
 import { randomUUID } from 'node:crypto'
-import { bd, type Linha } from './bd'
-import { cifrarDados, contextoMensagem, decifrarDados } from './cifra-dados'
+import { validarAudio } from './audio'
+import { bd, type Consulta, type Linha } from './bd'
+import { cifrarDados, contextoAudio, contextoMensagem, decifrarDados } from './cifra-dados'
 import type { Utilizador } from './contas'
 import { ErroHttp } from './erros'
+import { notificarMensagem } from './notificacoes'
 
 export const MAX_TEXTO_MENSAGEM = 2000
 export const MENSAGENS_POR_PAGINA = 50
@@ -28,7 +34,10 @@ const MAX_POR_MINUTO = 20
 /** Linhas por INSERT num envio a muitas pessoas. */
 const LOTE = 200
 
-type Eu = Pick<Utilizador, 'id' | 'papel'>
+/** Espaço que as mensagens de voz de um user podem ocupar (as que ainda existem). */
+const MAX_AUDIO_POR_CONTA = 50 * 1024 * 1024
+
+type Eu = Pick<Utilizador, 'id' | 'papel' | 'nome'>
 export type Contacto = { id: number; nome: string; admin: boolean; email?: string }
 export type Mensagem = {
   id: number
@@ -36,6 +45,8 @@ export type Mensagem = {
   /** Vazio se foi apagada para todos. */
   texto: string
   apagada: boolean
+  /** Mensagem de voz (o som pede-se em `/api/mensagens/audio/<id>`). */
+  audio: { duracaoMs: number } | null
   /** Só para quem enviou: o destinatário já a viu. */
   lida: boolean
   /** Só para quem enviou: a quantas pessoas foi enviada (1 = só a esta). */
@@ -76,6 +87,7 @@ function paraMensagem(l: Linha, eu: Eu): Mensagem {
             contextoMensagem(Number(l.id_remetente), Number(l.id_destinatario)),
           ),
         ).toString('utf8'),
+    audio: !apagada && l.duracao_ms != null ? { duracaoMs: Number(l.duracao_ms) } : null,
     lida: minha && l.lida_em != null,
     destinatarios: minha ? Number(l.destinatarios ?? 1) : 1,
     criadaEm: iso(l.criada_em),
@@ -119,9 +131,10 @@ export async function listarConversas(eu: Eu): Promise<Conversa[]> {
        SELECT id_remetente AS outro, COUNT(*) AS n FROM mensagens WHERE ${NAO_LIDA} GROUP BY id_remetente
      )
      SELECT c.id AS id_contacto, c.nome, c.email, c.papel, u.id, u.id_remetente, u.id_destinatario,
-            u.texto, u.lida_em, u.criada_em, COALESCE(p.n, 0) AS nao_lidas
+            u.texto, u.lida_em, u.criada_em, a.duracao_ms, COALESCE(p.n, 0) AS nao_lidas
        FROM utilizadores c
        LEFT JOIN ultimas u ON u.outro = c.id
+       LEFT JOIN mensagens_audio a ON a.id = u.id_audio
        LEFT JOIN por_ler p ON p.outro = c.id
       WHERE c.id <> $1 AND (u.id IS NOT NULL OR ($2 AND c.papel = 'admin'))
       ORDER BY u.id DESC NULLS LAST, lower(c.nome), c.id`,
@@ -147,7 +160,8 @@ export async function lerConversa(
   const conta = contas[0]
   const podeEnviar = !!conta && outro !== eu.id && (eu.papel === 'admin' || conta.papel === 'admin')
   const { rows } = await db.consulta(
-    `SELECT m.*, (SELECT COUNT(*) FROM mensagens d WHERE d.id_difusao = m.id_difusao) AS difundidas
+    `SELECT m.*, (SELECT COUNT(*) FROM mensagens d WHERE d.id_difusao = m.id_difusao) AS difundidas,
+            (SELECT duracao_ms FROM mensagens_audio a WHERE a.id = m.id_audio) AS duracao_ms
        FROM mensagens m
       WHERE ${VISIVEL}
         AND ((id_remetente = $1 AND id_destinatario = $2) OR (id_remetente = $2 AND id_destinatario = $1))
@@ -182,6 +196,26 @@ export async function enviarMensagem(eu: Eu, para: unknown, textoBruto: unknown)
   const texto = typeof textoBruto === 'string' ? textoBruto.trim() : ''
   if (!texto) throw new ErroHttp(400, 'Escreve a mensagem.')
   if (texto.length > MAX_TEXTO_MENSAGEM) throw new ErroHttp(400, 'A mensagem é demasiado comprida.')
+  return entregar(eu, para, texto)
+}
+
+/** Envia uma mensagem de voz a `para` (as mesmas regras de `enviarMensagem`). */
+export async function enviarVoz(
+  eu: Eu,
+  para: unknown,
+  bytes: Uint8Array | undefined,
+  duracao: unknown,
+): Promise<{ enviadas: number }> {
+  const { tipo, duracaoMs } = validarAudio(bytes, duracao)
+  return entregar(eu, para, '', { bytes: bytes!, tipo, duracaoMs })
+}
+
+async function entregar(
+  eu: Eu,
+  para: unknown,
+  texto: string,
+  audio?: { bytes: Uint8Array; tipo: string; duracaoMs: number },
+): Promise<{ enviadas: number }> {
   const admin = eu.papel === 'admin'
   if (para === 'todos' && !admin) throw new ErroHttp(403, 'Só podes enviar mensagens ao administrador.')
   const ids = para === 'todos' ? [] : [...new Set((Array.isArray(para) ? para : [para]).map(Number))]
@@ -190,7 +224,7 @@ export async function enviarMensagem(eu: Eu, para: unknown, textoBruto: unknown)
   }
 
   const db = await bd()
-  return db.transacao(async (consulta) => {
+  const destinatarios = await db.transacao(async (consulta) => {
     const { rows } =
       para === 'todos'
         ? await consulta('SELECT id, papel FROM utilizadores WHERE id <> $1 ORDER BY id', [eu.id])
@@ -207,19 +241,68 @@ export async function enviarMensagem(eu: Eu, para: unknown, textoBruto: unknown)
       if (Number(recentes[0]?.n ?? 0) + rows.length > MAX_POR_MINUTO) {
         throw new ErroHttp(429, 'Estás a enviar mensagens demasiado depressa. Espera um pouco.')
       }
+      if (audio) {
+        const { rows: uso } = await consulta(
+          'SELECT COALESCE(SUM(length(dados)), 0) AS total FROM mensagens_audio WHERE id_remetente = $1',
+          [eu.id],
+        )
+        if (Number(uso[0]?.total ?? 0) + audio.bytes.length > MAX_AUDIO_POR_CONTA) {
+          throw new ErroHttp(409, 'Já tens muitas mensagens de voz guardadas. Apaga algumas para todos e tenta de novo.')
+        }
+      }
     }
     const difusao = rows.length > 1 ? randomUUID() : null
     const bytes = new Uint8Array(Buffer.from(texto, 'utf8'))
+    const idAudio = audio ? randomUUID() : null
+    if (audio && idAudio) {
+      await consulta('INSERT INTO mensagens_audio (id, id_remetente, dados, tipo, duracao_ms) VALUES ($1, $2, $3, $4, $5)', [
+        idAudio,
+        eu.id,
+        cifrarDados(audio.bytes, contextoAudio(idAudio)),
+        audio.tipo,
+        audio.duracaoMs,
+      ])
+    }
     for (let i = 0; i < rows.length; i += LOTE) {
       const lote = rows.slice(i, i + LOTE).map((l) => Number(l.id))
       await consulta(
-        `INSERT INTO mensagens (id_remetente, id_difusao, id_destinatario, texto)
-         VALUES ${lote.map((_, n) => `($1, $2, $${n * 2 + 3}, $${n * 2 + 4})`).join(', ')}`,
-        [eu.id, difusao, ...lote.flatMap((id) => [id, cifrarDados(bytes, contextoMensagem(eu.id, id))])],
+        `INSERT INTO mensagens (id_remetente, id_difusao, id_audio, id_destinatario, texto)
+         VALUES ${lote.map((_, n) => `($1, $2, $3, $${n * 2 + 4}, $${n * 2 + 5})`).join(', ')}`,
+        [eu.id, difusao, idAudio, ...lote.flatMap((id) => [id, cifrarDados(bytes, contextoMensagem(eu.id, id))])],
       )
     }
-    return { enviadas: rows.length }
+    return rows.map((l) => Number(l.id))
   })
+  // Sem esperar: a mensagem já está gravada e o aviso não a pode atrasar nem falhar.
+  void notificarMensagem(eu, destinatarios, audio ? 'voz' : 'texto')
+  return { enviadas: destinatarios.length }
+}
+
+/** Som de uma mensagem de voz que `eu` ainda vê. */
+export async function lerAudio(eu: Eu, idMensagem: unknown): Promise<{ bytes: Uint8Array; tipo: string }> {
+  const id = Number(idMensagem)
+  if (!Number.isSafeInteger(id) || id <= 0) throw new ErroHttp(404, 'Mensagem não encontrada.')
+  const db = await bd()
+  const { rows } = await db.consulta(
+    `SELECT id, dados, tipo FROM mensagens_audio
+      WHERE id = (SELECT m.id_audio FROM mensagens m WHERE m.id = $2 AND ${VISIVEL})`,
+    [eu.id, id],
+  )
+  const audio = rows[0]
+  if (!audio) throw new ErroHttp(404, 'Mensagem não encontrada.')
+  return {
+    bytes: decifrarDados(new Uint8Array(audio.dados as Uint8Array), contextoAudio(String(audio.id))),
+    tipo: String(audio.tipo),
+  }
+}
+
+/** Apaga o som se já nenhuma mensagem o usa. */
+async function limparAudio(consulta: Consulta, idAudio: unknown): Promise<void> {
+  if (!idAudio) return
+  await consulta(
+    'DELETE FROM mensagens_audio WHERE id = $1 AND NOT EXISTS (SELECT 1 FROM mensagens WHERE id_audio = $1)',
+    [idAudio],
+  )
 }
 
 /** Apaga uma mensagem: `mim`, `todos` ou `difusao` (ver o topo do ficheiro). */
@@ -237,15 +320,21 @@ export async function apagarMensagem(eu: Eu, idMensagem: unknown, modo: unknown)
       const [minhaColuna, outraColuna] = minha
         ? ['oculta_remetente', 'oculta_destinatario']
         : ['oculta_destinatario', 'oculta_remetente']
-      if (m[outraColuna] === true) await consulta('DELETE FROM mensagens WHERE id = $1', [id])
-      else await consulta(`UPDATE mensagens SET ${minhaColuna} = true WHERE id = $1`, [id])
+      if (m[outraColuna] === true) {
+        await consulta('DELETE FROM mensagens WHERE id = $1', [id])
+        await limparAudio(consulta, m.id_audio)
+      } else await consulta(`UPDATE mensagens SET ${minhaColuna} = true WHERE id = $1`, [id])
       return
     }
     if (!minha) throw new ErroHttp(403, 'Só quem enviou a mensagem a pode apagar para todos.')
     if (modo === 'difusao' && m.id_difusao) {
-      await consulta('UPDATE mensagens SET texto = NULL WHERE id_difusao = $1 AND id_remetente = $2', [m.id_difusao, eu.id])
+      await consulta('UPDATE mensagens SET texto = NULL, id_audio = NULL WHERE id_difusao = $1 AND id_remetente = $2', [
+        m.id_difusao,
+        eu.id,
+      ])
     } else {
-      await consulta('UPDATE mensagens SET texto = NULL WHERE id = $1', [id])
+      await consulta('UPDATE mensagens SET texto = NULL, id_audio = NULL WHERE id = $1', [id])
     }
+    await limparAudio(consulta, m.id_audio)
   })
 }

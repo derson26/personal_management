@@ -8,7 +8,7 @@ import type { ChaveMensagem } from '~/i18n'
 export type GuiaItem = {
   /** Chave do item em «Como utilizar». */
   passo: ChaveMensagem
-  id: 'login' | 'contas' | 'plano' | 'rendimentos' | 'gastos' | 'desafio'
+  id: 'login' | 'contas' | 'plano' | 'rendimentos' | 'gastos' | 'desafio' | 'mensagens'
   /** Número de passos (e de imagens). */
   total: number
 }
@@ -20,6 +20,7 @@ export const GUIA: GuiaItem[] = [
   { passo: 'informacao.passo4', id: 'rendimentos', total: 2 },
   { passo: 'informacao.passo5', id: 'gastos', total: 3 },
   { passo: 'informacao.passo6', id: 'desafio', total: 3 },
+  { passo: 'informacao.passo7', id: 'mensagens', total: 4 },
 ]
 
 export const tituloGuia = (item: GuiaItem) => `informacao.guia.${item.id}.titulo` as ChaveMensagem

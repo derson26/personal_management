@@ -4,10 +4,10 @@ import { expect, test } from '@playwright/test'
 test('Informação: cada item de «Como utilizar» abre o passo a passo com imagens', async ({ page }) => {
   await page.goto('/informacao')
   const lista = page.getByTestId('como-utilizar')
-  await expect(lista.locator('> li')).toHaveCount(6)
-  await expect(lista.getByRole('button', { name: /Ver passo a passo/ })).toHaveCount(6)
+  await expect(lista.locator('> li')).toHaveCount(7)
+  await expect(lista.getByRole('button', { name: /Ver passo a passo/ })).toHaveCount(7)
 
-  for (const [id, total] of [['login', 3], ['contas', 3], ['plano', 2], ['rendimentos', 2], ['gastos', 3], ['desafio', 3]] as const) {
+  for (const [id, total] of [['login', 3], ['contas', 3], ['plano', 2], ['rendimentos', 2], ['gastos', 3], ['desafio', 3], ['mensagens', 4]] as const) {
     await page.getByTestId(`ver-passos-${id}`).click()
     const guia = page.getByTestId('guia-passos')
     await expect(guia).toBeVisible()

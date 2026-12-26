@@ -46,7 +46,14 @@ async function abrirInserir(page: Page) {
   if ((await inserir.getAttribute('aria-expanded')) !== 'true') await inserir.click()
 }
 
-test('guia: capturas dos passos', async ({ page }) => {
+test('guia: capturas dos passos', async ({ page, browser }) => {
+  // O administrador com quem a Ana fala (email de PM_ADMIN_EMAILS no playwright.config.ts).
+  const outro = await browser.newContext()
+  await outro.request.post('/api/conta/registar', {
+    data: { email: 'admin-e2e@teste.pt', password: 'password-de-teste', nome: 'Carla Santos', dispositivo: 'Guia' },
+  })
+  await outro.close()
+
   // Sem a barra do Nuxt DevTools (só existe em desenvolvimento).
   await page.addInitScript(() => {
     document.addEventListener('DOMContentLoaded', () => {
@@ -189,4 +196,33 @@ test('guia: capturas dos passos', async ({ page }) => {
   await expect(emAndamento).toBeVisible()
   await realcar(emAndamento)
   await capturar(page, 'desafio-3')
+
+  // 7. Falar com o administrador.
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  await realcar(page.getByTestId('topo-mensagens'))
+  await capturar(page, 'mensagens-1')
+  await page.goto('/mensagens')
+  await page.getByTestId('mensagem-campo').fill('Bom dia! Como partilho o meu espaço?')
+  await realcar(page.getByTestId('mensagem-enviar'))
+  await capturar(page, 'mensagens-2')
+  await page.getByTestId('mensagem-enviar').click()
+  await expect(page.getByTestId('mensagem')).toHaveCount(1)
+  await page.context().grantPermissions(['microphone'])
+  await page.getByTestId('voz-gravar').click()
+  await expect(page.getByTestId('voz-tempo')).toContainText('0:03')
+  await realcar(page.getByTestId('voz-enviar'))
+  await capturar(page, 'mensagens-3')
+  await page.getByTestId('voz-enviar').click()
+  await expect(page.getByTestId('mensagem-voz')).toBeVisible()
+  // Em desenvolvimento não há service worker: simula-se só o suporte do browser, para a
+  // app mostrar o convite das notificações como em produção.
+  await page.addInitScript(() => {
+    Object.defineProperty(Notification, 'permission', { get: () => 'default' })
+    Object.defineProperty(navigator.serviceWorker, 'ready', { get: () => Promise.resolve({}) })
+  })
+  await page.goto('/mensagens')
+  await expect(page.getByTestId('mensagem-voz')).toBeVisible()
+  await realcar(page.getByTestId('notificacoes-ativar'))
+  await capturar(page, 'mensagens-4')
 })

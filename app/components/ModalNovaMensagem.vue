@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { filtrarContactos, MAX_TEXTO_MENSAGEM, nomeContacto, type ContactoMensagens } from '~/utils/mensagens'
+import { podeGravar, type Gravacao } from '~/composables/useGravador'
+import { enviarVoz, filtrarContactos, MAX_TEXTO_MENSAGEM, nomeContacto, type ContactoMensagens } from '~/utils/mensagens'
 
 /** «Nova mensagem» (só admin): escreve a todos os utilizadores ou às pessoas escolhidas. */
 const emit = defineEmits<{ enviada: [resultado: { enviadas: number; id: number | null }]; fechar: [] }>()
@@ -12,6 +13,8 @@ const procura = ref('')
 const texto = ref('')
 const erro = ref('')
 const aEnviar = ref(false)
+const comMicrofone = podeGravar()
+const aGravar = ref(false)
 
 const visiveis = computed(() => filtrarContactos(contactos.value ?? [], procura.value))
 const total = computed(() => (modo.value === 'todos' ? (contactos.value?.length ?? 0) : escolhidos.value.length))
@@ -24,18 +27,27 @@ onMounted(async () => {
   }
 })
 
+const destino = () => (modo.value === 'todos' ? ('todos' as const) : [...escolhidos.value])
+
 async function enviar() {
-  if (aEnviar.value || !total.value || !texto.value.trim()) return
+  if (aEnviar.value || aGravar.value || !total.value || !texto.value.trim()) return
+  await concluir(() =>
+    $fetch<{ enviadas: number }>('/api/mensagens', { method: 'POST', body: { para: destino(), texto: texto.value } }),
+  )
+}
+
+const enviarGravacao = ({ som, duracaoMs }: Gravacao) => concluir(() => enviarVoz(destino(), som, duracaoMs))
+
+async function concluir(pedido: () => Promise<{ enviadas: number }>): Promise<boolean> {
   erro.value = ''
   aEnviar.value = true
   try {
-    const { enviadas } = await $fetch<{ enviadas: number }>('/api/mensagens', {
-      method: 'POST',
-      body: { para: modo.value === 'todos' ? 'todos' : escolhidos.value, texto: texto.value },
-    })
+    const { enviadas } = await pedido()
     emit('enviada', { enviadas, id: modo.value === 'alguns' && escolhidos.value.length === 1 ? escolhidos.value[0]! : null })
+    return true
   } catch (e) {
     erro.value = mensagemDeErro(e)
+    return false
   } finally {
     aEnviar.value = false
   }
@@ -87,11 +99,14 @@ onBeforeUnmount(() => document.removeEventListener('keydown', aoTeclar))
           </ul>
         </template>
 
-        <div class="campo">
+        <div v-show="!aGravar" class="campo">
           <label for="nova-texto">{{ t('mensagens.mensagem') }}</label>
           <textarea id="nova-texto" v-model="texto" rows="4" :maxlength="MAX_TEXTO_MENSAGEM" />
         </div>
-        <div class="acoes">
+        <div v-if="comMicrofone && (aGravar || !texto.trim())" class="voz-nova">
+          <GravadorVoz :enviar="enviarGravacao" :desativado="!total" com-texto @ativo="aGravar = $event" @erro="erro = $event" />
+        </div>
+        <div v-show="!aGravar" class="acoes">
           <button class="btn btn--primario" type="submit" :disabled="aEnviar || !total || !texto.trim()" data-testid="nova-enviar">
             {{ aEnviar ? t('mensagens.aEnviar') : total ? t('mensagens.enviarA', { n: total }) : t('mensagens.enviar') }}
           </button>
@@ -103,6 +118,10 @@ onBeforeUnmount(() => document.removeEventListener('keydown', aoTeclar))
 </template>
 
 <style scoped>
+.voz-nova {
+  margin-bottom: var(--espaco-3);
+}
+
 .modal--nova {
   max-width: 30rem;
 }

@@ -25,6 +25,12 @@ export const MAPA_ERROS: Record<string, ChaveMensagem> = {
   'Mensagem não encontrada.': 'erros.mensagemNaoEncontrada',
   'Conversa não encontrada.': 'erros.conversaNaoEncontrada',
   'Só quem enviou a mensagem a pode apagar para todos.': 'erros.mensagemSoRemetente',
+  'Não foi possível ativar as notificações neste dispositivo.': 'erros.notificacoesAtivar',
+  'Autoriza o microfone no browser para gravar.': 'erros.microfoneAutorizar',
+  'Não foi possível usar o microfone.': 'erros.microfone',
+  'A mensagem de voz é demasiado comprida.': 'erros.vozComprida',
+  'A mensagem de voz é inválida.': 'erros.vozInvalida',
+  'Já tens muitas mensagens de voz guardadas. Apaga algumas para todos e tenta de novo.': 'erros.vozEspaco',
   'Escolhe o plano do lembrete.': 'erros.lembretePlano',
   'Indica a data do lembrete.': 'erros.lembreteData',
   'Este registo tem dados associados. Apaga primeiro os registos que dependem dele.':

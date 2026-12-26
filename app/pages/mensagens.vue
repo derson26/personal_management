@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { podeGravar, type Gravacao } from '~/composables/useGravador'
 import {
   diaLocal,
+  enviarVoz,
   MAX_TEXTO_MENSAGEM,
   MENSAGENS_POR_PAGINA,
   nomeContacto,
@@ -35,6 +37,8 @@ const sucesso = ref('')
 const novaAberta = ref(false)
 const aApagar = ref<MensagemConversa | null>(null)
 const aEnviar = ref(false)
+const aGravar = ref(false)
+const comMicrofone = podeGravar()
 const listaRef = ref<HTMLElement | null>(null)
 
 /** Texto por enviar em cada conversa (não se perde ao mudar de conversa). */
@@ -65,6 +69,7 @@ async function carregarConversa(): Promise<void> {
   conversa.value = nova
   const ultima = nova.mensagens.at(-1)
   if (noFim && ultima?.id !== ultimaAntes) await irParaOFim()
+  if (document.visibilityState === 'visible') void fecharAvisos(id)
   await marcarLidas(id, nova)
 }
 
@@ -119,6 +124,7 @@ async function atualizar(): Promise<void> {
 watch(com, () => {
   pedido++
   conversa.value = null
+  aGravar.value = false
   limite.value = MENSAGENS_POR_PAGINA
   erro.value = ''
   if (com.value) sucesso.value = ''
@@ -160,11 +166,24 @@ async function enviar(): Promise<void> {
   aEnviar.value = false
   if (!enviado) return
   rascunhos[id] = ''
+  await mostrarEnviada()
+}
+
+async function mostrarEnviada(): Promise<void> {
   await tentar(async () => {
     await carregarConversa()
     await irParaOFim()
     await carregarConversas()
   })
+}
+
+async function enviarGravacao({ som, duracaoMs }: Gravacao): Promise<boolean> {
+  const id = com.value
+  if (!id) return false
+  erro.value = ''
+  if (!(await tentar(() => enviarVoz([id], som, duracaoMs)))) return false
+  await mostrarEnviada()
+  return true
 }
 
 /** Com teclado físico, Enter envia e Shift+Enter muda de linha; no telemóvel, Enter muda de linha. */
@@ -212,6 +231,7 @@ function mudaDeDia(indice: number): boolean {
     <Avisos v-if="erro || sucesso" :erro="erro" :sucesso="sucesso" />
 
     <div class="messenger" :class="{ 'messenger--aberta': com }" data-testid="messenger">
+      <NotificacoesPush faixa class="messenger__faixa" />
       <section class="messenger__conversas" :aria-label="t('mensagens.titulo')">
         <header class="messenger__topo">
           <h1>{{ t('mensagens.titulo') }}</h1>
@@ -276,7 +296,8 @@ function mudaDeDia(indice: number): boolean {
                 <p v-if="mudaDeDia(i)" class="messenger__dia">{{ dia(m.criadaEm) }}</p>
                 <div class="mensagem" :class="{ 'mensagem--minha': m.minha, 'mensagem--apagada': m.apagada }" data-testid="mensagem">
                   <div class="mensagem__balao">
-                    <p class="mensagem__texto" data-testid="mensagem-texto">{{ m.apagada ? resumoMensagem(m) : m.texto }}</p>
+                    <MensagemVoz v-if="m.audio" :id="m.id" :duracao-ms="m.audio.duracaoMs" />
+                    <p v-else class="mensagem__texto" data-testid="mensagem-texto">{{ m.apagada ? resumoMensagem(m) : m.texto }}</p>
                     <small class="mensagem__rodape">
                       <time :datetime="m.criadaEm">{{ hora(m.criadaEm) }}</time>
                       <template v-if="m.minha && !m.apagada">
@@ -306,6 +327,7 @@ function mudaDeDia(indice: number): boolean {
           </p>
           <form v-else-if="conversa" class="messenger__escrever" @submit.prevent="enviar">
             <textarea
+              v-show="!aGravar"
               v-model="texto"
               rows="2"
               :maxlength="MAX_TEXTO_MENSAGEM"
@@ -314,7 +336,17 @@ function mudaDeDia(indice: number): boolean {
               data-testid="mensagem-campo"
               @keydown="aoTeclar"
             />
+            <!-- Sem texto escrito, o botão é o do microfone (também enquanto grava). -->
+            <GravadorVoz
+              v-if="comMicrofone && (aGravar || !texto.trim())"
+              :key="com"
+              :enviar="enviarGravacao"
+              :desativado="!online"
+              @ativo="aGravar = $event"
+              @erro="erro = $event"
+            />
             <button
+              v-else
               class="btn btn--primario"
               type="submit"
               :disabled="aEnviar || !online || !texto.trim()"
@@ -340,6 +372,7 @@ function mudaDeDia(indice: number): boolean {
 .messenger {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   height: calc(100dvh - var(--altura-topo) - env(safe-area-inset-top, 0px) - 2 * var(--espaco-4) - 2px);
   min-height: 20rem;
   margin-bottom: calc(var(--espaco-4) - 3rem);
@@ -349,8 +382,13 @@ function mudaDeDia(indice: number): boolean {
   overflow: hidden;
 }
 
+.messenger__faixa {
+  grid-column: 1 / -1;
+}
+
 .messenger__conversas,
 .messenger__conversa {
+  grid-row: 2;
   display: flex;
   flex-direction: column;
   min-width: 0;

@@ -70,12 +70,12 @@ export default defineNuxtConfig({
           'Content-Security-Policy':
             "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; " +
             "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; " +
-            "img-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; " +
+            "img-src 'self' data:; media-src 'self'; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; " +
             "manifest-src 'self'; font-src 'self' data:",
           'X-Content-Type-Options': 'nosniff',
           'X-Frame-Options': 'DENY',
           'Referrer-Policy': 'no-referrer',
-          'Permissions-Policy': 'camera=(self), geolocation=(), microphone=()',
+          'Permissions-Policy': 'camera=(self), geolocation=(), microphone=(self)',
           // O browser confirma sempre com o servidor (ETag) antes de usar a cópia
           // em cache: sem isto, o index.html/sw.js antigos podiam continuar a ser
           // servidos da cache depois de um deploy (o aviso «Atualizar» aparecia,
@@ -143,6 +143,8 @@ export default defineNuxtConfig({
     workbox: {
       // SPA: navegações offline servem o index.html precacheado.
       navigateFallback: '/',
+      // Notificações push (`public/push-sw.js`): recebe e abre os avisos.
+      importScripts: ['/push-sw.js'],
       globPatterns: ['**/*.{js,css,html,png,svg,ico,json,webmanifest,wasm}'],
     },
     devOptions: {

@@ -10,6 +10,9 @@ export default defineConfig({
   reporter: [['list']],
   use: {
     baseURL: 'http://localhost:3000',
+    // Microfone simulado (um apito), para gravar mensagens de voz; o Chromium headless
+    // reduzido do CI não tem a janela de autorização, por isso também é simulada.
+    launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] },
   },
   projects: [
     { name: 'mobile', use: { viewport: { width: 375, height: 667 } } },

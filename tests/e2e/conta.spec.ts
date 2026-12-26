@@ -16,9 +16,9 @@ test('sem sessão, o menu mostra só o idioma e a Informação, que tem o botão
   for (const escondido of ['Painel', 'Finanças', 'Atualizar']) {
     await expect(menu.getByText(escondido, { exact: true })).toHaveCount(0)
   }
-  // A secção "O que é" explica a ordem de utilização (6 passos, a começar pelo login).
+  // A secção "O que é" explica a ordem de utilização (7 passos, a começar pelo login).
   const passos = page.getByTestId('como-utilizar').locator('li')
-  await expect(passos).toHaveCount(6)
+  await expect(passos).toHaveCount(7)
   await expect(passos.first()).toContainText('Criar o login')
   await page.click('.topo__botao') // fecha o menu
   await page.getByTestId('botao-login').click()

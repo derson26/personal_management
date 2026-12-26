@@ -270,6 +270,8 @@ async function terminarSessao() {
     </div>
   </section>
 
+  <NotificacoesPush />
+
   <section class="cartao">
     <h2>{{ t('conta.dispositivos') }}</h2>
     <p class="fraco">{{ t('conta.dispositivosDescricao') }}</p>
