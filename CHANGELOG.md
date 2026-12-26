@@ -1,3 +1,10 @@
+# [1.2.0](https://github.com/derson26/personal_management/compare/v1.1.1...v1.2.0) (2026-12-26)
+
+
+### Features
+
+* chamadas de voz nas mensagens ([#163](https://github.com/derson26/personal_management/issues/163)) ([9060f50](https://github.com/derson26/personal_management/commit/9060f5074b4baa4d27bcc55934096b9e60a33f51))
+
 ## [1.1.1](https://github.com/derson26/personal_management/compare/v1.1.0...v1.1.1) (2026-12-26)
 
 
