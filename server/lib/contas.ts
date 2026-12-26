@@ -34,7 +34,7 @@ export type Utilizador = {
   passwordTemporaria: boolean
 }
 export type Papel = 'dono' | 'membro'
-export type EspacoResumo = { id: number; nome: string; papel: Papel; versao: number }
+export type EspacoResumo = { id: number; nome: string; papel: Papel; versao: number; dono: string }
 export type Sessao = {
   id: number
   dispositivo: string
@@ -255,21 +255,23 @@ async function criarEspacoCom(consulta: Consulta, nome: string, dono: number): P
   return id
 }
 
-export async function criarEspaco(nomeBruto: unknown, dono: number): Promise<number> {
-  const nome = typeof nomeBruto === 'string' ? nomeBruto.trim() : ''
-  if (!nome) throw new ErroHttp(400, 'Indica o nome do espaço.')
-  const db = await bd()
-  return db.transacao((consulta) => criarEspacoCom(consulta, nome, dono))
-}
-
 export async function listarEspacos(idUtilizador: number): Promise<EspacoResumo[]> {
   const db = await bd()
   const { rows } = await db.consulta(
-    `SELECT e.id, e.nome, e.versao, m.papel FROM membros m JOIN espacos e ON e.id = m.id_espaco
+    `SELECT e.id, e.nome, e.versao, m.papel,
+            (SELECT COALESCE(NULLIF(u.nome, ''), u.email) FROM membros d JOIN utilizadores u ON u.id = d.id_utilizador
+              WHERE d.id_espaco = e.id AND d.papel = 'dono' ORDER BY u.id LIMIT 1) AS dono
+       FROM membros m JOIN espacos e ON e.id = m.id_espaco
       WHERE m.id_utilizador = $1 ORDER BY m.papel = 'dono' DESC, e.id`,
     [idUtilizador],
   )
-  return rows.map((l) => ({ id: Number(l.id), nome: String(l.nome), papel: l.papel as Papel, versao: Number(l.versao) }))
+  return rows.map((l) => ({
+    id: Number(l.id),
+    nome: String(l.nome),
+    papel: l.papel as Papel,
+    versao: Number(l.versao),
+    dono: String(l.dono ?? ''),
+  }))
 }
 
 /** Último espaço escolhido pela conta (em qualquer dispositivo), se ainda for membro dele. */
@@ -306,11 +308,4 @@ export async function exigirMembro(idEspaco: number, idUtilizador: number, exigi
   if (!papel) throw new ErroHttp(404, 'Espaço não encontrado.')
   if (exigirDono && papel !== 'dono') throw new ErroHttp(403, 'Só o dono do espaço pode fazer isto.')
   return papel
-}
-
-export async function renomearEspaco(idEspaco: number, nomeBruto: unknown): Promise<void> {
-  const nome = typeof nomeBruto === 'string' ? nomeBruto.trim().slice(0, 80) : ''
-  if (!nome) throw new ErroHttp(400, 'Indica o nome do espaço.')
-  const db = await bd()
-  await db.consulta('UPDATE espacos SET nome = $1 WHERE id = $2', [nome, idEspaco])
 }

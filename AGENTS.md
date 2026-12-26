@@ -21,7 +21,7 @@ into `main`.
 - `app/` - cliente.
   - `app/pages/` - rotas: `index` (painel), `entrar` (entrar/criar conta e importar
     dados antigos), `conta` (password, dispositivos, terminar sessão), `partilha`
-    (espaços, membros, convites), `backup` e, para
+    (pessoas com acesso e convites), `backup` e, para
     as secções com abas Ver/Inserir, um pai (`planos.vue`, `contas.vue`, `gastos.vue`,
     `rendimentos.vue`, `desafios.vue`) com `<NuxtPage />` + filhos `index.vue` (Ver) e
     `inserir.vue` (Inserir/Editar, aceita `?id=`).
@@ -1047,7 +1047,9 @@ into `main`.
   o servidor guarda só o SHA-256. Mudar a password termina as outras sessões.
   Limite de tentativas em `/api/conta/entrar` e `/api/conta/registar` (desligado
   em desenvolvimento).
-- **Espaço**: cada conta tem um espaço pessoal (é **dono**). Pode criar mais. Todas as
+- **Espaço**: cada conta tem **um** espaço pessoal (é **dono**), criado no registo; já não
+  se criam outros nem se muda o nome (os criados antes continuam acessíveis). Na
+  interface não se diz «espaço» mas «dados». Todas as
   tabelas (contas, planos, gastos, rendimentos, desafios, movimentos, posições)
   pertencem ao espaço.
 - **Papéis da conta (admin/user)**: coluna `utilizadores.papel` (`'admin'` ou
@@ -1075,6 +1077,12 @@ into `main`.
   edita tudo). Um convite só serve para o email convidado. O dono pode remover
   membros; um membro pode sair. **Só o dono** pode apagar/zerar dados e importar ou
   restaurar backups.
+- **Página Partilha** (`app/pages/partilha.vue`): convites recebidos (só se houver), pessoas
+  com acesso (o dono remove; o membro tem **Deixar de partilhar**, `partilha-sair`) e, para
+  o dono, convidar. A escolha dos dados (`#partilha-espaco`) só aparece com mais do que um
+  espaço em `espacosVisiveis` (`app/utils/espacos.ts`: os próprios nunca usados ficam
+  escondidos quando há partilhados); `rotuloEspaco` dá «Os meus dados»/«Dados de Ana»
+  (`dono` em `GET /api/conta`). Testes `espacos.spec.ts` e `partilha.spec.ts`.
 - **Espaço que abre ao entrar** (`espacoInicial` em `app/utils/espaco-inicial.ts`): o
   escolhido neste dispositivo (`localStorage`); senão, o último escolhido pela conta
   em qualquer dispositivo (`utilizadores.id_espaco_atual`, gravado por

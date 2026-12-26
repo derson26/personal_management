@@ -26,7 +26,8 @@ export type Utilizador = {
   passwordTemporaria?: boolean
 }
 export type Papel = 'dono' | 'membro'
-export type Espaco = { id: number; nome: string; papel: Papel; versao: number }
+/** `dono`: nome do dono (falta nas contas guardadas no dispositivo por versões antigas). */
+export type Espaco = { id: number; nome: string; papel: Papel; versao: number; dono?: string }
 export type ConvitePendente = { id: number; id_espaco: number; espaco: string; convidado_por: string }
 export type Conta = {
   utilizador: Utilizador

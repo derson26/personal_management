@@ -33,6 +33,9 @@ test('convidar, aceitar e editar um espaço partilhado', async ({ browser }) => 
       timeout: 20_000,
     })
     .toEqual(['Conta da Ana'])
+  // Os dados próprios do Rui estão vazios: não há escolha a fazer.
+  await expect(rui.getByTestId('partilha-sair')).toBeVisible()
+  await expect(rui.locator('#partilha-espaco')).toHaveCount(0)
 
   // O Rui escreve; a Ana vê a alteração sem recarregar (verificação periódica).
   await rui.evaluate(async (c) => window.__db!.criar('contas', { ...c, nome: 'Conta do Rui' }), CONTA)
@@ -82,6 +85,7 @@ test('o espaço partilhado abre ao entrar noutro dispositivo', async ({ browser 
   await rui.goto('/partilha')
   await rui.click('button:has-text("Aceitar")')
   await expect(rui.locator('#partilha-espaco')).toHaveValue(String(idEspacoAna))
+  await expect(rui.locator('#partilha-espaco option')).toHaveText(['Os meus dados', 'Dados de Ana'])
   await expect
     .poll(async () => (await (await rui.request.get('/api/conta')).json()).espacoAtual)
     .toBe(idEspacoAna)
@@ -100,6 +104,33 @@ test('o espaço partilhado abre ao entrar noutro dispositivo', async ({ browser 
   await ctxAna.close()
   await ctxRui.close()
   await ctxNovo.close()
+})
+
+test('deixar de partilhar volta aos dados próprios e não se criam espaços', async ({ browser }) => {
+  const ctxAna = await browser.newContext()
+  const ctxRui = await browser.newContext()
+  const ana = await ctxAna.newPage()
+  const rui = await ctxRui.newPage()
+  await novaConta(ana, 'Ana')
+  const emailRui = await novaConta(rui, 'Rui')
+  const idAna = await ana.evaluate(() => window.__db!.obterEspacoAtual())
+  const idRui = await rui.evaluate(() => window.__db!.obterEspacoAtual())
+  await ana.request.post(`/api/espacos/${idAna}/convites`, { data: { email: emailRui } })
+
+  await rui.goto('/partilha')
+  await rui.click('button:has-text("Aceitar")')
+  await rui.getByTestId('partilha-sair').click()
+  await rui.click('.modal button:has-text("Confirmar")')
+  await expect.poll(() => rui.evaluate(() => window.__db!.obterEspacoAtual())).toBe(idRui)
+  await expect(rui.locator('#partilha-email')).toBeVisible()
+  await expect(rui.getByTestId('partilha-sair')).toHaveCount(0)
+  expect((await rui.request.get(`/api/espacos/${idAna}/snapshot`)).status()).toBe(404)
+
+  await rui.request.post('/api/espacos', { data: { nome: 'Extra' } })
+  expect((await (await rui.request.get('/api/conta')).json()).espacos).toHaveLength(1)
+
+  await ctxAna.close()
+  await ctxRui.close()
 })
 
 test('um convite só serve para o email convidado', async ({ browser }) => {
