@@ -60,21 +60,28 @@ export const impressaoAtual = (): Buffer | null => chaves().atual?.impressao ?? 
 export const estaCifrado = (dados: Uint8Array): boolean =>
   dados.length >= CABECALHO && Buffer.from(dados.subarray(0, MAGICO.length)).equals(MAGICO)
 
-const aad = (idEspaco: number) => Buffer.from(`espaco:${idEspaco}`)
+/** A que pertencem os bytes: um espaço (o id) ou outro contexto (ex.: `contextoMensagem`). */
+export type ContextoCifra = number | string
+/** Contexto do texto de uma mensagem: não abre noutra conversa nem com outro autor. */
+export const contextoMensagem = (remetente: number, destinatario: number): string =>
+  `mensagem:${remetente}:${destinatario}`
 
-/** Cifra os bytes do espaço com a chave atual (em claro, se não houver chave). */
-export function cifrarDados(dados: Uint8Array, idEspaco: number): Uint8Array {
+const aad = (contexto: ContextoCifra) =>
+  Buffer.from(typeof contexto === 'number' ? `espaco:${contexto}` : contexto)
+
+/** Cifra os bytes (de um espaço ou de uma mensagem) com a chave atual (em claro, se não houver chave). */
+export function cifrarDados(dados: Uint8Array, contexto: ContextoCifra): Uint8Array {
   const chave = chaves().atual
   if (!chave) return dados
   const iv = randomBytes(TAM_IV)
   const cifra = createCipheriv('aes-256-gcm', chave.bytes, iv)
-  cifra.setAAD(aad(idEspaco))
+  cifra.setAAD(aad(contexto))
   const corpo = Buffer.concat([cifra.update(dados), cifra.final()])
   return new Uint8Array(Buffer.concat([MAGICO, chave.impressao, iv, cifra.getAuthTag(), corpo]))
 }
 
 /** Decifra (ou devolve tal como estão os dados ainda em claro). */
-export function decifrarDados(dados: Uint8Array, idEspaco: number): Uint8Array {
+export function decifrarDados(dados: Uint8Array, contexto: ContextoCifra): Uint8Array {
   if (!estaCifrado(dados)) return dados
   const b = Buffer.from(dados)
   let p = MAGICO.length
@@ -87,7 +94,7 @@ export function decifrarDados(dados: Uint8Array, idEspaco: number): Uint8Array {
   }
   try {
     const decifra = createDecipheriv('aes-256-gcm', chave.bytes, iv)
-    decifra.setAAD(aad(idEspaco))
+    decifra.setAAD(aad(contexto))
     decifra.setAuthTag(tag)
     return new Uint8Array(Buffer.concat([decifra.update(b.subarray(p)), decifra.final()]))
   } catch {

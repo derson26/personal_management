@@ -10,7 +10,7 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { Pool } from 'pg'
-import { cifrarDados, decifrarDados, impressaoAtual } from './cifra-dados'
+import { cifrarDados, contextoMensagem, decifrarDados, impressaoAtual } from './cifra-dados'
 
 export type Linha = Record<string, unknown>
 export type Consulta = (sql: string, params?: unknown[]) => Promise<{ rows: Linha[] }>
@@ -257,6 +257,23 @@ async function prepararSchema(bd: ExecutorPg): Promise<void> {
     `UPDATE sessoes SET sistema = dispositivo
       WHERE sistema = '' AND dispositivo IN ('Android', 'iPhone/iPad', 'Windows', 'Mac', 'Linux')`,
   )
+  // Messenger interno (`mensagens.ts`): `texto` cifrado, NULL quando apagado para todos.
+  await bd.consulta(`
+    CREATE TABLE IF NOT EXISTS mensagens (
+      id BIGSERIAL PRIMARY KEY,
+      id_remetente BIGINT NOT NULL REFERENCES utilizadores(id) ON DELETE CASCADE,
+      id_destinatario BIGINT NOT NULL REFERENCES utilizadores(id) ON DELETE CASCADE,
+      id_difusao UUID,
+      texto BYTEA,
+      oculta_remetente BOOLEAN NOT NULL DEFAULT false,
+      oculta_destinatario BOOLEAN NOT NULL DEFAULT false,
+      criada_em TIMESTAMPTZ NOT NULL DEFAULT now(),
+      lida_em TIMESTAMPTZ
+    )`)
+  await bd.consulta('CREATE INDEX IF NOT EXISTS mensagens_remetente ON mensagens (id_remetente, id_destinatario, id)')
+  await bd.consulta('CREATE INDEX IF NOT EXISTS mensagens_destinatario ON mensagens (id_destinatario, id_remetente, id)')
+  await bd.consulta('CREATE INDEX IF NOT EXISTS mensagens_por_ler ON mensagens (id_destinatario) WHERE lida_em IS NULL')
+  await bd.consulta('CREATE INDEX IF NOT EXISTS mensagens_difusao ON mensagens (id_difusao) WHERE id_difusao IS NOT NULL')
   // Primeiro(s) admin(s): os emails em PM_ADMIN_EMAILS passam a admin ao arrancar.
   const admins = emailsAdmin()
   if (admins.length) {
@@ -271,7 +288,7 @@ async function prepararSchema(bd: ExecutorPg): Promise<void> {
 
 /**
  * Com `PM_CHAVE_DADOS` definida, cifra os dados que ainda estão em claro (ou
- * cifrados com uma chave anterior) nos espaços e nos backups. Uma linha de cada
+ * cifrados com uma chave anterior) nos espaços, nos backups e nas mensagens. Uma linha de cada
  * vez; a versão do espaço não muda (o conteúdo é o mesmo). Uma linha que não se
  * consiga decifrar fica como está (e fica no registo do servidor).
  */
@@ -295,6 +312,20 @@ export async function cifrarDadosPendentes(bd: ExecutorPg): Promise<number> {
       } catch (erro) {
         console.error(`[cifra] não foi possível cifrar ${tabela} ${String(linha.id)}:`, (erro as Error).message)
       }
+    }
+  }
+  const { rows: mensagens } = await bd.consulta(
+    `SELECT id, id_remetente, id_destinatario, texto FROM mensagens WHERE ${pendente.replaceAll('dados', 'texto')}`,
+    params,
+  )
+  for (const m of mensagens) {
+    try {
+      const contexto = contextoMensagem(Number(m.id_remetente), Number(m.id_destinatario))
+      const cifrado = cifrarDados(decifrarDados(new Uint8Array(m.texto as Uint8Array), contexto), contexto)
+      await bd.consulta('UPDATE mensagens SET texto = $1 WHERE id = $2 AND texto IS NOT NULL', [cifrado, m.id])
+      n++
+    } catch (erro) {
+      console.error(`[cifra] não foi possível cifrar a mensagem ${String(m.id)}:`, (erro as Error).message)
     }
   }
   if (n) console.info(`[cifra] ${n} registo(s) cifrado(s) com a chave atual.`)

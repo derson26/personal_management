@@ -87,6 +87,12 @@ const avisos = computed(() => {
   return { n: lista.reduce((soma, a) => soma + a.n, 0), titulo: lista.map((a) => a.rotulo).join(' · ') }
 })
 
+/** Mensagens por ler (botão da barra superior e entrada do menu). */
+const { naoLidas } = useMensagensPorLer()
+const rotuloMensagens = computed(() =>
+  [t('nav.mensagens'), naoLidas.value ? t('nav.mensagensPorLer', { n: naoLidas.value }) : ''].filter(Boolean).join(': '),
+)
+
 const aberto = ref(false)
 watch(aberto, () => (hoje.value = dataHoje()))
 const topoRef = ref<HTMLElement | null>(null)
@@ -162,6 +168,19 @@ function escolherLingua(nova: Lingua) {
       <NuxtLink :to="comSessao ? '/' : '/informacao'" class="topo__marca">
         <strong>{{ t('marca.nome') }}</strong>
         <span>{{ t('marca.tagline') }}</span>
+      </NuxtLink>
+
+      <NuxtLink
+        v-if="comSessao"
+        to="/mensagens"
+        class="topo__mensagens"
+        :class="{ 'topo__mensagens--ativo': estaAtiva('/mensagens') }"
+        :aria-label="rotuloMensagens"
+        :title="rotuloMensagens"
+        data-testid="topo-mensagens"
+      >
+        <Icone nome="mensagem" />
+        <span v-if="naoLidas" class="menu__badge" data-testid="topo-mensagens-badge">{{ naoLidas > 99 ? '99+' : naoLidas }}</span>
       </NuxtLink>
 
       <button
@@ -322,6 +341,20 @@ function escolherLingua(nova: Lingua) {
           </template>
         </div>
 
+        <!-- Mensagens -->
+        <NuxtLink
+          to="/mensagens"
+          class="menu__link"
+          :class="{ 'menu__link--ativo': estaAtiva('/mensagens') }"
+          :aria-label="rotuloMensagens"
+          data-testid="menu-mensagens"
+          @click="fecharTudo"
+        >
+          <Icone nome="mensagem" />
+          <span>{{ t('nav.mensagens') }}</span>
+          <span v-if="naoLidas" class="menu__badge">{{ naoLidas > 99 ? '99+' : naoLidas }}</span>
+        </NuxtLink>
+
         <!-- Segurança (submenu) -->
         <button
           class="menu__link menu__link--botao"
@@ -391,6 +424,30 @@ function escolherLingua(nova: Lingua) {
 </template>
 
 <style scoped>
+/* Atalho das mensagens na barra superior, com o n.º por ler no canto. */
+.topo__mensagens {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: var(--espaco-2);
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--fundo-3);
+  color: var(--texto);
+}
+
+.topo__mensagens--ativo {
+  border-color: var(--primaria);
+}
+
+.topo__mensagens .menu__badge {
+  position: absolute;
+  top: calc(-1 * var(--espaco-2));
+  right: calc(-1 * var(--espaco-2));
+}
+
 /* Fundo escuro por trás do menu aberto: a página fica quase invisível e o menu
    em destaque. Fica abaixo da barra superior (z-index 30); clicar nele fecha o
    menu (clique fora do cabeçalho). */

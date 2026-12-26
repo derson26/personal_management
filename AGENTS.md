@@ -159,7 +159,7 @@ into `main`.
   - `server/` - API:
     - `server/lib/bd.ts` - Postgres (`DATABASE_URL`) ou PGlite em `.data/pglite`; cria
       as tabelas `utilizadores`, `sessoes`, `espacos`, `membros`, `convites`,
-      `espacos_backups`.
+      `espacos_backups`, `mensagens`.
       **Ligações que caem** (o Neon fecha as paradas): o pool tem `pool.on('error')`
       (sem ele o processo caía e o Render respondia 502), `idleTimeoutMillis` curto e
       `keepAlive`; `executorSobrePool` repete uma vez as consultas e as transações que
@@ -1096,6 +1096,29 @@ into `main`.
   dados viviam só no dispositivo (`pm.db`, possivelmente protegida com PIN v2/v3) e
   o espaço estiver vazio, `/entrar` oferece a importação (pede o PIN antigo).
   Depois fica arquivada em `pm.legado-importado.db`.
+- **Mensagens (Messenger interno)** (`/mensagens`, `app/pages/mensagens.vue`;
+  `server/lib/mensagens.ts`, API `server/api/mensagens/*`, tabela Postgres
+  `mensagens`; pertencem às **contas**, não aos espaços): conversas a dois. Um **admin**
+  escreve a qualquer conta — a uma, a várias ou a todas («Nova mensagem»,
+  `ModalNovaMensagem.vue`, `mensagem-nova`) —; um **user** só escreve a **admins** (o
+  servidor recusa o resto com 403 e não revela que contas existem; só os admins veem
+  emails). O user vê um contacto por admin, com o título **«Admin - Nome Apelido»**
+  (`nomeContacto` em `app/utils/mensagens.ts`, `conversa-titulo`); com um só admin a
+  conversa abre sozinha. Um envio a várias pessoas grava uma mensagem por destinatário,
+  ligadas por `id_difusao`: quem recebe só vê a sua conversa. Se o admin deixar de o
+  ser, a conversa fica só de leitura.
+  **Apagar** (`ModalApagarMensagem.vue`, botão «⋯» `mensagem-opcoes`): **para mim**
+  (`apagar-mim`, qualquer mensagem; `oculta_remetente`/`oculta_destinatario`; escondida
+  pelos dois, sai da BD), **para todos** (`apagar-todos`, só quem enviou; o texto fica
+  NULL e os dois veem «Mensagem apagada») e, num envio a várias pessoas, **nas N
+  conversas** (`apagar-difusao`). O texto (máx. 2000 caracteres) é guardado
+  **cifrado** como os espaços (contexto `contextoMensagem`, recifrado por
+  `cifrarDadosPendentes`). Um user envia no máximo 20 mensagens por minuto (429).
+  **Por ler**: badge no ícone da barra superior (`topo-mensagens-badge`) e na entrada
+  Mensagens do menu (`menu-mensagens`), por `useMensagensPorLer` (15 s, só no `NavApp`);
+  a página atualiza a cada 5 s, com a app à vista. Só marca como lidas as que
+  apareceram na conversa aberta («Vista»). Precisa de internet (não vai para o OPFS).
+  Testes `mensagens.spec.ts` (unit e e2e).
 - **Encriptação em repouso** (`server/lib/cifra-dados.ts`): os dados dos espaços
   (`espacos.dados`) e os backups (`espacos_backups.dados`) são guardados no
   Postgres cifrados com **AES-256-GCM** (formato `PMC1` + impressão da chave + IV +
