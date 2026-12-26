@@ -1272,4 +1272,12 @@ export const de: Record<ChaveMensagem, string> = {
   'erros.vozComprida': 'Die Sprachnachricht ist zu lang.',
   'erros.vozInvalida': 'Die Sprachnachricht ist ungültig.',
   'erros.vozEspaco': 'Du hast bereits viele Sprachnachrichten gespeichert. Lösche einige für alle und versuche es erneut.',
+  // Informação: mensagens
+  'informacao.passo7': '<strong>Mit dem Administrator sprechen</strong>, wann immer du möchtest: Unter <strong>Nachrichten</strong> schreibst du oder nimmst eine Sprachnachricht auf und kannst Benachrichtigungen für Antworten aktivieren.',
+  'informacao.guia.mensagens.titulo': 'Mit dem Administrator sprechen',
+  'informacao.guia.mensagens.1': 'Tippe oben auf der Seite auf das Symbol <strong>Nachrichten</strong> (auch im Menü). Die rote Zahl zeigt, wie viele ungelesen sind.',
+  'informacao.guia.mensagens.2': 'Schreibe deine Nachricht und tippe auf <strong>Senden</strong>. Zum Löschen tippe daneben auf <strong>⋯</strong>: nur für dich oder, wenn du sie gesendet hast, für alle.',
+  'informacao.guia.mensagens.3': 'Für eine <strong>Sprachnachricht</strong> tippe auf das Mikrofon (sichtbar, solange das Feld leer ist), erlaube es und sprich, höchstens 2 Minuten. Danach sendest oder verwirfst du die Aufnahme.',
+  'informacao.guia.mensagens.4': 'Tippe auf <strong>Aktivieren</strong>, um auf diesem Gerät auch bei geschlossener App benachrichtigt zu werden (auch unter <strong>Konto → Benachrichtigungen</strong>). Auf iPhone und iPad installiere zuerst die App: Teilen › Zum Home-Bildschirm.',
+  'informacao.privacidade4': 'Nachrichten, geschrieben oder gesprochen, bleiben zwischen dir und dem Administrator und werden verschlüsselt auf dem Server gespeichert. Das Mikrofon wird nur während der Aufnahme verwendet. Benachrichtigungen sind freiwillig, laufen über den Dienst deines Browsers (z. B. Google oder Apple) und zeigen nur, wer geschrieben hat.',
 }

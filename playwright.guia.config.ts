@@ -17,7 +17,7 @@ export default defineConfig({
     ...base.use,
     // Datas e meses em português nos campos (ex.: 29/11/2026).
     launchOptions: {
-      args: ['--lang=pt-PT'],
+      args: ['--lang=pt-PT', '--use-fake-device-for-media-stream'],
       env: { ...process.env, LANG: 'pt_PT.UTF-8', LANGUAGE: 'pt_PT:pt' },
       ...(process.env.PM_CHROMIUM ? { executablePath: process.env.PM_CHROMIUM } : {}),
     },

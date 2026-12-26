@@ -1250,4 +1250,12 @@ export const en: Record<ChaveMensagem, string> = {
   'erros.vozComprida': 'The voice message is too long.',
   'erros.vozInvalida': 'The voice message is invalid.',
   'erros.vozEspaco': 'You already have many voice messages stored. Delete some for everyone and try again.',
+  // Informação: mensagens
+  'informacao.passo7': '<strong>Talk to the administrator</strong> whenever you need to: in <strong>Messages</strong> you write or record a voice message, and you can turn on notifications to know when you get a reply.',
+  'informacao.guia.mensagens.titulo': 'Talk to the administrator',
+  'informacao.guia.mensagens.1': 'Tap the <strong>Messages</strong> icon at the top of the page (it is also in the Menu). The red number shows how many are unread.',
+  'informacao.guia.mensagens.2': 'Write your message and tap <strong>Send</strong>. To delete one, tap <strong>⋯</strong> next to it: just for you or, if you sent it, for everyone.',
+  'informacao.guia.mensagens.3': 'For a <strong>voice message</strong>, tap the microphone (shown while the field is empty), allow it and speak, up to 2 minutes. Then send or discard the recording.',
+  'informacao.guia.mensagens.4': 'Tap <strong>Turn on</strong> to be notified on this device even with the app closed (also in <strong>Account → Notifications</strong>). On iPhone and iPad, install the app first: Share › Add to Home Screen.',
+  'informacao.privacidade4': 'Messages, written or voice, are between you and the administrator and are stored encrypted on the server. The microphone is only used while you record. Notifications are optional, go through your browser’s service (e.g. Google or Apple) and only show who wrote.',
 }

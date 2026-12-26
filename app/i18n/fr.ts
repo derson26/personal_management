@@ -1276,4 +1276,12 @@ export const fr: Record<ChaveMensagem, string> = {
   'erros.vozComprida': 'Le message vocal est trop long.',
   'erros.vozInvalida': 'Le message vocal n’est pas valide.',
   'erros.vozEspaco': 'Tu as déjà beaucoup de messages vocaux enregistrés. Supprimes-en pour tous et réessaie.',
+  // Informação: mensagens
+  'informacao.passo7': '<strong>Parler à l’administrateur</strong> quand tu en as besoin : dans <strong>Messages</strong>, écris ou enregistre un message vocal, et active les notifications pour être averti des réponses.',
+  'informacao.guia.mensagens.titulo': 'Parler à l’administrateur',
+  'informacao.guia.mensagens.1': 'Appuie sur l’icône des <strong>Messages</strong>, en haut de la page (aussi dans le Menu). Le nombre en rouge indique combien ne sont pas lus.',
+  'informacao.guia.mensagens.2': 'Écris ton message et appuie sur <strong>Envoyer</strong>. Pour en supprimer un, appuie sur <strong>⋯</strong> à côté : seulement pour toi ou, si tu l’as envoyé, pour tous.',
+  'informacao.guia.mensagens.3': 'Pour un <strong>message vocal</strong>, appuie sur le microphone (visible quand le champ est vide), autorise-le et parle, 2 minutes maximum. Ensuite, envoie ou supprime l’enregistrement.',
+  'informacao.guia.mensagens.4': 'Appuie sur <strong>Activer</strong> pour recevoir un avis sur cet appareil même avec l’app fermée (aussi dans <strong>Compte → Notifications</strong>). Sur iPhone et iPad, installe d’abord l’app : Partager › Sur l’écran d’accueil.',
+  'informacao.privacidade4': 'Les messages, écrits ou vocaux, restent entre toi et l’administrateur et sont stockés chiffrés sur le serveur. Le microphone n’est utilisé que pendant l’enregistrement. Les notifications sont facultatives, passent par le service de ton navigateur (ex. : Google ou Apple) et montrent seulement qui a écrit.',
 }

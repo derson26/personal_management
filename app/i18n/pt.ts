@@ -1264,6 +1264,14 @@ export const pt = {
   'erros.vozComprida': 'A mensagem de voz é demasiado comprida.',
   'erros.vozInvalida': 'A mensagem de voz é inválida.',
   'erros.vozEspaco': 'Já tens muitas mensagens de voz guardadas. Apaga algumas para todos e tenta de novo.',
+  // Informação: mensagens
+  'informacao.passo7': '<strong>Falar com o administrador</strong>, quando precisares: em <strong>Mensagens</strong> escreves ou gravas uma mensagem de voz, e podes ativar as notificações para seres avisado das respostas.',
+  'informacao.guia.mensagens.titulo': 'Falar com o administrador',
+  'informacao.guia.mensagens.1': 'Toca no ícone das <strong>Mensagens</strong>, no topo da página (também está no Menu). O número a vermelho diz quantas tens por ler.',
+  'informacao.guia.mensagens.2': 'Escreve a mensagem e toca em <strong>Enviar</strong>. Para apagar uma, toca em <strong>⋯</strong> ao lado dela: só para ti ou, se foste tu a enviá-la, para todos.',
+  'informacao.guia.mensagens.3': 'Para uma <strong>mensagem de voz</strong>, toca no microfone (aparece quando o campo está vazio), autoriza-o e fala, até 2 minutos. No fim, envia ou apaga a gravação.',
+  'informacao.guia.mensagens.4': 'Toca em <strong>Ativar</strong> para receberes um aviso neste dispositivo mesmo com a app fechada (também em <strong>Conta → Notificações</strong>). No iPhone e no iPad, instala primeiro a app: Partilhar › Adicionar ao ecrã principal.',
+  'informacao.privacidade4': 'As mensagens, escritas ou de voz, são entre ti e o administrador e ficam guardadas cifradas no servidor. O microfone só é usado enquanto gravas. As notificações são opcionais, passam pelo serviço do teu browser (ex.: Google ou Apple) e mostram só quem escreveu.',
 } satisfies Record<string, string>
 
 export type ChaveMensagem = keyof typeof pt
