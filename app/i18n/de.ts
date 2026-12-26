@@ -1049,6 +1049,8 @@ export const de: Record<ChaveMensagem, string> = {
   'contas.semTaxaCambio': 'ohne Wechselkurs',
   'nav.lembrete': 'Erinnerung',
   'nav.lembretesPendentes': '{n} Erinnerung im aktiven Plan | {n} Erinnerungen im aktiven Plan',
+  'nav.lembretesPassados': '{n} vergangene Erinnerung | {n} vergangene Erinnerungen',
+  'nav.lembretesPorVir': '{n} anstehende Erinnerung | {n} anstehende Erinnerungen',
   'lembretes.titulo': 'Ausgaben-Erinnerungen',
   'lembretes.descricao': 'Feste Ausgaben mit festem Datum. Sie ändern keine Salden.',
   'lembretes.novo': 'Neue Erinnerung',

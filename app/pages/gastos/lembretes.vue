@@ -7,8 +7,9 @@ import { gerarPdfLembretes } from '~/utils/pdf-lembretes'
 /**
  * Lembretes de gastos (menu Finanças › Gastos › Lembrete): avisos de gastos fixos
  * (débitos, pagamentos) com a data, por plano. O formulário é como o de Inserir
- * gasto, sem a conta, e a data é a do lembrete. Por baixo, os lembretes do plano
- * escolhido, com Editar e Excluir. Não mexem em saldos. Ao criar um plano novo, o
+ * gasto, sem a conta, e a data é a do lembrete. Dois botões fixos por baixo da barra
+ * superior: **Ver** (por omissão: os lembretes do plano escolhido, com Editar e
+ * Excluir) e **Inserir** (`?inserir=1`, ou `?id=` ao editar). Não mexem em saldos. Ao criar um plano novo, o
  * servidor copia para ele os lembretes do plano anterior da mesma moeda
  * (`app/db/lembretes.ts`).
  */
@@ -25,6 +26,8 @@ const aProcessar = ref(false)
 
 const id = computed(() => (route.query.id ? Number(route.query.id) : null))
 const emEdicao = computed(() => id.value !== null)
+/** O formulário está aberto (Inserir/Editar); senão, a lista (Ver). */
+const aInserir = computed(() => emEdicao.value || !!route.query.inserir)
 
 const form = reactive({
   /** «MM-AAAA|SIGLA» */
@@ -39,19 +42,34 @@ const form = reactive({
 const { sigla: siglaAtiva } = useMoedaAtiva()
 
 const semPlano = computed(() => !!planos.value && !planos.value.length)
-const planoEscolhido = computed(() => (planos.value ?? []).find((p) => p.id_plano === form.plano) ?? null)
+/** Plano da lista (Ver); o do formulário é o `form.plano`. */
+const planoLista = ref('')
+const planoEscolhido = computed(() => (planos.value ?? []).find((p) => p.id_plano === planoLista.value) ?? null)
 
 // Por omissão: o plano Ativo da moeda escolhida nas páginas (ou outro plano Ativo).
 watch(
   [planos, siglaAtiva],
   () => {
-    if (form.plano) return
+    if (planoLista.value) return
     const todos = planos.value ?? []
     const ativos = todos.filter((p) => p.estado === 'Ativo')
-    form.plano = (ativos.find((p) => p.sigla_da_moeda === siglaAtiva.value) ?? ativos[0] ?? todos[0])?.id_plano ?? ''
+    planoLista.value = (ativos.find((p) => p.sigla_da_moeda === siglaAtiva.value) ?? ativos[0] ?? todos[0])?.id_plano ?? ''
+    if (!form.plano) form.plano = planoLista.value
   },
   { immediate: true },
 )
+
+// Ao trocar entre Ver e Inserir: volta ao topo e o formulário novo começa no plano da lista.
+watch(aInserir, (inserir) => {
+  if (inserir && !emEdicao.value) form.plano = planoLista.value
+  window.scrollTo({ top: 0 })
+}, { flush: 'post' })
+// Ao sair da edição, o formulário fica limpo (senão «Inserir» duplicava o lembrete).
+watch(id, (novo) => {
+  if (novo !== null) return
+  limpar()
+  form.plano = planoLista.value
+})
 
 /** Preenche o formulário ao editar (?id=). */
 const lembreteEmEdicao = computed(() => (lista.value ?? []).find((l) => l.id_lembrete === id.value) ?? null)
@@ -76,7 +94,7 @@ const tiposDeGasto = computed<string[]>(() =>
 
 /** Lembretes do plano escolhido, pela data. */
 const doPlano = computed(() =>
-  ordenarLembretes((lista.value ?? []).filter((l) => `${l.mes_ano}|${l.sigla_da_moeda}` === form.plano)),
+  ordenarLembretes((lista.value ?? []).filter((l) => `${l.mes_ano}|${l.sigla_da_moeda}` === planoLista.value)),
 )
 
 /** Filtros da lista (pesquisa, tipo, subtipo e quando); a lista, o total e o PDF seguem-nos. */
@@ -129,15 +147,20 @@ function limpar() {
   form.data = ''
 }
 
+function limparMensagens() {
+  erro.value = ''
+  sucesso.value = ''
+}
+
 async function cancelarEdicao() {
-  limpar()
+  limparMensagens()
   await navigateTo('/gastos/lembretes')
 }
 
 async function guardar() {
   erro.value = ''
   sucesso.value = ''
-  const plano = planoEscolhido.value
+  const plano = (planos.value ?? []).find((p) => p.id_plano === form.plano)
   if (!plano) {
     erro.value = t('erros.lembretePlano')
     return
@@ -165,13 +188,16 @@ async function guardar() {
     if (id.value !== null) {
       await lembretes.atualizar(id.value, corpo)
       sucesso.value = t('lembretes.atualizado')
-      await navigateTo('/gastos/lembretes')
     } else {
       await lembretes.criar(corpo)
       sucesso.value = t('lembretes.inserido', { descricao: corpo.descricao })
     }
     limpar()
+    // Abre o Ver no plano do lembrete, sem filtros que o pudessem esconder.
+    planoLista.value = plano.id_plano
+    limparFiltros()
     await refresh()
+    await navigateTo('/gastos/lembretes')
   } catch (e) {
     erro.value = mensagemDeErro(e)
   } finally {
@@ -185,7 +211,6 @@ async function excluir(lembrete: LembreteGasto) {
   sucesso.value = ''
   try {
     await lembretes.remover(lembrete.id_lembrete)
-    if (id.value === lembrete.id_lembrete) await cancelarEdicao()
     sucesso.value = t('lembretes.excluido')
     await refresh()
   } catch (e) {
@@ -195,7 +220,30 @@ async function excluir(lembrete: LembreteGasto) {
 </script>
 
 <template>
-  <section class="cartao" data-testid="lembretes-form">
+  <nav class="subnav" :aria-label="t('lembretes.titulo')" data-testid="lembretes-abas">
+    <NuxtLink
+      to="/gastos/lembretes"
+      class="subnav__item"
+      :class="{ 'subnav__item--ativo': !aInserir }"
+      :aria-current="!aInserir ? 'page' : undefined"
+      data-testid="lembretes-aba-ver"
+      @click="limparMensagens"
+    >
+      <Icone nome="olho" /> {{ t('nav.ver') }}
+    </NuxtLink>
+    <NuxtLink
+      to="/gastos/lembretes?inserir=1"
+      class="subnav__item"
+      :class="{ 'subnav__item--ativo': aInserir }"
+      :aria-current="aInserir ? 'page' : undefined"
+      data-testid="lembretes-aba-inserir"
+      @click="limparMensagens"
+    >
+      <Icone nome="mais" /> {{ t('nav.inserir') }}
+    </NuxtLink>
+  </nav>
+
+  <section v-if="aInserir" class="cartao" data-testid="lembretes-form">
     <h2>{{ emEdicao ? t('lembretes.editar') : t('lembretes.novo') }}</h2>
     <p class="fraco">{{ t('lembretes.descricao') }}</p>
 
@@ -267,7 +315,12 @@ async function excluir(lembrete: LembreteGasto) {
     </form>
   </section>
 
-  <section class="cartao" data-testid="lembretes-lista">
+  <section v-else class="cartao" data-testid="lembretes-lista">
+    <Avisos :erro="erro" :sucesso="sucesso" />
+    <p v-if="semPlano" class="aviso aviso--erro">
+      {{ t('lembretes.semPlano') }}
+      <NuxtLink to="/planos/inserir">{{ t('comum.criarPlanoMes') }}</NuxtLink>
+    </p>
     <div class="lembretes__topo">
       <h2>{{ t('lembretes.lista', { plano: nomePlano }) }}</h2>
       <BotoesPdf
@@ -277,6 +330,15 @@ async function excluir(lembrete: LembreteGasto) {
         :email="t('lembretes.lista', { plano: nomePlano })"
         :desativado="!planoEscolhido || !filtrados.length"
       />
+    </div>
+
+    <div v-if="planos?.length" class="campo">
+      <label for="lembretes-plano">{{ t('lembretes.plano') }}</label>
+      <select id="lembretes-plano" v-model="planoLista">
+        <option v-for="plano in planos" :key="plano.id_plano" :value="plano.id_plano">
+          {{ nomeDoMes(plano.mes_ano) }} ({{ plano.sigla_da_moeda }}){{ plano.estado !== 'Ativo' ? ` — ${plano.estado}` : '' }}
+        </option>
+      </select>
     </div>
 
     <div v-if="doPlano.length" class="lembretes-filtros" data-testid="lembretes-filtros">
@@ -333,7 +395,6 @@ async function excluir(lembrete: LembreteGasto) {
         v-for="lembrete in filtrados"
         :key="lembrete.id_lembrete"
         class="item"
-        :class="{ 'lembrete--edicao': lembrete.id_lembrete === id }"
         data-testid="lembrete"
       >
         <span class="item__principal">
@@ -357,7 +418,7 @@ async function excluir(lembrete: LembreteGasto) {
           {{ formatarDinheiro(lembrete.valor, lembrete.sigla_da_moeda) }}
         </span>
         <div class="acoes">
-          <NuxtLink class="btn btn--pequeno" :to="`/gastos/lembretes?id=${lembrete.id_lembrete}`" data-testid="editar-lembrete">
+          <NuxtLink class="btn btn--pequeno" :to="`/gastos/lembretes?id=${lembrete.id_lembrete}`" data-testid="editar-lembrete" @click="limparMensagens">
             {{ t('comum.editar') }}
           </NuxtLink>
           <button class="btn btn--pequeno btn--perigo" type="button" data-testid="excluir-lembrete" @click="excluir(lembrete)">

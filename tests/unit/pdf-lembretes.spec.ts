@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { PDFDocument } from 'pdf-lib'
 import type { LembreteGasto } from '../../app/types/dominio'
-import { diasAte, filtrarLembretes, ordenarLembretes, proximoLembrete, quandoLembrete, temFiltrosLembretes } from '../../app/utils/lembretes'
+import { contarLembretes, diasAte, filtrarLembretes, ordenarLembretes, proximoLembrete, quandoLembrete, temFiltrosLembretes } from '../../app/utils/lembretes'
 import { gerarPdfLembretes } from '../../app/utils/pdf-lembretes'
 
 function lembrete(campos: Partial<LembreteGasto>): LembreteGasto {
@@ -41,6 +41,12 @@ describe('lembretes: datas e PDF', () => {
     expect(ordenarLembretes(lista).map((l) => l.descricao)).toEqual(['Renda', 'Internet', 'Ginásio'])
     expect(proximoLembrete(lista, hoje)?.descricao).toBe('Internet')
     expect(proximoLembrete(lista, '2027-01-01')).toBeNull()
+  })
+
+  it('conta os que já passaram e os por vir (hoje é por vir)', () => {
+    const lista = ['2026-12-01', '2026-12-16', '2026-12-17', '2026-12-18', '2027-01-02'].map((data) => ({ data }) as LembreteGasto)
+    expect(contarLembretes(lista, hoje)).toEqual({ passados: 2, porVir: 3 })
+    expect(contarLembretes([], hoje)).toEqual({ passados: 0, porVir: 0 })
   })
 
   it('filtra por pesquisa, tipo, subtipo e quando', () => {

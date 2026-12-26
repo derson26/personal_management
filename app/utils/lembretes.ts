@@ -34,6 +34,12 @@ export function proximoLembrete(lista: LembreteGasto[], hoje = dataHoje()): Lemb
   return ordenarLembretes(lista).find((l) => diasAte(l.data, hoje) >= 0) ?? null
 }
 
+/** Quantos já passaram da data e quantos ainda não (hoje conta como por vir). */
+export function contarLembretes(lista: LembreteGasto[], hoje = dataHoje()): { passados: number; porVir: number } {
+  const passados = lista.filter((l) => diasAte(l.data, hoje) < 0).length
+  return { passados, porVir: lista.length - passados }
+}
+
 /** Filtros da lista de lembretes (vazio = todos). */
 export interface FiltrosLembretes {
   /** Parte da descrição (ou do subtipo), sem acentos nem maiúsculas. */

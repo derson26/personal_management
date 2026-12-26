@@ -1041,6 +1041,8 @@ export const pt = {
   'contas.semTaxaCambio': 'sem taxa de câmbio',
   'nav.lembrete': 'Lembrete',
   'nav.lembretesPendentes': '{n} lembrete no plano ativo | {n} lembretes no plano ativo',
+  'nav.lembretesPassados': '{n} lembrete já passou da data | {n} lembretes já passaram da data',
+  'nav.lembretesPorVir': '{n} lembrete por vir | {n} lembretes por vir',
   'lembretes.titulo': 'Lembretes de gastos',
   'lembretes.descricao': 'Gastos fixos com data marcada. Não mexem nos saldos.',
   'lembretes.novo': 'Novo lembrete',

@@ -716,15 +716,21 @@ into `main`.
   subtipo, valor, descrição e `data` (obrigatória). **Não mexem em saldos** nem no
   disponível do plano. O formulário é o do Inserir gasto **sem a conta** (qualquer
   plano; por omissão o Ativo da moeda) com o botão **Inserir lembrete**
-  (`inserir-lembrete`); por baixo, os lembretes do plano escolhido
+  (`inserir-lembrete`). A página tem dois botões **Ver** e **Inserir**
+  (`.subnav`, `lembretes-abas`, `lembretes-aba-ver`/`lembretes-aba-inserir`) fixos por
+  baixo da barra superior ao deslizar: abre no **Ver**; o Inserir é `?inserir=1` (e
+  `?id=` ao editar) e, depois de guardar, volta ao Ver no plano do lembrete. No Ver, o
+  select `#lembretes-plano` e os lembretes do plano escolhido
   (`lembrete`, pela data, com «Hoje»/«Faltam N dias»/«Há N dias» e o total) com
   Editar (`?id=`) e **Excluir** (`excluir-lembrete`). O servidor valida o plano e a
   data (`normalizarLembrete` em `app/db/lembretes.ts`). **Plano novo**: ao criar um
   plano, `transferirLembretes` copia para ele os lembretes do plano anterior (por mês)
   da mesma moeda, com a data no mês novo (`somarMeses`: mesmo dia, limitado ao fim do
   mês); os que já não servem excluem-se. Apagar o plano apaga-os (`cascata`).
-  **Badge** (`.menu__badge`): o n.º de lembretes dos planos Ativos aparece no botão
-  Lembrete (`menu-lembrete-badge`) e no Finanças (`menu-financas-badge`), só se > 0.
+  **Badges** (`.menu__badge`, dos planos Ativos, só se > 0; `contarLembretes`): o botão
+  Lembrete tem dois — **verde** com os que já passaram da data
+  (`menu-lembrete-badge-passados`) e **vermelho** com os que ainda não, hoje incluído
+  (`menu-lembrete-badge-por-vir`) — e o Finanças mostra o total (`menu-financas-badge`).
   **PDF** (`BotoesPdf recolhido` no cabeçalho da lista, menu «⋯»: Descarregar PDF,
   Imprimir e Enviar por email; desativado sem lembretes): `gerarPdfLembretes` em
   `app/utils/pdf-lembretes.ts` (`criarPdfPainel`) com os lembretes do plano
