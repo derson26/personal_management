@@ -1,3 +1,10 @@
+# [1.3.0](https://github.com/derson26/personal_management/compare/v1.2.0...v1.3.0) (2026-12-26)
+
+
+### Features
+
+* terminar sessão no menu principal e «Conta» com o nome do utilizador ([#164](https://github.com/derson26/personal_management/issues/164)) ([6a11550](https://github.com/derson26/personal_management/commit/6a11550bf46ad428f5bf4372595d332bea9a1566))
+
 # [1.2.0](https://github.com/derson26/personal_management/compare/v1.1.1...v1.2.0) (2026-12-26)
 
 
