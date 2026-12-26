@@ -26,16 +26,18 @@ function verAtivo(s: SeccaoDados): boolean {
   return estaAtiva(s.to) && ![s.inserir, s.lembrete, s.pendente].some((to) => to && estaAtiva(to))
 }
 
-// Submenu "Conta" (ligações; o botão "Terminar sessão" é adicionado no template).
+// Submenu "Conta".
 const seguranca: Seccao[] = [
   { rotulo: 'nav.partilha', to: '/partilha', icone: 'pessoas' },
   { rotulo: 'nav.backup', to: '/backup', icone: 'guardar' },
   { rotulo: 'nav.conta', to: '/conta', icone: 'utilizador' },
 ]
 
-const { conta, espaco, ehAdmin, sair: terminarSessao } = useConta()
+const { conta, ehAdmin, sair: terminarSessao } = useConta()
 /** Sem sessão, o menu mostra só o idioma e a Informação. */
 const comSessao = computed(() => !!conta.value)
+/** «Conta Ana»: o nome de quem tem a sessão (ou o email, nas contas sem nome). */
+const nomeConta = computed(() => conta.value?.utilizador.nome || conta.value?.utilizador.email || '')
 
 /**
  * Badges do botão «Lembrete» (Finanças › Gastos): lembretes de gastos dos planos
@@ -364,7 +366,7 @@ function escolherLingua(nova: Lingua) {
         >
           <Icone nome="cadeado" />
           <span>{{ t('nav.seguranca') }}</span>
-          <span v-if="espaco" class="menu__espaco">{{ espaco.nome }}</span>
+          <span v-if="nomeConta" class="menu__nome" data-testid="menu-conta-nome">{{ nomeConta }}</span>
           <span class="menu__seta" :class="{ 'menu__seta--aberta': submenu === 'seguranca' }" aria-hidden="true">▾</span>
         </button>
 
@@ -390,10 +392,6 @@ function escolherLingua(nova: Lingua) {
             <Icone nome="escudo" />
             <span>{{ t('nav.admin') }}</span>
           </NuxtLink>
-          <button class="menu__link menu__link--botao" type="button" @click="sair">
-            <Icone nome="sair" />
-            <span>{{ t('nav.sair') }}</span>
-          </button>
         </div>
 
         <!-- Atualizar -->
@@ -413,6 +411,18 @@ function escolherLingua(nova: Lingua) {
           <Icone nome="informacao" />
           <span>{{ t('nav.informacao') }}</span>
         </NuxtLink>
+
+        <!-- Terminar sessão (sempre a última entrada) -->
+        <button
+          v-if="comSessao"
+          class="menu__link menu__link--botao"
+          type="button"
+          data-testid="menu-sair"
+          @click="sair"
+        >
+          <Icone nome="sair" />
+          <span>{{ t('nav.sair') }}</span>
+        </button>
       </nav>
     </div>
   </header>
@@ -446,6 +456,12 @@ function escolherLingua(nova: Lingua) {
   position: absolute;
   top: calc(-1 * var(--espaco-2));
   right: calc(-1 * var(--espaco-2));
+}
+
+/* Nome da conta: um nome comprido (ou o email) quebra linha dentro do menu. */
+.menu__nome {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 /* Fundo escuro por trás do menu aberto: a página fica quase invisível e o menu

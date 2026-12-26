@@ -251,3 +251,27 @@ test('menu aberto: a página por trás fica escurecida, o menu fica por cima e f
   await expect(page.locator('#menu-principal')).toBeHidden()
   await expect(fundo).toHaveCount(0)
 })
+
+test('menu: «Conta» com o nome do utilizador e «Terminar sessão» no fim, depois da Informação', async ({ page }) => {
+  const menu = page.locator('#menu-principal')
+  await page.goto('/')
+  await page.locator('.topo__botao').click()
+  await expect(menu.getByTestId('menu-conta-nome')).toHaveText('Teste')
+  await expect(menu).not.toContainText('Espaço de')
+
+  const entradas = menu.locator(':scope > .menu__link')
+  await expect(entradas.nth(-2)).toContainText('Informação')
+  await expect(entradas.last()).toHaveText('Terminar sessão')
+  // Já não está dentro do submenu «Conta».
+  await menu.locator('.menu__link--botao', { hasText: 'Conta' }).click()
+  await expect(menu.locator('.menu__submenu')).toBeVisible()
+  await expect(menu.getByText('Terminar sessão')).toHaveCount(1)
+
+  await menu.getByTestId('menu-sair').click()
+  await expect(page).toHaveURL(/\/entrar$/)
+  // Sem sessão (a Informação continua acessível) já não aparece.
+  await page.goto('/informacao')
+  await page.locator('.topo__botao').click()
+  await expect(menu.getByText('Informação')).toBeVisible()
+  await expect(menu.getByTestId('menu-sair')).toHaveCount(0)
+})
