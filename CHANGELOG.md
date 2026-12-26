@@ -1,3 +1,10 @@
+# [1.5.0](https://github.com/derson26/personal_management/compare/v1.4.1...v1.5.0) (2026-12-26)
+
+
+### Features
+
+* simplifica a página Partilha e deixa de criar espaços extra ([#167](https://github.com/derson26/personal_management/issues/167)) ([fdf81a9](https://github.com/derson26/personal_management/commit/fdf81a9700658d4017cd6ae092fb677b595ea91a))
+
 ## [1.4.1](https://github.com/derson26/personal_management/compare/v1.4.0...v1.4.1) (2026-12-26)
 
 
