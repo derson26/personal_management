@@ -1,3 +1,10 @@
+## [1.4.1](https://github.com/derson26/personal_management/compare/v1.4.0...v1.4.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* toque das chamadas passa a ouvir-se em quem liga e em quem recebe ([#166](https://github.com/derson26/personal_management/issues/166)) ([a294900](https://github.com/derson26/personal_management/commit/a29490046c69a3c9a83f8b93cd810542646f6514))
+
 # [1.4.0](https://github.com/derson26/personal_management/compare/v1.3.0...v1.4.0) (2026-12-26)
 
 
