@@ -1286,6 +1286,7 @@ export const de: Record<ChaveMensagem, string> = {
   'chamada.aLigar': 'Anruf…',
   'chamada.aTocar': 'Es klingelt…',
   'chamada.aReceber': 'Ruft dich an',
+  'chamada.semSom': 'Tippe auf den Bildschirm, um den Klingelton zu hören.',
   'chamada.aEstabelecer': 'Verbindung wird hergestellt…',
   'chamada.aReligar': 'Verbindung wird wiederhergestellt…',
   'chamada.atender': 'Annehmen',

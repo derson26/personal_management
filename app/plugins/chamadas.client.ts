@@ -3,6 +3,7 @@ const VERIFICAR_MS = 10_000
 
 export default defineNuxtPlugin(() => {
   if (!podeLigar()) return
+  prepararToque()
   const { conta } = useConta()
   const ativa = computed(() => (conta.value?.utilizador.passwordTemporaria ? null : (conta.value?.utilizador.id ?? null)))
 

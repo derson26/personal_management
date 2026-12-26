@@ -1278,6 +1278,7 @@ export const pt = {
   'chamada.aLigar': 'A ligar…',
   'chamada.aTocar': 'A tocar…',
   'chamada.aReceber': 'Está a ligar-te',
+  'chamada.semSom': 'Toca no ecrã para ouvires o toque.',
   'chamada.aEstabelecer': 'A estabelecer a ligação…',
   'chamada.aReligar': 'A religar…',
   'chamada.atender': 'Atender',

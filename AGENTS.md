@@ -1160,7 +1160,10 @@ into `main`.
   uma barra em baixo (`--altura-chamada` reserva-lhe o espaço), que se mantém ao mudar de
   página. Ao terminar fica na conversa (`mensagens.chamada_ms`, 0 = não atendida; só as
   perdidas ficam por ler). Com a app fechada avisa por push (`chamada-<id>`, TTL 40 s) e,
-  ao abri-la, ainda toca. **STUN** da Google por omissão; **TURN** opcional
+  ao abri-la, ainda toca. **Toque** (`app/utils/toque.ts`): som próprio (uma página web
+  não acede ao toque do telemóvel), num só `AudioContext` autorizado no primeiro gesto
+  (`prepararToque`; o iPhone só aceita assim); se o browser ainda o bloquear, o cartão
+  mostra `chamada-sem-som` e qualquer toque no ecrã liga-o. **STUN** da Google por omissão; **TURN** opcional
   (`PM_TURN_URLS`, `PM_TURN_UTILIZADOR`, `PM_TURN_PASSWORD`), sem o qual falham as
   chamadas entre redes que não se deixam ligar (comum em dados móveis). Testes
   `chamadas.spec.ts` (unit e e2e; no e2e liga sempre o admin, por ser uma conta partilhada).
