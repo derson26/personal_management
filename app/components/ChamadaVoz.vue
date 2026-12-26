@@ -76,6 +76,7 @@ watch(aTocar, async (sim) => {
           <strong data-testid="chamada-nome">{{ nome }}</strong>
           <!-- O tempo não é anunciado a cada segundo pelo leitor de ecrã. -->
           <span :role="chamada.fase === 'em-curso' ? undefined : 'status'" data-testid="chamada-estado">{{ estado }}</span>
+          <span v-if="chamada.fase === 'a-receber' && toqueBloqueado" data-testid="chamada-sem-som">{{ t('chamada.semSom') }}</span>
         </div>
         <div class="chamada__acoes">
           <template v-if="chamada.fase === 'a-receber'">

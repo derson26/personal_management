@@ -7,8 +7,13 @@ const ADMIN = { email: 'admin-e2e@teste.pt', password: 'password-de-teste', disp
 // Liga sempre o admin: a conta dele é partilhada pelos testes e não pode tocar nos outros.
 async function abrirPagina(browser: Browser): Promise<Page> {
   const pagina = await (await browser.newContext({ permissions: ['microphone'] })).newPage()
-  // Guarda a ligação WebRTC para o teste ver se chega som.
+  // Guarda a ligação WebRTC para o teste ver se chega som e conta as notas do toque ouvidas.
   await pagina.addInitScript(() => {
+    const tocar = OscillatorNode.prototype.start
+    OscillatorNode.prototype.start = function (quando) {
+      if (this.context.state === 'running') (window as unknown as { __notas: number }).__notas = ((window as unknown as { __notas?: number }).__notas ?? 0) + 1
+      tocar.call(this, quando)
+    }
     const Original = window.RTCPeerConnection
     window.RTCPeerConnection = class extends Original {
       constructor(c?: RTCConfiguration) {
@@ -28,6 +33,7 @@ const somRecebido = (p: Page) =>
     })
     return energia
   })
+const notas = (p: Page) => p.evaluate(() => (window as unknown as { __notas?: number }).__notas ?? 0)
 const fase = (p: Page, valor: string) => expect(p.getByTestId('chamada')).toHaveAttribute('data-fase', valor, { timeout: 15_000 })
 const fotografar = async (p: Page, nome: string) => {
   if (process.env.CAPTURAS) await p.screenshot({ path: `${process.env.CAPTURAS}/${test.info().project.name}-${nome}.png` })
@@ -54,6 +60,13 @@ test('chamada de voz: tocar, atender, falar, silenciar e desligar; recusar e per
   await fase(user, 'a-receber')
   await expect(user.getByTestId('chamada-nome')).toHaveText('Admin - Admin')
   await expect(admin.getByTestId('chamada-estado')).toHaveText('A tocar…')
+  // Quem ligou ouve logo o sinal. Quem recebe ainda não tocou na página: o browser não
+  // deixa sair som, o cartão avisa e um toque no ecrã liga-o.
+  await expect.poll(() => notas(admin), { timeout: 1500 }).toBeGreaterThan(0)
+  await expect(user.getByTestId('chamada-sem-som')).toBeVisible()
+  await user.getByTestId('chamada-nome').click()
+  await expect.poll(() => notas(user), { timeout: 1500 }).toBeGreaterThan(0)
+  await expect(user.getByTestId('chamada-sem-som')).toHaveCount(0)
   await fotografar(user, 'a-receber')
   await fotografar(admin, 'a-ligar')
   await user.getByTestId('chamada-atender').click()
@@ -84,8 +97,12 @@ test('chamada de voz: tocar, atender, falar, silenciar e desligar; recusar e per
   await expect(admin.getByTestId('mensagem-chamada')).toHaveText(/Chamada de voz \(0:\d\d\)/)
   await expect(user.getByTestId('chamada')).toHaveCount(0, { timeout: 10_000 })
 
-  // Recusar.
+  // Recusar. Agora a app já teve gestos: toca logo, sem aviso.
+  const notasAntes = await notas(user)
   await admin.getByTestId('chamada-ligar').click()
+  await fase(user, 'a-receber')
+  await expect.poll(() => notas(user), { timeout: 1500 }).toBeGreaterThan(notasAntes)
+  await expect(user.getByTestId('chamada-sem-som')).toHaveCount(0)
   await user.getByTestId('chamada-recusar').click()
   await expect(admin.getByTestId('chamada-estado')).toHaveText('Chamada recusada')
   await expect(user.getByTestId('chamada')).toHaveCount(0)
