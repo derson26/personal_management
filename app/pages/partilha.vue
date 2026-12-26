@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /**
- * Partilha: espaços (escolher, criar, renomear), membros, convites enviados e
- * convites recebidos.
+ * Partilha: convites recebidos, pessoas com acesso e convidar.
  *
- * Um espaço partilhado é lido e editado por todos os membros. O dono convida
- * por email; a pessoa vê o convite quando entrar na app com esse email.
+ * Quem aceita um convite lê e edita os mesmos dados do dono. Só quem tem acesso
+ * a mais do que uma base com dados (`espacosVisiveis`) vê a escolha dos dados.
  */
-import type { ConvitePendente } from '~/composables/useConta'
+import type { ConvitePendente, Espaco } from '~/composables/useConta'
+import { espacosVisiveis, rotuloEspaco } from '~/utils/espacos'
 
 type Membro = { id: number; nome: string; email: string; papel: 'dono' | 'membro' }
 type ConviteEnviado = { id: number; email: string; criado_em: string; expira_em: string }
@@ -23,10 +23,13 @@ const aProcessar = ref(false)
 const membros = ref<Membro[]>([])
 const convites = ref<ConviteEnviado[]>([])
 const emailConvite = ref('')
-const nomeEspaco = ref('')
-const nomeNovoEspaco = ref('')
 
 const recebidos = computed<ConvitePendente[]>(() => conta.value?.convites ?? [])
+const espacos = computed(() => espacosVisiveis(conta.value?.espacos ?? [], idEspaco.value))
+
+function rotulo(e: Espaco): string {
+  return rotuloEspaco(e, conta.value?.espacos ?? [], t)
+}
 
 function limparAvisos() {
   erro.value = ''
@@ -34,7 +37,6 @@ function limparAvisos() {
 }
 
 async function carregar() {
-  nomeEspaco.value = espaco.value?.nome ?? ''
   if (!navigator.onLine || idEspaco.value == null) return
   try {
     await atualizarConta()
@@ -79,7 +81,7 @@ async function removerMembro(m: Membro) {
 }
 
 async function sairDoEspaco() {
-  if (!espaco.value || !(await confirmar(t('partilha.confirmarSair', { espaco: espaco.value.nome })))) return
+  if (!espaco.value || !(await confirmar(t('partilha.confirmarSair', { nome: espaco.value.dono || espaco.value.nome })))) return
   return acao(async () => {
     await $fetch(`/api/espacos/${idEspaco.value}/sair`, { method: 'POST', body: {} })
     await atualizarConta()
@@ -92,7 +94,7 @@ function aceitar(c: ConvitePendente) {
     await $fetch(`/api/convites/${c.id}/aceitar`, { method: 'POST', body: {} })
     await atualizarConta()
     await mudarEspaco(c.id_espaco)
-  }, t('partilha.conviteAceite', { espaco: c.espaco }))
+  }, t('partilha.conviteAceite', { nome: c.convidado_por }))
 }
 
 function recusar(c: ConvitePendente) {
@@ -100,22 +102,6 @@ function recusar(c: ConvitePendente) {
     await $fetch(`/api/convites/${c.id}/recusar`, { method: 'POST', body: {} })
     await atualizarConta()
   })
-}
-
-function renomear() {
-  return acao(async () => {
-    await $fetch(`/api/espacos/${idEspaco.value}/nome`, { method: 'POST', body: { nome: nomeEspaco.value } })
-    await atualizarConta()
-  }, t('partilha.espacoRenomeado'))
-}
-
-function criarEspaco() {
-  return acao(async () => {
-    const r = await $fetch<{ id: number }>('/api/espacos', { method: 'POST', body: { nome: nomeNovoEspaco.value } })
-    nomeNovoEspaco.value = ''
-    await atualizarConta()
-    await mudarEspaco(r.id)
-  }, t('partilha.espacoCriado'))
 }
 
 async function escolher(evento: Event) {
@@ -138,7 +124,7 @@ async function escolher(evento: Event) {
     <h2>{{ t('partilha.convitesRecebidos') }}</h2>
     <ul class="lista-itens">
       <li v-for="c in recebidos" :key="c.id" class="item">
-        <span>{{ t('partilha.conviteDe', { nome: c.convidado_por, espaco: c.espaco }) }}</span>
+        <span>{{ t('partilha.conviteDe', { nome: c.convidado_por }) }}</span>
         <span class="acoes">
           <button class="btn btn--primario" type="button" :disabled="aProcessar" @click="aceitar(c)">
             {{ t('partilha.aceitar') }}
@@ -151,25 +137,13 @@ async function escolher(evento: Event) {
     </ul>
   </section>
 
-  <section class="cartao">
-    <h2>{{ t('partilha.espaco') }}</h2>
+  <section v-if="espacos.length > 1" class="cartao">
     <div class="campo">
-      <label for="partilha-espaco">{{ t('partilha.espacoAtual') }}</label>
+      <label for="partilha-espaco">{{ t('partilha.dadosAtuais') }}</label>
       <select id="partilha-espaco" :value="idEspaco ?? ''" @change="escolher">
-        <option v-for="e in conta?.espacos ?? []" :key="e.id" :value="e.id">
-          {{ e.nome }} ({{ e.papel === 'dono' ? t('partilha.dono') : t('partilha.membro') }})
-        </option>
+        <option v-for="e in espacos" :key="e.id" :value="e.id">{{ rotulo(e) }}</option>
       </select>
     </div>
-    <form v-if="ehDono" class="linha" @submit.prevent="renomear">
-      <input v-model="nomeEspaco" type="text" maxlength="80" :aria-label="t('partilha.nomeEspaco')" />
-      <button class="btn" type="submit" :disabled="aProcessar || !online || !nomeEspaco.trim()">
-        {{ t('partilha.renomear') }}
-      </button>
-    </form>
-    <button v-else-if="espaco" class="btn btn--perigo" type="button" :disabled="aProcessar || !online" @click="sairDoEspaco">
-      {{ t('partilha.sairEspaco') }}
-    </button>
   </section>
 
   <section class="cartao">
@@ -194,6 +168,16 @@ async function escolher(evento: Event) {
         </button>
       </li>
     </ul>
+    <button
+      v-if="espaco && !ehDono"
+      class="btn btn--perigo partilha-sair"
+      type="button"
+      data-testid="partilha-sair"
+      :disabled="aProcessar || !online"
+      @click="sairDoEspaco"
+    >
+      {{ t('partilha.sair') }}
+    </button>
   </section>
 
   <section v-if="ehDono" class="cartao">
@@ -222,17 +206,6 @@ async function escolher(evento: Event) {
       </li>
     </ul>
   </section>
-
-  <section class="cartao">
-    <h2>{{ t('partilha.novoEspaco') }}</h2>
-    <p class="fraco">{{ t('partilha.novoEspacoDescricao') }}</p>
-    <form class="linha" @submit.prevent="criarEspaco">
-      <input v-model="nomeNovoEspaco" type="text" maxlength="80" :placeholder="t('partilha.nomeEspaco')" :aria-label="t('partilha.nomeEspaco')" />
-      <button class="btn" type="submit" :disabled="aProcessar || !online || !nomeNovoEspaco.trim()">
-        {{ t('partilha.criar') }}
-      </button>
-    </form>
-  </section>
 </template>
 
 <style scoped>
@@ -248,7 +221,7 @@ async function escolher(evento: Event) {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 0.6rem;
-  padding: 0.6rem 0;
+  padding: 0.6rem;
 }
 
 .item + .item {
@@ -257,6 +230,10 @@ async function escolher(evento: Event) {
 
 .badge {
   margin-left: 0.4rem;
+}
+
+.partilha-sair {
+  margin-top: var(--espaco-3);
 }
 
 .linha {
