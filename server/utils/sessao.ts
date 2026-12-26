@@ -48,6 +48,13 @@ export async function exigirSessao(evento: H3Event): Promise<{ idSessao: number;
   return sessao
 }
 
+/** Utilizador com sessão e password definitiva (com uma temporária só a pode mudar). */
+export async function exigirContaAtiva(evento: H3Event): Promise<{ idSessao: number; utilizador: Utilizador }> {
+  const sessao = await exigirSessao(evento)
+  if (sessao.utilizador.passwordTemporaria) throw erroComMensagem(403, 'Muda primeiro a password temporária.')
+  return sessao
+}
+
 /** Utilizador com sessão e papel `admin` (403 para os outros). */
 export async function exigirAdmin(evento: H3Event): Promise<{ idSessao: number; utilizador: Utilizador }> {
   const sessao = await exigirSessao(evento)
