@@ -121,6 +121,13 @@ function estadoDoLembrete(data: string): { texto: string; classe: string } {
   return { texto: q.texto, classe: CLASSE_QUANDO[q.estado] }
 }
 
+/** Bola do cartão, com as cores dos badges do menu: verde se já passou da data, vermelha se não. */
+function bolaDoLembrete(data: string): { classe: string; texto: string } {
+  return quandoLembrete(data).estado === 'passou'
+    ? { classe: 'lembrete__bola--passou', texto: t('lembretes.bolaPassou') }
+    : { classe: '', texto: t('lembretes.bolaPorVir') }
+}
+
 /** Nome do plano escolhido («Dezembro 2026 (EUR)»), para o título e o PDF. */
 const nomePlano = computed(() =>
   planoEscolhido.value ? `${nomeDoMes(planoEscolhido.value.mes_ano)} (${planoEscolhido.value.sigla_da_moeda})` : '—',
@@ -394,9 +401,17 @@ async function excluir(lembrete: LembreteGasto) {
       <li
         v-for="lembrete in filtrados"
         :key="lembrete.id_lembrete"
-        class="item"
+        class="item lembrete"
         data-testid="lembrete"
       >
+        <span
+          class="lembrete__bola"
+          :class="bolaDoLembrete(lembrete.data).classe"
+          role="img"
+          :title="bolaDoLembrete(lembrete.data).texto"
+          :aria-label="bolaDoLembrete(lembrete.data).texto"
+          data-testid="lembrete-bola"
+        />
         <span class="item__principal">
           <span>
             <Icone nome="sino" /> {{ lembrete.descricao }}
@@ -438,6 +453,27 @@ async function excluir(lembrete: LembreteGasto) {
 </template>
 
 <style scoped>
+/* Bola no canto superior direito do cartão; o espaço à direita evita que o texto
+   passe por baixo dela. */
+.lembrete {
+  position: relative;
+  padding-right: var(--espaco-6);
+}
+
+.lembrete__bola {
+  position: absolute;
+  top: var(--espaco-2);
+  right: var(--espaco-2);
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 50%;
+  background: var(--erro);
+}
+
+.lembrete__bola--passou {
+  background: var(--ok-forte);
+}
+
 /* Filtros da lista de lembretes: pesquisa a toda a largura no telemóvel; a partir
    de 640 px, tudo numa linha. */
 .lembretes-filtros {

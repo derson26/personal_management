@@ -126,6 +126,20 @@ test('lembretes: badges por data, Ver/Inserir fixos ao deslizar e editar', async
   const abas = page.getByTestId('lembretes-abas')
   await expect(page.getByTestId('lembretes-aba-ver')).toHaveAttribute('aria-current', 'page')
   await expect(page.getByTestId('lembrete')).toHaveCount(7)
+
+  // Cada cartão tem no canto superior direito a bola da cor do badge.
+  const cartao = page.getByTestId('lembrete')
+  const bolaPassou = cartao.first().getByTestId('lembrete-bola')
+  await expect(bolaPassou).toHaveCSS('background-color', 'rgb(21, 128, 61)')
+  await expect(bolaPassou).toHaveAccessibleName('Já passou da data')
+  const bolaPorVir = cartao.last().getByTestId('lembrete-bola')
+  await expect(bolaPorVir).toHaveCSS('background-color', 'rgb(239, 68, 68)')
+  await expect(bolaPorVir).toHaveAccessibleName('Ainda não passou da data')
+  const caixaCartao = (await cartao.first().boundingBox())!
+  const caixaBola = (await bolaPassou.boundingBox())!
+  expect(caixaBola.y - caixaCartao.y).toBeLessThan(12)
+  expect(caixaCartao.x + caixaCartao.width - caixaBola.x - caixaBola.width).toBeLessThan(12)
+
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200)
   await expect(abas).toBeInViewport({ ratio: 1 })

@@ -57,6 +57,24 @@ test('gasto pendente: menu com badge, efetuar debita a conta e apagar mostra o s
 
   await abrirMenu(page)
   await expect(page.getByTestId('menu-pendente-gastos-badge')).toHaveText('1')
+  // Texto à esquerda (alinhado com o Lembrete), badge à direita, ambos ao centro na vertical.
+  const alinhamento = await page.evaluate(() => {
+    const caixa = (s: string) => document.querySelector(s)!.getBoundingClientRect()
+    const botao = caixa('[data-testid="menu-pendente-gastos"]')
+    const icone = caixa('[data-testid="menu-pendente-gastos"] svg')
+    const badge = caixa('[data-testid="menu-pendente-gastos-badge"]')
+    const centro = (r: DOMRect) => r.top + r.height / 2
+    return {
+      esquerda: icone.left - botao.left,
+      direita: botao.right - badge.right,
+      lembrete: Math.abs(icone.left - caixa('[data-testid="menu-lembrete"] svg').left),
+      vertical: Math.max(Math.abs(centro(icone) - centro(botao)), Math.abs(centro(badge) - centro(botao))),
+    }
+  })
+  expect(alinhamento.esquerda).toBeLessThan(12)
+  expect(alinhamento.direita).toBeLessThan(12)
+  expect(alinhamento.lembrete).toBeLessThan(1)
+  expect(alinhamento.vertical).toBeLessThan(1.5)
   await expect(page.getByTestId('menu-financas-badge')).toHaveText('1')
   await expect(page.getByTestId('menu-pendente-contas')).toHaveCount(0)
   await page.getByTestId('menu-pendente-gastos').click()
