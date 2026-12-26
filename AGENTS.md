@@ -59,6 +59,10 @@ into `main`.
     Escape fecha o menu. Sem `useBloquearScroll`: o `overflow: hidden` no body
     cortava o menu (absoluto) à altura do conteúdo; o `.menu` tem
     `overscroll-behavior: contain`.
+  - **Conta e Terminar sessão no menu** (`NavApp.vue`): o submenu Conta mostra «Conta» e
+    o nome de quem tem a sessão (`menu-conta-nome`; o email, nas contas sem nome), não o
+    do espaço. **Terminar sessão** (`menu-sair`) é a última entrada do menu principal, a
+    seguir à Informação, só com sessão.
   - **Um menu aberto de cada vez**: os submenus do menu principal (Idioma,
     Finanças, Conta — estado único `submenu` em `NavApp.vue`) e os menus «Ações» de
     `/contas` registam-se em `useMenuAberto(grupo, fechar)`
