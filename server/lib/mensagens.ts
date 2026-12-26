@@ -47,6 +47,8 @@ export type Mensagem = {
   apagada: boolean
   /** Mensagem de voz (o som pede-se em `/api/mensagens/audio/<id>`). */
   audio: { duracaoMs: number } | null
+  /** Chamada de voz já terminada (`chamadas.ts`); 0 = não atendida. */
+  chamada: { duracaoMs: number } | null
   /** Só para quem enviou: o destinatário já a viu. */
   lida: boolean
   /** Só para quem enviou: a quantas pessoas foi enviada (1 = só a esta). */
@@ -88,6 +90,7 @@ function paraMensagem(l: Linha, eu: Eu): Mensagem {
           ),
         ).toString('utf8'),
     audio: !apagada && l.duracao_ms != null ? { duracaoMs: Number(l.duracao_ms) } : null,
+    chamada: !apagada && l.chamada_ms != null ? { duracaoMs: Number(l.chamada_ms) } : null,
     lida: minha && l.lida_em != null,
     destinatarios: minha ? Number(l.destinatarios ?? 1) : 1,
     criadaEm: iso(l.criada_em),
@@ -131,7 +134,7 @@ export async function listarConversas(eu: Eu): Promise<Conversa[]> {
        SELECT id_remetente AS outro, COUNT(*) AS n FROM mensagens WHERE ${NAO_LIDA} GROUP BY id_remetente
      )
      SELECT c.id AS id_contacto, c.nome, c.email, c.papel, u.id, u.id_remetente, u.id_destinatario,
-            u.texto, u.lida_em, u.criada_em, a.duracao_ms, COALESCE(p.n, 0) AS nao_lidas
+            u.texto, u.chamada_ms, u.lida_em, u.criada_em, a.duracao_ms, COALESCE(p.n, 0) AS nao_lidas
        FROM utilizadores c
        LEFT JOIN ultimas u ON u.outro = c.id
        LEFT JOIN mensagens_audio a ON a.id = u.id_audio

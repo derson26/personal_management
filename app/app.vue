@@ -32,6 +32,8 @@ onMounted(() => {
     <AtualizacaoDisponivel />
     <!-- Carregamentos longos depois do arranque (entrar, mudar de espaço). -->
     <ProgressoGlobal />
+    <!-- Chamada de voz a tocar ou em curso. -->
+    <ChamadaVoz />
     <!-- Spinner e popup do resultado das operações (gastos, rendimentos). -->
     <EstadoOperacao />
   </div>

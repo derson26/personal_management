@@ -14,6 +14,9 @@ self.addEventListener('push', (evento) => {
       // Uma por conversa: a nova substitui a anterior e volta a avisar.
       tag: aviso.etiqueta || 'mensagens',
       renotify: true,
+      // Uma chamada a tocar fica no ecrã até a pessoa lhe tocar.
+      requireInteraction: !!aviso.chamada,
+      vibrate: aviso.chamada ? [500, 250, 500, 250, 500, 250, 500] : [200, 100, 200],
       data: { url: aviso.url || '/mensagens' },
     }),
   )

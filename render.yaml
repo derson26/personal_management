@@ -13,6 +13,13 @@ services:
       # Chave de encriptação dos dados (openssl rand -hex 32). Guarda uma cópia.
       - key: PM_CHAVE_DADOS
         sync: false
+      # Chamadas de voz: retransmissor TURN (opcional, ver .env.example).
+      - key: PM_TURN_URLS
+        sync: false
+      - key: PM_TURN_UTILIZADOR
+        sync: false
+      - key: PM_TURN_PASSWORD
+        sync: false
       # Recuperação da password por email (Resend).
       - key: RESEND_API_KEY
         sync: false

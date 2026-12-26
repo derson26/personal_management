@@ -1,0 +1,125 @@
+import { expect, test, type Browser, type Page } from '@playwright/test'
+import { emailUnico, esperarDados, novaConta } from './ajudantes'
+
+/** Conta admin dos testes (PM_ADMIN_EMAILS no playwright.config.ts). */
+const ADMIN = { email: 'admin-e2e@teste.pt', password: 'password-de-teste', dispositivo: 'Playwright' }
+
+// Liga sempre o admin: a conta dele é partilhada pelos testes e não pode tocar nos outros.
+async function abrirPagina(browser: Browser): Promise<Page> {
+  const pagina = await (await browser.newContext({ permissions: ['microphone'] })).newPage()
+  // Guarda a ligação WebRTC para o teste ver se chega som.
+  await pagina.addInitScript(() => {
+    const Original = window.RTCPeerConnection
+    window.RTCPeerConnection = class extends Original {
+      constructor(c?: RTCConfiguration) {
+        super(c)
+        ;(window as unknown as { __pc: RTCPeerConnection }).__pc = this
+      }
+    }
+  })
+  return pagina
+}
+
+const somRecebido = (p: Page) =>
+  p.evaluate(async () => {
+    let energia = 0
+    ;(await (window as unknown as { __pc: RTCPeerConnection }).__pc.getStats()).forEach((r) => {
+      if (r.type === 'inbound-rtp') energia = r.totalAudioEnergy
+    })
+    return energia
+  })
+const fase = (p: Page, valor: string) => expect(p.getByTestId('chamada')).toHaveAttribute('data-fase', valor, { timeout: 15_000 })
+const fotografar = async (p: Page, nome: string) => {
+  if (process.env.CAPTURAS) await p.screenshot({ path: `${process.env.CAPTURAS}/${test.info().project.name}-${nome}.png` })
+}
+
+test('chamada de voz: tocar, atender, falar, silenciar e desligar; recusar e perder', async ({ browser }) => {
+  const admin = await abrirPagina(browser)
+  const registo = await admin.request.post('/api/conta/registar', { data: { ...ADMIN, nome: 'Admin' } })
+  if (!registo.ok()) expect((await admin.request.post('/api/conta/entrar', { data: ADMIN })).ok()).toBe(true)
+  await admin.goto('/')
+  await esperarDados(admin)
+  const user = await abrirPagina(browser)
+  const email = emailUnico('chamada')
+  await novaConta(user, 'Rui Costa', email)
+  const contactos = (await (await admin.request.get('/api/mensagens/contactos')).json()) as { id: number; email: string }[]
+  const idUser = contactos.find((c) => c.email === email)!.id
+  await admin.goto(`/mensagens?com=${idUser}`)
+  await user.goto('/contas')
+  await user.waitForLoadState('networkidle')
+
+  // Toca em qualquer página de quem recebe.
+  await admin.getByTestId('chamada-ligar').click()
+  await fase(admin, 'a-ligar')
+  await fase(user, 'a-receber')
+  await expect(user.getByTestId('chamada-nome')).toHaveText('Admin - Admin')
+  await expect(admin.getByTestId('chamada-estado')).toHaveText('A tocar…')
+  await fotografar(user, 'a-receber')
+  await fotografar(admin, 'a-ligar')
+  await user.getByTestId('chamada-atender').click()
+
+  // O som passa nos dois sentidos.
+  await fase(admin, 'em-curso')
+  await fase(user, 'em-curso')
+  await expect.poll(() => somRecebido(admin), { timeout: 10_000 }).toBeGreaterThan(0)
+  await expect.poll(() => somRecebido(user), { timeout: 10_000 }).toBeGreaterThan(0)
+  await expect(user.getByTestId('chamada-estado')).toHaveText(/^0:0[1-9]$/)
+  await fotografar(user, 'em-curso')
+  await fotografar(admin, 'em-curso-conversa')
+
+  // Silenciado, deixa de chegar som ao outro lado.
+  await user.getByTestId('chamada-mudo').click()
+  await expect(user.getByTestId('chamada-mudo')).toHaveAttribute('aria-pressed', 'true')
+  await admin.waitForTimeout(1000)
+  const antes = await somRecebido(admin)
+  await admin.waitForTimeout(1000)
+  expect((await somRecebido(admin)) - antes).toBeLessThan(1e-4)
+
+  // A chamada continua ao mudar de página.
+  await user.evaluate(() => (window as unknown as { useNuxtApp: () => { $router: { push: (p: string) => void } } }).useNuxtApp().$router.push('/planos'))
+  await expect(user).toHaveURL(/planos/)
+  await fase(user, 'em-curso')
+  await user.getByTestId('chamada-desligar').click()
+  await expect(admin.getByTestId('chamada-estado')).toHaveText('Chamada terminada')
+  await expect(admin.getByTestId('mensagem-chamada')).toHaveText(/Chamada de voz \(0:\d\d\)/)
+  await expect(user.getByTestId('chamada')).toHaveCount(0, { timeout: 10_000 })
+
+  // Recusar.
+  await admin.getByTestId('chamada-ligar').click()
+  await user.getByTestId('chamada-recusar').click()
+  await expect(admin.getByTestId('chamada-estado')).toHaveText('Chamada recusada')
+  await expect(user.getByTestId('chamada')).toHaveCount(0)
+
+  // Cancelar antes de atender: fica como chamada não atendida, por ler.
+  await admin.getByTestId('chamada-ligar').click()
+  await fase(user, 'a-receber')
+  await admin.getByTestId('chamada-desligar').click()
+  await expect(admin.getByTestId('chamada')).toHaveCount(0)
+  await expect(user.getByTestId('chamada-estado')).toHaveText('Chamada não atendida')
+  await user.goto('/mensagens')
+  await expect(user.getByTestId('mensagem-chamada')).toHaveCount(3)
+  await expect(user.getByTestId('mensagem-chamada').last()).toHaveText('Chamada não atendida')
+  await expect(admin.getByTestId('mensagem-chamada').last()).toHaveText('Chamada sem resposta')
+  await fotografar(user, 'historico')
+
+  // Fechar a página a meio desliga o outro lado.
+  await admin.getByTestId('chamada-ligar').click()
+  await user.getByTestId('chamada-atender').click()
+  await fase(admin, 'em-curso')
+  await user.goto('about:blank')
+  await expect(admin.getByTestId('chamada-estado')).toHaveText('Chamada terminada')
+  await user.context().close()
+  await admin.context().close()
+})
+
+test('sem microfone a chamada não começa e diz porquê', async ({ page }) => {
+  await novaConta(page)
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('x', 'NotAllowedError'))
+  })
+  await page.goto('/mensagens')
+  await page.getByTestId('chamada-ligar').first().click()
+  await expect(page.getByTestId('chamada-estado')).toHaveText('Autoriza o microfone no browser para falar.')
+  await page.getByTestId('chamada-fechar').click()
+  await expect(page.getByTestId('chamada')).toHaveCount(0)
+})

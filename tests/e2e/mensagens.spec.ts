@@ -167,7 +167,7 @@ test('sem autorização para o microfone explica o que fazer', async ({ page }) 
   })
   await page.goto('/mensagens')
   await page.getByTestId('voz-gravar').click()
-  await expect(page.getByText('Autoriza o microfone no browser para gravar.')).toBeVisible()
+  await expect(page.getByText('Autoriza o microfone no browser para falar.')).toBeVisible()
   await expect(page.getByTestId('voz-gravar')).toBeVisible()
 })
 

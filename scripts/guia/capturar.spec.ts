@@ -215,6 +215,11 @@ test('guia: capturas dos passos', async ({ page, browser }) => {
   await capturar(page, 'mensagens-3')
   await page.getByTestId('voz-enviar').click()
   await expect(page.getByTestId('mensagem-voz')).toBeVisible()
+  await page.getByTestId('chamada-ligar').click()
+  await expect(page.getByTestId('chamada-estado')).toHaveText('A ligar…')
+  await realcar(page.getByTestId('chamada-desligar'))
+  await capturar(page, 'mensagens-5')
+  await page.getByTestId('chamada-desligar').click()
   // Em desenvolvimento não há service worker: simula-se só o suporte do browser, para a
   // app mostrar o convite das notificações como em produção.
   await page.addInitScript(() => {
