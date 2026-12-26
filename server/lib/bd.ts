@@ -297,6 +297,8 @@ async function prepararSchema(bd: ExecutorPg): Promise<void> {
   )
   await bd.consulta('CREATE INDEX IF NOT EXISTS mensagens_audio_remetente ON mensagens_audio (id_remetente)')
   await bd.consulta('CREATE INDEX IF NOT EXISTS mensagens_id_audio ON mensagens (id_audio) WHERE id_audio IS NOT NULL')
+  // Chamada de voz (`chamadas.ts`): duração em ms, 0 se não foi atendida; NULL nas mensagens.
+  await bd.consulta('ALTER TABLE mensagens ADD COLUMN IF NOT EXISTS chamada_ms INTEGER')
   // Notificações push (`notificacoes.ts`): um dispositivo por sessão, apagado com ela.
   await bd.consulta(`
     CREATE TABLE IF NOT EXISTS subscricoes_push (

@@ -1133,6 +1133,24 @@ into `main`.
   `GET /api/mensagens/audio/<id da mensagem>` responde por partes (`Range`, exigido
   pelo Safari) só a quem vê a mensagem. A duração vem da BD (o WebM não a traz). A
   `Permissions-Policy` autoriza o microfone à própria app.
+- **Chamadas de voz** (`server/lib/chamadas.ts`, API `server/api/chamadas/*`;
+  `useChamada`, `chamadas.client.ts`, `ChamadaVoz.vue` em `app.vue`; botão
+  `chamada-ligar` no topo da conversa): as regras das mensagens (admin → qualquer conta;
+  user → só admins, no máximo 6 por minuto). O som vai **direto entre os browsers**
+  (WebRTC), nunca pelo servidor nem gravado; o servidor avisa e passa os sinais por
+  **SSE** (`GET /api/chamadas/eventos?cliente=<id do separador>`, aberto sempre que há
+  sessão). Chamadas e canais vivem **em memória** (um só servidor); se reiniciar a meio,
+  o som continua. Toca em todos os dispositivos da conta, 45 s, e fica com o primeiro que
+  atende. Quem liga faz sempre a oferta e insiste a cada 6 s se o som cair; ao fim de
+  30 s sem som os dois desistem (`sem-ligacao` ou, se já falavam, `caiu`). Desligar segue
+  também pela ligação direta (canal de dados `fim`), para funcionar com o servidor em baixo. A tocar é um cartão ao centro; em curso é
+  uma barra em baixo (`--altura-chamada` reserva-lhe o espaço), que se mantém ao mudar de
+  página. Ao terminar fica na conversa (`mensagens.chamada_ms`, 0 = não atendida; só as
+  perdidas ficam por ler). Com a app fechada avisa por push (`chamada-<id>`, TTL 40 s) e,
+  ao abri-la, ainda toca. **STUN** da Google por omissão; **TURN** opcional
+  (`PM_TURN_URLS`, `PM_TURN_UTILIZADOR`, `PM_TURN_PASSWORD`), sem o qual falham as
+  chamadas entre redes que não se deixam ligar (comum em dados móveis). Testes
+  `chamadas.spec.ts` (unit e e2e; no e2e liga sempre o admin, por ser uma conta partilhada).
 - **Notificações push** (`server/lib/notificacoes.ts`, pacote `web-push`; API
   `server/api/notificacoes/*`; `useNotificacoes`, `notificacoes.client.ts`,
   `public/push-sw.js` carregado pelo service worker com `workbox.importScripts`): avisam

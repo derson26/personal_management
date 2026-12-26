@@ -20,7 +20,7 @@ export const GUIA: GuiaItem[] = [
   { passo: 'informacao.passo4', id: 'rendimentos', total: 2 },
   { passo: 'informacao.passo5', id: 'gastos', total: 3 },
   { passo: 'informacao.passo6', id: 'desafio', total: 3 },
-  { passo: 'informacao.passo7', id: 'mensagens', total: 4 },
+  { passo: 'informacao.passo7', id: 'mensagens', total: 5 },
 ]
 
 export const tituloGuia = (item: GuiaItem) => `informacao.guia.${item.id}.titulo` as ChaveMensagem

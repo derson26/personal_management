@@ -6,6 +6,7 @@ import {
   MAX_TEXTO_MENSAGEM,
   MENSAGENS_POR_PAGINA,
   nomeContacto,
+  resumoChamada,
   resumoMensagem,
   type ConversaAberta,
   type ConversaResumo,
@@ -39,6 +40,11 @@ const aApagar = ref<MensagemConversa | null>(null)
 const aEnviar = ref(false)
 const aGravar = ref(false)
 const comMicrofone = podeGravar()
+const comChamadas = podeLigar()
+const { chamada, ligar } = useChamada()
+const emChamada = computed(() => chamada.value.fase !== 'livre' && chamada.value.fase !== 'terminada')
+// O registo da chamada aparece logo na conversa.
+watch(emChamada, (sim) => !sim && setTimeout(atualizar, 500))
 const listaRef = ref<HTMLElement | null>(null)
 
 /** Texto por enviar em cada conversa (não se perde ao mudar de conversa). */
@@ -283,6 +289,18 @@ function mudaDeDia(indice: number): boolean {
               <h2 data-testid="conversa-titulo">{{ nomeContacto(conversa.contacto) }}</h2>
               <small v-if="conversa.contacto.email" class="fraco">{{ conversa.contacto.email }}</small>
             </div>
+            <button
+              v-if="conversa?.podeEnviar && comChamadas"
+              class="btn messenger__ligar"
+              type="button"
+              :disabled="!online || emChamada || aGravar"
+              :aria-label="t('chamada.ligar', { nome: nomeContacto(conversa.contacto) })"
+              :title="t('chamada.ligar', { nome: nomeContacto(conversa.contacto) })"
+              data-testid="chamada-ligar"
+              @click="ligar(conversa.contacto)"
+            >
+              <Icone nome="telefone" />
+            </button>
           </header>
 
           <div ref="listaRef" class="messenger__mensagens" role="log" tabindex="0" :aria-label="t('mensagens.titulo')" data-testid="mensagens-lista">
@@ -297,6 +315,9 @@ function mudaDeDia(indice: number): boolean {
                 <div class="mensagem" :class="{ 'mensagem--minha': m.minha, 'mensagem--apagada': m.apagada }" data-testid="mensagem">
                   <div class="mensagem__balao">
                     <MensagemVoz v-if="m.audio" :id="m.id" :duracao-ms="m.audio.duracaoMs" />
+                    <p v-else-if="m.chamada" class="mensagem__texto mensagem__chamada" data-testid="mensagem-chamada">
+                      <Icone nome="telefone" /> {{ resumoChamada(m) }}
+                    </p>
                     <p v-else class="mensagem__texto" data-testid="mensagem-texto">{{ m.apagada ? resumoMensagem(m) : m.texto }}</p>
                     <small class="mensagem__rodape">
                       <time :datetime="m.criadaEm">{{ hora(m.criadaEm) }}</time>
@@ -373,7 +394,7 @@ function mudaDeDia(indice: number): boolean {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
-  height: calc(100dvh - var(--altura-topo) - env(safe-area-inset-top, 0px) - 2 * var(--espaco-4) - 2px);
+  height: calc(100dvh - var(--altura-topo) - env(safe-area-inset-top, 0px) - var(--altura-chamada, 0px) - 2 * var(--espaco-4) - 2px);
   min-height: 20rem;
   margin-bottom: calc(var(--espaco-4) - 3rem);
   background: var(--fundo-2);
@@ -419,6 +440,17 @@ function mudaDeDia(indice: number): boolean {
 .messenger__topo--conversa {
   justify-content: flex-start;
   min-height: 3.6rem;
+}
+
+.messenger__ligar {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.mensagem__chamada {
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-2);
 }
 
 .messenger__quem {
@@ -600,7 +632,7 @@ function mudaDeDia(indice: number): boolean {
 @media (min-width: 768px) {
   .messenger {
     grid-template-columns: 17rem minmax(0, 1fr);
-    height: calc(100dvh - var(--altura-topo) - env(safe-area-inset-top, 0px) - 2 * var(--espaco-5) - 2px);
+    height: calc(100dvh - var(--altura-topo) - env(safe-area-inset-top, 0px) - var(--altura-chamada, 0px) - 2 * var(--espaco-5) - 2px);
     margin-bottom: calc(var(--espaco-5) - 4rem);
   }
 

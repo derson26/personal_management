@@ -25,9 +25,9 @@ export function useGravador() {
   /** Muda ao cancelar, para ignorar uma autorização que chegue depois. */
   let vez = 0
 
-  function largarMicrofone() {
+  function largar() {
     clearInterval(relogio)
-    microfone?.getTracks().forEach((f) => f.stop())
+    largarMicrofone(microfone)
     microfone = null
   }
 
@@ -37,16 +37,13 @@ export function useGravador() {
     estado.value = 'a-pedir'
     let som: MediaStream
     try {
-      som = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
+      som = await pedirMicrofone()
     } catch (e) {
       if (esta === vez) estado.value = 'parado'
-      const nome = (e as DOMException)?.name
-      const mensagem =
-        nome === 'NotAllowedError' ? 'Autoriza o microfone no browser para gravar.' : 'Não foi possível usar o microfone.'
-      throw new Error(mensagem, { cause: e })
+      throw e
     }
     if (esta !== vez) {
-      som.getTracks().forEach((f) => f.stop())
+      largarMicrofone(som)
       return
     }
     microfone = som
@@ -64,14 +61,14 @@ export function useGravador() {
           if (esta === vez) {
             duracaoMs.value = Math.min(performance.now() - inicio, MAX_DURACAO_AUDIO_MS)
             estado.value = 'gravada'
-            largarMicrofone()
+            largar()
           }
           resolver()
         }
       })
       novo.start()
     } catch (e) {
-      largarMicrofone()
+      largar()
       estado.value = 'parado'
       throw new Error('Não foi possível usar o microfone.', { cause: e })
     }
@@ -97,7 +94,7 @@ export function useGravador() {
     if (gravador?.state === 'recording') gravador.stop()
     gravador = null
     partes = []
-    largarMicrofone()
+    largar()
     estado.value = 'parado'
     duracaoMs.value = 0
   }

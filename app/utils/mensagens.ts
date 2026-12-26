@@ -9,6 +9,8 @@ export type MensagemConversa = {
   apagada: boolean
   /** Mensagem de voz (o som está em `/api/mensagens/audio/<id>`). */
   audio: { duracaoMs: number } | null
+  /** Chamada de voz já terminada; 0 = não atendida. */
+  chamada: { duracaoMs: number } | null
   lida: boolean
   destinatarios: number
   criadaEm: string
@@ -46,9 +48,16 @@ export function nomeContacto(c: ContactoMensagens): string {
   return c.admin ? t('mensagens.nomeAdmin', { nome: c.nome }) : c.nome
 }
 
+/** «Chamada de voz (1:05)», «Chamada não atendida» ou, para quem ligou, «Sem resposta». */
+export function resumoChamada(m: MensagemConversa): string {
+  if (m.chamada?.duracaoMs) return t('chamada.feita', { duracao: formatarDuracao(m.chamada.duracaoMs) })
+  return t(m.minha ? 'chamada.semResposta' : 'chamada.perdida')
+}
+
 /** O que se mostra na lista das conversas: o fim da conversa numa linha. */
 export function resumoMensagem(m: MensagemConversa): string {
   if (m.apagada) return t(m.minha ? 'mensagens.apagadaPorTi' : 'mensagens.apagada')
+  if (m.chamada) return resumoChamada(m)
   const texto = m.audio ? t('mensagens.voz', { duracao: formatarDuracao(m.audio.duracaoMs) }) : m.texto
   return m.minha ? t('mensagens.tu', { texto }) : texto
 }

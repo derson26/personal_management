@@ -63,11 +63,11 @@ async function subscrever(r: ServiceWorkerRegistration): Promise<PushSubscriptio
   return r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes })
 }
 
-/** Fecha os avisos de uma conversa que já se está a ver. */
-export async function fecharAvisos(idContacto: number): Promise<void> {
+/** Fecha os avisos das mensagens (ou da chamada) de um contacto, que já se estão a ver. */
+export async function fecharAvisos(idContacto: number, tipo: 'mensagens' | 'chamada' = 'mensagens'): Promise<void> {
   try {
     const r = await navigator.serviceWorker?.getRegistration()
-    for (const n of (await r?.getNotifications({ tag: `mensagens-${idContacto}` })) ?? []) n.close()
+    for (const n of (await r?.getNotifications({ tag: `${tipo}-${idContacto}` })) ?? []) n.close()
   } catch {
     // sem suporte
   }

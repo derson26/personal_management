@@ -29,7 +29,14 @@ const SERVICOS_PUSH = [
 ]
 
 type ChavesVapid = { publicKey: string; privateKey: string }
-export type Aviso = { titulo: string; corpo: string; url: string; etiqueta: string }
+export type Aviso = {
+  titulo: string
+  corpo: string
+  url: string
+  etiqueta: string
+  /** Está a tocar: fica no ecrã, vibra mais e só interessa durante uns segundos. */
+  chamada?: boolean
+}
 export type EnvioPush = (subscricao: PushSubscription, aviso: Aviso, vapid: ChavesVapid) => Promise<void>
 
 /** Identificação exigida pelos serviços de push: o endereço da app. */
@@ -41,7 +48,7 @@ function assuntoVapid(): string {
 const enviarPorOmissao: EnvioPush = async (subscricao, aviso, vapid) => {
   await sendNotification(subscricao, JSON.stringify(aviso), {
     vapidDetails: { subject: assuntoVapid(), ...vapid },
-    TTL: 24 * 60 * 60,
+    TTL: aviso.chamada ? 40 : 24 * 60 * 60,
     urgency: 'high',
     timeout: 10_000,
   })
@@ -116,19 +123,47 @@ export async function desativarNotificacoes(idSessao: number): Promise<void> {
   await db.consulta('DELETE FROM subscricoes_push WHERE id_sessao = $1', [idSessao])
 }
 
-const TEXTOS: Record<Lingua, { texto: string; voz: string }> = {
-  pt: { texto: 'Enviou-te uma mensagem.', voz: 'Enviou-te uma mensagem de voz.' },
-  en: { texto: 'Sent you a message.', voz: 'Sent you a voice message.' },
-  fr: { texto: 'T’a envoyé un message.', voz: 'T’a envoyé un message vocal.' },
-  de: { texto: 'Hat dir eine Nachricht gesendet.', voz: 'Hat dir eine Sprachnachricht gesendet.' },
+type TipoAviso = 'texto' | 'voz' | 'chamada' | 'perdida'
+const TEXTOS: Record<Lingua, Record<TipoAviso, string>> = {
+  pt: {
+    texto: 'Enviou-te uma mensagem.',
+    voz: 'Enviou-te uma mensagem de voz.',
+    chamada: 'Está a ligar-te. Toca para atender.',
+    perdida: 'Chamada não atendida.',
+  },
+  en: {
+    texto: 'Sent you a message.',
+    voz: 'Sent you a voice message.',
+    chamada: 'Is calling you. Tap to answer.',
+    perdida: 'Missed call.',
+  },
+  fr: {
+    texto: 'T’a envoyé un message.',
+    voz: 'T’a envoyé un message vocal.',
+    chamada: 'T’appelle. Appuie pour répondre.',
+    perdida: 'Appel manqué.',
+  },
+  de: {
+    texto: 'Hat dir eine Nachricht gesendet.',
+    voz: 'Hat dir eine Sprachnachricht gesendet.',
+    chamada: 'Ruft dich an. Zum Annehmen tippen.',
+    perdida: 'Verpasster Anruf.',
+  },
 }
 
+type Remetente = { id: number; nome: string; papel: string }
+
 /** Avisa os dispositivos de `destinatarios` de uma mensagem nova. Nunca falha: só regista. */
-export async function notificarMensagem(
-  remetente: { id: number; nome: string; papel: string },
-  destinatarios: number[],
-  tipo: 'texto' | 'voz',
-): Promise<void> {
+export function notificarMensagem(remetente: Remetente, destinatarios: number[], tipo: 'texto' | 'voz'): Promise<void> {
+  return avisar(remetente, destinatarios, tipo, `mensagens-${remetente.id}`)
+}
+
+/** Avisa de uma chamada a tocar; `perdida` substitui esse aviso se ninguém atendeu. */
+export function notificarChamada(remetente: Remetente, para: number, tipo: 'chamada' | 'perdida'): Promise<void> {
+  return avisar(remetente, [para], tipo, `chamada-${remetente.id}`)
+}
+
+async function avisar(remetente: Remetente, destinatarios: number[], tipo: TipoAviso, etiqueta: string): Promise<void> {
   try {
     const db = await bd()
     const { rows } = await db.consulta(
@@ -152,7 +187,8 @@ export async function notificarMensagem(
             titulo,
             corpo: TEXTOS[l.lingua as Lingua]?.[tipo] ?? TEXTOS.pt[tipo],
             url: `/mensagens?com=${remetente.id}`,
-            etiqueta: `mensagens-${remetente.id}`,
+            etiqueta,
+            ...(tipo === 'chamada' ? { chamada: true } : {}),
           }
           try {
             await enviar({ endpoint, keys: { p256dh: String(l.p256dh), auth: String(l.auth) } }, aviso, vapid)
