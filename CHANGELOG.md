@@ -1,3 +1,18 @@
+# [1.0.0](https://github.com/derson26/personal_management/compare/v0.126.0...v1.0.0) (2026-12-26)
+
+
+### Features
+
+* mensagens internas entre utilizadores e administradores ([#160](https://github.com/derson26/personal_management/issues/160)) ([ea4f576](https://github.com/derson26/personal_management/commit/ea4f5762a320b204fac495f8497d34c76ad209fe))
+
+
+### BREAKING CHANGES
+
+* primeira versão estável da aplicação (1.0.0). Os dados existentes não são afetados.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01NxSPSTkon1SZjqZDq2TRPq
+
 # [0.126.0](https://github.com/derson26/personal_management/compare/v0.125.0...v0.126.0) (2026-12-26)
 
 
