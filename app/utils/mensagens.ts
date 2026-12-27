@@ -1,7 +1,7 @@
 /** Messenger interno: tipos da API (`/api/mensagens`) e textos partilhados. */
 import { traduzir as t } from '~/composables/useI18n'
 
-export type ContactoMensagens = { id: number; nome: string; admin: boolean; email?: string }
+export type ContactoMensagens = { id: number; nome: string; admin: boolean; partilha?: true; email?: string }
 export type MensagemConversa = {
   id: number
   minha: boolean

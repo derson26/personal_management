@@ -15,6 +15,13 @@ export type Convite = { id: number; email: string; criado_em: string; expira_em:
 export type ConvitePendente = { id: number; id_espaco: number; espaco: string; convidado_por: string }
 export type Membro = { id: number; nome: string; email: string; papel: Papel }
 
+/**
+ * SQL: ids das contas que têm acesso a um mesmo espaço que `$1` (dono ou membros).
+ * São contactos nas mensagens e nas chamadas enquanto a partilha existir.
+ */
+export const PARTILHAM_COM = `(SELECT outro.id_utilizador FROM membros eu JOIN membros outro ON outro.id_espaco = eu.id_espaco
+  WHERE eu.id_utilizador = $1 AND outro.id_utilizador <> $1)`
+
 function iso(valor: unknown): string {
   return valor instanceof Date ? valor.toISOString() : String(valor ?? '')
 }

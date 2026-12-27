@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { bd, definirBd, executorPglite, type ExecutorPg } from '../../server/lib/bd'
 import { registarUtilizador, type Utilizador } from '../../server/lib/contas'
+import { aceitarConvite, criarConvite, removerMembro } from '../../server/lib/partilha'
 import {
   apagarMensagem,
   contarNaoLidas,
@@ -52,6 +53,46 @@ describe('mensagens', { timeout: 30_000 }, () => {
     // Também não descobre que contas existem.
     await expect(lerConversa(ana, eva.id)).rejects.toMatchObject({ statusCode: 404 })
     await expect(lerConversa(ana, 9999)).rejects.toMatchObject({ statusCode: 404 })
+  })
+
+  it('quem partilha os mesmos dados fala entre si, enquanto a partilha existir', async () => {
+    const leo = await registarUtilizador('leo@x.pt', 'Leo Pinto', 'password1')
+    const { rows } = await executor.consulta(`SELECT id_espaco FROM membros WHERE id_utilizador = $1 AND papel = 'dono'`, [ana.id])
+    const espaco = Number(rows[0]!.id_espaco)
+    const convidar = async (u: Utilizador) =>
+      aceitarConvite((await criarConvite(espaco, ana.id, u.email)).id, u.id, u.email)
+    // Um convite por aceitar ainda não dá contacto.
+    const { id: convite } = await criarConvite(espaco, ana.id, eva.email)
+    await expect(enviarMensagem(ana, [eva.id], 'x')).rejects.toMatchObject({ statusCode: 403 })
+    await aceitarConvite(convite, eva.id, eva.email)
+    await convidar(leo)
+    await convidar(chefe)
+
+    const nomes = async (u: Utilizador) => (await listarConversas(u)).map((c) => c.contacto)
+    const partilha = true
+    expect(await nomes(ana)).toEqual([
+      { id: chefe.id, nome: 'Carla Chefe', admin: true, partilha, email: 'chefe@x.pt' },
+      { id: eva.id, nome: 'Eva Dias', admin: false, partilha, email: 'eva@x.pt' },
+      { id: leo.id, nome: 'Leo Pinto', admin: false, partilha, email: 'leo@x.pt' },
+      { id: rui.id, nome: 'Rui Admin', admin: true },
+    ])
+    expect((await nomes(chefe)).map((c) => c.nome)).toEqual(['Ana Costa', 'Eva Dias', 'Leo Pinto'])
+
+    // Dono com convidado e dois convidados entre si.
+    await enviarMensagem(ana, [eva.id], 'Olá, Eva')
+    await enviarMensagem(eva, [leo.id], 'Olá, Leo')
+    expect(await textos(eva, ana)).toEqual(['Olá, Eva'])
+    expect(await textos(leo, eva)).toEqual(['Olá, Leo'])
+    await expect(enviarMensagem(ana, 'todos', 'x')).rejects.toMatchObject({ statusCode: 403 })
+
+    // Acabada a partilha, só se lê o que já havia.
+    for (const u of [eva, leo, chefe]) await removerMembro(espaco, u.id)
+    const conversa = await lerConversa(ana, eva.id)
+    expect(conversa.podeEnviar).toBe(false)
+    expect(conversa.contacto).toEqual({ id: eva.id, nome: 'Eva Dias', admin: false })
+    await expect(enviarMensagem(ana, [eva.id], 'x')).rejects.toMatchObject({ statusCode: 403 })
+    await expect(lerConversa(ana, leo.id)).rejects.toMatchObject({ statusCode: 404 })
+    await executor.consulta('DELETE FROM utilizadores WHERE id = $1', [leo.id])
   })
 
   it('recusa textos vazios ou compridos e destinatários inválidos', async () => {

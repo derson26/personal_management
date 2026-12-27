@@ -223,3 +223,47 @@ test('o admin escreve às pessoas escolhidas ou a todos e apaga em todas as conv
   }
   for (const c of [...contextos, contextoAdmin]) await c.close()
 })
+
+test('quem partilha os dados fica nos contactos e só lê depois de a partilha acabar', async ({ browser }) => {
+  const ana = await (await browser.newContext()).newPage()
+  const rui = await (await browser.newContext()).newPage()
+  await novaConta(ana, 'Ana Costa', emailUnico('partilha-ana'))
+  const emailRui = await novaConta(rui, 'Rui Dias', emailUnico('partilha-rui'))
+  const espaco = await ana.evaluate(() => window.__db!.obterEspacoAtual())
+  await ana.request.post(`/api/espacos/${espaco}/convites`, { data: { email: emailRui } })
+  await rui.goto('/partilha')
+  await rui.click('button:has-text("Aceitar")')
+  await expect(rui.getByTestId('partilha-sair')).toBeVisible()
+
+  await ana.goto('/mensagens')
+  const contacto = ana.getByTestId('conversa').filter({ hasText: 'Rui Dias' })
+  await expect(contacto).toContainText('Partilham os mesmos dados')
+  // Sem mensagens, o texto fica por baixo do nome (ao lado cortava-o).
+  const [nome, resumo] = await contacto.locator('span').evaluateAll((s) => s.map((e) => e.getBoundingClientRect().top))
+  expect(resumo).toBeGreaterThan(nome!)
+  if (process.env.CAPTURAS) {
+    await ana.screenshot({ path: `${process.env.CAPTURAS}/${test.info().project.name}-lista.png` })
+  }
+  await contacto.click()
+  await expect(ana.getByTestId('conversa-titulo')).toHaveText('Rui Dias')
+  await expect(ana.getByTestId('conversa-partilha')).toBeVisible()
+  await expect(ana.getByTestId('chamada-ligar')).toBeVisible()
+  await escrever(ana, 'Já paguei a luz')
+
+  await rui.goto('/mensagens')
+  await rui.getByTestId('conversa').filter({ hasText: 'Ana Costa' }).click()
+  await expect(balao(rui, 'Já paguei a luz')).toBeVisible()
+  await escrever(rui, 'Obrigado')
+  await expect(balao(ana, 'Obrigado')).toBeVisible({ timeout: 15_000 })
+  if (process.env.CAPTURAS) {
+    await ana.screenshot({ path: `${process.env.CAPTURAS}/${test.info().project.name}-partilha.png` })
+  }
+
+  await rui.request.post(`/api/espacos/${espaco}/sair`, { data: {} })
+  await expect(ana.getByTestId('conversa-so-leitura')).toBeVisible({ timeout: 15_000 })
+  await expect(ana.getByTestId('chamada-ligar')).toHaveCount(0)
+  await expect(balao(ana, 'Obrigado')).toBeVisible()
+
+  await ana.context().close()
+  await rui.context().close()
+})

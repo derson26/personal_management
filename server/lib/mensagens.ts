@@ -3,10 +3,11 @@
  *
  * Regras (sempre verificadas aqui, no servidor):
  * - um **admin** envia a qualquer conta: a uma, a várias ou a todas;
- * - um **user** só envia a admins.
+ * - um **user** só envia a admins e a quem partilha os dados com ele (`PARTILHAM_COM`);
+ *   se a partilha acabar, a conversa fica só de leitura.
  *
  * Um envio a várias pessoas grava uma mensagem por destinatário (cada um só vê a
- * sua conversa com o admin), ligadas por `id_difusao`.
+ * sua conversa com quem enviou), ligadas por `id_difusao`.
  *
  * Apagar: `mim` esconde a mensagem só para quem a apaga; `todos` (só quem a
  * enviou) apaga o texto da BD e deixa «Mensagem apagada»; `difusao` faz o mesmo em
@@ -25,10 +26,12 @@ import { cifrarDados, contextoAudio, contextoMensagem, decifrarDados } from './c
 import type { Utilizador } from './contas'
 import { ErroHttp } from './erros'
 import { notificarMensagem } from './notificacoes'
+import { PARTILHAM_COM } from './partilha'
 
 export const MAX_TEXTO_MENSAGEM = 2000
 export const MENSAGENS_POR_PAGINA = 50
 const MAX_MENSAGENS = 1000
+const ERRO_DESTINATARIO = 'Só podes enviar mensagens ao administrador e a quem partilha os dados contigo.'
 /** Mensagens que um user (não admin) pode enviar por minuto. */
 const MAX_POR_MINUTO = 20
 /** Linhas por INSERT num envio a muitas pessoas. */
@@ -38,7 +41,8 @@ const LOTE = 200
 const MAX_AUDIO_POR_CONTA = 50 * 1024 * 1024
 
 type Eu = Pick<Utilizador, 'id' | 'papel' | 'nome'>
-export type Contacto = { id: number; nome: string; admin: boolean; email?: string }
+/** `partilha`: tem acesso aos mesmos dados (falta se não tiver). */
+export type Contacto = { id: number; nome: string; admin: boolean; partilha?: true; email?: string }
 export type Mensagem = {
   id: number
   minha: boolean
@@ -69,8 +73,9 @@ function paraContacto(l: Linha, eu: Eu): Contacto {
     id: Number(l.id),
     nome: String(l.nome),
     admin: l.papel === 'admin',
-    // Só os admins veem emails (já os veem em /admin).
-    ...(eu.papel === 'admin' ? { email: String(l.email) } : {}),
+    ...(l.partilha === true ? { partilha: true as const } : {}),
+    // Os admins já veem os emails em /admin e quem partilha os dados em /partilha.
+    ...(eu.papel === 'admin' || l.partilha === true ? { email: String(l.email) } : {}),
   }
 }
 
@@ -119,8 +124,8 @@ export async function listarContactos(eu: Eu): Promise<Contacto[]> {
 }
 
 /**
- * Conversas da conta, a mais recente primeiro. Um user vê sempre todos os admins,
- * mesmo sem mensagens, para poder começar a conversa.
+ * Conversas da conta, a mais recente primeiro. Aparecem sempre, mesmo sem mensagens,
+ * para poder começar a conversa: quem partilha os dados e, para um user, os admins.
  */
 export async function listarConversas(eu: Eu): Promise<Conversa[]> {
   const db = await bd()
@@ -133,13 +138,13 @@ export async function listarConversas(eu: Eu): Promise<Conversa[]> {
      ), por_ler AS (
        SELECT id_remetente AS outro, COUNT(*) AS n FROM mensagens WHERE ${NAO_LIDA} GROUP BY id_remetente
      )
-     SELECT c.id AS id_contacto, c.nome, c.email, c.papel, u.id, u.id_remetente, u.id_destinatario,
+     SELECT c.id AS id_contacto, c.nome, c.email, c.papel, c.id IN ${PARTILHAM_COM} AS partilha, u.id, u.id_remetente, u.id_destinatario,
             u.texto, u.chamada_ms, u.lida_em, u.criada_em, a.duracao_ms, COALESCE(p.n, 0) AS nao_lidas
        FROM utilizadores c
        LEFT JOIN ultimas u ON u.outro = c.id
        LEFT JOIN mensagens_audio a ON a.id = u.id_audio
        LEFT JOIN por_ler p ON p.outro = c.id
-      WHERE c.id <> $1 AND (u.id IS NOT NULL OR ($2 AND c.papel = 'admin'))
+      WHERE c.id <> $1 AND (u.id IS NOT NULL OR ($2 AND c.papel = 'admin') OR c.id IN ${PARTILHAM_COM})
       ORDER BY u.id DESC NULLS LAST, lower(c.nome), c.id`,
     [eu.id, eu.papel !== 'admin'],
   )
@@ -159,9 +164,12 @@ export async function lerConversa(
   const outro = idValido(idContacto)
   const limite = Math.min(Math.max(Math.trunc(Number(limitePedido)) || MENSAGENS_POR_PAGINA, 1), MAX_MENSAGENS)
   const db = await bd()
-  const { rows: contas } = await db.consulta('SELECT id, nome, email, papel FROM utilizadores WHERE id = $1', [outro])
+  const { rows: contas } = await db.consulta(
+    `SELECT id, nome, email, papel, id IN ${PARTILHAM_COM} AS partilha FROM utilizadores WHERE id = $2`,
+    [eu.id, outro],
+  )
   const conta = contas[0]
-  const podeEnviar = !!conta && outro !== eu.id && (eu.papel === 'admin' || conta.papel === 'admin')
+  const podeEnviar = !!conta && outro !== eu.id && (eu.papel === 'admin' || conta.papel === 'admin' || conta.partilha === true)
   const { rows } = await db.consulta(
     `SELECT m.*, (SELECT COUNT(*) FROM mensagens d WHERE d.id_difusao = m.id_difusao) AS difundidas,
             (SELECT duracao_ms FROM mensagens_audio a WHERE a.id = m.id_audio) AS duracao_ms
@@ -220,7 +228,7 @@ async function entregar(
   audio?: { bytes: Uint8Array; tipo: string; duracaoMs: number },
 ): Promise<{ enviadas: number }> {
   const admin = eu.papel === 'admin'
-  if (para === 'todos' && !admin) throw new ErroHttp(403, 'Só podes enviar mensagens ao administrador.')
+  if (para === 'todos' && !admin) throw new ErroHttp(403, ERRO_DESTINATARIO)
   const ids = para === 'todos' ? [] : [...new Set((Array.isArray(para) ? para : [para]).map(Number))]
   if (para !== 'todos' && (!ids.length || ids.some((id) => !Number.isSafeInteger(id) || id <= 0 || id === eu.id))) {
     throw new ErroHttp(400, 'Escolhe a quem enviar a mensagem.')
@@ -231,12 +239,15 @@ async function entregar(
     const { rows } =
       para === 'todos'
         ? await consulta('SELECT id, papel FROM utilizadores WHERE id <> $1 ORDER BY id', [eu.id])
-        : await consulta('SELECT id, papel FROM utilizadores WHERE id = ANY($1::bigint[]) ORDER BY id', [ids])
+        : await consulta(
+            `SELECT id, papel, id IN ${PARTILHAM_COM} AS partilha FROM utilizadores WHERE id = ANY($2::bigint[]) ORDER BY id`,
+            [eu.id, ids],
+          )
     if (!rows.length || (para !== 'todos' && rows.length !== ids.length)) {
       throw new ErroHttp(400, 'Escolhe a quem enviar a mensagem.')
     }
     if (!admin) {
-      if (rows.some((l) => l.papel !== 'admin')) throw new ErroHttp(403, 'Só podes enviar mensagens ao administrador.')
+      if (rows.some((l) => l.papel !== 'admin' && l.partilha !== true)) throw new ErroHttp(403, ERRO_DESTINATARIO)
       const { rows: recentes } = await consulta(
         `SELECT COUNT(*) AS n FROM mensagens WHERE id_remetente = $1 AND criada_em > now() - interval '1 minute'`,
         [eu.id],

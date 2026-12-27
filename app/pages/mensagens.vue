@@ -16,7 +16,7 @@ import {
 /**
  * Messenger interno: a lista das conversas e a conversa aberta (`?com=<id>`) — lado
  * a lado a partir de 768 px, uma de cada vez no telemóvel. Um user só fala com os
- * admins; um admin fala com qualquer conta e tem «Nova mensagem» para escrever a
+ * admins e com quem partilha os dados; um admin fala com qualquer conta e tem «Nova mensagem» para escrever a
  * várias pessoas ou a todas. As regras estão no servidor (`server/lib/mensagens.ts`).
  */
 const INTERVALO_MS = 5_000
@@ -145,7 +145,7 @@ onMounted(async () => {
   if (!navigator.onLine) return
   await tentar(async () => {
     await carregarConversas()
-    // Um user com um só administrador entra logo na conversa.
+    // Um user com um só contacto entra logo na conversa.
     const unica = conversas.value?.length === 1 ? conversas.value[0] : null
     if (!com.value && !ehAdmin.value && unica) await abrir(unica.contacto.id)
     else await carregarConversa()
@@ -266,7 +266,7 @@ function mudaDeDia(indice: number): boolean {
             >
               <span class="conversa__nome">{{ nomeContacto(c.contacto) }}</span>
               <time v-if="c.ultima" class="conversa__quando" :datetime="c.ultima.criadaEm">{{ quando(c.ultima.criadaEm) }}</time>
-              <span class="conversa__resumo">{{ c.ultima ? resumoMensagem(c.ultima) : t('mensagens.vazia') }}</span>
+              <span class="conversa__resumo">{{ c.ultima ? resumoMensagem(c.ultima) : t(c.contacto.partilha ? 'mensagens.partilha' : 'mensagens.vazia') }}</span>
               <span
                 v-if="c.naoLidas"
                 class="menu__badge"
@@ -287,6 +287,7 @@ function mudaDeDia(indice: number): boolean {
             </NuxtLink>
             <div v-if="conversa" class="messenger__quem">
               <h2 data-testid="conversa-titulo">{{ nomeContacto(conversa.contacto) }}</h2>
+              <small v-if="conversa.contacto.partilha" class="fraco" data-testid="conversa-partilha">{{ t('mensagens.partilha') }}</small>
               <small v-if="conversa.contacto.email" class="fraco">{{ conversa.contacto.email }}</small>
             </div>
             <button
@@ -500,6 +501,11 @@ function mudaDeDia(indice: number): boolean {
 .conversa__resumo {
   color: var(--texto-fraco);
   font-size: var(--letra-sm);
+}
+
+/* Sem mensagens não há hora: o resumo fica na mesma por baixo do nome. */
+.conversa__resumo {
+  grid-column: 1;
 }
 
 .conversa__quando {

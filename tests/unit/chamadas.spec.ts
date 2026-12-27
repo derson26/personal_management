@@ -76,8 +76,8 @@ describe('chamadas de voz', { timeout: 30_000 }, () => {
     abrir(ana, 'ana')
     abrir(eva, 'eva')
     const c = abrir(chefe, 'chefe')
-    await expect(ligar(ana, eva.id, id('ana'))).rejects.toThrow('Só podes ligar ao administrador.')
-    await expect(ligar(ana, 99_999, id('ana'))).rejects.toThrow('Só podes ligar ao administrador.')
+    await expect(ligar(ana, eva.id, id('ana'))).rejects.toThrow('Só podes ligar ao administrador e a quem partilha os dados contigo.')
+    await expect(ligar(ana, 99_999, id('ana'))).rejects.toThrow('Só podes ligar ao administrador e a quem partilha os dados contigo.')
     await expect(ligar(ana, ana.id, id('ana'))).rejects.toThrow('Escolhe a quem ligar.')
     // Com o cliente de outra pessoa.
     await expect(ligar(ana, chefe.id, id('eva'))).rejects.toMatchObject({ statusCode: 409 })
@@ -90,6 +90,18 @@ describe('chamadas de voz', { timeout: 30_000 }, () => {
     expect(() => passarSinal(ana, chamada, id('ana'), {})).toThrow()
     await terminar(eva, chamada, id('eva'))
     expect(c.tipos()).toEqual(['estado', 'chamada'])
+  })
+
+  it('um user liga a quem partilha os dados com ele', async () => {
+    abrir(ana, 'ana')
+    const e = abrir(eva, 'eva')
+    const espaco = `(SELECT id_espaco FROM membros WHERE id_utilizador = ${ana.id} AND papel = 'dono')`
+    await executor.consulta(`INSERT INTO membros (id_espaco, id_utilizador, papel) VALUES (${espaco}, $1, 'membro')`, [eva.id])
+    const { id: chamada } = await ligar(ana, eva.id, id('ana'))
+    expect(e.tipos()).toEqual(['estado', 'chamada'])
+    await terminar(ana, chamada, id('ana'))
+    await executor.consulta(`DELETE FROM membros WHERE id_utilizador = $1 AND papel = 'membro'`, [eva.id])
+    await expect(ligar(ana, eva.id, id('ana'))).rejects.toMatchObject({ statusCode: 403 })
   })
 
   it('ocupado, recusada e cancelada', async () => {
