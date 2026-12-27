@@ -5,6 +5,7 @@
  * com um contorno laranja.
  */
 import { test, expect, type Locator, type Page } from '@playwright/test'
+import { registarConta } from '../../tests/e2e/ajudantes'
 
 const PASTA = 'public/guia'
 
@@ -49,9 +50,7 @@ async function abrirInserir(page: Page) {
 test('guia: capturas dos passos', async ({ page, browser }) => {
   // O administrador com quem a Ana fala (email de PM_ADMIN_EMAILS no playwright.config.ts).
   const outro = await browser.newContext()
-  await outro.request.post('/api/conta/registar', {
-    data: { email: 'admin-e2e@teste.pt', password: 'password-de-teste', nome: 'Carla Santos', dispositivo: 'Guia' },
-  })
+  await registarConta(outro, { email: 'admin-e2e@teste.pt', nome: 'Carla', apelido: 'Santos' })
   await outro.close()
 
   // Sem a barra do Nuxt DevTools (só existe em desenvolvimento).
@@ -72,17 +71,25 @@ test('guia: capturas dos passos', async ({ page, browser }) => {
   await page.goto('/entrar')
   await page.getByRole('tab', { name: 'Criar conta' }).click()
   await page.fill('#entrar-nome', 'Ana')
+  await page.fill('#entrar-apelido', 'Costa')
   await page.fill('#entrar-email', `ana-${Date.now()}@exemplo.pt`)
-  await page.fill('#entrar-password', 'uma-password-segura')
-  await page.fill('#entrar-confirmar', 'uma-password-segura')
-  await page.fill('#entrar-dispositivo', 'Telemóvel da Ana')
   await realcar(page.locator('button[type="submit"]'))
   await capturar(page, 'login-2')
+  const envio = page.waitForResponse('**/api/conta/registar/codigo')
+  await page.click('button[type="submit"]')
+  await page.fill('#entrar-codigo', ((await (await envio).json()) as { codigo: string }).codigo)
+  await realcar(page.locator('button[type="submit"]'))
+  await capturar(page, 'login-3')
+  await page.click('button[type="submit"]')
+  await page.fill('#entrar-password', 'uma-password-segura')
+  await page.fill('#entrar-confirmar', 'uma-password-segura')
+  await realcar(page.locator('button[type="submit"]'))
+  await capturar(page, 'login-4')
   await page.click('button[type="submit"]')
   await page.waitForURL((url) => !url.pathname.startsWith('/entrar'))
   await page.waitForFunction(() => Boolean(window.__db) && window.__db!.obterVersaoLocal() >= 0)
   await page.waitForLoadState('networkidle')
-  await capturarTopo(page, 'login-3')
+  await capturarTopo(page, 'login-5')
 
   // 2. Criar as contas bancárias.
   await abrirInserir(page)

@@ -7,7 +7,7 @@ test('Informação: cada item de «Como utilizar» abre o passo a passo com imag
   await expect(lista.locator('> li')).toHaveCount(7)
   await expect(lista.getByRole('button', { name: /Ver passo a passo/ })).toHaveCount(7)
 
-  for (const [id, total] of [['login', 3], ['contas', 3], ['plano', 2], ['rendimentos', 2], ['gastos', 3], ['desafio', 3], ['mensagens', 5]] as const) {
+  for (const [id, total] of [['login', 5], ['contas', 3], ['plano', 2], ['rendimentos', 2], ['gastos', 3], ['desafio', 3], ['mensagens', 5]] as const) {
     await page.getByTestId(`ver-passos-${id}`).click()
     const guia = page.getByTestId('guia-passos')
     await expect(guia).toBeVisible()
@@ -24,7 +24,7 @@ test('Informação: cada item de «Como utilizar» abre o passo a passo com imag
   // Também fecha no botão Fechar e ao tocar fora.
   await page.getByTestId('ver-passos-login').click()
   await expect(page.getByTestId('guia-passos')).toContainText('Criar o login')
-  await expect(page.getByTestId('guia-passos')).toContainText('Passo 1 de 3')
+  await expect(page.getByTestId('guia-passos')).toContainText('Passo 1 de 5')
   await page.getByTestId('guia-passos').locator('.acoes button', { hasText: 'Fechar' }).click()
   await expect(page.getByTestId('guia-passos')).toHaveCount(0)
   await page.getByTestId('ver-passos-plano').click()

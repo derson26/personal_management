@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { emailUnico, esperarDados, novaConta } from './ajudantes'
+import { emailUnico, esperarDados, novaConta, registarConta } from './ajudantes'
 
 /** Conta admin dos testes (PM_ADMIN_EMAILS no playwright.config.ts). */
 const ADMIN = 'admin-e2e@teste.pt'
@@ -7,7 +7,7 @@ const PASSWORD = 'password-de-teste'
 
 async function entrarComoAdmin(page: Page): Promise<void> {
   const dados = { email: ADMIN, password: PASSWORD, dispositivo: 'Playwright' }
-  const registo = await page.request.post('/api/conta/registar', { data: { ...dados, nome: 'Admin' } })
+  const registo = await registarConta(page, { email: ADMIN, nome: 'Admin' })
   if (!registo.ok()) expect((await page.request.post('/api/conta/entrar', { data: dados })).ok()).toBe(true)
   await page.goto('/')
   await esperarDados(page)

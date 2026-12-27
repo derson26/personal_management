@@ -247,6 +247,20 @@ async function prepararSchema(bd: ExecutorPg): Promise<void> {
       criado_em TIMESTAMPTZ NOT NULL DEFAULT now()
     )`)
   await bd.consulta('CREATE INDEX IF NOT EXISTS codigos_password_utilizador ON codigos_password (id_utilizador, criado_em)')
+  // Contas por criar: o email ainda está por confirmar (só hashes do pedido e do código).
+  await bd.consulta(`
+    CREATE TABLE IF NOT EXISTS registos_pendentes (
+      id BIGSERIAL PRIMARY KEY,
+      pedido_hash TEXT NOT NULL UNIQUE,
+      email TEXT NOT NULL,
+      nome TEXT NOT NULL,
+      codigo_hash TEXT NOT NULL,
+      tentativas INTEGER NOT NULL DEFAULT 0,
+      expira_em TIMESTAMPTZ NOT NULL,
+      confirmado_em TIMESTAMPTZ,
+      criado_em TIMESTAMPTZ NOT NULL DEFAULT now()
+    )`)
+  await bd.consulta('CREATE INDEX IF NOT EXISTS registos_pendentes_email ON registos_pendentes (email, criado_em)')
   // Papel da conta na app (admin/user) e password temporária (dada por um admin).
   await bd.consulta(
     `ALTER TABLE utilizadores ADD COLUMN IF NOT EXISTS papel TEXT NOT NULL DEFAULT 'user' CHECK (papel IN ('admin', 'user'))`,

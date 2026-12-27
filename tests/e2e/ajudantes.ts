@@ -1,4 +1,4 @@
-import { test as base, expect, type Locator, type Page } from '@playwright/test'
+import { test as base, expect, type APIRequestContext, type APIResponse, type Locator, type Page } from '@playwright/test'
 
 let contador = 0
 
@@ -9,13 +9,29 @@ export function emailUnico(prefixo = 'teste'): string {
 }
 
 /**
+ * Regista uma conta pela API, com os três passos (código do email, confirmação e
+ * password). O servidor de desenvolvimento devolve o código, porque não envia emails.
+ */
+export async function registarConta(
+  page: { request: APIRequestContext },
+  dados: { email: string; nome?: string; apelido?: string; password?: string },
+): Promise<APIResponse> {
+  const { email, nome = 'Teste', apelido = 'E2E', password = 'password-de-teste' } = dados
+  const envio = await page.request.post('/api/conta/registar/codigo', { data: { nome, apelido, email } })
+  if (!envio.ok()) return envio
+  const { pedido, codigo } = (await envio.json()) as { pedido: string; codigo: string }
+  const confirmacao = await page.request.post('/api/conta/registar/confirmar', { data: { pedido, codigo } })
+  if (!confirmacao.ok()) return confirmacao
+  return page.request.post('/api/conta/registar', { data: { pedido, password, dispositivo: 'Playwright' } })
+}
+
+/**
  * Cria uma conta nova e inicia sessão no contexto da página (o cookie fica no
  * browser), abre a app e espera que a fotografia do espaço esteja carregada.
  */
 export async function novaConta(page: Page, nome = 'Teste', email = emailUnico()): Promise<string> {
-  const resposta = await page.request.post('/api/conta/registar', {
-    data: { email, password: 'password-de-teste', nome, dispositivo: 'Playwright' },
-  })
+  const [proprio, ...resto] = nome.split(' ')
+  const resposta = await registarConta(page, { email, nome: proprio, apelido: resto.join(' ') || undefined })
   expect(resposta.ok(), await resposta.text()).toBe(true)
   await page.goto('/')
   await esperarDados(page)

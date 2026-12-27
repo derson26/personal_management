@@ -43,8 +43,29 @@ test('criar conta, terminar sessão e voltar a entrar', async ({ page }) => {
   const email = emailUnico('ui')
   await page.goto('/entrar')
   await page.click('button:has-text("Criar conta")')
+  await expect(page.locator('#entrar-dispositivo')).toHaveCount(0)
+  await expect(page.locator('#entrar-password')).toHaveCount(0)
   await page.fill('#entrar-nome', 'Ana')
+  await page.fill('#entrar-apelido', 'Costa')
   await page.fill('#entrar-email', email)
+  const envio = page.waitForResponse('**/api/conta/registar/codigo')
+  await page.click('form button[type=submit]')
+  const { codigo } = (await (await envio).json()) as { codigo: string }
+
+  // Passo 2: a password só aparece depois de o código estar certo.
+  await expect(page.getByTestId('registo-passo')).toHaveText('Passo 2 de 3')
+  await expect(page.getByTestId('entrar-subtitulo')).toContainText(email)
+  await expect(page.locator('#entrar-password')).toHaveCount(0)
+  await page.fill('#entrar-codigo', codigo === '000000' ? '000001' : '000000')
+  await page.click('form button[type=submit]')
+  await expect(page.locator('.aviso--erro, [role="alert"]').first()).toContainText('Código errado')
+  // Recarregar (ex.: voltar da app do email) mantém o passo.
+  await page.reload()
+  await page.fill('#entrar-codigo', codigo)
+  await page.click('form button[type=submit]')
+
+  // Passo 3: password.
+  await expect(page.getByTestId('registo-passo')).toHaveText('Passo 3 de 3')
   await page.fill('#entrar-password', 'password-forte')
   await page.fill('#entrar-confirmar', 'password-forte')
   await page.click('form button[type=submit]')
@@ -53,6 +74,15 @@ test('criar conta, terminar sessão e voltar a entrar', async ({ page }) => {
 
   await page.goto('/conta')
   await expect(page.locator('text=' + email)).toBeVisible()
+  await expect(page.locator('#conta-nome')).toHaveValue('Ana Costa')
+  // O dispositivo é detetado sozinho.
+  await expect(page.getByTestId('sessao-dispositivo')).not.toContainText('sem nome')
+  // No telemóvel, o botão Guardar não fica colado ao campo do nome.
+  const campo = (await page.locator('#conta-nome').boundingBox())!
+  const guardar = (await page.locator('.conta__nome button').boundingBox())!
+  const porBaixo = guardar.y - (campo.y + campo.height)
+  const aoLado = guardar.x - (campo.x + campo.width)
+  expect(Math.max(porBaixo, aoLado)).toBeGreaterThanOrEqual(8)
   await page.click('section:has(h2:has-text("Terminar sessão")) button')
   await expect(page).toHaveURL(/\/entrar$/)
 
@@ -122,7 +152,13 @@ test('importa os dados que estavam só neste browser (versão antiga)', async ({
   }, bytes)
 
   await page.click('button:has-text("Criar conta")')
+  await page.fill('#entrar-nome', 'Ana')
+  await page.fill('#entrar-apelido', 'Costa')
   await page.fill('#entrar-email', emailUnico('legado'))
+  const envio = page.waitForResponse('**/api/conta/registar/codigo')
+  await page.click('form button[type=submit]')
+  await page.fill('#entrar-codigo', ((await (await envio).json()) as { codigo: string }).codigo)
+  await page.click('form button[type=submit]')
   await page.fill('#entrar-password', 'password-forte')
   await page.fill('#entrar-confirmar', 'password-forte')
   await page.click('form button[type=submit]')

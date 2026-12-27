@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { emailUnico, esperarDados, novaConta } from './ajudantes'
+import { emailUnico, esperarDados, novaConta, registarConta } from './ajudantes'
 
 /** Conta admin dos testes (PM_ADMIN_EMAILS no playwright.config.ts). */
 const ADMIN = { email: 'admin-e2e@teste.pt', password: 'password-de-teste', dispositivo: 'Playwright' }
@@ -41,7 +41,7 @@ const fotografar = async (p: Page, nome: string) => {
 
 test('chamada de voz: tocar, atender, falar, silenciar e desligar; recusar e perder', async ({ browser }) => {
   const admin = await abrirPagina(browser)
-  const registo = await admin.request.post('/api/conta/registar', { data: { ...ADMIN, nome: 'Admin' } })
+  const registo = await registarConta(admin, { email: ADMIN.email, nome: 'Admin' })
   if (!registo.ok()) expect((await admin.request.post('/api/conta/entrar', { data: ADMIN })).ok()).toBe(true)
   await admin.goto('/')
   await esperarDados(admin)
