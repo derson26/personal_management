@@ -1,3 +1,10 @@
+# [1.8.0](https://github.com/derson26/personal_management/compare/v1.7.0...v1.8.0) (2026-12-27)
+
+
+### Features
+
+* filtro por ano no Painel, Plano, Gastos e Rendimentos ([#170](https://github.com/derson26/personal_management/issues/170)) ([ceb75e2](https://github.com/derson26/personal_management/commit/ceb75e2618ff6305cdebc8de703cf84c0d5f7613))
+
 # [1.7.0](https://github.com/derson26/personal_management/compare/v1.6.0...v1.7.0) (2026-12-27)
 
 
