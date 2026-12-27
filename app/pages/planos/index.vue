@@ -69,10 +69,6 @@ const resumos = computed(() =>
   ),
 )
 
-function transferidoDoPlano(plano: Plano): number {
-  return resumos.value[plano.id_plano]?.rendimentoTransferido ?? 0
-}
-
 async function editarPercentagens(idPlano: string) {
   await navigateTo(`/planos/inserir?plano=${encodeURIComponent(idPlano)}`)
 }
@@ -113,7 +109,7 @@ async function apagar(idPlano: string) {
 <template>
   <Avisos :erro="erro" :sucesso="sucesso" />
 
-  <section class="cartao">
+  <section>
     <div class="cartao__topo">
       <h2>{{ t('planos.registados') }}</h2>
       <NuxtLink class="btn btn--pequeno btn--primario" to="/planos/inserir">{{ t('planos.novo') }}</NuxtLink>
@@ -123,79 +119,47 @@ async function apagar(idPlano: string) {
 
     <Carregando v-if="pending && !lista" />
 
-    <ul v-else-if="listaMoeda.length" class="lista">
-      <li
-        v-for="plano in planosPaginados"
-        :key="plano.id_plano"
-        class="item"
-        style="align-items: flex-start"
-        data-testid="plano"
-      >
-        <div class="item__principal" style="flex: 1 1 10rem">
-          <span>
-            <strong>{{ nomeDoMes(plano.mes_ano) }}</strong>
-            <small class="fraco">{{ plano.moeda }} ({{ plano.sigla_da_moeda }})</small>
-          </span>
-        </div>
-
-        <span class="badge" :class="CLASSE_ESTADO[plano.estado]">{{ plano.estado }}</span>
-
-        <small
-          v-if="transferidoDoPlano(plano) > 0"
-          style="flex-basis: 100%"
-          :title="t('planos.rendimentoTransferidoNota')"
-        >
-          ↪ {{ t('planos.rendimentoTransferido') }}:
-          <strong>{{ formatarDinheiro(transferidoDoPlano(plano), plano.sigla_da_moeda) }}</strong>
-        </small>
-
-        <CategoriasPlano
-          v-if="resumos[plano.id_plano]?.categorias.length"
-          :plano="plano"
-          :resumo="resumos[plano.id_plano]!"
-          :contas="listaContas ?? []"
-        />
-        <small v-else class="fraco" style="flex-basis: 100%; margin-top: 0.25rem">
-          {{ t('planos.semPercentagens') }}
-        </small>
-
-        <!-- Só o plano Ativo se altera ou apaga; os outros só têm a Análise. -->
-        <div class="acoes" style="flex-basis: 100%; justify-content: center">
-          <button
-            v-if="plano.estado === 'Ativo'"
-            class="btn btn--pequeno"
-            @click="editarPercentagens(plano.id_plano)"
-          >
-            {{ t('planos.editarPercentagens') }}
-          </button>
-          <button
-            v-if="plano.estado === 'Ativo'"
-            class="btn btn--pequeno"
-            @click="navigateTo(`/planos/reforcar?plano=${encodeURIComponent(plano.id_plano)}`)"
-          >
-            {{ t('comum.reforcar') }}
-          </button>
-          <button class="btn btn--pequeno" @click="navigateTo('/planos/analise')">
-            {{ t('comum.analise') }}
-          </button>
-          <button
-            v-if="plano.estado === 'Ativo'"
-            class="btn btn--pequeno btn--perigo"
-            data-testid="apagar-plano"
-            :disabled="!!bloqueioApagar(plano)"
-            :title="bloqueioApagar(plano)"
-            @click="apagar(plano.id_plano)"
-          >
-            {{ t('comum.apagar') }}
-          </button>
-        </div>
-        <small
-          v-if="plano.estado === 'Ativo' && bloqueioApagar(plano)"
-          class="fraco"
-          data-testid="apagar-plano-bloqueado"
-        >
-          {{ bloqueioApagar(plano) }}
-        </small>
+    <ul v-else-if="listaMoeda.length" class="lista lista--planos">
+      <li v-for="plano in planosPaginados" :key="plano.id_plano" data-testid="plano">
+        <CartaoPlano :plano="plano" :resumo="resumos[plano.id_plano] ?? null" :contas="listaContas ?? []">
+          <template #acoes>
+            <!-- Só o plano Ativo se altera ou apaga; os outros só têm a Análise. -->
+            <button
+              v-if="plano.estado === 'Ativo'"
+              class="btn btn--pequeno"
+              @click="editarPercentagens(plano.id_plano)"
+            >
+              {{ t('planos.editarPercentagens') }}
+            </button>
+            <button
+              v-if="plano.estado === 'Ativo'"
+              class="btn btn--pequeno"
+              @click="navigateTo(`/planos/reforcar?plano=${encodeURIComponent(plano.id_plano)}`)"
+            >
+              {{ t('comum.reforcar') }}
+            </button>
+            <button class="btn btn--pequeno" @click="navigateTo('/planos/analise')">
+              {{ t('comum.analise') }}
+            </button>
+            <button
+              v-if="plano.estado === 'Ativo'"
+              class="btn btn--pequeno btn--perigo"
+              data-testid="apagar-plano"
+              :disabled="!!bloqueioApagar(plano)"
+              :title="bloqueioApagar(plano)"
+              @click="apagar(plano.id_plano)"
+            >
+              {{ t('comum.apagar') }}
+            </button>
+            <small
+              v-if="plano.estado === 'Ativo' && bloqueioApagar(plano)"
+              class="fraco apagar-bloqueado"
+              data-testid="apagar-plano-bloqueado"
+            >
+              {{ bloqueioApagar(plano) }}
+            </small>
+          </template>
+        </CartaoPlano>
       </li>
     </ul>
 
@@ -230,3 +194,15 @@ async function apagar(idPlano: string) {
     </div>
   </section>
 </template>
+
+<style scoped>
+/* Cada plano é um cartão próprio, com a mesma largura do cartão do Painel. */
+.lista--planos {
+  gap: var(--espaco-4);
+}
+
+.apagar-bloqueado {
+  flex-basis: 100%;
+  text-align: center;
+}
+</style>

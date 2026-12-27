@@ -156,7 +156,6 @@ export const fr: Record<ChaveMensagem, string> = {
   'painel.semRendimentos': 'Aucun revenu ce mois-ci.',
   'painel.semGastos': 'Aucune dépense ce mois-ci.',
   'painel.conta': 'compte',
-  'painel.semPercentagens': 'Aucun pourcentage défini.',
   'painel.semContas': 'Il n\u2019y a pas encore de comptes.',
   'painel.necessidades': 'Besoins',
   'painel.lazer': 'Loisirs',

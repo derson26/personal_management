@@ -164,7 +164,6 @@ export const pt = {
   'painel.semRendimentos': 'Sem rendimentos neste mês.',
   'painel.semGastos': 'Sem gastos neste mês.',
   'painel.conta': 'conta',
-  'painel.semPercentagens': 'Sem percentagens definidas.',
   'painel.semContas': 'Ainda não há contas.',
   'painel.necessidades': 'Necessidades',
   'painel.lazer': 'Lazer',
