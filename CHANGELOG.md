@@ -1,3 +1,10 @@
+# [1.9.0](https://github.com/derson26/personal_management/compare/v1.8.0...v1.9.0) (2026-12-27)
+
+
+### Features
+
+* criar conta com o email confirmado por código ([#171](https://github.com/derson26/personal_management/issues/171)) ([a12de27](https://github.com/derson26/personal_management/commit/a12de2799dbbe450bff9ef81f895e35e93338780))
+
 # [1.8.0](https://github.com/derson26/personal_management/compare/v1.7.0...v1.8.0) (2026-12-27)
 
 
