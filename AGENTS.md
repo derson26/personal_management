@@ -377,8 +377,12 @@ into `main`.
   (limitado ao que o plano tem para poupar) e Poupança → Ordem soma como reforço.
   Estes valores contam para a regra dos gastos de Poupança, mas já não aparecem
   no cartão.
-- **Cartão do plano** (`CategoriasPlano.vue`, `plano-categorias`; em `/planos` e
-  Painel › Dados do plano): **um só cartão compacto** com Necessidade, Lazer e
+- **Cartão do plano** (`CartaoPlano.vue`, `cartao-plano`): **o mesmo componente** em
+  `/planos` (um por plano) e em Painel › Dados do plano — «Dados do plano» com
+  `BotoesPdf`, mês, moeda, estado, transferido e as categorias. A única diferença são
+  os botões de `/planos`, no slot `acoes` (`cartao-plano-acoes`); qualquer outra
+  mudança faz-se no componente (teste `cartao-plano.spec.ts` compara os dois ecrãs).
+- **Categorias do cartão do plano** (`CategoriasPlano.vue`, `plano-categorias`): **um só cartão compacto** com Necessidade, Lazer e
   Poupança em secções (`.pct`, `plano-categoria-<tipo>`) separadas por um traço —
   empilhadas no telemóvel, em 3 colunas a partir de 768 px. Cada secção: rótulo e
   percentagem à esquerda e o valor principal à direita (`.pct__valor`, com a legenda
