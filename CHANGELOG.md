@@ -1,3 +1,10 @@
+# [1.7.0](https://github.com/derson26/personal_management/compare/v1.6.0...v1.7.0) (2026-12-27)
+
+
+### Features
+
+* o cartão do plano é o mesmo no Painel e em Finanças › Plano ([#169](https://github.com/derson26/personal_management/issues/169)) ([60d66da](https://github.com/derson26/personal_management/commit/60d66daec4d87187bedc4b153ca3ee9cb7d6b68e))
+
 # [1.6.0](https://github.com/derson26/personal_management/compare/v1.5.0...v1.6.0) (2026-12-27)
 
 
