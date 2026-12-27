@@ -58,7 +58,7 @@ test('chamada de voz: tocar, atender, falar, silenciar e desligar; recusar e per
   await admin.getByTestId('chamada-ligar').click()
   await fase(admin, 'a-ligar')
   await fase(user, 'a-receber')
-  await expect(user.getByTestId('chamada-nome')).toHaveText('Admin - Admin')
+  await expect(user.getByTestId('chamada-nome')).toHaveText('Admin - Admin E2E')
   await expect(admin.getByTestId('chamada-estado')).toHaveText('A tocar…')
   // Quem ligou ouve logo o sinal. Quem recebe ainda não tocou na página: o browser não
   // deixa sair som, o cartão avisa e um toque no ecrã liga-o.

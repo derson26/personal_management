@@ -43,7 +43,7 @@ test('user e admin trocam mensagens e apagam-nas para si ou para todos', async (
   await user.getByTestId('topo-mensagens').click()
   await expect(user).toHaveURL(/\/mensagens/)
   // Com um só administrador (o dos testes) a conversa abre sozinha.
-  await expect(user.getByTestId('conversa-titulo')).toHaveText('Admin - Admin')
+  await expect(user.getByTestId('conversa-titulo')).toHaveText('Admin - Admin E2E')
   await expect(user.getByTestId('mensagem-nova')).toHaveCount(0)
   await escrever(user, 'Preciso de ajuda')
   await escrever(user, 'Mensagem por engano')
