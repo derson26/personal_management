@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Conta, Gasto, Movimento, PercentagensPlano, Plano, ReforcoPlano, Rendimento } from '~/types/dominio'
+import { mesNoAno } from '~/utils/anos'
 import { calcularPlanos, transferenciasPoupancaPorMes } from '~/utils/plano'
 
 const { t } = useI18n()
@@ -19,7 +20,10 @@ const sucesso = ref('')
 
 // Um plano por mês e por moeda: a lista mostra os planos da moeda escolhida.
 const { sigla } = useMoedaAtiva()
-const listaMoeda = computed(() => (lista.value ?? []).filter((p) => p.sigla_da_moeda === sigla.value))
+const planosDaMoeda = computed(() => (lista.value ?? []).filter((p) => p.sigla_da_moeda === sigla.value))
+// Com um ano escolhido, só os planos desse ano (partilhado com a Análise dos planos).
+const ano = useAnoPlanos('planos')
+const listaMoeda = computed(() => planosDaMoeda.value.filter((p) => mesNoAno(p.mes_ano, ano.value)))
 
 // --- Paginação --------------------------------------------------------------
 /** 0 = "Todos" (sem paginação). */
@@ -48,8 +52,8 @@ const planosPaginados = computed(() => {
   return todos.slice(inicio, inicio + porPagina.value)
 })
 
-// Ao mudar o tamanho da página, volta ao início.
-watch(porPagina, () => {
+// Ao mudar o tamanho da página ou o ano, volta ao início.
+watch([porPagina, ano], () => {
   pagina.value = 1
 })
 
@@ -116,6 +120,8 @@ async function apagar(idPlano: string) {
     </div>
 
     <SeletorMoeda />
+
+    <SeletorAno v-if="planosDaMoeda.length" id="planos-ano" v-model="ano" class="filtro-ano" :meses="planosDaMoeda.map((p) => p.mes_ano)" />
 
     <Carregando v-if="pending && !lista" />
 

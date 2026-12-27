@@ -6,6 +6,7 @@
  * (tabelas por categoria, tipo e conta) fica na Análise de Rendimentos.
  */
 const plano = usePlanoRendimentos()
+const ano = useAnoPlanos('rendimentos')
 const conta = ref<string | number>('')
 const tipo = ref('')
 </script>
@@ -13,6 +14,6 @@ const tipo = ref('')
 <template>
   <PainelRendimentos v-model:conta="conta" v-model:tipo="tipo" pagina="lista" />
   <div class="painel-lista">
-    <RendimentosLista :mes="plano || undefined" :conta="conta" :tipo="tipo" com-painel filtros-externos />
+    <RendimentosLista :mes="plano || undefined" :ano="ano" :conta="conta" :tipo="tipo" com-painel filtros-externos />
   </div>
 </template>

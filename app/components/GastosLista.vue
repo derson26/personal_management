@@ -8,6 +8,7 @@
  */
 import type { Conta, Gasto, Plano } from '~/types/dominio'
 import { gerarPdfAnalise, nomeAnalise, type LinhaAnalise, type SeccaoPdfAnalise } from '~/utils/analise'
+import { mesNoAno } from '~/utils/anos'
 
 /** `soLista` (página de análise): só os cards, sem cabeçalho, filtros nem seletor de moeda. */
 /**
@@ -21,6 +22,8 @@ import { gerarPdfAnalise, nomeAnalise, type LinhaAnalise, type SeccaoPdfAnalise 
  */
 const props = defineProps<{
   mes?: string
+  /** Ano escolhido no painel (vazio = todos): sem `mes`, só os registos dos planos desse ano. */
+  ano?: string
   painel?: boolean
   soLista?: boolean
   comPainel?: boolean
@@ -72,7 +75,7 @@ const ibanDaConta = computed(() => {
 const total = computed(() => daMoeda.value.reduce((soma, gasto) => soma + gasto.valor, 0))
 // Só a moeda escolhida (há um plano por mês e por moeda).
 const { sigla } = useMoedaAtiva()
-const daMoeda = computed(() => (lista.value ?? []).filter((x) => x.sigla_da_moeda === sigla.value))
+const daMoeda = computed(() => (lista.value ?? []).filter((x) => x.sigla_da_moeda === sigla.value && mesNoAno(x.mes_ano, props.ano)))
 const planosDaMoeda = computed(() => (planos.value ?? []).filter((p) => p.sigla_da_moeda === sigla.value))
 const contasDaMoeda = computed(() => (contas.value ?? []).filter((c) => c.sigla_da_moeda === sigla.value))
 // Ao mudar de moeda, os filtros de mês e conta da outra moeda deixam de servir

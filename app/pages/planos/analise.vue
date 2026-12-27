@@ -10,6 +10,7 @@
 import type { Conta, Gasto, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
 import { formatarMontante, indiceMesAno, nomeDoMes } from '~/utils/formato'
 import { nomeAnalise } from '~/utils/analise'
+import { mesNoAno } from '~/utils/anos'
 import { criarPdfPainel } from '~/utils/pdf-painel'
 import { descarregar } from '~/utils/download'
 import { calcularPlanos } from '~/utils/plano'
@@ -28,6 +29,9 @@ const aDescarregar = ref(false)
 
 // Só os planos (e valores) da moeda escolhida: há um plano por mês e por moeda.
 const { sigla } = useMoedaAtiva()
+const mesesDaMoeda = computed(() => (planos.value ?? []).filter((p) => p.sigla_da_moeda === sigla.value).map((p) => p.mes_ano))
+// Ano escolhido (partilhado com /planos): o ecrã e o PDF só mostram os planos desse ano.
+const ano = useAnoPlanos('planos')
 
 type Valor = { chave: string; rotulo: string; valor: number | null; destaque?: boolean }
 type Bloco = { id: string; titulo: string; valores: Valor[] }
@@ -44,7 +48,7 @@ type GrupoPlano = {
 const grupos = computed<GrupoPlano[]>(() => {
   const resumos = calcularPlanos(planos.value ?? [], percentagens.value ?? [], rendimentos.value ?? [], gastos.value ?? [])
   return Object.values(resumos)
-    .filter((r) => r.sigla_da_moeda === sigla.value)
+    .filter((r) => r.sigla_da_moeda === sigla.value && mesNoAno(r.mes_ano, ano.value))
     .map((r) => ({
       id_plano: r.id_plano,
       mes_ano: r.mes_ano,
@@ -100,13 +104,15 @@ async function descarregarAnalise() {
   aDescarregar.value = true
   try {
     // Em painel, como os outros PDF: uma tabela por bloco (situação atual e cada plano).
-    const pdf = await criarPdfPainel(t('planos.analiseTitulo'), { subtitulo: sigla.value })
+    const pdf = await criarPdfPainel(t('planos.analiseTitulo'), {
+      subtitulo: [ano.value, sigla.value].filter(Boolean).join(' · '),
+    })
     const colunas = [{ titulo: '', peso: 3 }, { titulo: '', peso: 2, direita: true }]
     for (const bloco of [situacaoAtual.value, ...blocosPlanos.value]) {
       pdf.tabela(bloco.titulo, colunas, bloco.valores.map((v) => ({ celulas: [v.rotulo, texto(v.valor)] })))
     }
     const bytes = await pdf.guardar()
-    descarregar(bytes, nomeAnalise('planos'), 'application/pdf')
+    descarregar(bytes, nomeAnalise(ano.value ? `planos-${ano.value}` : 'planos'), 'application/pdf')
   } finally {
     aDescarregar.value = false
   }
@@ -131,6 +137,8 @@ async function descarregarAnalise() {
     </div>
 
     <SeletorMoeda />
+
+    <SeletorAno v-if="mesesDaMoeda.length" id="planos-ano" v-model="ano" class="filtro-ano" :meses="mesesDaMoeda" />
 
     <div class="analise-v">
       <AnalisePlanoBloco :bloco="situacaoAtual" :formatar="texto" data-testid="analise-atual" />

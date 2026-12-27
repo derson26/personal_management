@@ -7,6 +7,7 @@ import type {
   Plano,
   Rendimento,
 } from '~/types/dominio'
+import { mesNoAno, planoDaMoedaNoAno } from '~/utils/anos'
 import { calcularPlanos, transferenciasPoupancaPorMes } from '~/utils/plano'
 
 const { t } = useI18n()
@@ -25,24 +26,34 @@ const { data: listaMovimentos } = useDados<Movimento>('movimentos')
 /** Plano escolhido: «MM-AAAA|SIGLA» (há um plano por mês e por moeda). */
 const filtroMesAno = ref('')
 const { sigla: siglaAtiva, escolher: escolherMoeda } = useMoedaAtiva()
+/** Ano escolhido (vazio = todos): o seletor de plano só mostra os planos desse ano. */
+const filtroAno = ref('')
+const planosDoAno = computed(() => (planos.value ?? []).filter((p) => mesNoAno(p.mes_ano, filtroAno.value)))
 /**
  * O seletor de plano lista os planos de **todas** as moedas: primeiro os ativos
  * (um por moeda), depois os outros, do mais recente para o mais antigo.
  */
 const porMesDesc = (a: Plano, b: Plano) =>
   indiceMesAno(b.mes_ano) - indiceMesAno(a.mes_ano) || a.sigla_da_moeda.localeCompare(b.sigla_da_moeda)
-const planosAtivos = computed(() => (planos.value ?? []).filter((p) => p.estado === 'Ativo').sort(porMesDesc))
-const outrosPlanos = computed(() => (planos.value ?? []).filter((p) => p.estado !== 'Ativo').sort(porMesDesc))
+const planosAtivos = computed(() => planosDoAno.value.filter((p) => p.estado === 'Ativo').sort(porMesDesc))
+const outrosPlanos = computed(() => planosDoAno.value.filter((p) => p.estado !== 'Ativo').sort(porMesDesc))
 // Escolher um plano de outra moeda muda também a moeda ativa (seletor de moeda).
 watch(filtroMesAno, () => {
   const plano = planoSelecionado.value
   if (plano && plano.sigla_da_moeda !== siglaAtiva.value) escolherMoeda(plano.sigla_da_moeda)
 })
-// Ao mudar de moeda no seletor, passa para o plano ativo dessa moeda (se houver).
+// Ao mudar de moeda no seletor, passa para o plano ativo dessa moeda (ou, com um
+// ano escolhido sem o plano ativo, para o mais recente desse ano).
 watch(siglaAtiva, (nova) => {
   const plano = planoSelecionado.value
   if (!plano || plano.sigla_da_moeda === nova) return
-  filtroMesAno.value = planosAtivos.value.find((p) => p.sigla_da_moeda === nova)?.id_plano ?? ''
+  filtroMesAno.value = planoDaMoedaNoAno(planos.value ?? [], nova, filtroAno.value)?.id_plano ?? ''
+})
+// Ao mudar de ano, um plano de outro ano dá lugar ao desse ano (na mesma moeda).
+watch(filtroAno, (ano) => {
+  const plano = planoSelecionado.value
+  if (!plano || mesNoAno(plano.mes_ano, ano)) return
+  filtroMesAno.value = planoDaMoedaNoAno(planos.value ?? [], plano.sigla_da_moeda, ano)?.id_plano ?? ''
 })
 const modo = ref<'' | 'Relatorio' | 'Rendimento' | 'Gastos' | 'Contas' | 'Plano'>('')
 
@@ -72,7 +83,8 @@ const resumoSelecionado = computed(() =>
 
     <SeletorMoeda />
 
-    <div class="linha">
+    <div class="linha linha--painel">
+      <SeletorAno id="p-ano" v-model="filtroAno" :meses="(planos ?? []).map((p) => p.mes_ano)" />
       <div class="campo">
         <label for="p-plano">{{ t('painel.plano') }}</label>
         <select id="p-plano" v-model="filtroMesAno">
@@ -147,3 +159,18 @@ const resumoSelecionado = computed(() =>
     :contas="contas ?? []"
   />
 </template>
+
+<style scoped>
+/* Ano, Plano e Analisar: um por linha no telemóvel; a partir de 768 px, os três lado a lado. */
+@media (min-width: 768px) {
+  .linha--painel {
+    grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 480px) and (max-width: 767px) {
+  .linha--painel > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+</style>

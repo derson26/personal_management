@@ -177,6 +177,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'comum.reforco': 'Renfort',
   'comum.mes': 'Mois',
   'comum.ano': 'Année',
+  'comum.todosAnos': 'Toutes',
   'comum.moeda': 'Devise',
   'comum.descricao': 'Description',
   'comum.descricaoOpcional': 'Description (facultatif)',
@@ -556,6 +557,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'gastos.numGastos': '{n} dépense | {n} dépenses',
   'gastos.planoAnalise': 'Plan',
   'gastos.todosPlanos': 'Tous les plans',
+  'gastos.todosPlanosDoAno': 'Tous les plans de {ano}',
   'gastos.listaGastos': 'Dépenses',
   'gastos.semGastosAnalise':
     'Il n\u2019y a pas encore de dépenses à analyser.',

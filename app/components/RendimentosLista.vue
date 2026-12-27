@@ -11,6 +11,7 @@ import type { Conta, Gasto, Movimento, PercentagensPlano, Plano, Rendimento } fr
 import { calcularMovimentosProtegidos } from '~/utils/dominio'
 import { calcularPlanos, chavePlano, distribuirPorPercentagens, percentagensPorPlano } from '~/utils/plano'
 import { gerarPdfAnalise, nomeAnalise, type LinhaAnalise } from '~/utils/analise'
+import { mesNoAno } from '~/utils/anos'
 
 /**
  * `soLista` (Análise de Rendimentos): só os cards (com o transferido do plano
@@ -24,6 +25,8 @@ import { gerarPdfAnalise, nomeAnalise, type LinhaAnalise } from '~/utils/analise
  */
 const props = defineProps<{
   mes?: string
+  /** Ano escolhido no painel (vazio = todos): sem `mes`, só os registos dos planos desse ano. */
+  ano?: string
   painel?: boolean
   soLista?: boolean
   comPainel?: boolean
@@ -85,7 +88,7 @@ const total = computed(
 )
 // Só a moeda escolhida (há um plano por mês e por moeda).
 const { sigla } = useMoedaAtiva()
-const daMoeda = computed(() => (lista.value ?? []).filter((x) => x.sigla_da_moeda === sigla.value))
+const daMoeda = computed(() => (lista.value ?? []).filter((x) => x.sigla_da_moeda === sigla.value && mesNoAno(x.mes_ano, props.ano)))
 const planosDaMoeda = computed(() => (planos.value ?? []).filter((p) => p.sigla_da_moeda === sigla.value))
 const contasDaMoeda = computed(() => (contas.value ?? []).filter((c) => c.sigla_da_moeda === sigla.value))
 // Ao mudar de moeda, os filtros de mês e conta da outra moeda deixam de servir
@@ -151,7 +154,7 @@ const transferidos = computed(() => {
       subdivisao: resumo.percentagens ? subdividir(resumo.rendimentoTransferido, resumo.percentagens) : [],
     })
   }
-  return filtroMes.value ? linhas.filter((l) => l.mes_ano === filtroMes.value) : linhas
+  return linhas.filter((l) => (filtroMes.value ? l.mes_ano === filtroMes.value : mesNoAno(l.mes_ano, props.ano)))
 })
 
 /** Tipo do rendimento; no «Por Categoria», também a categoria («Por Categoria · Lazer»). */
