@@ -85,7 +85,7 @@ test('o espaço partilhado abre ao entrar noutro dispositivo', async ({ browser 
   await rui.goto('/partilha')
   await rui.click('button:has-text("Aceitar")')
   await expect(rui.locator('#partilha-espaco')).toHaveValue(String(idEspacoAna))
-  await expect(rui.locator('#partilha-espaco option')).toHaveText(['Os meus dados', 'Dados de Ana'])
+  await expect(rui.locator('#partilha-espaco option')).toHaveText(['Os meus dados', 'Dados de Ana E2E'])
   await expect
     .poll(async () => (await (await rui.request.get('/api/conta')).json()).espacoAtual)
     .toBe(idEspacoAna)

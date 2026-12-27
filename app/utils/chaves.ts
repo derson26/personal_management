@@ -12,8 +12,8 @@ export const CHAVE_DADOS_VERSAO = 'pm.dados-versao'
 
 // --- Armazenamento local (localStorage) ----------------------------------
 export const CHAVE_LINGUA = 'pm.lingua'
-/** Nome deste dispositivo (fica associado à sessão no servidor). */
-export const CHAVE_DISPOSITIVO_NOME = 'pm.dispositivo.nome'
+/** Criação de conta a meio (para voltar ao mesmo passo depois de ir ver o email). */
+export const CHAVE_REGISTO = 'pm.registo'
 /** Última conta com sessão iniciada (para abrir a app offline, só leitura). */
 export const CHAVE_CONTA_LOCAL = 'pm.conta'
 /** Espaço escolhido neste dispositivo. */

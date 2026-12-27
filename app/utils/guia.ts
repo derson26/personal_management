@@ -14,7 +14,7 @@ export type GuiaItem = {
 }
 
 export const GUIA: GuiaItem[] = [
-  { passo: 'informacao.passo1', id: 'login', total: 3 },
+  { passo: 'informacao.passo1', id: 'login', total: 5 },
   { passo: 'informacao.passo2', id: 'contas', total: 3 },
   { passo: 'informacao.passo3', id: 'plano', total: 2 },
   { passo: 'informacao.passo4', id: 'rendimentos', total: 2 },

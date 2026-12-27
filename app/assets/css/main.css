@@ -1199,6 +1199,21 @@ optgroup {
   color: #c7d2fe;
 }
 
+/* Botão com aspeto de ligação. */
+.btn-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--primaria);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+
+.btn-link:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 .fraco {
   color: var(--texto-fraco);
   font-size: var(--letra-sm);

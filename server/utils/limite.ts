@@ -52,8 +52,15 @@ export function regraPara(caminho: string): { grupo: string; regra: RegraLimite 
   if (caminho.startsWith('/api/conta/enviar-pdf')) {
     return { grupo: 'email', regra: { maximo: 30, janelaMs: 60 * 60_000 } }
   }
-  if (caminho.startsWith('/api/conta/registar') || caminho.startsWith('/api/conta/password')) {
-    return { grupo: 'registar', regra: { maximo: 10, janelaMs: 60 * 60_000 } }
+  // Pedir o código envia um email: limite apertado. Confirmar e concluir têm folga para enganos.
+  if (caminho.startsWith('/api/conta/registar/codigo')) {
+    return { grupo: 'registar-codigo', regra: { maximo: 10, janelaMs: 60 * 60_000 } }
+  }
+  if (caminho.startsWith('/api/conta/registar')) {
+    return { grupo: 'registar', regra: { maximo: 40, janelaMs: 60 * 60_000 } }
+  }
+  if (caminho.startsWith('/api/conta/password')) {
+    return { grupo: 'password', regra: { maximo: 10, janelaMs: 60 * 60_000 } }
   }
   return { grupo: 'api', regra: { maximo: 600, janelaMs: 60_000 } }
 }

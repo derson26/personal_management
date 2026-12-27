@@ -178,7 +178,7 @@ async function terminarSessao() {
 
   <section class="cartao">
     <h2>{{ t('conta.nome') }}</h2>
-    <form class="linha" @submit.prevent="guardarNome">
+    <form class="linha conta__nome" @submit.prevent="guardarNome">
       <input id="conta-nome" v-model="nome" type="text" maxlength="60" :aria-label="t('conta.nome')" />
       <button class="btn" type="submit" :disabled="aProcessar || !online || !nome.trim()">
         {{ t('comum.guardar') }}
@@ -309,27 +309,17 @@ async function terminarSessao() {
 </template>
 
 <style scoped>
+/* No telemóvel o botão fica por baixo do campo: sem isto colava-se a ele. */
+.conta__nome {
+  gap: var(--espaco-3);
+}
+
 .badge {
   margin-left: 0.4rem;
 }
 
 .conta__esqueci {
   margin: 0.75rem 0 0;
-}
-
-.btn-link {
-  background: none;
-  border: none;
-  padding: 0;
-  color: var(--primaria);
-  text-decoration: underline;
-  cursor: pointer;
-  font: inherit;
-}
-
-.btn-link:disabled {
-  opacity: 0.5;
-  cursor: default;
 }
 
 .conta__codigo {

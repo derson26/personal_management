@@ -7,12 +7,12 @@
  * fotografia de cada espaço, só para leitura.
  */
 import { atualizarFotografia, definirEspaco, esquecerDados, obterVersaoLocal } from '~/db/cliente'
+import { nomeDispositivo } from '~/utils/dispositivo'
 import { espacoInicial } from '~/utils/espaco-inicial'
 import { comProgresso, faseProgresso } from '~/utils/progresso'
 import {
   CHAVE_CONTA,
   CHAVE_CONTA_LOCAL,
-  CHAVE_DISPOSITIVO_NOME,
   CHAVE_ESPACO,
   CHAVE_ESPACO_LOCAL,
 } from '~/utils/chaves'
@@ -52,33 +52,6 @@ function gravarLocal(chave: string, valor: unknown): void {
     else localStorage.setItem(chave, JSON.stringify(valor))
   } catch {
     // armazenamento indisponível: a app continua (só perde o modo offline)
-  }
-}
-
-/** Nome deste dispositivo (por omissão, o browser e o sistema). */
-export function nomeDispositivo(): string {
-  const guardado = typeof localStorage !== 'undefined' ? localStorage.getItem(CHAVE_DISPOSITIVO_NOME) : null
-  if (guardado) return guardado
-  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : ''
-  const sistema = /iphone|ipad/i.test(ua)
-    ? 'iPhone/iPad'
-    : /android/i.test(ua)
-      ? 'Android'
-      : /mac os/i.test(ua)
-        ? 'Mac'
-        : /windows/i.test(ua)
-          ? 'Windows'
-          : /linux/i.test(ua)
-            ? 'Linux'
-            : 'Dispositivo'
-  return sistema
-}
-
-export function guardarNomeDispositivo(nome: string): void {
-  try {
-    localStorage.setItem(CHAVE_DISPOSITIVO_NOME, nome.trim().slice(0, 60))
-  } catch {
-    // ignora
   }
 }
 
@@ -159,7 +132,7 @@ export function useConta() {
   }
 
   async function entrar(email: string, password: string): Promise<void> {
-    await $fetch('/api/conta/entrar', { method: 'POST', body: { email, password, dispositivo: nomeDispositivo() } })
+    await $fetch('/api/conta/entrar', { method: 'POST', body: { email, password, dispositivo: await nomeDispositivo() } })
     await comProgresso(null, async () => {
       faseProgresso(5, 25)
       await atualizarConta()
@@ -167,10 +140,11 @@ export function useConta() {
     })
   }
 
-  async function registar(email: string, password: string, nome: string): Promise<void> {
+  /** Último passo de criar conta: `pedido` já com o email confirmado. */
+  async function registar(pedido: string, password: string): Promise<void> {
     await $fetch('/api/conta/registar', {
       method: 'POST',
-      body: { email, password, nome, dispositivo: nomeDispositivo() },
+      body: { pedido, password, dispositivo: await nomeDispositivo() },
     })
     await comProgresso(null, async () => {
       faseProgresso(5, 25)

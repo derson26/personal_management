@@ -59,8 +59,10 @@ const TEXTOS: Record<Lingua, { assunto: string; ola: (nome: string) => string; c
 const escapar = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
-export function emailDoCodigo(nome: string, codigo: string, lingua: unknown) {
-  const tx = TEXTOS[(['pt', 'en', 'fr', 'de'] as const).find((l) => l === lingua) ?? 'pt']
+type TextosCodigo = { assunto: string; ola: (nome: string) => string; corpo: string; fim: string }
+
+/** Email com um código em destaque (nova password e criar conta). */
+export function montarEmailCodigo(tx: TextosCodigo, nome: string, codigo: string) {
   const texto = `${tx.ola(nome)}\n\n${tx.corpo}\n\n${codigo}\n\n${tx.fim}\n`
   const html = `<div style="font-family:Arial,sans-serif;max-width:32rem;color:#1e293b">
 <p>${escapar(tx.ola(nome))}</p>
@@ -69,6 +71,10 @@ export function emailDoCodigo(nome: string, codigo: string, lingua: unknown) {
 <p style="font-size:12px;color:#64748b">${escapar(tx.fim)}</p>
 </div>`
   return { assunto: tx.assunto, texto, html }
+}
+
+export function emailDoCodigo(nome: string, codigo: string, lingua: unknown) {
+  return montarEmailCodigo(TEXTOS[(['pt', 'en', 'fr', 'de'] as const).find((l) => l === lingua) ?? 'pt'], nome, codigo)
 }
 
 /** Envia o código para o email da conta. */

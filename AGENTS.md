@@ -1035,8 +1035,23 @@ into `main`.
 ## Contas, espaços e partilha
 
 - **Conta**: email + password (mínimo 8 caracteres, guardada com **scrypt**). O nome
-  do dispositivo (definido no ecrã de entrada) fica associado à sessão e aparece em
-  `/conta` (dispositivos com sessão iniciada, com opção de terminar cada um).
+  do dispositivo é **detetado** (`nomeDispositivo` em `app/utils/dispositivo.ts`: o modelo
+  no Chrome do Android, senão iPhone, iPad, Mac, Windows, …; não se pergunta), fica
+  associado à sessão e aparece em `/conta` (dispositivos com sessão iniciada, com opção
+  de terminar cada um).
+- **Criar conta em três passos** (`/entrar`, `registo-passo`; `server/lib/registo.ts`, API
+  `server/api/conta/registar/*`): (1) nome, apelido e email → `POST .../codigo` envia um
+  **código de 6 dígitos** (15 min; no máximo 3 por email por hora; 409 se o email já tiver
+  conta) e devolve o `pedido` (token do registo); (2) `POST .../confirmar` (`pedido`,
+  `codigo`; 5 tentativas erradas); (3) só então a password → `POST /api/conta/registar`
+  (`pedido`, `password`, até 30 min depois) cria a conta e inicia a sessão. A conta não
+  existe antes do passo 3; a tabela `registos_pendentes` guarda só hashes do pedido e do
+  código, e o nome fica «Nome Apelido» na coluna `nome`. O passo a meio fica em
+  `localStorage` (`pm.registo`, sem o código nem a password), porque ir ver o email pode
+  fechar a app. **Depende do Resend**: sem `RESEND_API_KEY` ninguém recebe o código (fica
+  no registo do servidor). Só em desenvolvimento (`import.meta.dev`) a resposta traz o
+  `codigo`, para os testes (`registarConta` em `tests/e2e/ajudantes.ts`). Testes
+  `registo.spec.ts` (unit) e `conta.spec.ts` (e2e).
 - **Recuperar a password por email** (`/recuperar`, link «Esqueci-me da password»
   em `/entrar`, `esqueci-password`; `server/lib/recuperar.ts`, API
   `server/api/conta/recuperar/*`): `POST /api/conta/recuperar` gera um token de 32
@@ -1058,7 +1073,7 @@ into `main`.
   429). `POST .../confirmar` (`codigo`, `nova`) grava a nova password, tira a
   `password_temporaria` e termina as **outras** sessões (como mudar a password). Cada
   código aceita no máximo 5 tentativas erradas («Código errado.»; depois «inválido ou
-  expirou»). Limite por IP no grupo `registar` (prefixo `/api/conta/password`).
+  expirou»). Limite por IP no grupo `password` (prefixo `/api/conta/password`).
 - **Sessão**: token aleatório num cookie **httpOnly + SameSite=Strict** (`pm_sessao`);
   o servidor guarda só o SHA-256. Mudar a password termina as outras sessões.
   Limite de tentativas em `/api/conta/entrar` e `/api/conta/registar` (desligado

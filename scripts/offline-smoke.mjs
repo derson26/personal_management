@@ -16,8 +16,24 @@ const servidor = spawn('node', ['.output/server/index.mjs'], {
   cwd: process.cwd(),
   // Base de dados própria (PGlite numa pasta temporária), sem DATABASE_URL.
   env: { ...process.env, PORT: String(PORTA), NITRO_PORT: String(PORTA), PM_DATA_DIR: pastaDados, DATABASE_URL: '' },
-  stdio: 'inherit',
+  stdio: ['ignore', 'pipe', 'inherit'],
 })
+
+// Sem RESEND_API_KEY o email com o código fica no registo do servidor.
+let registoDoServidor = ''
+servidor.stdout.on('data', (bocado) => {
+  registoDoServidor += bocado
+  process.stdout.write(bocado)
+})
+
+async function codigoDoEmail() {
+  for (let i = 0; i < 50; i += 1) {
+    const codigo = /\n(\d{6})\n/.exec(registoDoServidor)?.[1]
+    if (codigo) return codigo
+    await new Promise((r) => setTimeout(r, 100))
+  }
+  throw new Error('O código não apareceu no registo do servidor')
+}
 
 async function esperarServidor() {
   for (let i = 0; i < 100; i += 1) {
@@ -47,8 +63,18 @@ try {
   const page = await context.newPage()
 
   // 0) Conta com dados: regista-se e cria uma conta bancária pela API.
+  const envio = await page.request.post(`${BASE}/api/conta/registar/codigo`, {
+    data: { email: 'smoke@teste.pt', nome: 'Smoke', apelido: 'Teste' },
+  })
+  const pedidoRegisto = await envio.json()
+  verificar(envio.ok() && !('codigo' in pedidoRegisto), 'em produção o código só vai no email')
+  const { pedido } = pedidoRegisto
+  const confirmacao = await page.request.post(`${BASE}/api/conta/registar/confirmar`, {
+    data: { pedido, codigo: await codigoDoEmail() },
+  })
+  verificar(confirmacao.ok(), 'email confirmado com o código')
   const registo = await page.request.post(`${BASE}/api/conta/registar`, {
-    data: { email: 'smoke@teste.pt', password: 'password-smoke', nome: 'Smoke', dispositivo: 'Smoke' },
+    data: { pedido, password: 'password-smoke', dispositivo: 'Smoke' },
   })
   verificar(registo.ok(), 'conta criada')
   const { espacos } = await registo.json()

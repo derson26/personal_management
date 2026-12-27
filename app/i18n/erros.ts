@@ -132,6 +132,8 @@ export const MAPA_ERROS: Record<string, ChaveMensagem> = {
   'Já enviaste muitos emails. Tenta daqui a uma hora.': 'erros.enviosAMais',
   'O código é inválido ou expirou. Pede um novo.': 'erros.codigoInvalido',
   'Código errado.': 'erros.codigoErrado',
+  'Indica o apelido.': 'erros.indicaApelido',
+  'A confirmação do email expirou. Começa de novo.': 'erros.registoExpirado',
   'Já pediste vários códigos. Tenta daqui a uma hora.': 'erros.codigosAMais',
   'Sessão expirada. Entra outra vez.': 'erros.sessaoExpirada',
   'Espaço não encontrado.': 'erros.espacoNaoEncontrado',

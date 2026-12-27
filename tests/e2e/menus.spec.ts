@@ -256,7 +256,7 @@ test('menu: «Conta» com o nome do utilizador e «Terminar sessão» no fim, de
   const menu = page.locator('#menu-principal')
   await page.goto('/')
   await page.locator('.topo__botao').click()
-  await expect(menu.getByTestId('menu-conta-nome')).toHaveText('Teste')
+  await expect(menu.getByTestId('menu-conta-nome')).toHaveText('Teste E2E')
   await expect(menu).not.toContainText('Espaço de')
 
   const entradas = menu.locator(':scope > .menu__link')
