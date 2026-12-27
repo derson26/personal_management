@@ -1,3 +1,10 @@
+# [1.6.0](https://github.com/derson26/personal_management/compare/v1.5.0...v1.6.0) (2026-12-27)
+
+
+### Features
+
+* quem partilha os dados passa a ser contacto nas mensagens e chamadas ([#168](https://github.com/derson26/personal_management/issues/168)) ([e6ec4cc](https://github.com/derson26/personal_management/commit/e6ec4cce613b63f0b4e31a5d30103683962d2e86))
+
 # [1.5.0](https://github.com/derson26/personal_management/compare/v1.4.1...v1.5.0) (2026-12-26)
 
 
