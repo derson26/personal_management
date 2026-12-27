@@ -1,6 +1,6 @@
 /**
  * Chamadas de voz entre contas (as mesmas regras das mensagens: um admin liga a
- * qualquer conta; um user só liga a admins).
+ * qualquer conta; um user só liga a admins e a quem partilha os dados com ele).
  *
  * O som **não passa por aqui**: vai direto entre os dois browsers (WebRTC, cifrado).
  * O servidor só avisa quem está a ser chamado e passa os sinais de um lado ao outro.
@@ -19,6 +19,7 @@ import { cifrarDados, contextoMensagem } from './cifra-dados'
 import type { Utilizador } from './contas'
 import { ErroHttp } from './erros'
 import { notificarChamada } from './notificacoes'
+import { PARTILHAM_COM } from './partilha'
 
 /** Tempo a tocar antes de desistir. */
 export const TEMPO_A_TOCAR_MS = 45_000
@@ -153,9 +154,14 @@ export async function ligar(eu: Eu, paraBruto: unknown, clienteBruto: unknown) {
     throw new ErroHttp(409, 'A ligação ao servidor ainda não está pronta. Tenta de novo.')
   }
   const db = await bd()
-  const { rows } = await db.consulta('SELECT papel FROM utilizadores WHERE id = $1', [para])
+  const { rows } = await db.consulta(
+    `SELECT papel, id IN ${PARTILHAM_COM} AS partilha FROM utilizadores WHERE id = $2`,
+    [eu.id, para],
+  )
   // Um user não fica a saber que contas existem: a resposta é a mesma.
-  if (eu.papel !== 'admin' && rows[0]?.papel !== 'admin') throw new ErroHttp(403, 'Só podes ligar ao administrador.')
+  if (eu.papel !== 'admin' && rows[0]?.papel !== 'admin' && rows[0]?.partilha !== true) {
+    throw new ErroHttp(403, 'Só podes ligar ao administrador e a quem partilha os dados contigo.')
+  }
   if (!rows[0]) throw new ErroHttp(400, 'Escolhe a quem ligar.')
 
   const agora = Date.now()

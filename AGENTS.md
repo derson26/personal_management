@@ -1122,10 +1122,14 @@ into `main`.
   `server/lib/mensagens.ts`, API `server/api/mensagens/*`, tabela Postgres
   `mensagens`; pertencem às **contas**, não aos espaços): conversas a dois. Um **admin**
   escreve a qualquer conta — a uma, a várias ou a todas («Nova mensagem»,
-  `ModalNovaMensagem.vue`, `mensagem-nova`) —; um **user** só escreve a **admins** (o
-  servidor recusa o resto com 403 e não revela que contas existem; só os admins veem
-  emails). O user vê um contacto por admin, com o título **«Admin - Nome Apelido»**
-  (`nomeContacto` em `app/utils/mensagens.ts`, `conversa-titulo`); com um só admin a
+  `ModalNovaMensagem.vue`, `mensagem-nova`) —; um **user** só escreve a **admins** e a
+  **quem partilha os dados com ele** (dono e membros de um mesmo espaço, `PARTILHAM_COM`
+  em `server/lib/partilha.ts`; também entre dois convidados). O servidor recusa o resto
+  com 403 e não revela que contas existem; um user só vê o email de quem partilha os
+  dados com ele. Esses contactos (`contacto.partilha`, «Partilham os mesmos dados»,
+  `conversa-partilha`) aparecem sempre na lista, também a um admin; se a partilha
+  acabar, a conversa fica só de leitura e, sem mensagens, desaparece. O user vê um contacto por admin, com o título **«Admin - Nome Apelido»**
+  (`nomeContacto` em `app/utils/mensagens.ts`, `conversa-titulo`); com um só contacto a
   conversa abre sozinha. Um envio a várias pessoas grava uma mensagem por destinatário,
   ligadas por `id_difusao`: quem recebe só vê a sua conversa. Se o admin deixar de o
   ser, a conversa fica só de leitura.
@@ -1157,7 +1161,7 @@ into `main`.
 - **Chamadas de voz** (`server/lib/chamadas.ts`, API `server/api/chamadas/*`;
   `useChamada`, `chamadas.client.ts`, `ChamadaVoz.vue` em `app.vue`; botão
   `chamada-ligar` no topo da conversa): as regras das mensagens (admin → qualquer conta;
-  user → só admins, no máximo 6 por minuto). O som vai **direto entre os browsers**
+  user → só admins e quem partilha os dados com ele, no máximo 6 por minuto). O som vai **direto entre os browsers**
   (WebRTC), nunca pelo servidor nem gravado; o servidor avisa e passa os sinais por
   **SSE** (`GET /api/chamadas/eventos?cliente=<id do separador>`, aberto sempre que há
   sessão). Chamadas e canais vivem **em memória** (um só servidor); se reiniciar a meio,
