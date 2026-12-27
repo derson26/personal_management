@@ -186,6 +186,7 @@ export const pt = {
   'comum.reforco': 'Reforço',
   'comum.mes': 'Mês',
   'comum.ano': 'Ano',
+  'comum.todosAnos': 'Todos',
   'comum.moeda': 'Moeda',
   'comum.descricao': 'Descrição',
   'comum.descricaoOpcional': 'Descrição (opcional)',
@@ -552,6 +553,7 @@ export const pt = {
   'gastos.numGastos': '{n} gasto | {n} gastos',
   'gastos.planoAnalise': 'Plano',
   'gastos.todosPlanos': 'Todos os planos',
+  'gastos.todosPlanosDoAno': 'Todos os planos de {ano}',
   'gastos.listaGastos': 'Gastos',
   'gastos.semGastosAnalise': 'Ainda não há gastos para analisar.',
 

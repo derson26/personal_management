@@ -2153,7 +2153,8 @@ optgroup {
    900 px. */
 .painel-filtros {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* A 2.ª coluna (Plano) é mais larga, para «Novembro 2026» caber no telemóvel. */
+  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
   gap: 0 var(--espaco-3);
   align-items: end;
   background: var(--fundo-2);
@@ -2166,43 +2167,45 @@ optgroup {
   min-width: 0;
 }
 
+/* Menos margem interior, para «Novembro 2026» caber em meia linha no telemóvel. */
+.painel-filtros select {
+  padding-inline: var(--espaco-2);
+}
+
 .painel-filtros .seletor-moeda {
   grid-column: 1 / -1;
 }
 
-/* Telemóvel: o Plano numa linha; Conta e Tipo lado a lado por baixo e, nos
-   Gastos, o Subtipo numa linha (o último filtro). */
+/* Telemóvel: Ano e Plano lado a lado, Conta e Tipo por baixo e, nos Gastos, o
+   Subtipo numa linha (o último filtro). */
 @media (max-width: 899px) {
-  .painel-filtros .campo:has(#analise-plano),
   .painel-filtros--4 .campo:last-child {
     grid-column: 1 / -1;
   }
 }
 
 @media (min-width: 900px) {
+  /* A primeira coluna (Ano) é mais estreita. */
   .painel-filtros {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 6.5rem) repeat(3, minmax(0, 1fr));
   }
 
   .painel-filtros--com-moeda {
-    grid-template-columns: auto repeat(3, minmax(0, 1fr));
+    grid-template-columns: auto minmax(0, 6.5rem) repeat(3, minmax(0, 1fr));
   }
 
-  .painel-filtros--4 {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
+  .painel-filtros--4,
   .painel-filtros--4.painel-filtros--com-moeda {
-    grid-template-columns: auto repeat(4, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 6.5rem) minmax(0, 1.4fr) repeat(3, minmax(0, 1fr));
   }
 
-  /* Análises: só o plano (e a moeda), sem esticar o select a toda a largura. */
+  /* Análises: só o ano e o plano (e a moeda), sem esticar o select a toda a largura. */
   .painel-filtros--1 {
-    grid-template-columns: minmax(0, 22rem);
+    grid-template-columns: minmax(0, 6.5rem) minmax(0, 22rem);
   }
 
   .painel-filtros--1.painel-filtros--com-moeda {
-    grid-template-columns: auto minmax(0, 22rem);
+    grid-template-columns: auto minmax(0, 6.5rem) minmax(0, 22rem);
   }
 
   .painel-filtros .seletor-moeda {
@@ -2210,6 +2213,16 @@ optgroup {
     align-self: center;
     margin-bottom: var(--espaco-3);
   }
+
+  /* Gastos: já são cinco campos; a moeda fica numa linha própria. */
+  .painel-filtros--4 .seletor-moeda {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Campo «Ano» sozinho, nas páginas do Plano (não estica no desktop). */
+.filtro-ano {
+  max-width: 14rem;
 }
 
 /* Lista por baixo de um painel (Rendimentos e Análise de Rendimentos). */

@@ -9,6 +9,7 @@ const { t } = useI18n()
 useHead({ title: computed(() => `${t('rendimentos.analiseTitulo')} — Personal Management`) })
 
 const plano = usePlanoRendimentos()
+const ano = useAnoPlanos('rendimentos')
 </script>
 
 <template>
@@ -16,6 +17,6 @@ const plano = usePlanoRendimentos()
 
   <div data-testid="analise-rendimentos-lista" class="painel-lista">
     <h3 class="painel-seccao">{{ t('rendimentos.listaRendimentos') }}</h3>
-    <RendimentosLista so-lista :mes="plano || undefined" />
+    <RendimentosLista so-lista :mes="plano || undefined" :ano="ano" />
   </div>
 </template>

@@ -22,6 +22,7 @@
 import type { Conta, Gasto, PercentagensPlano, Plano, Rendimento } from '~/types/dominio'
 import { nomeAnalise } from '~/utils/analise'
 import { percentagem } from '~/utils/painel-contas'
+import { mesNoAno } from '~/utils/anos'
 import { gerarPdfRendimentos } from '~/utils/pdf-rendimentos'
 import type { TipoCategoria } from '~/utils/plano'
 import {
@@ -64,6 +65,9 @@ const planoEscolhido = computed({
     if (props.pagina !== 'painel') planoPartilhado.value = valor
   },
 })
+/** Ano escolhido: sem plano, tudo segue os planos desse ano. No Painel não se aplica (o plano vem de `mes`). */
+const anoPartilhado = useAnoPlanos('rendimentos')
+const anoEscolhido = computed(() => (props.pagina === 'painel' ? '' : anoPartilhado.value))
 const opcoesPlano = computed(() => {
   const meses = new Set([
     ...(planos.value ?? []).filter((p) => p.sigla_da_moeda === sigla.value).map((p) => p.mes_ano),
@@ -71,25 +75,29 @@ const opcoesPlano = computed(() => {
   ])
   return [...meses].sort((a, b) => indiceMesAno(b) - indiceMesAno(a))
 })
-// Um plano que não existe nesta moeda volta a «Todos os planos» (não enquanto os
-// dados ainda carregam: a lista vazia apagaria o plano escolhido noutra página).
-watch([sigla, opcoesPlano], () => {
-  if (props.pagina !== 'painel' && opcoesPlano.value.length && planoEscolhido.value && !opcoesPlano.value.includes(planoEscolhido.value)) planoEscolhido.value = ''
-})
 
 const mesEscolhido = computed(() => planoEscolhido.value || undefined)
 const rendimentos = computed(() =>
-  mesEscolhido.value ? daMoeda.value.filter((r) => r.mes_ano === mesEscolhido.value) : daMoeda.value,
+  mesEscolhido.value ? daMoeda.value.filter((r) => r.mes_ano === mesEscolhido.value) : daMoeda.value.filter((r) => mesNoAno(r.mes_ano, anoEscolhido.value)),
 )
-/** Transferido do plano anterior (sobra de Necessidade + Lazer), por plano. */
+/** Planos do ano escolhido (todos, sem ano): os reforços e o transferido contam-se só destes. */
+const planosDoAno = computed(() => (planos.value ?? []).filter((p) => mesNoAno(p.mes_ano, anoEscolhido.value)))
+/**
+ * Transferido do plano anterior (sobra de Necessidade + Lazer), por plano. Calcula-se
+ * com todos os planos (a sobra de Dezembro passa para Janeiro) e só depois se filtra o ano.
+ */
 const transferidos = computed(() =>
-  transferidoPorPlano(planos.value ?? [], percentagens.value ?? [], lista.value ?? [], gastos.value ?? [], sigla.value),
+  Object.fromEntries(
+    Object.entries(
+      transferidoPorPlano(planos.value ?? [], percentagens.value ?? [], lista.value ?? [], gastos.value ?? [], sigla.value),
+    ).filter(([mes]) => mesNoAno(mes, anoEscolhido.value)),
+  ),
 )
 const porPlano = computed(() =>
-  rendimentosPorPlano(rendimentos.value, planos.value ?? [], percentagens.value ?? [], sigla.value, mesEscolhido.value, transferidos.value),
+  rendimentosPorPlano(rendimentos.value, planosDoAno.value, percentagens.value ?? [], sigla.value, mesEscolhido.value, transferidos.value),
 )
 const reparticao = computed(() =>
-  reparticaoPorCategoria(rendimentos.value, planos.value ?? [], percentagens.value ?? [], sigla.value, mesEscolhido.value, transferidos.value),
+  reparticaoPorCategoria(rendimentos.value, planosDoAno.value, percentagens.value ?? [], sigla.value, mesEscolhido.value, transferidos.value),
 )
 /** O plano escolhido e as suas percentagens (selo «Plano Dezembro 65%» nos cartões das categorias). */
 const planoDoSelo = computed(() => {
@@ -99,7 +107,7 @@ const planoDoSelo = computed(() => {
 })
 /** As partes de Necessidades, Lazer e Poupança (por baixo do valor dos cartões, na página e na Análise). */
 const composicao = computed(() =>
-  composicaoPorCategoria(rendimentos.value, planos.value ?? [], percentagens.value ?? [], sigla.value, mesEscolhido.value, transferidos.value),
+  composicaoPorCategoria(rendimentos.value, planosDoAno.value, percentagens.value ?? [], sigla.value, mesEscolhido.value, transferidos.value),
 )
 /**
  * Na página, na Análise e no Painel › Analisar, Necessidades, Lazer e Poupança
@@ -143,7 +151,9 @@ const titulo = computed(() =>
 
 /** Subtítulo do PDF e do email (com o plano). */
 const subtituloPdf = computed(() => {
-  const plano = planoEscolhido.value ? nomeDoMes(planoEscolhido.value) : t('gastos.todosPlanos')
+  const plano = planoEscolhido.value ? nomeDoMes(planoEscolhido.value) : anoEscolhido.value
+      ? t('gastos.todosPlanosDoAno', { ano: anoEscolhido.value })
+      : t('gastos.todosPlanos')
   return `${t('comum.plano')}: ${plano} · ${t('comum.moeda')}: ${sigla.value}`
 })
 /**
@@ -171,8 +181,8 @@ async function gerarPdf(): Promise<Uint8Array> {
 }
 
 const nomePdf = computed(() =>
-  planoEscolhido.value
-    ? nomeAnalise(`rendimentos-${planoEscolhido.value}-${sigla.value}`)
+  planoEscolhido.value || anoEscolhido.value
+    ? nomeAnalise(`rendimentos-${planoEscolhido.value || anoEscolhido.value}-${sigla.value}`)
     : nomeAnalise('rendimentos'),
 )
 </script>
@@ -195,13 +205,7 @@ const nomePdf = computed(() =>
     <!-- Página Rendimentos: uma só barra de filtros (moeda, plano, conta e tipo). -->
     <div v-if="compacto" class="painel-filtros" :class="{ 'painel-filtros--com-moeda': siglas.length > 1 }" data-testid="rendimentos-filtros">
       <SeletorMoeda />
-      <div class="campo">
-        <label for="analise-plano">{{ t('gastos.planoAnalise') }}</label>
-        <select id="analise-plano" v-model="planoEscolhido" data-testid="analise-plano">
-          <option value="">{{ t('gastos.todosPlanos') }}</option>
-          <option v-for="m in opcoesPlano" :key="m" :value="m">{{ nomeDoMes(m) }}</option>
-        </select>
-      </div>
+      <FiltroAnoPlano v-model:ano="anoPartilhado" v-model:plano="planoEscolhido" :meses="opcoesPlano" :planos="planos ?? []" :sigla="sigla" />
       <div class="campo">
         <label for="filtro-rend-conta">{{ t('rendimentos.filtrarConta') }}</label>
         <select id="filtro-rend-conta" v-model="filtroConta">
@@ -234,13 +238,7 @@ const nomePdf = computed(() =>
       data-testid="rendimentos-filtros-analise"
     >
       <SeletorMoeda />
-      <div class="campo">
-        <label for="analise-plano">{{ t('gastos.planoAnalise') }}</label>
-        <select id="analise-plano" v-model="planoEscolhido" data-testid="analise-plano">
-          <option value="">{{ t('gastos.todosPlanos') }}</option>
-          <option v-for="m in opcoesPlano" :key="m" :value="m">{{ nomeDoMes(m) }}</option>
-        </select>
-      </div>
+      <FiltroAnoPlano v-model:ano="anoPartilhado" v-model:plano="planoEscolhido" :meses="opcoesPlano" :planos="planos ?? []" :sigla="sigla" />
     </div>
 
     <Carregando v-if="pending && !lista" />

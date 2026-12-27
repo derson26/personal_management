@@ -262,6 +262,18 @@ into `main`.
   e depois «Outros planos»); escolher um plano de outra moeda muda a moeda ativa e
   mudar a moeda no seletor passa para o plano ativo dessa moeda. No desafio, a moeda
   escolhida sem poupanças aparece com poupança 0 (nunca com a de outra moeda).
+- **Filtro «Ano»** (`SeletorAno.vue`, `app/utils/anos.ts`; vazio = «Todos»; o ano vem do
+  `mes_ano` do plano, não da data do registo; do mais recente para o mais antigo): no
+  **Painel** (`#p-ano`, antes do Plano: o select do plano só mostra os planos desse ano; se
+  o escolhido for de outro ano passa para o Ativo ou, sem ele, o mais recente desse ano na
+  mesma moeda, `planoDaMoedaNoAno`), em `/planos` e `/planos/analise` (`#planos-ano`) e
+  nas páginas e Análises de **Gastos** e **Rendimentos** (`#analise-ano`, com o plano em
+  `FiltroAnoPlano.vue`: opções agrupadas em «Planos ativos» e «Outros planos» e, com o ano
+  escolhido, só o nome do mês). Sem plano escolhido, tudo (indicadores, tabelas, lista e
+  PDF) segue os planos do ano. O transferido calcula-se sempre com todos os planos (a sobra
+  de Dezembro entra em Janeiro) e só depois se filtra. O ano é partilhado pela lista e pela
+  análise da mesma secção (`useAnoPlanos(seccao)`, `useState` `pm.<seccao>.ano`). Testes
+  `anos.spec.ts` (unit) e `filtro-ano.spec.ts` (e2e).
 - **Efeitos nos saldos**: o saldo das contas é mantido apenas pelo `Movimento` (fonte
   única). Gastos/rendimentos criam/sincronizam/apagam o `Movimento` correspondente via
   trigger, e o trigger do `Movimento` debita/credita a conta e recusa
@@ -642,10 +654,10 @@ into `main`.
   (`filtros-externos`, nas duas páginas) os filtros de conta/tipo(/subtipo) saem da
   lista e vêm da barra do painel (props `conta`, `tipo`, `subtipo`); no Painel ›
   Analisar (`com-painel` sem `filtros-externos`) a lista mantém os seus filtros e o
-  total. **Gastos**: barra de filtros `gastos-filtros` (`.painel-filtros--4`: moeda,
+  total. **Gastos**: barra de filtros `gastos-filtros` (`.painel-filtros--4`: moeda, `#analise-ano`,
   `#analise-plano`, `#filtro-conta`, `#filtro-tipo`, `#filtro-subtipo`, ligados por
-  `v-model:conta`/`tipo`/`subtipo` em `gastos/index.vue`; no telemóvel o plano e o
-  subtipo a toda a largura); indicadores compactos (`indicadoresGastos(...,
+  `v-model:conta`/`tipo`/`subtipo` em `gastos/index.vue`; no telemóvel o ano e o
+  plano lado a lado e o subtipo a toda a largura); indicadores compactos (`indicadoresGastos(...,
   compacto)`: Total gasto com o N.º; Necessidades e Lazer com a % e, com um plano, o
   **Disponível**; Poupança só com gastos dela — média, maior gasto, orçado e n.º por
   categoria ficam na Análise; tudo num **só cartão**, ver «Cartão único»);
@@ -664,7 +676,7 @@ into `main`.
   fazem o mesmo com `indicadorUnico(principal, partes)` de `criarPdfPainel` (o Total
   com as linhas lado a lado e as categorias em colunas no mesmo cartão; teste
   `pdf-indicador-unico.spec.ts`). **Rendimentos**: uma só **barra de filtros**
-  (`.painel-filtros`, `rendimentos-filtros`: seletor de moeda, `#analise-plano`,
+  (`.painel-filtros`, `rendimentos-filtros`: seletor de moeda, `#analise-ano`, `#analise-plano`,
   `#filtro-rend-conta` e `#filtro-rend-tipo` — os filtros da lista, ligados por
   `v-model:conta`/`v-model:tipo` em `rendimentos/index.vue` e passados à
   `RendimentosLista` como `conta`/`tipo`); o subtítulo do cabeçalho só tem a moeda

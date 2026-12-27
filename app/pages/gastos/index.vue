@@ -6,6 +6,7 @@
  * maior gasto, orçado, tabelas por tipo e subtipo) fica na Análise de Gastos.
  */
 const plano = usePlanoGastos()
+const ano = useAnoPlanos('gastos')
 const conta = ref<string | number>('')
 const tipo = ref('')
 const subtipo = ref('')
@@ -14,6 +15,6 @@ const subtipo = ref('')
 <template>
   <PainelGastos v-model:conta="conta" v-model:tipo="tipo" v-model:subtipo="subtipo" pagina="lista" />
   <div class="painel-lista">
-    <GastosLista :mes="plano || undefined" :conta="conta" :tipo="tipo" :subtipo="subtipo" com-painel filtros-externos />
+    <GastosLista :mes="plano || undefined" :ano="ano" :conta="conta" :tipo="tipo" :subtipo="subtipo" com-painel filtros-externos />
   </div>
 </template>
