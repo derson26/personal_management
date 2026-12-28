@@ -320,13 +320,7 @@ const descricaoPdf = (g: Gasto) => (g.estado === 'Pendente' ? `${g.descricao} ($
             {{ t('comum.apagar') }}
           </button>
         </div>
-        <div v-if="gasto.inserido_por" class="item__autor" data-testid="inserido-por">
-          <span class="fraco">{{ t('comum.inseridoPor') }}</span>
-          <strong>{{ gasto.inserido_por }}</strong>
-          <span v-if="gasto.inserido_em" class="fraco" data-testid="inserido-em">
-            · {{ formatarDataHoraUtc(gasto.inserido_em) }}
-          </span>
-        </div>
+        <InseridoPor v-if="gasto.inserido_por" :nome="gasto.inserido_por" :em="gasto.inserido_em" />
       </li>
     </ul>
 

@@ -39,7 +39,8 @@ test('cada gasto mostra quem inseriu com a data e tem a opção Ver', async ({ p
   const card = page.locator('.item', { hasText: 'Café' })
   // «Inserido por: Nome · DD/MM/AAAA HH:MM»
   await expect(card.getByTestId('inserido-por')).toContainText('Inserido por')
-  await expect(card.getByTestId('inserido-em')).toHaveText(/· \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/)
+  await expect(card.getByTestId('inserido-em')).toHaveText(/\d{2}\/\d{2}\/\d{4}$/)
+  await expect(card.getByTestId('inserido-hora')).toHaveText(/^\d{2}:\d{2}$/)
 
   // Ver, Editar e Apagar.
   await expect(card.locator('.acoes').getByRole('button', { name: 'Ver' })).toBeVisible()

@@ -737,6 +737,9 @@ into `main`.
   (`.item__autor`); em `/gastos` e `/rendimentos` segue-se a data
   (`formatarDataHoraUtc`, hora local: «Inserido por: Ana · 16/11/2026 14:32»). Os
   registos antigos não mostram autor nem data.
+  Nos gastos (`/gastos`, painel e pendentes) o rodapé é o `InseridoPor.vue`: numa só
+  linha se couber; senão, «Inserido por:» à esquerda e o nome à direita e, por baixo, a
+  data à esquerda e a hora à direita (`autor--quebrado`; teste `inserido-por-linhas.spec.ts`).
 - **Lembretes de gastos** (`/gastos/lembretes`, `app/pages/gastos/lembretes.vue`; menu
   Finanças › Gastos › **Lembrete**, `menu-lembrete`, numa linha própria por baixo
   de Ver/Inserir, `.menu__seccao-extra`): avisos de gastos fixos (débitos,
