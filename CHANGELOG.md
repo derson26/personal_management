@@ -1,3 +1,10 @@
+# [1.12.0](https://github.com/derson26/personal_management/compare/v1.11.1...v1.12.0) (2026-12-28)
+
+
+### Features
+
+* subtipo ao centro no card dos gastos ([#177](https://github.com/derson26/personal_management/issues/177)) ([2c7e03d](https://github.com/derson26/personal_management/commit/2c7e03da0ec92413f6d71467782b7c4da69a5c73))
+
 ## [1.11.1](https://github.com/derson26/personal_management/compare/v1.11.0...v1.11.1) (2026-12-28)
 
 
