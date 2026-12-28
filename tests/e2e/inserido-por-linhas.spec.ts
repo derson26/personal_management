@@ -114,19 +114,28 @@ test('gastos e rendimentos: secções do card separadas por um traço e botões 
     const card = page.locator('.item', { hasText: texto })
     for (const width of [375, 1280]) {
       await page.setViewportSize({ width, height: 800 })
-      // De cima para baixo, cada secção (menos o cabeçalho) com o seu traço.
-      const caixas = []
-      for (const s of seccoes) caixas.push((await card.locator(s).first().boundingBox())!)
-      for (let i = 1; i < caixas.length; i++) {
-        expect(caixas[i]!.y).toBeGreaterThanOrEqual(caixas[i - 1]!.y + caixas[i - 1]!.height)
-        await expect(card.locator(seccoes[i]!).first()).toHaveCSS('border-top-style', 'dashed')
-      }
-      const acoes = caixas[2]!
-      const primeiro = (await card.locator('.acoes > *').first().boundingBox())!
-      const ultimo = (await card.locator('.acoes > *').last().boundingBox())!
-      const direita = acoes.x + acoes.width - (ultimo.x + ultimo.width)
-      expect(Math.abs(primeiro.x - acoes.x - direita)).toBeLessThan(2)
-      if (process.env.CAP) await card.screenshot({ path: `${process.env.CAP}/${rota.slice(1)}-${width}.png` })
+      // Tudo medido no mesmo instante (a página ainda se ajusta depois de mudar a largura).
+      await expect(async () => {
+        const { caixas, tracos, folgas } = await card.evaluate((el, seletores) => {
+          const partes = seletores.map((s) => el.querySelector(s)!)
+          const acoes = el.querySelector('.acoes')!
+          const limites = acoes.getBoundingClientRect()
+          return {
+            caixas: partes.map((p) => ({ cima: p.getBoundingClientRect().top, baixo: p.getBoundingClientRect().bottom })),
+            tracos: partes.map((p) => getComputedStyle(p).borderTopStyle),
+            folgas: [
+              acoes.firstElementChild!.getBoundingClientRect().left - limites.left,
+              limites.right - acoes.lastElementChild!.getBoundingClientRect().right,
+            ],
+          }
+        }, seccoes)
+        // De cima para baixo, cada secção (menos o cabeçalho) com o seu traço.
+        for (let i = 1; i < caixas.length; i++) {
+          expect(caixas[i]!.cima).toBeGreaterThanOrEqual(caixas[i - 1]!.baixo)
+          expect(tracos[i]).toBe('dashed')
+        }
+        expect(Math.abs(folgas[0]! - folgas[1]!)).toBeLessThan(2)
+      }).toPass({ timeout: 5000 })
     }
   }
 })
