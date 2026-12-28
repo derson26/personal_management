@@ -282,7 +282,7 @@ const descricaoPdf = (g: Gasto) => (g.estado === 'Pendente' ? `${g.descricao} ($
     <Carregando v-if="pending && !lista" />
 
     <ul v-else-if="daMoeda.length" class="lista">
-      <li v-for="gasto in daMoeda" :key="gasto.id_gasto" class="item" :class="{ 'item--pendente': gasto.estado === 'Pendente' }">
+      <li v-for="gasto in daMoeda" :key="gasto.id_gasto" class="item item--seccoes" :class="{ 'item--pendente': gasto.estado === 'Pendente' }">
         <span class="item__principal">
           <span>
             {{ gasto.descricao }}

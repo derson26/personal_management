@@ -26,7 +26,7 @@ async function eliminar(gasto: Gasto) {
 
     <Carregando v-if="pending && !pendentes" />
     <ul v-else-if="pendentes?.length" class="lista">
-      <li v-for="gasto in pendentes" :key="gasto.id_gasto" class="item item--pendente" data-testid="gasto-pendente">
+      <li v-for="gasto in pendentes" :key="gasto.id_gasto" class="item item--seccoes item--pendente" data-testid="gasto-pendente">
         <span class="item__principal">
           <span>
             {{ gasto.descricao }}

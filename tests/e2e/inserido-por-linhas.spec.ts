@@ -97,3 +97,25 @@ test('gastos e rendimentos: tipo | plano e conta | IBAN quando não cabem numa l
   await expect(rendimento.getByTestId('linha-movimento')).not.toHaveClass(/movimento--quebrado/)
   expect(Math.abs((await y(rendimento, 'movimento-tipo')) - (await y(rendimento, 'movimento-conta')))).toBeLessThan(3)
 })
+
+test('gastos: o card tem as secções separadas por um traço e os botões ao centro', async ({ page }) => {
+  await gastoDe(page, 'Ana')
+  const card = page.locator('.item', { hasText: 'Café' })
+  const seccoes = ['.item__valor', '[data-testid=linha-movimento]', '.acoes', '[data-testid=inserido-por]']
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: 800 })
+    // De cima para baixo, cada secção (menos o cabeçalho) com o seu traço.
+    const caixas = []
+    for (const s of seccoes) caixas.push((await card.locator(s).boundingBox())!)
+    for (let i = 1; i < caixas.length; i++) {
+      expect(caixas[i]!.y).toBeGreaterThanOrEqual(caixas[i - 1]!.y + caixas[i - 1]!.height)
+      await expect(card.locator(seccoes[i]!)).toHaveCSS('border-top-style', 'dashed')
+    }
+    const acoes = caixas[2]!
+    const primeiro = (await card.locator('.acoes > *').first().boundingBox())!
+    const ultimo = (await card.locator('.acoes > *').last().boundingBox())!
+    const direita = acoes.x + acoes.width - (ultimo.x + ultimo.width)
+    expect(Math.abs(primeiro.x - acoes.x - direita)).toBeLessThan(2)
+    if (process.env.CAP) await card.screenshot({ path: `${process.env.CAP}/s-${width}.png` })
+  }
+})
