@@ -744,7 +744,9 @@ into `main`.
   baixo, o IBAN à direita (as duas sobre `LinhaRodape.vue`, `rodape--quebrado`).
   `LinhaMovimento.vue` (por baixo da descrição dos gastos e rendimentos): tipo | plano
   e, por baixo, conta | IBAN (data, nos pendentes) — `movimento--quebrado`, a toda a
-  largura do card.
+  largura do card. Nos gastos, o **subtipo** (`movimento-subtipo`) fica ao centro, entre o
+  tipo e o plano; se for comprido e não couber, vai para a direita, com o plano por baixo
+  (`movimento__linha--subtipo-longo`).
   **Cards dos gastos e rendimentos em secções** (`.item--seccoes`, nas páginas, painel,
   análises e gastos pendentes): descrição e valor, dados, botões **ao centro**, a
   repartição (só rendimentos) e o rodapé («Creditado em»/«Inserido por»), cada secção
