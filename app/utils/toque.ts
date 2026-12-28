@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { modoToque } from './microfone'
 
 /**
  * Toque das chamadas, feito no próprio browser (sem ficheiro de som; uma página web não
@@ -43,6 +44,10 @@ export function prepararToque(): void {
   for (const gesto of ['pointerup', 'touchend', 'click', 'keydown']) {
     window.addEventListener(gesto, autorizar, { capture: true, passive: true })
   }
+  // Ao sair da app o iPhone interrompe o som: volta a autorizá-lo no gesto seguinte.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') autorizado = false
+  })
 }
 
 /** `a-receber`: toque forte e vibração; `a-ligar`: o sinal que ouve quem liga. */
@@ -50,6 +55,7 @@ export function tocarToque(tipo: Tipo): void {
   pararToque()
   const receber = tipo === 'a-receber'
   const intervalo = receber ? 2000 : 4000
+  if (receber) modoToque(true)
   const c = obterContexto()
   const saida = c?.createGain()
   if (c && saida) {
@@ -93,7 +99,10 @@ export function tocarToque(tipo: Tipo): void {
     toqueBloqueado.value = false
     c?.removeEventListener('statechange', soar)
     saida?.disconnect()
-    if (receber) navigator.vibrate?.(0)
+    if (receber) {
+      navigator.vibrate?.(0)
+      modoToque(false)
+    }
     void c?.suspend().catch(() => {})
   }
   ciclo()

@@ -54,7 +54,6 @@ let ligacao: RTCPeerConnection | null = null
 /** Canal direto entre os dois, só para dizer que um desligou (mesmo com o servidor em baixo). */
 let canalFim: RTCDataChannel | null = null
 let microfone: MediaStream | null = null
-let altifalante: HTMLAudioElement | null = null
 let ecraLigado: { release: () => Promise<void> } | null = null
 let souQuemLiga = false
 let nOferta = 0
@@ -102,7 +101,7 @@ function limpar(fim: FimChamada | null, erro = ''): void {
   ligacao = null
   largarMicrofone(microfone)
   microfone = null
-  if (altifalante) altifalante.srcObject = null
+  pararAltifalante()
   void ecraLigado?.release().catch(() => {})
   ecraLigado = null
   prontaParaSinais()
@@ -163,11 +162,7 @@ function criarLigacao(iceServers: RTCIceServer[], som: MediaStream): void {
   pc.onicecandidate = (e) => {
     if (pc === ligacao && e.candidate) enviarSinal({ caminho: e.candidate.toJSON() })
   }
-  pc.ontrack = (e) => {
-    altifalante ??= new Audio()
-    altifalante.srcObject = e.streams[0] ?? new MediaStream([e.track])
-    void altifalante.play().catch(() => {})
-  }
+  pc.ontrack = (e) => ligarAltifalante(e.streams[0] ?? new MediaStream([e.track]))
   canalFim = pc.createDataChannel('fim', { negotiated: true, id: 0 })
   canalFim.onmessage = () => void desligar()
   pc.onconnectionstatechange = aoMudarLigacao
@@ -242,6 +237,7 @@ function atendida(): void {
 
 async function ligar(contacto: NonNullable<EstadoChamada['contacto']>): Promise<void> {
   if (chamada.value.fase !== 'livre' && chamada.value.fase !== 'terminada') return
+  prepararAltifalante()
   comecar('a-ligar', { id: contacto.id, nome: contacto.nome, admin: contacto.admin }, null)
   const esta = vez
   useState<number | null>('pm.mensagens.a-tocar').value = null
@@ -264,6 +260,7 @@ async function ligar(contacto: NonNullable<EstadoChamada['contacto']>): Promise<
 async function atender(): Promise<void> {
   const { id, fase } = chamada.value
   if (fase !== 'a-receber' || !id) return
+  prepararAltifalante()
   const esta = vez
   pararToque()
   chamada.value = { ...chamada.value, fase: 'a-estabelecer' }

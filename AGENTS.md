@@ -1235,7 +1235,12 @@ into `main`.
   ao abri-la, ainda toca. **Toque** (`app/utils/toque.ts`): som próprio (uma página web
   não acede ao toque do telemóvel), num só `AudioContext` autorizado no primeiro gesto
   (`prepararToque`; o iPhone só aceita assim); se o browser ainda o bloquear, o cartão
-  mostra `chamada-sem-som` e qualquer toque no ecrã liga-o. **STUN** da Google por omissão; **TURN** opcional
+  mostra `chamada-sem-som` e qualquer toque no ecrã liga-o. No iPhone toca mesmo com o
+  interruptor em silêncio (`navigator.audioSession`, `modoToque` em `app/utils/microfone.ts`,
+  que passa a `play-and-record` com o microfone aberto). **Voz**
+  (`app/utils/altifalante.ts`): um só `<audio>` na página, autorizado no toque em
+  Ligar/Atender (o telemóvel recusa um criado depois) e retomado se o sistema o pausar; se
+  ainda assim for bloqueado, a barra mostra `chamada-sem-voz` e qualquer toque liga-o. **STUN** da Google por omissão; **TURN** opcional
   (`PM_TURN_URLS`, `PM_TURN_UTILIZADOR`, `PM_TURN_PASSWORD`), sem o qual falham as
   chamadas entre redes que não se deixam ligar (comum em dados móveis). Testes
   `chamadas.spec.ts` (unit e e2e; no e2e liga sempre o admin, por ser uma conta partilhada).

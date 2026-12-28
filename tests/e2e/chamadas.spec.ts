@@ -129,6 +129,77 @@ test('chamada de voz: tocar, atender, falar, silenciar e desligar; recusar e per
   await admin.context().close()
 })
 
+// Como no telemóvel: só toca um elemento de som autorizado durante um toque da pessoa.
+test('a voz ouve-se com as regras de som do telemóvel, mesmo se o browser a bloquear', async ({ browser }) => {
+  const telemovel = async () => {
+    const p = await abrirPagina(browser)
+    await p.addInitScript(() => {
+      const w = window as unknown as { __recusar: boolean; __modos: string[]; __gesto: number }
+      w.__recusar = false
+      w.__modos = []
+      w.__gesto = -Infinity
+      for (const g of ['click', 'touchend']) window.addEventListener(g, () => (w.__gesto = performance.now()), true)
+      const autorizados = new WeakSet<HTMLMediaElement>()
+      const play = HTMLMediaElement.prototype.play
+      HTMLMediaElement.prototype.play = function () {
+        const noGesto = performance.now() - w.__gesto < 50
+        if (noGesto) autorizados.add(this)
+        if (!noGesto && (w.__recusar || !autorizados.has(this))) return Promise.reject(new DOMException('x', 'NotAllowedError'))
+        return play.call(this)
+      }
+      let tipo = 'auto'
+      Object.defineProperty(navigator, 'audioSession', {
+        value: { get type() { return tipo }, set type(v: string) { w.__modos.push((tipo = v)) } },
+      })
+    })
+    return p
+  }
+  const aTocar = (p: Page) =>
+    p.getByTestId('chamada-som').evaluate((a: HTMLAudioElement) => !a.paused && !!a.srcObject)
+  const admin = await telemovel()
+  const registo = await registarConta(admin, { email: ADMIN.email, nome: 'Admin' })
+  if (!registo.ok()) expect((await admin.request.post('/api/conta/entrar', { data: ADMIN })).ok()).toBe(true)
+  const user = await telemovel()
+  const email = emailUnico('telemovel')
+  await novaConta(user, 'Rui Costa', email)
+  const contactos = (await (await admin.request.get('/api/mensagens/contactos')).json()) as { id: number; email: string }[]
+  await admin.goto(`/mensagens?com=${contactos.find((c) => c.email === email)!.id}`)
+  await esperarDados(admin)
+  await user.goto('/contas')
+  await user.waitForLoadState('networkidle')
+
+  await admin.getByTestId('chamada-ligar').click()
+  await fase(user, 'a-receber')
+  await user.getByTestId('chamada-atender').click()
+  await fase(admin, 'em-curso')
+  await fase(user, 'em-curso')
+  for (const p of [admin, user]) {
+    await expect.poll(() => aTocar(p)).toBe(true)
+    await expect(p.getByTestId('chamada-sem-voz')).toHaveCount(0)
+  }
+  // iPhone: o toque sai mesmo em silêncio e a conversa usa o modo de falar e ouvir.
+  const modos = (p: Page) => p.evaluate(() => (window as unknown as { __modos: string[] }).__modos)
+  expect(await modos(user)).toEqual(['playback', 'auto', 'play-and-record'])
+  expect(await modos(admin)).toEqual(['play-and-record'])
+
+  // O sistema pausa a voz e recusa retomá-la sozinha: a barra avisa e um toque resolve.
+  await user.evaluate(() => {
+    ;(window as unknown as { __recusar: boolean }).__recusar = true
+    document.querySelector<HTMLAudioElement>('[data-testid="chamada-som"]')!.pause()
+  })
+  await expect(user.getByTestId('chamada-sem-voz')).toBeVisible()
+  await user.getByTestId('chamada-nome').click()
+  await expect(user.getByTestId('chamada-sem-voz')).toHaveCount(0)
+  expect(await aTocar(user)).toBe(true)
+
+  await user.getByTestId('chamada-desligar').click()
+  await expect(admin.getByTestId('chamada-estado')).toHaveText('Chamada terminada')
+  expect(await aTocar(user)).toBe(false)
+  expect((await modos(user)).at(-1)).toBe('auto')
+  await user.context().close()
+  await admin.context().close()
+})
+
 test('sem microfone a chamada não começa e diz porquê', async ({ page }) => {
   await novaConta(page)
   await page.addInitScript(() => {

@@ -1301,6 +1301,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'chamada.aTocar': 'Ça sonne…',
   'chamada.aReceber': 'T’appelle',
   'chamada.semSom': 'Touche l’écran pour entendre la sonnerie.',
+  'chamada.semVoz': 'Touche l’écran pour entendre l’autre personne.',
   'chamada.aEstabelecer': 'Connexion…',
   'chamada.aReligar': 'Reconnexion…',
   'chamada.atender': 'Répondre',
