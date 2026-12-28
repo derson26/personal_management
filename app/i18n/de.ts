@@ -1087,8 +1087,6 @@ export const de: Record<ChaveMensagem, string> = {
   'lembretes.pesquisar': 'Suchen',
   'lembretes.pesquisaPlaceholder': 'Beschreibung oder Untertyp',
   'lembretes.porVir': 'Anstehend',
-  'lembretes.bolaPassou': 'Datum bereits vorbei',
-  'lembretes.bolaPorVir': 'Datum noch nicht vorbei',
   'lembretes.passados': 'Vergangen',
   'lembretes.semResultados': 'Keine Erinnerungen mit diesen Filtern.',
   'lembretes.limparFiltros': 'Filter zurücksetzen',
