@@ -1046,6 +1046,40 @@ optgroup {
   order: 2;
 }
 
+/* Card dos gastos em secções separadas por um traço: descrição e valor, dados,
+   botões ao centro e quem inseriu (o traço do rodapé é o de `.item__autor`). */
+.item--seccoes > .item__principal {
+  display: contents;
+}
+
+.item--seccoes > .item__principal > span:first-child {
+  flex: 1 1 10rem;
+}
+
+.item--seccoes > .item__principal > small,
+.item--seccoes > .acoes {
+  flex-basis: 100%;
+  margin-top: var(--espaco-1);
+  padding-top: var(--espaco-3);
+  border-top: 1px dashed var(--borda);
+}
+
+.item--seccoes > .item__principal > small {
+  order: 1;
+}
+
+.item--seccoes > .item__principal ~ :not(.item__valor) {
+  order: 2;
+}
+
+.item--seccoes > .acoes {
+  justify-content: center;
+}
+
+.item--seccoes > .item__autor {
+  padding-top: var(--espaco-3);
+}
+
 .item__valor {
   font-weight: 600;
   white-space: nowrap;
