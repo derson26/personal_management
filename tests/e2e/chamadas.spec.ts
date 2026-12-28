@@ -50,6 +50,9 @@ test('chamada de voz: tocar, atender, falar, silenciar e desligar; recusar e per
   await user.goto('/contas')
   await user.waitForLoadState('networkidle')
 
+  // Quem recebe já usou a app (sem nenhum gesto o browser pode bloquear o som: ver o teste seguinte).
+  await user.getByRole('heading').first().click()
+
   // Toca em qualquer página de quem recebe.
   await admin.getByTestId('chamada-ligar').click()
   await fase(admin, 'a-ligar')
