@@ -352,6 +352,15 @@ CREATE INDEX IF NOT EXISTS idx_lembrete_gasto_plano ON Lembrete_Gasto(mes_ano, s
   `)
 }
 
+/** Estado dos lembretes de gastos (Pago/Não Pago). Os antigos ficam «Não Pago». */
+export function migrarLembreteEstado(db: Database): void {
+  const nomes = colunas(db, 'Lembrete_Gasto')
+  if (!nomes.length || nomes.includes('estado')) return
+  db.run(
+    "ALTER TABLE Lembrete_Gasto ADD COLUMN estado TEXT NOT NULL DEFAULT 'Não Pago' CHECK (estado IN ('Pago', 'Não Pago'))",
+  )
+}
+
 /**
  * Estado dos gastos (Pendente/Efetuado). Os antigos ficam «Efetuado». Corre antes
  * das outras migrações: elas reaplicam o schema, cujos triggers usam a coluna.
@@ -533,6 +542,7 @@ export function garantirSchemaSync(db: Database, schemaSql: string): boolean {
   migrarReforcoPlano(db)
   migrarTaxaCambio(db)
   migrarLembreteGasto(db)
+  migrarLembreteEstado(db)
   migrarTransferenciaPendente(db, schemaSql)
   migrarEstrategiaPosicao(db)
   migrarMoedaPosicao(db)

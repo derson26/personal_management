@@ -151,7 +151,9 @@ CREATE TABLE IF NOT EXISTS Lembrete_Gasto (
   descricao TEXT NOT NULL,
   data TEXT NOT NULL CHECK (data GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
   inserido_por TEXT,
-  inserido_em TEXT
+  inserido_em TEXT,
+  -- Só informativo (não cria gasto nem mexe em saldos).
+  estado TEXT NOT NULL DEFAULT 'Não Pago' CHECK (estado IN ('Pago', 'Não Pago'))
 );
 
 CREATE TABLE IF NOT EXISTS Rendimento (

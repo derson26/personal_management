@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import initSqlJs, { type Database } from 'sql.js'
 import { SCHEMA_SQL } from '../../app/db/schema'
 import { criarContextoSqlJs } from '../../app/db/contexto-sqljs'
-import { configRecurso, criarRecurso, removerRecurso, type ContextoBD } from '../../app/db/repositorio'
+import { atualizarRecurso, configRecurso, criarRecurso, removerRecurso, type ContextoBD } from '../../app/db/repositorio'
+import { garantirSchemaSync } from '../../app/db/migracoes'
 import {
   ERRO_LEMBRETE_DATA,
   ERRO_LEMBRETE_PLANO,
@@ -79,6 +80,30 @@ describe('lembretes de gastos', () => {
     // Sem plano anterior, nada a copiar.
     plano('01-2020')
     expect(transferirLembretes(ctx, '01-2020|EUR')).toBe(0)
+  })
+
+  it('estado Pago/Não Pago: por omissão Não Pago, valida e não passa para o plano novo', () => {
+    plano('11-2026')
+    const novo = lembrete('11-2026', '2026-11-08', 'Renda')
+    expect(novo.estado).toBe('Não Pago')
+    const config = configRecurso('lembretes-gasto')
+    expect(atualizarRecurso(ctx, config, novo.id_lembrete as number, { estado: 'Pago' })).toMatchObject({ estado: 'Pago' })
+    expect(() => atualizarRecurso(ctx, config, novo.id_lembrete as number, { estado: 'Talvez' })).toThrow()
+    plano('12-2026')
+    transferirLembretes(ctx, '12-2026|EUR')
+    expect(ctx.consultar('SELECT mes_ano, estado FROM Lembrete_Gasto ORDER BY id_lembrete')).toEqual([
+      { mes_ano: '11-2026', estado: 'Pago' },
+      { mes_ano: '12-2026', estado: 'Não Pago' },
+    ])
+  })
+
+  it('a migração acrescenta o estado aos lembretes antigos (idempotente)', () => {
+    plano('11-2026')
+    lembrete('11-2026', '2026-11-08', 'Renda')
+    db.run('ALTER TABLE Lembrete_Gasto DROP COLUMN estado')
+    garantirSchemaSync(db, SCHEMA_SQL)
+    garantirSchemaSync(db, SCHEMA_SQL)
+    expect(ctx.consultar('SELECT descricao, estado FROM Lembrete_Gasto')).toEqual([{ descricao: 'Renda', estado: 'Não Pago' }])
   })
 
   it('apagar o plano apaga os seus lembretes', () => {

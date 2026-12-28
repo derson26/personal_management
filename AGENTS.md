@@ -771,6 +771,10 @@ into `main`.
   plano, `transferirLembretes` copia para ele os lembretes do plano anterior (por mês)
   da mesma moeda, com a data no mês novo (`somarMeses`: mesmo dia, limitado ao fim do
   mês); os que já não servem excluem-se. Apagar o plano apaga-os (`cascata`).
+  **Pago / Não Pago** (`Lembrete_Gasto.estado`, migração `migrarLembreteEstado`, por
+  omissão «Não Pago»): select `#lembrete-estado` ao inserir/editar; no cartão, à direita
+  no rodapé do «Inserido por» (`lembrete-estado`). É só informativo (não cria gasto, não
+  mexe em saldos nem nos badges) e as cópias para o plano novo começam «Não Pago».
   **Badges** (`.menu__badge`, dos planos Ativos, só se > 0; `contarLembretes`): o botão
   Lembrete tem dois — **verde** com os que já passaram da data
   (`menu-lembrete-badge-passados`) e **vermelho** com os que ainda não, hoje incluído

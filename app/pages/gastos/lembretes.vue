@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { LembreteGasto, Plano } from '~/types/dominio'
+import type { EstadoLembreteGasto, LembreteGasto, Plano } from '~/types/dominio'
 import { filtrarLembretes, ordenarLembretes, quandoLembrete, temFiltrosLembretes } from '~/utils/lembretes'
 import type { FiltrosLembretes } from '~/utils/lembretes'
 import { gerarPdfLembretes } from '~/utils/pdf-lembretes'
@@ -37,6 +37,7 @@ const form = reactive({
   valor: 0 as number | null,
   descricao: '',
   data: '',
+  estado: 'Não Pago' as EstadoLembreteGasto,
 })
 
 const { sigla: siglaAtiva } = useMoedaAtiva()
@@ -83,6 +84,7 @@ watch(
     form.valor = euroDeCentimos(registo.valor)
     form.descricao = registo.descricao
     form.data = registo.data
+    form.estado = registo.estado ?? 'Não Pago'
   },
   { immediate: true },
 )
@@ -152,6 +154,7 @@ function limpar() {
   form.valor = 0
   form.descricao = ''
   form.data = ''
+  form.estado = 'Não Pago'
 }
 
 function limparMensagens() {
@@ -189,6 +192,7 @@ async function guardar() {
     valor: paraCentimos(form.valor),
     descricao: form.descricao.trim() || form.subtipo,
     data: form.data,
+    estado: form.estado,
   }
   aProcessar.value = true
   try {
@@ -302,6 +306,16 @@ async function excluir(lembrete: LembreteGasto) {
         <div class="campo">
           <label for="lembrete-descricao">{{ t('comum.descricao') }}</label>
           <input id="lembrete-descricao" v-model="form.descricao" type="text" placeholder="Renda da casa" />
+        </div>
+      </div>
+
+      <div class="linha">
+        <div class="campo">
+          <label for="lembrete-estado">{{ t('lembretes.estado') }}</label>
+          <select id="lembrete-estado" v-model="form.estado">
+            <option value="Não Pago">{{ t('lembretes.naoPago') }}</option>
+            <option value="Pago">{{ t('lembretes.pago') }}</option>
+          </select>
         </div>
       </div>
 
@@ -440,9 +454,16 @@ async function excluir(lembrete: LembreteGasto) {
             {{ t('lembretes.excluir') }}
           </button>
         </div>
-        <div v-if="lembrete.inserido_por" class="item__autor">
-          <span class="fraco">{{ t('comum.inseridoPor') }}</span>
-          <strong>{{ lembrete.inserido_por }}</strong>
+        <div class="item__autor lembrete__rodape" data-testid="lembrete-rodape">
+          <span v-if="lembrete.inserido_por" class="lembrete__autor">
+            <span class="fraco">{{ t('comum.inseridoPor') }}</span>
+            <strong>{{ lembrete.inserido_por }}</strong>
+          </span>
+          <span
+            class="badge lembrete__estado"
+            :class="lembrete.estado === 'Pago' ? 'badge--ativo' : 'badge--pendente'"
+            data-testid="lembrete-estado"
+          >{{ lembrete.estado === 'Pago' ? t('lembretes.pago') : t('lembretes.naoPago') }}</span>
         </div>
       </li>
     </ul>
@@ -472,6 +493,29 @@ async function excluir(lembrete: LembreteGasto) {
 
 .lembrete__bola--passou {
   background: var(--ok-forte);
+}
+
+/* Rodapé: quem inseriu à esquerda e Pago/Não Pago no canto direito (o nome quebra
+   linha na sua coluna). O negativo anula o espaço reservado à bola. */
+.lembrete__rodape {
+  flex-grow: 1;
+  flex-wrap: nowrap;
+  gap: var(--espaco-3);
+  margin-right: calc(var(--espaco-2) - var(--espaco-6));
+}
+
+.lembrete__autor {
+  min-width: 0;
+}
+
+.lembrete__autor > strong {
+  margin-left: var(--espaco-1);
+}
+
+.lembrete__estado {
+  flex-shrink: 0;
+  margin-left: auto;
+  white-space: nowrap;
 }
 
 /* Filtros da lista de lembretes: pesquisa a toda a largura no telemóvel; a partir
