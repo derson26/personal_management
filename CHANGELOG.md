@@ -1,3 +1,10 @@
+# [1.14.0](https://github.com/derson26/personal_management/compare/v1.13.0...v1.14.0) (2026-12-28)
+
+
+### Features
+
+* estado Pago/Não Pago nos lembretes de gastos ([#179](https://github.com/derson26/personal_management/issues/179)) ([a58f053](https://github.com/derson26/personal_management/commit/a58f053216eb213b0d0d747c5382ca4d306290e7))
+
 # [1.13.0](https://github.com/derson26/personal_management/compare/v1.12.0...v1.13.0) (2026-12-28)
 
 
