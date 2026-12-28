@@ -1,3 +1,10 @@
+# [1.15.0](https://github.com/derson26/personal_management/compare/v1.14.0...v1.15.0) (2026-12-28)
+
+
+### Features
+
+* cartão do lembrete em secções, sem a bola e com os botões à direita ([#180](https://github.com/derson26/personal_management/issues/180)) ([e566ea6](https://github.com/derson26/personal_management/commit/e566ea6c50d870a5e0053afde4ea50b66379fa00))
+
 # [1.14.0](https://github.com/derson26/personal_management/compare/v1.13.0...v1.14.0) (2026-12-28)
 
 
