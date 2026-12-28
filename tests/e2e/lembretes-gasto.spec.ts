@@ -145,18 +145,28 @@ test('lembretes: badges por data, Ver/Inserir fixos ao deslizar e editar', async
   await expect(page.getByTestId('lembretes-aba-ver')).toHaveAttribute('aria-current', 'page')
   await expect(page.getByTestId('lembrete')).toHaveCount(7)
 
-  // Cada cartão tem no canto superior direito a bola da cor do badge.
-  const cartao = page.getByTestId('lembrete')
-  const bolaPassou = cartao.first().getByTestId('lembrete-bola')
-  await expect(bolaPassou).toHaveCSS('background-color', 'rgb(21, 128, 61)')
-  await expect(bolaPassou).toHaveAccessibleName('Já passou da data')
-  const bolaPorVir = cartao.last().getByTestId('lembrete-bola')
-  await expect(bolaPorVir).toHaveCSS('background-color', 'rgb(239, 68, 68)')
-  await expect(bolaPorVir).toHaveAccessibleName('Ainda não passou da data')
-  const caixaCartao = (await cartao.first().boundingBox())!
-  const caixaBola = (await bolaPassou.boundingBox())!
-  expect(caixaBola.y - caixaCartao.y).toBeLessThan(12)
-  expect(caixaCartao.x + caixaCartao.width - caixaBola.x - caixaBola.width).toBeLessThan(12)
+  // O valor, o Excluir e o Pago/Não Pago acabam na mesma linha, à direita do cartão.
+  const cartao = page.getByTestId('lembrete').first()
+  const direita = async (id: string) => {
+    const caixa = (await cartao.getByTestId(id).boundingBox())!
+    return caixa.x + caixa.width
+  }
+  const margem = await direita('lembrete-estado')
+  expect(Math.abs((await direita('lembrete-valor')) - margem)).toBeLessThan(2)
+  expect(Math.abs((await direita('excluir-lembrete')) - margem)).toBeLessThan(2)
+
+  // Editar e Excluir juntos, em todos os tamanhos de ecrã.
+  const excluir = (await cartao.getByTestId('excluir-lembrete').boundingBox())!
+  expect(excluir.x - (await direita('editar-lembrete'))).toBeLessThan(16)
+
+  // Um traço separa o cabeçalho (descrição e valor), o corpo e o rodapé.
+  await expect(cartao.getByTestId('lembrete-cabecalho')).toContainText('Antigo 0')
+  await expect(cartao.getByTestId('lembrete-cabecalho')).toContainText('10,00')
+  await expect(cartao.getByTestId('lembrete-corpo').getByTestId('editar-lembrete')).toBeVisible()
+  for (const parte of ['lembrete-corpo', 'lembrete-rodape']) {
+    await expect(cartao.getByTestId(parte)).toHaveCSS('border-top-width', '2px')
+    await expect(cartao.getByTestId(parte)).toHaveCSS('border-top-style', 'dashed')
+  }
 
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200)

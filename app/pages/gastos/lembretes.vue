@@ -123,13 +123,6 @@ function estadoDoLembrete(data: string): { texto: string; classe: string } {
   return { texto: q.texto, classe: CLASSE_QUANDO[q.estado] }
 }
 
-/** Bola do cartão, com as cores dos badges do menu: verde se já passou da data, vermelha se não. */
-function bolaDoLembrete(data: string): { classe: string; texto: string } {
-  return quandoLembrete(data).estado === 'passou'
-    ? { classe: 'lembrete__bola--passou', texto: t('lembretes.bolaPassou') }
-    : { classe: '', texto: t('lembretes.bolaPorVir') }
-}
-
 /** Nome do plano escolhido («Dezembro 2026 (EUR)»), para o título e o PDF. */
 const nomePlano = computed(() =>
   planoEscolhido.value ? `${nomeDoMes(planoEscolhido.value.mes_ano)} (${planoEscolhido.value.sigla_da_moeda})` : '—',
@@ -418,41 +411,35 @@ async function excluir(lembrete: LembreteGasto) {
         class="item lembrete"
         data-testid="lembrete"
       >
-        <span
-          class="lembrete__bola"
-          :class="bolaDoLembrete(lembrete.data).classe"
-          role="img"
-          :title="bolaDoLembrete(lembrete.data).texto"
-          :aria-label="bolaDoLembrete(lembrete.data).texto"
-          data-testid="lembrete-bola"
-        />
-        <span class="item__principal">
-          <span>
-            <Icone nome="sino" /> {{ lembrete.descricao }}
+        <div class="lembrete__cabecalho" data-testid="lembrete-cabecalho">
+          <span class="lembrete__descricao"><Icone nome="sino" /> {{ lembrete.descricao }}</span>
+          <span class="item__valor item__valor--debito" data-testid="lembrete-valor">
+            {{ formatarDinheiro(lembrete.valor, lembrete.sigla_da_moeda) }}
           </span>
-          <small>
-            <span class="badge" :class="CLASSE_TIPO_GASTO[lembrete.tipo_de_gasto]">{{ lembrete.tipo_de_gasto }}</span>
-            {{ lembrete.subtipo }}
-          </small>
-          <small class="lembrete__data">
-            <strong data-testid="lembrete-data">{{ formatarData(lembrete.data) }}</strong>
-            <span
-              class="lembrete__quando"
-              :class="estadoDoLembrete(lembrete.data).classe"
-              data-testid="lembrete-quando"
-            >{{ estadoDoLembrete(lembrete.data).texto }}</span>
-          </small>
-        </span>
-        <span class="item__valor item__valor--debito" data-testid="lembrete-valor">
-          {{ formatarDinheiro(lembrete.valor, lembrete.sigla_da_moeda) }}
-        </span>
-        <div class="acoes">
-          <NuxtLink class="btn btn--pequeno" :to="`/gastos/lembretes?id=${lembrete.id_lembrete}`" data-testid="editar-lembrete" @click="limparMensagens">
-            {{ t('comum.editar') }}
-          </NuxtLink>
-          <button class="btn btn--pequeno btn--perigo" type="button" data-testid="excluir-lembrete" @click="excluir(lembrete)">
-            {{ t('lembretes.excluir') }}
-          </button>
+        </div>
+        <div class="lembrete__corpo" data-testid="lembrete-corpo">
+          <span class="item__principal lembrete__dados">
+            <small>
+              <span class="badge" :class="CLASSE_TIPO_GASTO[lembrete.tipo_de_gasto]">{{ lembrete.tipo_de_gasto }}</span>
+              {{ lembrete.subtipo }}
+            </small>
+            <small class="lembrete__data">
+              <strong data-testid="lembrete-data">{{ formatarData(lembrete.data) }}</strong>
+              <span
+                class="lembrete__quando"
+                :class="estadoDoLembrete(lembrete.data).classe"
+                data-testid="lembrete-quando"
+              >{{ estadoDoLembrete(lembrete.data).texto }}</span>
+            </small>
+          </span>
+          <div class="acoes">
+            <NuxtLink class="btn btn--pequeno" :to="`/gastos/lembretes?id=${lembrete.id_lembrete}`" data-testid="editar-lembrete" @click="limparMensagens">
+              {{ t('comum.editar') }}
+            </NuxtLink>
+            <button class="btn btn--pequeno btn--perigo" type="button" data-testid="excluir-lembrete" @click="excluir(lembrete)">
+              {{ t('lembretes.excluir') }}
+            </button>
+          </div>
         </div>
         <div class="item__autor lembrete__rodape" data-testid="lembrete-rodape">
           <span v-if="lembrete.inserido_por" class="lembrete__autor">
@@ -474,34 +461,65 @@ async function excluir(lembrete: LembreteGasto) {
 </template>
 
 <style scoped>
-/* Bola no canto superior direito do cartão; o espaço à direita evita que o texto
-   passe por baixo dela. */
+/* Cartão em três partes separadas por um traço (como os cards dos gastos): cabeçalho
+   (descrição e valor), corpo (dados e botões) e rodapé (quem inseriu e Pago/Não Pago).
+   O valor, o Excluir e o Pago/Não Pago ficam encostados à margem direita. */
 .lembrete {
-  position: relative;
-  padding-right: var(--espaco-6);
+  flex-direction: column;
+  align-items: stretch;
 }
 
-.lembrete__bola {
-  position: absolute;
-  top: var(--espaco-2);
-  right: var(--espaco-2);
-  width: 0.9rem;
-  height: 0.9rem;
-  border-radius: 50%;
-  background: var(--erro);
+.lembrete__cabecalho {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--espaco-3);
 }
 
-.lembrete__bola--passou {
-  background: var(--ok-forte);
+.lembrete__descricao {
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.lembrete__corpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-3);
+  padding-top: var(--espaco-3);
+  border-top: 2px dashed var(--borda);
+}
+
+.lembrete__dados {
+  flex: none;
+  gap: var(--espaco-2);
+}
+
+.lembrete__corpo > .acoes {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+
+@media (min-width: 640px) {
+  .lembrete__corpo {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .lembrete__dados {
+    flex: 1;
+  }
 }
 
 /* Rodapé: quem inseriu à esquerda e Pago/Não Pago no canto direito (o nome quebra
-   linha na sua coluna). O negativo anula o espaço reservado à bola. */
+   linha na sua coluna). */
 .lembrete__rodape {
-  flex-grow: 1;
   flex-wrap: nowrap;
+  flex-basis: auto;
   gap: var(--espaco-3);
-  margin-right: calc(var(--espaco-2) - var(--espaco-6));
+  margin-top: 0;
+  padding-top: var(--espaco-3);
+  border-top-width: 2px;
 }
 
 .lembrete__autor {
