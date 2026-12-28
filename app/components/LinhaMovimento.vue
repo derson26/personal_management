@@ -80,6 +80,7 @@ useQuebraLinha(cimo, 'movimento__linha--subtipo-longo', () => [props.tipo, props
 .movimento--quebrado .movimento__linha:has(> .movimento__subtipo) {
   display: grid;
   grid-template-columns: minmax(max-content, 1fr) max-content minmax(max-content, 1fr);
+  column-gap: var(--espaco-2);
   white-space: nowrap;
 }
 

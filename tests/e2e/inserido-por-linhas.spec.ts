@@ -146,12 +146,13 @@ test('gastos: subtipo ao centro; se for comprido, à direita com o plano por bai
     const db = window.__db!
     const [conta] = await db.listar('contas')
     const g = { mes_ano: '11-2026', id_conta: conta!.id_conta, moeda: 'Euro', sigla_da_moeda: 'EUR', tipo_de_gasto: 'Necessidade', valor: 40 }
-    await db.criar('gastos', { ...g, subtipo: 'Alimentação', descricao: 'Curto' })
+    await db.criar('gastos', { ...g, subtipo: 'Saúde', descricao: 'Curto' })
     await db.criar('gastos', { ...g, subtipo: 'Comunicação e Subscrição', descricao: 'Comprido' })
   })
   await page.goto('/gastos')
   await esperarDados(page)
-  for (const width of [390, 1280, 390]) {
+  // 430 px e «Saúde» dão folga: a letra do sistema (e a sua largura) varia.
+  for (const width of [430, 1280, 430]) {
     await page.setViewportSize({ width, height: 800 })
     for (const descricao of ['Curto', 'Comprido']) {
       const card = page.locator('.item', { hasText: descricao })
@@ -172,7 +173,7 @@ test('gastos: subtipo ao centro; se for comprido, à direita com o plano por bai
         expect(Math.abs(m.plano.right - m.card.right)).toBeLessThan(2)
         expect(Math.abs(m.subtipo.y - m.tipo.y)).toBeLessThan(6)
         expect(m.conta.y).toBeGreaterThanOrEqual(m.plano.bottom - 1)
-        if (descricao === 'Comprido' && width === 390) {
+        if (descricao === 'Comprido' && width === 430) {
           expect(Math.abs(m.subtipo.right - m.card.right)).toBeLessThan(2)
           expect(m.plano.y).toBeGreaterThanOrEqual(m.subtipo.bottom - 1)
         } else {
