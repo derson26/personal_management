@@ -7,7 +7,8 @@
  *   é sempre a do plano.
  * - Ao criar um plano novo, os lembretes do plano anterior da mesma moeda são
  *   copiados para ele, com a data no mês novo (o dia mantém-se; se o mês for
- *   mais curto, fica o último dia). Os que já não servem excluem-se.
+ *   mais curto, fica o último dia) e o estado «Não Pago» (o do mês novo ainda
+ *   está por pagar). Os que já não servem excluem-se.
  */
 import { ErroRecurso, type ContextoBD, type Linha } from './repositorio'
 

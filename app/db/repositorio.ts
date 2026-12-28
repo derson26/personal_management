@@ -265,7 +265,7 @@ export const RECURSOS: Record<string, ConfigRecurso> = {
   'lembretes-gasto': {
     tabela: 'Lembrete_Gasto',
     chave: 'id_lembrete',
-    colunas: ['mes_ano', 'moeda', 'sigla_da_moeda', 'tipo_de_gasto', 'subtipo', 'valor', 'descricao', 'data'],
+    colunas: ['mes_ano', 'moeda', 'sigla_da_moeda', 'tipo_de_gasto', 'subtipo', 'valor', 'descricao', 'data', 'estado'],
     obrigatorios: ['mes_ano', 'moeda', 'sigla_da_moeda', 'tipo_de_gasto', 'subtipo', 'valor', 'descricao', 'data'],
     inteiros: ['valor'],
     decimais: [],

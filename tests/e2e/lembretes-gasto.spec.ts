@@ -35,6 +35,24 @@ test('lembretes de gastos: inserir, badge no menu, passam para o plano novo e ex
   await expect(item.getByTestId('lembrete-valor')).toContainText('650,00')
   await expect(page.getByTestId('lembretes-total')).toContainText('650,00')
 
+  // Pago/Não Pago: por omissão Não Pago; muda-se ao editar e vê-se à direita no rodapé.
+  const estado = item.getByTestId('lembrete-estado')
+  await expect(estado).toHaveText('Não Pago')
+  await page.getByTestId('editar-lembrete').click()
+  await expect(page.locator('#lembrete-estado')).toHaveValue('Não Pago')
+  await page.locator('#lembrete-estado').selectOption('Pago')
+  await page.getByTestId('inserir-lembrete').click()
+  await expect(estado).toHaveText('Pago')
+  await expect(item.getByTestId('lembrete-rodape')).toContainText('Inserido por:')
+  const caixaItem = (await item.boundingBox())!
+  const caixaEstado = (await estado.boundingBox())!
+  expect(caixaItem.x + caixaItem.width - caixaEstado.x - caixaEstado.width).toBeLessThan(16)
+  await page.getByTestId('editar-lembrete').click()
+  await expect(page.locator('#lembrete-estado')).toHaveValue('Pago')
+  await page.getByTestId('lembretes-aba-inserir').click()
+  await expect(page.locator('#lembrete-estado')).toHaveValue('Não Pago')
+  await page.getByTestId('lembretes-aba-ver').click()
+
   // PDF dos lembretes do plano: Descarregar, Imprimir e Enviar por email.
   const lista = page.getByTestId('lembretes-lista')
   await lista.getByTestId('pdf-menu').click()
@@ -85,7 +103,7 @@ test('lembretes de gastos: inserir, badge no menu, passam para o plano novo e ex
     await window.__db!.criar('planos', { mes_ano: '12-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' })
     return window.__db!.listar('lembretes-gasto', { mes_ano: '12-2026' })
   })
-  expect(copiados.map((l) => [l.descricao, l.data])).toEqual([['Renda da casa', '2026-12-08']])
+  expect(copiados.map((l) => [l.descricao, l.data, l.estado])).toEqual([['Renda da casa', '2026-12-08', 'Não Pago']])
 
   // Excluir no plano novo (o ativo).
   await page.goto('/gastos/lembretes')

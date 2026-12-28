@@ -100,6 +100,8 @@ export type TransferenciaPendente = {
   inserido_em?: string | null
 }
 
+export type EstadoLembreteGasto = 'Pago' | 'Não Pago'
+
 /** Lembrete de gasto (débito fixo, pagamento, ...): aviso com a data, por plano. */
 export type LembreteGasto = {
   id_lembrete: number
@@ -112,6 +114,8 @@ export type LembreteGasto = {
   descricao: string
   /** Data do lembrete (débito/pagamento), «AAAA-MM-DD». */
   data: string
+  /** Falta nas fotografias guardadas antes desta coluna (= «Não Pago»). */
+  estado?: EstadoLembreteGasto
   inserido_por?: string | null
   inserido_em?: string | null
 }
