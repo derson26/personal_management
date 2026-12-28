@@ -1,3 +1,10 @@
+# [1.10.0](https://github.com/derson26/personal_management/compare/v1.9.2...v1.10.0) (2026-12-28)
+
+
+### Features
+
+* separar as secções do card dos gastos e centrar os botões ([#174](https://github.com/derson26/personal_management/issues/174)) ([08d5851](https://github.com/derson26/personal_management/commit/08d5851757f7cb292294d012f329232ce5b173ff))
+
 ## [1.9.2](https://github.com/derson26/personal_management/compare/v1.9.1...v1.9.2) (2026-12-28)
 
 
