@@ -1,3 +1,10 @@
+# [1.11.0](https://github.com/derson26/personal_management/compare/v1.10.0...v1.11.0) (2026-12-28)
+
+
+### Features
+
+* separar as secções do card dos rendimentos e centrar os botões ([#175](https://github.com/derson26/personal_management/issues/175)) ([1df6bab](https://github.com/derson26/personal_management/commit/1df6bab14c9729c933d3e10acffdf3d8b9ce5a22))
+
 # [1.10.0](https://github.com/derson26/personal_management/compare/v1.9.2...v1.10.0) (2026-12-28)
 
 
