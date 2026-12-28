@@ -1,3 +1,10 @@
+## [1.15.2](https://github.com/derson26/personal_management/compare/v1.15.1...v1.15.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* toque das chamadas guardado na app e avisos de chamada mais fiáveis ([#182](https://github.com/derson26/personal_management/issues/182)) ([7c45701](https://github.com/derson26/personal_management/commit/7c45701c761802526ffc7d4549bba8597786ee63))
+
 ## [1.15.1](https://github.com/derson26/personal_management/compare/v1.15.0...v1.15.1) (2026-12-28)
 
 
