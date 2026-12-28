@@ -1275,6 +1275,7 @@ export const en: Record<ChaveMensagem, string> = {
   'chamada.aTocar': 'Ringing…',
   'chamada.aReceber': 'Is calling you',
   'chamada.semSom': 'Tap the screen to hear the ringtone.',
+  'chamada.semVoz': 'Tap the screen to hear the other person.',
   'chamada.aEstabelecer': 'Connecting…',
   'chamada.aReligar': 'Reconnecting…',
   'chamada.atender': 'Answer',

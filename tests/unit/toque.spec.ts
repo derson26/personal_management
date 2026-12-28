@@ -39,6 +39,7 @@ class ContextoFalso extends EventTarget {
 }
 
 const janela = new EventTarget()
+const documento = Object.assign(new EventTarget(), { visibilityState: 'visible' })
 const tocarNoEcra = async () => {
   gesto = true
   janela.dispatchEvent(new Event('click'))
@@ -56,6 +57,8 @@ describe('toque das chamadas', () => {
     gesto = false
     notas = criados = 0
     toque = await import('../../app/utils/toque')
+    // Depois do import: o Vue também lê o `document` ao carregar.
+    vi.stubGlobal('document', documento)
     toque.prepararToque()
   })
   afterEach(() => {
@@ -91,5 +94,29 @@ describe('toque das chamadas', () => {
     await tocarNoEcra()
     expect(notas).toBe(4)
     expect(toque.toqueBloqueado.value).toBe(false)
+  })
+
+  it('no iPhone toca em silêncio, sem tirar o som ao microfone aberto', async () => {
+    const audioSession = { type: 'auto' }
+    const faixa = { stop: vi.fn() }
+    const getUserMedia = vi.fn(async () => ({ getTracks: () => [faixa] }))
+    vi.stubGlobal('navigator', { audioSession, mediaDevices: { getUserMedia } })
+    const microfone = await import('../../app/utils/microfone')
+    toque.tocarToque('a-receber')
+    expect(audioSession.type).toBe('playback')
+    toque.pararToque()
+    expect(audioSession.type).toBe('auto')
+
+    const som = await microfone.pedirMicrofone()
+    expect(audioSession.type).toBe('play-and-record')
+    toque.tocarToque('a-receber')
+    toque.pararToque()
+    expect(audioSession.type).toBe('play-and-record')
+    microfone.largarMicrofone(som)
+    expect(audioSession.type).toBe('auto')
+
+    getUserMedia.mockRejectedValueOnce(new Error('sem microfone'))
+    await expect(microfone.pedirMicrofone()).rejects.toThrow()
+    expect(audioSession.type).toBe('auto')
   })
 })
