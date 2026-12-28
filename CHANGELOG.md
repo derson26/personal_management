@@ -1,3 +1,10 @@
+# [1.13.0](https://github.com/derson26/personal_management/compare/v1.12.0...v1.13.0) (2026-12-28)
+
+
+### Features
+
+* transferências pendentes reservam o valor no saldo disponível ([#178](https://github.com/derson26/personal_management/issues/178)) ([7b1f5b1](https://github.com/derson26/personal_management/commit/7b1f5b14e9d9241d9f1c81f03e37dd2a90b05b6b))
+
 # [1.12.0](https://github.com/derson26/personal_management/compare/v1.11.1...v1.12.0) (2026-12-28)
 
 
