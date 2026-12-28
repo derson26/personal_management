@@ -1027,6 +1027,25 @@ optgroup {
   min-width: 0;
 }
 
+/* Gasto/rendimento cuja linha do tipo, plano e conta não coube (LinhaMovimento): essa
+   linha passa para baixo da descrição e do valor, a toda a largura do card. */
+.item__principal:has(> .movimento--quebrado) {
+  display: contents;
+}
+
+.item__principal:has(> .movimento--quebrado) > span:first-child {
+  flex: 1 1 10rem;
+}
+
+.item__principal > .movimento--quebrado {
+  flex-basis: 100%;
+  order: 1;
+}
+
+.item__principal:has(> .movimento--quebrado) ~ :not(.item__valor) {
+  order: 2;
+}
+
 .item__valor {
   font-weight: 600;
   white-space: nowrap;

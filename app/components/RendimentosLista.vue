@@ -345,10 +345,11 @@ async function apagar(rendimento: Rendimento) {
       <li v-for="rendimento in daMoeda" :key="rendimento.id_rendimento" class="item">
         <span class="item__principal">
           <span>{{ rendimento.descricao }}</span>
-          <small>
-            {{ tipoDoRendimento(rendimento) }} · {{ nomeDoMes(rendimento.mes_ano) }} ·
-            {{ nomeDaConta(rendimento.id_conta) }}
-          </small>
+          <LinhaMovimento
+            :tipo="tipoDoRendimento(rendimento)"
+            :plano="nomeDoMes(rendimento.mes_ano)"
+            :conta="nomeDaConta(rendimento.id_conta)"
+          />
         </span>
         <span class="item__valor item__valor--credito">
           {{ formatarDinheiro(rendimento.valor, rendimento.sigla_da_moeda) }}
@@ -387,20 +388,19 @@ async function apagar(rendimento: Rendimento) {
           </span>
         </div>
 
-        <div v-if="contaDoRendimento(rendimento.id_conta)" class="rendimento__banco" data-testid="rendimento-banco">
-          <span class="fraco">{{ t('rendimentos.alocadoEm') }}</span>
-          <strong>{{ contaDoRendimento(rendimento.id_conta)!.nome }}</strong>
-          <span v-if="ibanVisivel(contaDoRendimento(rendimento.id_conta)!)" class="fraco">
-            · {{ ibanVisivel(contaDoRendimento(rendimento.id_conta)!) }}
+        <LinhaRodape
+          v-if="contaDoRendimento(rendimento.id_conta)"
+          class="rendimento__banco"
+          :rotulo="t('rendimentos.alocadoEm')"
+          :nome="contaDoRendimento(rendimento.id_conta)!.nome"
+          :resto="ibanVisivel(contaDoRendimento(rendimento.id_conta)!)"
+          data-testid="rendimento-banco"
+        >
+          <span v-if="ibanVisivel(contaDoRendimento(rendimento.id_conta)!)" class="fraco rodape__ponto rodape__direita rodape__inteiro">
+            {{ ibanVisivel(contaDoRendimento(rendimento.id_conta)!) }}
           </span>
-        </div>
-        <div v-if="rendimento.inserido_por" class="item__autor" data-testid="inserido-por">
-          <span class="fraco">{{ t('comum.inseridoPor') }}</span>
-          <strong>{{ rendimento.inserido_por }}</strong>
-          <span v-if="rendimento.inserido_em" class="fraco" data-testid="inserido-em">
-            · {{ formatarDataHoraUtc(rendimento.inserido_em) }}
-          </span>
-        </div>
+        </LinhaRodape>
+        <InseridoPor v-if="rendimento.inserido_por" :nome="rendimento.inserido_por" :em="rendimento.inserido_em" />
       </li>
     </ul>
 
