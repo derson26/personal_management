@@ -26,6 +26,8 @@ export const MAPA_ERROS: Record<string, ChaveMensagem> = {
   'Conversa não encontrada.': 'erros.conversaNaoEncontrada',
   'Só quem enviou a mensagem a pode apagar para todos.': 'erros.mensagemSoRemetente',
   'Não foi possível ativar as notificações neste dispositivo.': 'erros.notificacoesAtivar',
+  'Este dispositivo não está registado para receber avisos. Desativa e volta a ativar.': 'erros.notificacoesRegisto',
+  'Não foi possível enviar o aviso. Tenta de novo daqui a pouco.': 'erros.notificacoesTeste',
   'Autoriza o microfone no browser para falar.': 'erros.microfoneAutorizar',
   'Não foi possível usar o microfone.': 'erros.microfone',
   'A mensagem de voz é demasiado comprida.': 'erros.vozComprida',

@@ -62,5 +62,8 @@ export function regraPara(caminho: string): { grupo: string; regra: RegraLimite 
   if (caminho.startsWith('/api/conta/password')) {
     return { grupo: 'password', regra: { maximo: 10, janelaMs: 60 * 60_000 } }
   }
+  if (caminho.startsWith('/api/notificacoes/testar')) {
+    return { grupo: 'testar-aviso', regra: { maximo: 30, janelaMs: 60 * 60_000 } }
+  }
   return { grupo: 'api', regra: { maximo: 600, janelaMs: 60_000 } }
 }

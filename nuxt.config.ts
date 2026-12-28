@@ -70,7 +70,7 @@ export default defineNuxtConfig({
           'Content-Security-Policy':
             "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; " +
             "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; " +
-            "img-src 'self' data:; media-src 'self'; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; " +
+            "img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; " +
             "manifest-src 'self'; font-src 'self' data:",
           'X-Content-Type-Options': 'nosniff',
           'X-Frame-Options': 'DENY',

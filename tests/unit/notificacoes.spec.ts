@@ -4,7 +4,8 @@ import { lerIntervalo, MAX_BYTES_AUDIO, tipoDeAudio } from '../../server/lib/aud
 import { bd, definirBd, executorPglite, type ExecutorPg } from '../../server/lib/bd'
 import { criarSessao, obterSessao, registarUtilizador, terminarSessao, type Utilizador } from '../../server/lib/contas'
 import { apagarMensagem, enviarMensagem, enviarVoz, lerAudio, lerConversa, listarConversas } from '../../server/lib/mensagens'
-import { ativarNotificacoes, chavesVapid, definirEnvioPush, desativarNotificacoes, type Aviso } from '../../server/lib/notificacoes'
+import { atender, ligar, ligarCliente, limparChamadas, terminar } from '../../server/lib/chamadas'
+import { ativarNotificacoes, chavesVapid, definirEnvioPush, desativarNotificacoes, testarNotificacoes, type Aviso } from '../../server/lib/notificacoes'
 
 let executor: ExecutorPg
 let chefe: Utilizador, ana: Utilizador, eva: Utilizador
@@ -124,6 +125,54 @@ describe('notificações push', { timeout: 30_000 }, () => {
     codigo = 410
     await enviarMensagem(chefe, [ana.id], 'olá')
     await vi.waitFor(async () => expect(await contar('subscricoes_push')).toBe(0))
+    vi.restoreAllMocks()
+  })
+
+  it('uma chamada repete o aviso enquanto toca e para ao ser atendida ou cancelada', async () => {
+    const s = await sessao(ana)
+    await ativarNotificacoes(s.id, subscricao('ana'), 'pt')
+    await chavesVapid()
+    const [cChefe, cAna] = ['chefe', 'ana'].map((n) => `${n}-${'0'.repeat(16)}`)
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    try {
+      ligarCliente(chefe, cChefe, () => {})
+      const { id } = await ligar(chefe, ana.id, cChefe)
+      await vi.waitFor(() => expect(enviados).toHaveLength(1))
+      expect(enviados[0]!.aviso).toMatchObject({ corpo: 'Está a ligar-te. Toca para atender.', chamada: true })
+      vi.advanceTimersByTime(10_000)
+      await vi.waitFor(() => expect(enviados).toHaveLength(2))
+      expect(enviados[1]).toEqual(enviados[0])
+      ligarCliente(ana, cAna, () => {})
+      atender(ana, id, cAna)
+      expect(vi.getTimerCount()).toBe(0)
+      await terminar(ana, id, cAna)
+      const outra = await ligar(chefe, ana.id, cChefe)
+      await terminar(chefe, outra.id, cChefe)
+      expect(vi.getTimerCount()).toBe(0)
+      await vi.waitFor(() => expect(enviados.at(-1)!.aviso.corpo).toBe('Chamada não atendida.'))
+    } finally {
+      vi.useRealTimers()
+      limparChamadas()
+    }
+  })
+
+  it('o aviso de teste vai só para o próprio dispositivo e diz quando falha', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const [s, outra] = [await sessao(ana), await sessao(ana)]
+    await expect(testarNotificacoes(s.id)).rejects.toMatchObject({ statusCode: 409 })
+    await ativarNotificacoes(s.id, subscricao('este'), 'pt')
+    await ativarNotificacoes(outra.id, subscricao('outro'), 'pt')
+    await testarNotificacoes(s.id)
+    expect(enviados.map((e) => e.endpoint.split('/').at(-1))).toEqual(['este'])
+    let codigo = 500
+    definirEnvioPush(async () => {
+      throw Object.assign(new Error('x'), { statusCode: codigo })
+    })
+    await expect(testarNotificacoes(s.id)).rejects.toMatchObject({ statusCode: 502 })
+    expect(await contar('subscricoes_push')).toBe(2)
+    codigo = 410
+    await expect(testarNotificacoes(s.id)).rejects.toMatchObject({ statusCode: 409 })
+    expect(await contar('subscricoes_push')).toBe(1)
     vi.restoreAllMocks()
   })
 
