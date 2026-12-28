@@ -1,3 +1,10 @@
+## [1.11.1](https://github.com/derson26/personal_management/compare/v1.11.0...v1.11.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* engrossar os traços entre as secções dos cards dos gastos e rendimentos ([#176](https://github.com/derson26/personal_management/issues/176)) ([d81f989](https://github.com/derson26/personal_management/commit/d81f98919138a30cd545a44a9c6a5f06f0c0b660))
+
 # [1.11.0](https://github.com/derson26/personal_management/compare/v1.10.0...v1.11.0) (2026-12-28)
 
 
