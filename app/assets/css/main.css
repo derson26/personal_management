@@ -1062,7 +1062,7 @@ optgroup {
   flex-basis: 100%;
   margin-top: var(--espaco-1);
   padding-top: var(--espaco-3);
-  border-top: 1px dashed var(--borda);
+  border-top: 2px dashed var(--borda);
 }
 
 .item--seccoes > .item__principal > small {
@@ -1081,6 +1081,7 @@ optgroup {
 .item--seccoes > .rendimento__banco,
 .item--seccoes > .item__autor {
   padding-top: var(--espaco-3);
+  border-top-width: 2px;
 }
 
 .item__valor {

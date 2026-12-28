@@ -122,7 +122,7 @@ test('gastos e rendimentos: secções do card separadas por um traço e botões 
           const limites = acoes.getBoundingClientRect()
           return {
             caixas: partes.map((p) => ({ cima: p.getBoundingClientRect().top, baixo: p.getBoundingClientRect().bottom })),
-            tracos: partes.map((p) => getComputedStyle(p).borderTopStyle),
+            tracos: partes.map((p) => `${getComputedStyle(p).borderTopWidth} ${getComputedStyle(p).borderTopStyle}`),
             folgas: [
               acoes.firstElementChild!.getBoundingClientRect().left - limites.left,
               limites.right - acoes.lastElementChild!.getBoundingClientRect().right,
@@ -132,7 +132,7 @@ test('gastos e rendimentos: secções do card separadas por um traço e botões 
         // De cima para baixo, cada secção (menos o cabeçalho) com o seu traço.
         for (let i = 1; i < caixas.length; i++) {
           expect(caixas[i]!.cima).toBeGreaterThanOrEqual(caixas[i - 1]!.baixo)
-          expect(tracos[i]).toBe('dashed')
+          expect(tracos[i]).toBe('2px dashed')
         }
         expect(Math.abs(folgas[0]! - folgas[1]!)).toBeLessThan(2)
       }).toPass({ timeout: 5000 })
