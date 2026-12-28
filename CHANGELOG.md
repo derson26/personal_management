@@ -1,3 +1,10 @@
+## [1.9.1](https://github.com/derson26/personal_management/compare/v1.9.0...v1.9.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* alinhar o «Inserido por» dos gastos quando não cabe numa linha ([#172](https://github.com/derson26/personal_management/issues/172)) ([a4136b4](https://github.com/derson26/personal_management/commit/a4136b434a0e93b81e9378a9468d22183d7c6678))
+
 # [1.9.0](https://github.com/derson26/personal_management/compare/v1.8.0...v1.9.0) (2026-12-27)
 
 
