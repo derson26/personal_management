@@ -1,3 +1,10 @@
+## [1.9.2](https://github.com/derson26/personal_management/compare/v1.9.1...v1.9.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* alinhar os dados dos cards de gastos e rendimentos quando não cabem numa linha ([#173](https://github.com/derson26/personal_management/issues/173)) ([e22a30b](https://github.com/derson26/personal_management/commit/e22a30be512c416ad2c554863382c2f1d963a3f2))
+
 ## [1.9.1](https://github.com/derson26/personal_management/compare/v1.9.0...v1.9.1) (2026-12-28)
 
 
