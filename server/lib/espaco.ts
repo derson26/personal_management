@@ -28,6 +28,7 @@ import { comRegrasDeGasto } from '../../app/db/regras-gastos'
 import { atualizarComHistoricoDeReforco } from '../../app/db/regras-plano'
 import { fotografarPoupanca } from '../../app/db/poupanca-plano'
 import { normalizarLembrete, transferirLembretes } from '../../app/db/lembretes'
+import { comReservaDePendentes, ERRO_PENDENTE_SEM_SALDO, ERRO_SALDO_RESERVADO } from '../../app/db/reservas'
 import { exigirContaSemMovimentos, exigirPlanoSemMovimentos } from '../../app/db/regras-apagar'
 import {
   exigirDataNaoFutura,
@@ -279,6 +280,25 @@ function exigirTransferenciaPermitida(ctx: ContextoBD, corpo: Record<string, unk
   if (transferenciaPrecisaDePlano(ctx, corpo)) exigirPlanoAtivo(ctx, corpo.id_conta_origem)
 }
 
+/**
+ * O dinheiro das transferências pendentes está reservado: nenhuma operação o pode
+ * gastar. Exceções: as correções manuais do saldo (acerto e editar a conta) e apagar dados.
+ */
+function aplicarComReserva(ctx: ContextoBD, op: Operacao, autor: string): unknown {
+  const correcao =
+    ((op.tipo === 'criar' || op.tipo === 'atualizar') &&
+      (op.recurso === 'contas' || (op.recurso === 'movimentos' && op.corpo?.tipo_operacao === 'Acerto'))) ||
+    op.tipo === 'apagar' ||
+    op.tipo === 'apagar-mantendo-contas'
+  if (correcao) return aplicar(ctx, op, autor)
+  const pendente = (op.tipo === 'criar' || op.tipo === 'atualizar') && op.recurso === 'transferencias-pendentes'
+  return comReservaDePendentes(
+    ctx,
+    () => aplicar(ctx, op, autor),
+    pendente ? ERRO_PENDENTE_SEM_SALDO : ERRO_SALDO_RESERVADO,
+  )
+}
+
 function aplicar(ctx: ContextoBD, op: Operacao, autor: string): unknown {
   // Recursos só de leitura (ex.: histórico dos reforços) não se escrevem pela API.
   if ((op.tipo === 'criar' || op.tipo === 'atualizar' || op.tipo === 'remover') && configRecurso(op.recurso).somenteLeitura) {
@@ -423,7 +443,7 @@ export function aplicarOperacao(
     const ctx = criarContextoSqlJs(atual.db)
     let resultado: unknown
     try {
-      resultado = aplicar(ctx, op, autor)
+      resultado = aplicarComReserva(ctx, op, autor)
     } catch (erro) {
       // A operação falhou a meio: descarta a cópia em memória (o Postgres tem a boa)
       // e fecha-a (sem o close, a memória do sql.js ficava presa a cada erro).

@@ -87,7 +87,10 @@ const semContaInvestimento = computed(() => !contasInvestimento.value.length)
 const contaInvestimentoSelecionada = computed(() =>
   contasInvestimento.value.find((conta) => conta.id_conta === Number(formAcao.id_conta)) ?? null,
 )
-const saldoDisponivel = computed(() => contaInvestimentoSelecionada.value?.valor ?? 0)
+const { disponivel } = useReservado()
+const saldoDisponivel = computed(() =>
+  contaInvestimentoSelecionada.value ? disponivel(contaInvestimentoSelecionada.value) : 0,
+)
 const siglaAcao = computed(() => contaInvestimentoSelecionada.value?.sigla_da_moeda ?? MOEDA_PADRAO)
 
 /** Preenche o formulário quando se edita (?id=). */

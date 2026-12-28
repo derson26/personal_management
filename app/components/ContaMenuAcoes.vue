@@ -9,6 +9,8 @@ import type { Conta } from '~/types/dominio'
 
 const props = defineProps<{
   conta: Conta
+  /** Saldo sem o que está reservado em transferências pendentes. */
+  disponivel: number
   aberto: boolean
   /** Título do tipo da conta (quando não tem subtipo). */
   tituloTipo: string
@@ -81,7 +83,7 @@ const simbolo = computed(() => simboloDeMoeda(props.conta.sigla_da_moeda))
           </NuxtLink>
           <template v-if="conta.tipo_de_conta === 'Ordem'">
             <NuxtLink
-              v-if="(conta.valor ?? 0) > 0"
+              v-if="disponivel > 0"
               data-testid="levantar"
               :to="`/contas/movimentar?operacao=levantamento&id_conta=${conta.id_conta}`"
             >
@@ -93,8 +95,8 @@ const simbolo = computed(() => simboloDeMoeda(props.conta.sigla_da_moeda))
           </template>
           <template v-if="investimento">
             <button
-              :disabled="(conta.valor ?? 0) <= 0"
-              :title="(conta.valor ?? 0) <= 0 ? t('contas.semSaldoInvestir') : ''"
+              :disabled="disponivel <= 0"
+              :title="disponivel <= 0 ? t('contas.semSaldoInvestir') : ''"
               @click="emit('investir')"
             >
               {{ simbolo }} {{ t('contas.investirReforcar') }}
@@ -116,7 +118,7 @@ const simbolo = computed(() => simboloDeMoeda(props.conta.sigla_da_moeda))
           </template>
           <template v-if="conta.tipo_de_conta !== 'Refeição'">
             <NuxtLink
-              v-if="(conta.valor ?? 0) > 0"
+              v-if="disponivel > 0"
               :to="`/contas/movimentar?operacao=transferencia&origem=${conta.id_conta}`"
             >
               {{ simbolo }} {{ t('contas.transferir') }}

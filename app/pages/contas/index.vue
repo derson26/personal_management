@@ -125,6 +125,10 @@ const movimentosPorConta = computed(() => {
 const pendentesDaConta = (idConta: number) =>
   (listaPendentes.value ?? []).filter((p) => p.id_conta_origem === idConta || p.id_conta_destino === idConta)
 
+/** Reservado nas transferências pendentes: não conta para o disponível. */
+const reservado = computed(() => reservadoPorConta(listaPendentes.value))
+const reservadoDe = (conta: Conta) => reservado.value.get(conta.id_conta) ?? 0
+
 /** Uma pendente foi efetuada ou eliminada no extrato. */
 async function aoMudarPendentes() {
   await Promise.all([refreshPendentes(), refreshMovimentos(), refresh()])
@@ -453,6 +457,10 @@ async function apagarPosicao(posicao: PosicaoInvestimento) {
             <strong :class="tomDoValor(conta.valor) && `tom--${tomDoValor(conta.valor)}`">
               {{ formatarDinheiro(conta.valor, conta.sigla_da_moeda) }}
             </strong>
+            <span v-if="reservadoDe(conta)" class="conta-disponivel" data-testid="conta-disponivel">
+              <span>{{ t('contas.disponivel') }}: <b>{{ formatarDinheiro(conta.valor - reservadoDe(conta), conta.sigla_da_moeda) }}</b></span>
+              <span>{{ t('contas.reservadoPendente', { valor: formatarDinheiro(reservadoDe(conta), conta.sigla_da_moeda) }) }}</span>
+            </span>
           </span>
           <div class="acoes">
             <button class="btn btn--pequeno" @click="alternarExtrato(conta.id_conta)">
@@ -460,6 +468,7 @@ async function apagarPosicao(posicao: PosicaoInvestimento) {
             </button>
             <ContaMenuAcoes
               :conta="conta"
+              :disponivel="conta.valor - reservadoDe(conta)"
               :aberto="menuAbertoId === conta.id_conta"
               :titulo-tipo="TITULOS_TIPO[conta.tipo_de_conta] ?? conta.tipo_de_conta"
               :tem-acoes="temAcoes(conta.id_conta)"
@@ -569,3 +578,24 @@ async function apagarPosicao(posicao: PosicaoInvestimento) {
     </div>
   </Teleport>
 </template>
+
+<style scoped>
+/* Saldo disponível (sem o reservado em transferências pendentes), por baixo do saldo. */
+.conta-disponivel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  color: var(--texto-fraco);
+  font-size: var(--letra-sm);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.conta-disponivel > span {
+  white-space: nowrap;
+}
+
+.conta-disponivel b {
+  color: var(--texto);
+}
+</style>

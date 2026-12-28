@@ -805,7 +805,7 @@ into `main`.
     no Ver aparece o estado; nos PDF, «(Pendente)» a seguir à descrição.
   - **Transferências** (tabela própria `Transferencia_Pendente`, migração
     `migrarTransferenciaPendente`, recurso `transferencias-pendentes`): não criam
-    movimentos nem mexem em saldos, plano ou câmbios. Ao guardar aplicam-se as regras
+    movimentos nem mexem em saldos, plano ou câmbios (só no disponível, ver Reserva). Ao guardar aplicam-se as regras
     entre contas (`validarTransferencia`, em `operacoes.ts`); saldo, plano Ativo, taxa e
     data não futura só ao efetuar (operação `efetuar-transferencia` →
     `efetuarTransferencia`: apaga a pendente e faz a transferência na mesma transação).
@@ -814,6 +814,15 @@ into `main`.
     extrato das duas contas, antes dos movimentos e sem saldo
     (`TransferenciasPendentes.vue`), e impedem apagar a conta. Depósitos e levantamentos
     não têm estado.
+  - **Reserva** (`comReservaDePendentes` em `app/db/reservas.ts`, à volta de todas as
+    operações do servidor): o valor + taxa de uma transferência pendente continua no saldo
+    da conta de origem (saldo, extrato e totais não mudam), mas **não no disponível**
+    (saldo − pendentes). Nenhuma operação pode deixar o disponível negativo e pior do que
+    estava (`ERRO_SALDO_RESERVADO`; ao criar/editar uma pendente, `ERRO_PENDENTE_SEM_SALDO`),
+    exceto o acerto e editar a conta. Efetuar usa a própria reserva; eliminar liberta-a. No
+    cliente, `useReservado`/`reservadoPorConta` (`app/utils/reservado.ts`): `SaldoConta`
+    (`saldo-disponivel`), cartão de `/contas` (`conta-disponivel`), levantamento, investir,
+    menu Ações e o disponível do Desafio. O fundo de maneio dos reforços do plano não muda.
   - Um pendente pode ter **data futura**; «Marcar como efetuado» muda-a para hoje.
   - **Menu Finanças › Pendente** (`menu-pendente-contas`/`menu-pendente-gastos`, com
     `-badge`): só aparece com pendentes, numa linha por baixo de Ver/Inserir (nos Gastos,
