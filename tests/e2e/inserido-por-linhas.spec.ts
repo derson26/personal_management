@@ -139,3 +139,47 @@ test('gastos e rendimentos: secções do card separadas por um traço e botões 
     }
   }
 })
+
+test('gastos: subtipo ao centro; se for comprido, à direita com o plano por baixo', async ({ page }) => {
+  await gastoDe(page, 'Ana')
+  await page.evaluate(async () => {
+    const db = window.__db!
+    const [conta] = await db.listar('contas')
+    const g = { mes_ano: '11-2026', id_conta: conta!.id_conta, moeda: 'Euro', sigla_da_moeda: 'EUR', tipo_de_gasto: 'Necessidade', valor: 40 }
+    await db.criar('gastos', { ...g, subtipo: 'Alimentação', descricao: 'Curto' })
+    await db.criar('gastos', { ...g, subtipo: 'Comunicação e Subscrição', descricao: 'Comprido' })
+  })
+  await page.goto('/gastos')
+  await esperarDados(page)
+  for (const width of [390, 1280, 390]) {
+    await page.setViewportSize({ width, height: 800 })
+    for (const descricao of ['Curto', 'Comprido']) {
+      const card = page.locator('.item', { hasText: descricao })
+      await expect(async () => {
+        const m = await card.evaluate((el) => {
+          const c = (id: string) => el.querySelector(`[data-testid=${id}]`)!.getBoundingClientRect().toJSON() as DOMRect
+          return {
+            quebrado: !!el.querySelector('.movimento--quebrado'),
+            card: c('inserido-por'), tipo: c('movimento-tipo'), subtipo: c('movimento-subtipo'), plano: c('movimento-plano'), conta: c('movimento-conta'),
+          }
+        })
+        if (!m.quebrado) {
+          expect(width).toBe(1280)
+          expect(Math.abs(m.tipo.y - m.conta.y)).toBeLessThan(6)
+          return
+        }
+        expect(Math.abs(m.tipo.x - m.card.x)).toBeLessThan(2)
+        expect(Math.abs(m.plano.right - m.card.right)).toBeLessThan(2)
+        expect(Math.abs(m.subtipo.y - m.tipo.y)).toBeLessThan(6)
+        expect(m.conta.y).toBeGreaterThanOrEqual(m.plano.bottom - 1)
+        if (descricao === 'Comprido' && width === 390) {
+          expect(Math.abs(m.subtipo.right - m.card.right)).toBeLessThan(2)
+          expect(m.plano.y).toBeGreaterThanOrEqual(m.subtipo.bottom - 1)
+        } else {
+          expect(Math.abs(m.plano.y - m.subtipo.y)).toBeLessThan(6)
+          expect(Math.abs((m.subtipo.x + m.subtipo.right) / 2 - (m.card.x + m.card.right) / 2)).toBeLessThan(12)
+        }
+      }).toPass({ timeout: 5000 })
+    }
+  }
+})

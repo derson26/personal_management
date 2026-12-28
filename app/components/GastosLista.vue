@@ -291,13 +291,13 @@ const descricaoPdf = (g: Gasto) => (g.estado === 'Pendente' ? `${g.descricao} ($
             </span>
           </span>
           <LinhaMovimento
-            :tipo="`${gasto.tipo_de_gasto} ${gasto.subtipo}`"
+            :tipo="gasto.tipo_de_gasto"
+            :subtipo="gasto.subtipo"
             :plano="nomeDoMes(gasto.mes_ano)"
             :conta="nomeDaConta(gasto.id_conta)"
             :extra="ibanDaConta(gasto.id_conta)"
           >
             <span class="badge" :class="CLASSE_TIPO_GASTO[gasto.tipo_de_gasto]">{{ gasto.tipo_de_gasto }}</span>
-            {{ gasto.subtipo }}
           </LinhaMovimento>
         </span>
         <span class="item__valor item__valor--debito">

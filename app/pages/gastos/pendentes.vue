@@ -33,13 +33,13 @@ async function eliminar(gasto: Gasto) {
             <span class="badge badge--pendente">{{ t('estado.pendente') }}</span>
           </span>
           <LinhaMovimento
-            :tipo="`${gasto.tipo_de_gasto} ${gasto.subtipo}`"
+            :tipo="gasto.tipo_de_gasto"
+            :subtipo="gasto.subtipo"
             :plano="nomeDoMes(gasto.mes_ano)"
             :conta="contaDe(gasto)?.nome ?? '—'"
             :extra="gasto.data ? formatarData(gasto.data) : null"
           >
             <span class="badge" :class="CLASSE_TIPO_GASTO[gasto.tipo_de_gasto]">{{ gasto.tipo_de_gasto }}</span>
-            {{ gasto.subtipo }}
           </LinhaMovimento>
         </span>
         <span class="item__valor item__valor--debito">{{ formatarDinheiro(gasto.valor, gasto.sigla_da_moeda) }}</span>
