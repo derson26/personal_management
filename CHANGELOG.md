@@ -1,3 +1,10 @@
+## [1.15.1](https://github.com/derson26/personal_management/compare/v1.15.0...v1.15.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* som das chamadas no telemóvel (toque e voz) ([#181](https://github.com/derson26/personal_management/issues/181)) ([cb6d00f](https://github.com/derson26/personal_management/commit/cb6d00fc926f51fe758ea5c320098239a14db712))
+
 # [1.15.0](https://github.com/derson26/personal_management/compare/v1.14.0...v1.15.0) (2026-12-28)
 
 
