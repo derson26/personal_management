@@ -10,6 +10,7 @@ import { investir } from '~/db/cliente'
 const props = defineProps<{ conta: Conta }>()
 const emit = defineEmits<{ fechar: []; guardado: [mensagem: string] }>()
 const { t } = useI18n()
+const { disponivel } = useReservado()
 
 const valor = ref<number | null>(0)
 const erro = ref('')
@@ -42,7 +43,7 @@ async function guardar() {
           </label>
           <CampoNumero id="valor-investir-input" v-model="valor" min="0.01" />
           <span class="tom--positivo disponivel-investir" data-testid="disponivel-investir">
-            {{ t('contas.disponivelInvestir', { valor: formatarDinheiro(conta.valor, conta.sigla_da_moeda) }) }}
+            {{ t('contas.disponivelInvestir', { valor: formatarDinheiro(disponivel(conta), conta.sigla_da_moeda) }) }}
           </span>
           <small class="fraco">{{ t('contas.descricaoInvestir') }}</small>
         </div>

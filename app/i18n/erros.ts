@@ -161,6 +161,9 @@ export const MAPA_ERROS: Record<string, ChaveMensagem> = {
     'erros.tipoRendimento',
   'Não tens um plano ativo na moeda desta conta. Cria o plano antes de registar esta operação.':
     'erros.operacaoSemPlanoAtivo',
+  'Saldo disponível insuficiente: parte do saldo está reservada em transferências pendentes.':
+    'erros.saldoReservado',
+  'O valor mais a taxa ultrapassam o saldo disponível da conta de origem.': 'erros.pendenteSemSaldo',
   'O servidor não conseguiu concluir o pedido. Tenta de novo dentro de momentos.': 'erros.servidor',
   'A data não pode ser futura: só podes registar transferências que já aconteceram.': 'erros.dataFutura',
   'Já existe um plano neste mês nesta moeda.': 'erros.planoDuplicado',

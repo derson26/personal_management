@@ -24,10 +24,14 @@ export type ContaValorBase = {
  *   líquido das contas de investimento; 0 na Poupança Seguro) e `carteira` (o
  *   valor atual da carteira das contas de investimento);
  * - `liquido`: a soma do `disponivel` de todas as contas (o que se pode usar já).
+ * - `reservado`: por conta, o que está em transferências pendentes (sai do `disponivel`).
  *
  * Contas com contribuição zero ficam fora da lista `contas`.
  */
-export function agruparValorBase(contas: ContaValorBase[]): ValorBasePorMoeda[] {
+export function agruparValorBase(
+  contas: ContaValorBase[],
+  reservado: ReadonlyMap<number, number> = new Map(),
+): ValorBasePorMoeda[] {
   const porMoeda = new Map<string, ValorBasePorMoeda>()
 
   for (const conta of contas) {
@@ -58,7 +62,11 @@ export function agruparValorBase(contas: ContaValorBase[]): ValorBasePorMoeda[] 
 
     // Disponível de imediato: o saldo líquido (fora da carteira) e a Poupança Normal.
     // Indisponível: o valor atual da carteira e a Poupança Seguro.
-    const disponivel = ehInvestimento || conta.subtipo_de_conta === 'Poupança Normal' ? conta.valor : 0
+    // O que está reservado em transferências pendentes também não.
+    const disponivel =
+      ehInvestimento || conta.subtipo_de_conta === 'Poupança Normal'
+        ? conta.valor - (reservado.get(conta.id_conta) ?? 0)
+        : 0
     const carteira = ehInvestimento ? conta.valor_atual : 0
     // O valor total líquido é a soma do que está disponível em cada conta.
     grupo.liquido += disponivel

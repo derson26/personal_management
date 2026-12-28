@@ -145,6 +145,19 @@ test('transferência pendente: extrato das duas contas, menu, editar, efetuar e 
   await inserir('5', 'Engano')
   expect(await saldos(page)).toEqual([100000, 0])
 
+  // O valor sai do saldo disponível: no formulário e no cartão da conta.
+  await page.goto('/contas/movimentar?operacao=transferencia')
+  await page.selectOption('#trans-origem', { label: 'Banco A' })
+  await page.selectOption('#trans-destino', { label: 'Banco B' })
+  await expect(page.getByTestId('saldo-disponivel')).toContainText('965,00')
+  await page.fill('#trans-valor', '970')
+  await page.click('button[type="submit"]')
+  await expect(page.getByTestId('operacao-mensagem')).toContainText('reservada em transferências pendentes')
+  await page.getByTestId('operacao-fechar').click()
+  await page.goto('/contas')
+  await expect(page.getByTestId('conta-disponivel')).toHaveCount(1)
+  await expect(page.getByTestId('conta').first().getByTestId('conta-disponivel')).toContainText('965,00')
+
   // No extrato das duas contas (com o sinal de cada lado).
   await page.goto('/contas')
   const pendentes = page.getByTestId('transferencia-pendente')

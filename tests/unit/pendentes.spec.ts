@@ -96,7 +96,7 @@ describe('estado Pendente / Efetuado', { timeout: 30_000 }, () => {
     expect(await ler('SELECT data FROM Movimento')).toEqual([['2026-11-02']])
   })
 
-  it('transferência pendente: não mexe em nada até ser efetuada', async () => {
+  it('transferência pendente: não mexe no saldo até ser efetuada', async () => {
     const p = await criar('transferencias-pendentes', transf({ data: '2999-01-01' }))
     expect(p).toMatchObject({ valor: 3000, inserido_por: 'Ana', cambio: null })
     expect(await saldos()).toEqual([10000, 0])
@@ -115,13 +115,50 @@ describe('estado Pendente / Efetuado', { timeout: 30_000 }, () => {
   })
 
   it('transferência pendente sem saldo ao efetuar: recusa e continua pendente; edita e elimina', async () => {
-    const chave = Number((await criar('transferencias-pendentes', transf({ valor: 50000 }))).id_pendente)
+    const chave = Number((await criar('transferencias-pendentes', transf({ valor: 5000 }))).id_pendente)
+    // Só uma correção manual (acerto) pode baixar o saldo para menos do que o reservado.
+    await criar('movimentos', { id_conta: contas[0], tipo_operacao: 'Acerto', data: '2026-10-06', descricao: 'Acerto', valor: -8000 })
     await expect(correr({ tipo: 'efetuar-transferencia', idPendente: chave, corpo: {} })).rejects.toThrow('Saldo insuficiente')
-    expect(await ler('SELECT valor FROM Transferencia_Pendente')).toEqual([[50000]])
+    expect(await ler('SELECT valor FROM Transferencia_Pendente')).toEqual([[5000]])
     await correr({ tipo: 'atualizar', recurso: 'transferencias-pendentes', chave, corpo: { valor: 100 } })
     expect(await ler('SELECT valor FROM Transferencia_Pendente')).toEqual([[100]])
     await correr({ tipo: 'remover', recurso: 'transferencias-pendentes', chave })
-    expect(await saldos()).toEqual([10000, 0])
+    expect(await saldos()).toEqual([2000, 0])
+  })
+
+  it('transferência pendente: o valor + taxa ficam reservados e nenhuma operação os gasta', async () => {
+    const RESERVADO = 'reservada em transferências pendentes'
+    await expect(criar('transferencias-pendentes', transf({ valor: 10001 }))).rejects.toThrow('saldo disponível da conta de origem')
+    const chave = Number((await criar('transferencias-pendentes', transf({ valor: 6900, taxa: 100 }))).id_pendente)
+    // Disponível: 10000 − 7000 = 3000.
+    await expect(criar('transferencias-pendentes', transf({ valor: 3001 }))).rejects.toThrow('saldo disponível da conta de origem')
+    await expect(correr({ tipo: 'transferencia', corpo: transf({ valor: 3001 }) })).rejects.toThrow(RESERVADO)
+    await expect(criar('gastos', gasto({ valor: 3001 }))).rejects.toThrow(RESERVADO)
+    const carteira = Number((await conta('Bolso', 0, { tipo_de_conta: 'Carteira' })).id_conta)
+    const levantar = (valor: number) =>
+      correr({ tipo: 'levantamento', corpo: { id_conta: contas[0], id_conta_destino: carteira, valor, taxa: 0, data: '2026-10-06' } })
+    await expect(levantar(3001)).rejects.toThrow(RESERVADO)
+    expect(await saldos()).toEqual([10000, 0, 0])
+    expect(await movimentos()).toBe(0)
+
+    // Até ao disponível passa; editar a pendente não conta a sua própria reserva.
+    await levantar(1000)
+    await correr({ tipo: 'transferencia', corpo: transf({ valor: 1000 }) })
+    await correr({ tipo: 'atualizar', recurso: 'transferencias-pendentes', chave, corpo: { valor: 7900 } })
+    await expect(
+      correr({ tipo: 'atualizar', recurso: 'transferencias-pendentes', chave, corpo: { valor: 7901 } }),
+    ).rejects.toThrow('saldo disponível da conta de origem')
+    // Efetuar gasta a própria reserva (valor + taxa).
+    await correr({ tipo: 'efetuar-transferencia', idPendente: chave, corpo: {} })
+    expect(await saldos()).toEqual([0, 8900, 1000])
+  })
+
+  it('eliminar a pendente liberta o valor', async () => {
+    const chave = Number((await criar('transferencias-pendentes', transf({ valor: 10000 }))).id_pendente)
+    await expect(correr({ tipo: 'transferencia', corpo: transf({ valor: 1 }) })).rejects.toThrow('reservada')
+    await correr({ tipo: 'remover', recurso: 'transferencias-pendentes', chave })
+    await correr({ tipo: 'transferencia', corpo: transf({ valor: 10000 }) })
+    expect(await saldos()).toEqual([0, 10000])
   })
 
   it('transferência pendente: aplica as regras das contas e do câmbio', async () => {

@@ -7,7 +7,8 @@ import type { Conta, ValorBasePorMoeda } from '~/types/dominio'
  */
 export function useValorBase() {
   const { data: contas } = useDados<Conta>('contas')
-  const moedas = computed<ValorBasePorMoeda[]>(() => agruparValorBase(contas.value ?? []))
+  const { mapa: reservado } = useReservado()
+  const moedas = computed<ValorBasePorMoeda[]>(() => agruparValorBase(contas.value ?? [], reservado.value))
 
   return { moedas }
 }

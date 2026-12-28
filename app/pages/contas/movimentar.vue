@@ -102,7 +102,10 @@ watch(
 const totalLevantamento = computed(
   () => Math.max(paraCentimos(levantamento.valor || 0), 0) + Math.max(paraCentimos(levantamento.taxa || 0), 0),
 )
-const saldoAposLevantamento = computed(() => (contaLevantamento.value?.valor ?? 0) - totalLevantamento.value)
+// O disponível não conta o que está reservado em transferências pendentes.
+const { disponivel } = useReservado()
+const disponivelLevantar = computed(() => (contaLevantamento.value ? disponivel(contaLevantamento.value) : 0))
+const saldoAposLevantamento = computed(() => disponivelLevantar.value - totalLevantamento.value)
 
 const semConta = computed(() => !(contas.value ?? []).length)
 
@@ -372,7 +375,7 @@ async function guardarLevantamento() {
     erro.value = t('contas.erroTaxaLevantamentoNegativa')
     return
   }
-  if (valor + taxa > conta.valor) {
+  if (valor + taxa > disponivelLevantar.value) {
     erro.value = t('contas.erroLevantamentoSaldo')
     return
   }
@@ -590,7 +593,7 @@ async function guardarTransferencia() {
 
           <p v-if="contaLevantamento" class="aviso aviso--info" style="margin-bottom: 1rem" data-testid="levantamento-disponivel">
             {{ t('contas.valorDisponivelLevantar') }}:
-            <strong>{{ formatarDinheiro(contaLevantamento.valor, contaLevantamento.sigla_da_moeda) }}</strong>
+            <strong>{{ formatarDinheiro(disponivelLevantar, contaLevantamento.sigla_da_moeda) }}</strong>
           </p>
 
           <div class="linha">
@@ -658,7 +661,7 @@ async function guardarTransferencia() {
                 </option>
               </optgroup>
             </select>
-            <SaldoConta :conta="contaOrigemSelecionada" />
+            <SaldoConta :conta="contaOrigemSelecionada" :exceto-pendente="idPendente" />
           </div>
           <div class="campo">
             <label for="trans-destino">{{ t('contas.contaDestino') }}</label>
