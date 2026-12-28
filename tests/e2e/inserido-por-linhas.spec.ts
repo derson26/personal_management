@@ -92,30 +92,41 @@ test('gastos e rendimentos: tipo | plano e conta | IBAN quando não cabem numa l
   await nasMargens(rendimento, 'inserido-em', 'inserido-hora')
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
 
-  // Largo: cabe tudo numa só linha, ao lado dos botões.
+  // Largo: cabe tudo numa só linha.
   await page.setViewportSize({ width: 1280, height: 800 })
   await expect(rendimento.getByTestId('linha-movimento')).not.toHaveClass(/movimento--quebrado/)
   expect(Math.abs((await y(rendimento, 'movimento-tipo')) - (await y(rendimento, 'movimento-conta')))).toBeLessThan(3)
 })
 
-test('gastos: o card tem as secções separadas por um traço e os botões ao centro', async ({ page }) => {
+test('gastos e rendimentos: secções do card separadas por um traço e botões ao centro', async ({ page }) => {
   await gastoDe(page, 'Ana')
-  const card = page.locator('.item', { hasText: 'Café' })
-  const seccoes = ['.item__valor', '[data-testid=linha-movimento]', '.acoes', '[data-testid=inserido-por]']
-  for (const width of [375, 1280]) {
-    await page.setViewportSize({ width, height: 800 })
-    // De cima para baixo, cada secção (menos o cabeçalho) com o seu traço.
-    const caixas = []
-    for (const s of seccoes) caixas.push((await card.locator(s).boundingBox())!)
-    for (let i = 1; i < caixas.length; i++) {
-      expect(caixas[i]!.y).toBeGreaterThanOrEqual(caixas[i - 1]!.y + caixas[i - 1]!.height)
-      await expect(card.locator(seccoes[i]!)).toHaveCSS('border-top-style', 'dashed')
+  const cards = [
+    { rota: '/gastos', texto: 'Café', seccoes: ['.item__valor', '[data-testid=linha-movimento]', '.acoes', '[data-testid=inserido-por]'] },
+    {
+      rota: '/rendimentos',
+      texto: 'Creditado em',
+      seccoes: ['.item__valor', '[data-testid=linha-movimento]', '.acoes', '.subdivisao', '[data-testid=rendimento-banco]'],
+    },
+  ]
+  for (const { rota, texto, seccoes } of cards) {
+    await page.goto(rota)
+    await esperarDados(page)
+    const card = page.locator('.item', { hasText: texto })
+    for (const width of [375, 1280]) {
+      await page.setViewportSize({ width, height: 800 })
+      // De cima para baixo, cada secção (menos o cabeçalho) com o seu traço.
+      const caixas = []
+      for (const s of seccoes) caixas.push((await card.locator(s).first().boundingBox())!)
+      for (let i = 1; i < caixas.length; i++) {
+        expect(caixas[i]!.y).toBeGreaterThanOrEqual(caixas[i - 1]!.y + caixas[i - 1]!.height)
+        await expect(card.locator(seccoes[i]!).first()).toHaveCSS('border-top-style', 'dashed')
+      }
+      const acoes = caixas[2]!
+      const primeiro = (await card.locator('.acoes > *').first().boundingBox())!
+      const ultimo = (await card.locator('.acoes > *').last().boundingBox())!
+      const direita = acoes.x + acoes.width - (ultimo.x + ultimo.width)
+      expect(Math.abs(primeiro.x - acoes.x - direita)).toBeLessThan(2)
+      if (process.env.CAP) await card.screenshot({ path: `${process.env.CAP}/${rota.slice(1)}-${width}.png` })
     }
-    const acoes = caixas[2]!
-    const primeiro = (await card.locator('.acoes > *').first().boundingBox())!
-    const ultimo = (await card.locator('.acoes > *').last().boundingBox())!
-    const direita = acoes.x + acoes.width - (ultimo.x + ultimo.width)
-    expect(Math.abs(primeiro.x - acoes.x - direita)).toBeLessThan(2)
-    if (process.env.CAP) await card.screenshot({ path: `${process.env.CAP}/s-${width}.png` })
   }
 })

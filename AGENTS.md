@@ -745,9 +745,10 @@ into `main`.
   `LinhaMovimento.vue` (por baixo da descrição dos gastos e rendimentos): tipo | plano
   e, por baixo, conta | IBAN (data, nos pendentes) — `movimento--quebrado`, a toda a
   largura do card.
-  **Card dos gastos em secções** (`.item--seccoes`, em `/gastos`, painel, análise e
-  pendentes): descrição e valor, dados, botões **ao centro** e «Inserido por», cada
-  secção separada por um traço, em todos os tamanhos de ecrã.
+  **Cards dos gastos e rendimentos em secções** (`.item--seccoes`, nas páginas, painel,
+  análises e gastos pendentes): descrição e valor, dados, botões **ao centro**, a
+  repartição (só rendimentos) e o rodapé («Creditado em»/«Inserido por»), cada secção
+  separada por um traço, em todos os tamanhos de ecrã.
 - **Lembretes de gastos** (`/gastos/lembretes`, `app/pages/gastos/lembretes.vue`; menu
   Finanças › Gastos › **Lembrete**, `menu-lembrete`, numa linha própria por baixo
   de Ver/Inserir, `.menu__seccao-extra`): avisos de gastos fixos (débitos,

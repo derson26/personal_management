@@ -1046,8 +1046,9 @@ optgroup {
   order: 2;
 }
 
-/* Card dos gastos em secções separadas por um traço: descrição e valor, dados,
-   botões ao centro e quem inseriu (o traço do rodapé é o de `.item__autor`). */
+/* Card dos gastos e rendimentos em secções separadas por um traço: descrição e valor,
+   dados, botões ao centro, repartição (rendimentos) e rodapé (o traço destas duas é o
+   de `.subdivisao`, `.rendimento__banco` e `.item__autor`). */
 .item--seccoes > .item__principal {
   display: contents;
 }
@@ -1076,6 +1077,8 @@ optgroup {
   justify-content: center;
 }
 
+.item--seccoes > .subdivisao,
+.item--seccoes > .rendimento__banco,
 .item--seccoes > .item__autor {
   padding-top: var(--espaco-3);
 }
