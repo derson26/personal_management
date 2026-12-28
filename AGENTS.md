@@ -748,7 +748,7 @@ into `main`.
   **Cards dos gastos e rendimentos em secções** (`.item--seccoes`, nas páginas, painel,
   análises e gastos pendentes): descrição e valor, dados, botões **ao centro**, a
   repartição (só rendimentos) e o rodapé («Creditado em»/«Inserido por»), cada secção
-  separada por um traço, em todos os tamanhos de ecrã.
+  separada por um traço de 2px, em todos os tamanhos de ecrã.
 - **Lembretes de gastos** (`/gastos/lembretes`, `app/pages/gastos/lembretes.vue`; menu
   Finanças › Gastos › **Lembrete**, `menu-lembrete`, numa linha própria por baixo
   de Ver/Inserir, `.menu__seccao-extra`): avisos de gastos fixos (débitos,
