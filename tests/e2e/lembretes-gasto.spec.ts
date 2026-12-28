@@ -155,6 +155,10 @@ test('lembretes: badges por data, Ver/Inserir fixos ao deslizar e editar', async
   expect(Math.abs((await direita('lembrete-valor')) - margem)).toBeLessThan(2)
   expect(Math.abs((await direita('excluir-lembrete')) - margem)).toBeLessThan(2)
 
+  // Editar e Excluir juntos, em todos os tamanhos de ecrã.
+  const excluir = (await cartao.getByTestId('excluir-lembrete').boundingBox())!
+  expect(excluir.x - (await direita('editar-lembrete'))).toBeLessThan(16)
+
   // Um traço separa o cabeçalho (descrição e valor), o corpo e o rodapé.
   await expect(cartao.getByTestId('lembrete-cabecalho')).toContainText('Antigo 0')
   await expect(cartao.getByTestId('lembrete-cabecalho')).toContainText('10,00')

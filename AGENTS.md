@@ -781,7 +781,7 @@ into `main`.
   (`menu-lembrete-badge-por-vir`) — e o Finanças mostra o total (`menu-financas-badge`).
   Cada cartão da lista tem três partes separadas por um traço de 2px: cabeçalho
   (`lembrete-cabecalho`: descrição e valor), corpo (`lembrete-corpo`: tipo, subtipo, data,
-  Editar e Excluir) e rodapé (`lembrete-rodape`: quem inseriu e Pago/Não Pago); o valor, o
+  Editar e Excluir juntos à direita) e rodapé (`lembrete-rodape`: quem inseriu e Pago/Não Pago); o valor, o
   Excluir e o Pago/Não Pago ficam alinhados à margem direita. Nos botões Lembrete e Pendente do menu, o texto fica à esquerda e
   os badges à direita.
   **PDF** (`BotoesPdf recolhido` no cabeçalho da lista, menu «⋯»: Descarregar PDF,

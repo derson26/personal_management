@@ -497,7 +497,7 @@ async function excluir(lembrete: LembreteGasto) {
 
 .lembrete__corpo > .acoes {
   flex-wrap: nowrap;
-  justify-content: space-between;
+  justify-content: flex-end;
 }
 
 @media (min-width: 640px) {
