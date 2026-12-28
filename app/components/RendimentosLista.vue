@@ -324,7 +324,7 @@ async function apagar(rendimento: Rendimento) {
       <li
         v-for="linha in transferidos"
         :key="linha.chave"
-        class="item"
+        class="item item--seccoes"
         data-testid="rendimento-transferido"
       >
         <span class="item__principal">
@@ -342,7 +342,7 @@ async function apagar(rendimento: Rendimento) {
           </span>
         </div>
       </li>
-      <li v-for="rendimento in daMoeda" :key="rendimento.id_rendimento" class="item">
+      <li v-for="rendimento in daMoeda" :key="rendimento.id_rendimento" class="item item--seccoes">
         <span class="item__principal">
           <span>{{ rendimento.descricao }}</span>
           <LinhaMovimento
