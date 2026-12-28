@@ -155,6 +155,15 @@ test('lembretes: badges por data, Ver/Inserir fixos ao deslizar e editar', async
   expect(Math.abs((await direita('lembrete-valor')) - margem)).toBeLessThan(2)
   expect(Math.abs((await direita('excluir-lembrete')) - margem)).toBeLessThan(2)
 
+  // Um traço separa o cabeçalho (descrição e valor), o corpo e o rodapé.
+  await expect(cartao.getByTestId('lembrete-cabecalho')).toContainText('Antigo 0')
+  await expect(cartao.getByTestId('lembrete-cabecalho')).toContainText('10,00')
+  await expect(cartao.getByTestId('lembrete-corpo').getByTestId('editar-lembrete')).toBeVisible()
+  for (const parte of ['lembrete-corpo', 'lembrete-rodape']) {
+    await expect(cartao.getByTestId(parte)).toHaveCSS('border-top-width', '2px')
+    await expect(cartao.getByTestId(parte)).toHaveCSS('border-top-style', 'dashed')
+  }
+
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200)
   await expect(abas).toBeInViewport({ ratio: 1 })

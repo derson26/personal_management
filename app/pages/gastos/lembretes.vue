@@ -411,33 +411,35 @@ async function excluir(lembrete: LembreteGasto) {
         class="item lembrete"
         data-testid="lembrete"
       >
-        <span class="item__principal">
-          <span>
-            <Icone nome="sino" /> {{ lembrete.descricao }}
+        <div class="lembrete__cabecalho" data-testid="lembrete-cabecalho">
+          <span class="lembrete__descricao"><Icone nome="sino" /> {{ lembrete.descricao }}</span>
+          <span class="item__valor item__valor--debito" data-testid="lembrete-valor">
+            {{ formatarDinheiro(lembrete.valor, lembrete.sigla_da_moeda) }}
           </span>
-          <small>
-            <span class="badge" :class="CLASSE_TIPO_GASTO[lembrete.tipo_de_gasto]">{{ lembrete.tipo_de_gasto }}</span>
-            {{ lembrete.subtipo }}
-          </small>
-          <small class="lembrete__data">
-            <strong data-testid="lembrete-data">{{ formatarData(lembrete.data) }}</strong>
-            <span
-              class="lembrete__quando"
-              :class="estadoDoLembrete(lembrete.data).classe"
-              data-testid="lembrete-quando"
-            >{{ estadoDoLembrete(lembrete.data).texto }}</span>
-          </small>
-        </span>
-        <span class="item__valor item__valor--debito" data-testid="lembrete-valor">
-          {{ formatarDinheiro(lembrete.valor, lembrete.sigla_da_moeda) }}
-        </span>
-        <div class="acoes">
-          <NuxtLink class="btn btn--pequeno" :to="`/gastos/lembretes?id=${lembrete.id_lembrete}`" data-testid="editar-lembrete" @click="limparMensagens">
-            {{ t('comum.editar') }}
-          </NuxtLink>
-          <button class="btn btn--pequeno btn--perigo" type="button" data-testid="excluir-lembrete" @click="excluir(lembrete)">
-            {{ t('lembretes.excluir') }}
-          </button>
+        </div>
+        <div class="lembrete__corpo" data-testid="lembrete-corpo">
+          <span class="item__principal lembrete__dados">
+            <small>
+              <span class="badge" :class="CLASSE_TIPO_GASTO[lembrete.tipo_de_gasto]">{{ lembrete.tipo_de_gasto }}</span>
+              {{ lembrete.subtipo }}
+            </small>
+            <small class="lembrete__data">
+              <strong data-testid="lembrete-data">{{ formatarData(lembrete.data) }}</strong>
+              <span
+                class="lembrete__quando"
+                :class="estadoDoLembrete(lembrete.data).classe"
+                data-testid="lembrete-quando"
+              >{{ estadoDoLembrete(lembrete.data).texto }}</span>
+            </small>
+          </span>
+          <div class="acoes">
+            <NuxtLink class="btn btn--pequeno" :to="`/gastos/lembretes?id=${lembrete.id_lembrete}`" data-testid="editar-lembrete" @click="limparMensagens">
+              {{ t('comum.editar') }}
+            </NuxtLink>
+            <button class="btn btn--pequeno btn--perigo" type="button" data-testid="excluir-lembrete" @click="excluir(lembrete)">
+              {{ t('lembretes.excluir') }}
+            </button>
+          </div>
         </div>
         <div class="item__autor lembrete__rodape" data-testid="lembrete-rodape">
           <span v-if="lembrete.inserido_por" class="lembrete__autor">
@@ -459,21 +461,65 @@ async function excluir(lembrete: LembreteGasto) {
 </template>
 
 <style scoped>
-/* O valor, o Excluir e o Pago/Não Pago ficam encostados à margem direita do cartão. */
-.lembrete > .item__valor {
-  margin-left: auto;
+/* Cartão em três partes separadas por um traço (como os cards dos gastos): cabeçalho
+   (descrição e valor), corpo (dados e botões) e rodapé (quem inseriu e Pago/Não Pago).
+   O valor, o Excluir e o Pago/Não Pago ficam encostados à margem direita. */
+.lembrete {
+  flex-direction: column;
+  align-items: stretch;
 }
 
-.lembrete > .acoes {
-  flex: 1 0 100%;
+.lembrete__cabecalho {
+  display: flex;
+  align-items: baseline;
   justify-content: space-between;
+  gap: var(--espaco-3);
+}
+
+.lembrete__descricao {
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.lembrete__corpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-3);
+  padding-top: var(--espaco-3);
+  border-top: 2px dashed var(--borda);
+}
+
+.lembrete__dados {
+  flex: none;
+  gap: var(--espaco-2);
+}
+
+.lembrete__corpo > .acoes {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+}
+
+@media (min-width: 640px) {
+  .lembrete__corpo {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .lembrete__dados {
+    flex: 1;
+  }
 }
 
 /* Rodapé: quem inseriu à esquerda e Pago/Não Pago no canto direito (o nome quebra
    linha na sua coluna). */
 .lembrete__rodape {
   flex-wrap: nowrap;
+  flex-basis: auto;
   gap: var(--espaco-3);
+  margin-top: 0;
+  padding-top: var(--espaco-3);
+  border-top-width: 2px;
 }
 
 .lembrete__autor {
