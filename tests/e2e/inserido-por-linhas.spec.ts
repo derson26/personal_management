@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { esperarDados, novaConta } from './ajudantes'
 
@@ -9,7 +9,7 @@ async function gastoDe(page: Page, nome: string) {
   await page.evaluate(async () => {
     const db = window.__db!
     const b = { moeda: 'Euro', sigla_da_moeda: 'EUR' }
-    const conta = await db.criar('contas', { ...b, valor: 100000, tipo_de_conta: 'Ordem', iban_id: 'PT50', nome: 'Ordem' })
+    const conta = await db.criar('contas', { ...b, valor: 100000, tipo_de_conta: 'Ordem', iban_id: 'PT50000201231234567890154', nome: 'ActivoBank Ordem' })
     await db.criar('planos', { mes_ano: '11-2026', ...b })
     await db.criar('percentagens-plano', {
       mes_ano: '11-2026', sigla_da_moeda: 'EUR', percentagem_necessidade: 50, percentagem_lazer: 30, percentagem_poupanca: 20,
@@ -32,12 +32,12 @@ test('gastos: «Inserido por» numa linha se couber; senão em duas, alinhadas �
   const rodape = page.getByTestId('inserido-por')
 
   // Largo: tudo na mesma linha.
-  await expect(rodape).not.toHaveClass(/autor--quebrado/)
+  await expect(rodape).not.toHaveClass(/rodape--quebrado/)
   expect((await caixa(page, 'strong')).y).toBeCloseTo((await caixa(page, '[data-testid=inserido-hora]')).y, -1)
 
   // Estreito: rótulo | nome e, por baixo, data | hora.
   await page.setViewportSize({ width: 360, height: 800 })
-  await expect(rodape).toHaveClass(/autor--quebrado/)
+  await expect(rodape).toHaveClass(/rodape--quebrado/)
   await expect(page.getByTestId('inserido-em')).toHaveText(/^\d{2}\/\d{2}\/\d{4}$/)
   await expect(page.getByTestId('inserido-hora')).toHaveText(/^\d{2}:\d{2}$/)
   const tudo = (await rodape.boundingBox())!
@@ -50,10 +50,50 @@ test('gastos: «Inserido por» numa linha se couber; senão em duas, alinhadas �
   for (const c of [nome, hora]) expect(Math.abs(c.x + c.width - (tudo.x + tudo.width))).toBeLessThan(2)
   expect(data.y).toBeGreaterThanOrEqual(nome.y + nome.height - 1)
   expect(Math.abs(data.y - hora.y)).toBeLessThan(2)
-  if (process.env.CAPTURAS) await page.locator('.item', { hasText: 'Café' }).screenshot({ path: `${process.env.CAPTURAS}/estreito.png` })
 
   // Voltar a alargar repõe a linha única.
   await page.setViewportSize({ width: 1280, height: 800 })
-  await expect(rodape).not.toHaveClass(/autor--quebrado/)
-  if (process.env.CAPTURAS) await page.locator('.item', { hasText: 'Café' }).screenshot({ path: `${process.env.CAPTURAS}/largo.png` })
+  await expect(rodape).not.toHaveClass(/rodape--quebrado/)
+})
+
+/** Duas partes nas margens do card: a primeira à esquerda, a segunda à direita. */
+async function nasMargens(card: Locator, esquerda: string | null, direita: string) {
+  const limites = (await card.locator('.acoes').boundingBox())!
+  const rodape = (await card.getByTestId('inserido-por').boundingBox())!
+  if (esquerda) expect(Math.abs((await card.getByTestId(esquerda).boundingBox())!.x - limites.x)).toBeLessThan(2)
+  const d = (await card.getByTestId(direita).boundingBox())!
+  expect(Math.abs(d.x + d.width - (rodape.x + rodape.width))).toBeLessThan(2)
+}
+
+test('gastos e rendimentos: tipo | plano e conta | IBAN quando não cabem numa linha', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await gastoDe(page, 'Maria Fernandes dos Santos Costa')
+  const gasto = page.locator('.item', { hasText: 'Café' })
+  const y = async (card: Locator, id: string) => (await card.getByTestId(id).boundingBox())!.y
+
+  await page.setViewportSize({ width: 360, height: 800 })
+  await expect(gasto.getByTestId('linha-movimento')).toHaveClass(/movimento--quebrado/)
+  await nasMargens(gasto, 'movimento-tipo', 'movimento-plano')
+  await nasMargens(gasto, 'movimento-conta', 'movimento-extra')
+  // Cada par na mesma linha, mesmo que o texto da esquerda continue por baixo.
+  for (const [e, d] of [['movimento-tipo', 'movimento-plano'], ['movimento-conta', 'movimento-extra']] as const) {
+    expect(Math.abs((await y(gasto, e)) - (await y(gasto, d)))).toBeLessThan(6)
+  }
+  expect(await y(gasto, 'movimento-conta')).toBeGreaterThan(await y(gasto, 'movimento-tipo'))
+  // Entre a descrição e os botões.
+  expect((await gasto.locator('.acoes').boundingBox())!.y).toBeGreaterThan(await y(gasto, 'movimento-extra'))
+
+  await page.goto('/rendimentos')
+  await esperarDados(page)
+  const rendimento = page.locator('.item', { has: page.getByTestId('rendimento-banco') })
+  await expect(rendimento.getByTestId('linha-movimento')).toHaveClass(/movimento--quebrado/)
+  await nasMargens(rendimento, 'movimento-tipo', 'movimento-plano')
+  await expect(rendimento.getByTestId('inserido-por')).toHaveClass(/rodape--quebrado/)
+  await nasMargens(rendimento, 'inserido-em', 'inserido-hora')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+
+  // Largo: cabe tudo numa só linha, ao lado dos botões.
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await expect(rendimento.getByTestId('linha-movimento')).not.toHaveClass(/movimento--quebrado/)
+  expect(Math.abs((await y(rendimento, 'movimento-tipo')) - (await y(rendimento, 'movimento-conta')))).toBeLessThan(3)
 })

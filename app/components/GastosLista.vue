@@ -290,12 +290,15 @@ const descricaoPdf = (g: Gasto) => (g.estado === 'Pendente' ? `${g.descricao} ($
               {{ t('estado.pendente') }}
             </span>
           </span>
-          <small>
-            <span class="badge" :class="CLASSE_TIPO_GASTO[gasto.tipo_de_gasto]">
-              {{ gasto.tipo_de_gasto }}
-            </span>
-            {{ gasto.subtipo }} · {{ nomeDoMes(gasto.mes_ano) }} · {{ nomeDaConta(gasto.id_conta) }}<template v-if="ibanDaConta(gasto.id_conta)"> · {{ ibanDaConta(gasto.id_conta) }}</template>
-          </small>
+          <LinhaMovimento
+            :tipo="`${gasto.tipo_de_gasto} ${gasto.subtipo}`"
+            :plano="nomeDoMes(gasto.mes_ano)"
+            :conta="nomeDaConta(gasto.id_conta)"
+            :extra="ibanDaConta(gasto.id_conta)"
+          >
+            <span class="badge" :class="CLASSE_TIPO_GASTO[gasto.tipo_de_gasto]">{{ gasto.tipo_de_gasto }}</span>
+            {{ gasto.subtipo }}
+          </LinhaMovimento>
         </span>
         <span class="item__valor item__valor--debito">
           {{ formatarDinheiro(gasto.valor, gasto.sigla_da_moeda) }}

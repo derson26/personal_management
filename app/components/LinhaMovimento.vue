@@ -1,0 +1,70 @@
+<script setup lang="ts">
+/**
+ * Linha por baixo da descrição de um gasto ou rendimento: tipo (slot) · plano · conta ·
+ * extra (IBAN ou data).
+ *
+ * Se couber fica numa só linha. Se não couber, ocupa a largura do card em duas linhas
+ * alinhadas às margens: tipo | plano e, por baixo, conta | extra (a posição no card está
+ * em `main.css`, `.item__principal:has(> .movimento--quebrado)`).
+ */
+const props = defineProps<{ tipo: string; plano: string; conta: string; extra?: string | null }>()
+
+const raiz = ref<HTMLElement | null>(null)
+useQuebraLinha(raiz, 'movimento--quebrado', () => [props.tipo, props.plano, props.conta, props.extra])
+</script>
+
+<template>
+  <small ref="raiz" class="movimento" data-testid="linha-movimento">
+    <span class="movimento__linha">
+      <span class="movimento__parte" data-testid="movimento-tipo"><slot>{{ tipo }}</slot></span>
+      <span class="movimento__parte movimento__ponto" data-testid="movimento-plano">{{ plano }}</span>
+    </span>
+    <span class="movimento__linha">
+      <span class="movimento__parte movimento__ponto" data-testid="movimento-conta">{{ conta }}</span>
+      <span v-if="extra" class="movimento__parte movimento__ponto" data-testid="movimento-extra">{{ extra }}</span>
+    </span>
+  </small>
+</template>
+
+<style scoped>
+.movimento {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.movimento__linha {
+  display: contents;
+}
+
+.movimento__parte {
+  flex-shrink: 0;
+}
+
+.movimento:not(.movimento--quebrado) .movimento__ponto::before {
+  content: '· ';
+}
+
+.movimento--quebrado {
+  flex-direction: column;
+  align-items: stretch;
+  white-space: normal;
+}
+
+/* Lado a lado sempre: se não couberem, a da esquerda continua na linha de baixo. */
+.movimento--quebrado .movimento__linha {
+  display: flex;
+  align-items: baseline;
+  gap: var(--espaco-3);
+}
+
+.movimento--quebrado .movimento__parte:first-child {
+  flex: 1 1 0;
+  min-width: 4.5rem;
+}
+
+.movimento--quebrado .movimento__parte + .movimento__parte {
+  flex: 0 1 auto;
+  min-width: 0;
+  text-align: right;
+}
+</style>

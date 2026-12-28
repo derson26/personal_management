@@ -89,11 +89,7 @@ async function eliminar(p: TransferenciaPendente) {
           {{ t('estado.eliminar') }}
         </button>
       </div>
-      <div v-if="p.inserido_por" class="item__autor">
-        <span class="fraco">{{ t('comum.inseridoPor') }}</span>
-        <strong>{{ p.inserido_por }}</strong>
-        <span v-if="p.inserido_em" class="fraco">· {{ formatarDataHoraUtc(p.inserido_em) }}</span>
-      </div>
+      <InseridoPor v-if="p.inserido_por" :nome="p.inserido_por" :em="p.inserido_em" />
     </li>
   </ul>
 </template>

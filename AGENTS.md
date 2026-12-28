@@ -737,9 +737,14 @@ into `main`.
   (`.item__autor`); em `/gastos` e `/rendimentos` segue-se a data
   (`formatarDataHoraUtc`, hora local: «Inserido por: Ana · 16/11/2026 14:32»). Os
   registos antigos não mostram autor nem data.
-  Nos gastos (`/gastos`, painel e pendentes) o rodapé é o `InseridoPor.vue`: numa só
-  linha se couber; senão, «Inserido por:» à esquerda e o nome à direita e, por baixo, a
-  data à esquerda e a hora à direita (`autor--quebrado`; teste `inserido-por-linhas.spec.ts`).
+  **Linhas alinhadas quando não cabem** (`useQuebraLinha`; teste
+  `inserido-por-linhas.spec.ts`): numa só linha se couber; senão, duas linhas às
+  margens. `InseridoPor.vue` (gastos, rendimentos e transferências pendentes):
+  «Inserido por:» | nome e, por baixo, data | hora; «Creditado em:» | conta e, por
+  baixo, o IBAN à direita (as duas sobre `LinhaRodape.vue`, `rodape--quebrado`).
+  `LinhaMovimento.vue` (por baixo da descrição dos gastos e rendimentos): tipo | plano
+  e, por baixo, conta | IBAN (data, nos pendentes) — `movimento--quebrado`, a toda a
+  largura do card.
 - **Lembretes de gastos** (`/gastos/lembretes`, `app/pages/gastos/lembretes.vue`; menu
   Finanças › Gastos › **Lembrete**, `menu-lembrete`, numa linha própria por baixo
   de Ver/Inserir, `.menu__seccao-extra`): avisos de gastos fixos (débitos,
