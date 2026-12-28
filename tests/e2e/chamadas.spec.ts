@@ -7,13 +7,8 @@ const ADMIN = { email: 'admin-e2e@teste.pt', password: 'password-de-teste', disp
 // Liga sempre o admin: a conta dele é partilhada pelos testes e não pode tocar nos outros.
 async function abrirPagina(browser: Browser): Promise<Page> {
   const pagina = await (await browser.newContext({ permissions: ['microphone'] })).newPage()
-  // Guarda a ligação WebRTC para o teste ver se chega som e conta as notas do toque ouvidas.
+  // Guarda a ligação WebRTC para o teste ver se chega som.
   await pagina.addInitScript(() => {
-    const tocar = OscillatorNode.prototype.start
-    OscillatorNode.prototype.start = function (quando) {
-      if (this.context.state === 'running') (window as unknown as { __notas: number }).__notas = ((window as unknown as { __notas?: number }).__notas ?? 0) + 1
-      tocar.call(this, quando)
-    }
     const Original = window.RTCPeerConnection
     window.RTCPeerConnection = class extends Original {
       constructor(c?: RTCConfiguration) {
@@ -33,7 +28,8 @@ const somRecebido = (p: Page) =>
     })
     return energia
   })
-const notas = (p: Page) => p.evaluate(() => (window as unknown as { __notas?: number }).__notas ?? 0)
+const toca = (p: Page) =>
+  p.getByTestId('chamada-toque').evaluateAll((sons) => sons.some((a) => !(a as HTMLAudioElement).paused && (a as HTMLAudioElement).loop && (a as HTMLAudioElement).currentTime > 0))
 const fase = (p: Page, valor: string) => expect(p.getByTestId('chamada')).toHaveAttribute('data-fase', valor, { timeout: 15_000 })
 const fotografar = async (p: Page, nome: string) => {
   if (process.env.CAPTURAS) await p.screenshot({ path: `${process.env.CAPTURAS}/${test.info().project.name}-${nome}.png` })
@@ -54,19 +50,18 @@ test('chamada de voz: tocar, atender, falar, silenciar e desligar; recusar e per
   await user.goto('/contas')
   await user.waitForLoadState('networkidle')
 
+  // Quem recebe já usou a app (sem nenhum gesto o browser pode bloquear o som: ver o teste seguinte).
+  await user.getByRole('heading').first().click()
+
   // Toca em qualquer página de quem recebe.
   await admin.getByTestId('chamada-ligar').click()
   await fase(admin, 'a-ligar')
   await fase(user, 'a-receber')
   await expect(user.getByTestId('chamada-nome')).toHaveText('Admin - Admin E2E')
   await expect(admin.getByTestId('chamada-estado')).toHaveText('A tocar…')
-  // Quem ligou ouve logo o sinal. Quem recebe ainda não tocou na página: o browser não
-  // deixa sair som, o cartão avisa e um toque no ecrã liga-o.
-  await expect.poll(() => notas(admin), { timeout: 1500 }).toBeGreaterThan(0)
-  await expect(user.getByTestId('chamada-sem-som')).toBeVisible()
-  await user.getByTestId('chamada-nome').click()
-  await expect.poll(() => notas(user), { timeout: 1500 }).toBeGreaterThan(0)
-  await expect(user.getByTestId('chamada-sem-som')).toHaveCount(0)
+  // Os dois ouvem logo o som.
+  await expect.poll(() => toca(admin), { timeout: 1500 }).toBe(true)
+  await expect.poll(() => toca(user), { timeout: 1500 }).toBe(true)
   await fotografar(user, 'a-receber')
   await fotografar(admin, 'a-ligar')
   await user.getByTestId('chamada-atender').click()
@@ -98,10 +93,10 @@ test('chamada de voz: tocar, atender, falar, silenciar e desligar; recusar e per
   await expect(user.getByTestId('chamada')).toHaveCount(0, { timeout: 10_000 })
 
   // Recusar. Agora a app já teve gestos: toca logo, sem aviso.
-  const notasAntes = await notas(user)
+  expect(await toca(user)).toBe(false)
   await admin.getByTestId('chamada-ligar').click()
   await fase(user, 'a-receber')
-  await expect.poll(() => notas(user), { timeout: 1500 }).toBeGreaterThan(notasAntes)
+  await expect.poll(() => toca(user), { timeout: 1500 }).toBe(true)
   await expect(user.getByTestId('chamada-sem-som')).toHaveCount(0)
   await user.getByTestId('chamada-recusar').click()
   await expect(admin.getByTestId('chamada-estado')).toHaveText('Chamada recusada')
@@ -170,6 +165,13 @@ test('a voz ouve-se com as regras de som do telemóvel, mesmo se o browser a blo
 
   await admin.getByTestId('chamada-ligar').click()
   await fase(user, 'a-receber')
+  // Quem recebe ainda não tocou na página: o cartão avisa e um toque no ecrã liga o som.
+  await expect.poll(() => toca(admin)).toBe(true)
+  await expect(user.getByTestId('chamada-sem-som')).toBeVisible()
+  expect(await toca(user)).toBe(false)
+  await user.getByTestId('chamada-nome').click()
+  await expect.poll(() => toca(user)).toBe(true)
+  await expect(user.getByTestId('chamada-sem-som')).toHaveCount(0)
   await user.getByTestId('chamada-atender').click()
   await fase(admin, 'em-curso')
   await fase(user, 'em-curso')
@@ -179,8 +181,9 @@ test('a voz ouve-se com as regras de som do telemóvel, mesmo se o browser a blo
   }
   // iPhone: o toque sai mesmo em silêncio e a conversa usa o modo de falar e ouvir.
   const modos = (p: Page) => p.evaluate(() => (window as unknown as { __modos: string[] }).__modos)
-  expect(await modos(user)).toEqual(['playback', 'auto', 'play-and-record'])
-  expect(await modos(admin)).toEqual(['play-and-record'])
+  expect(await modos(user)).toContain('playback')
+  expect((await modos(user)).at(-1)).toBe('play-and-record')
+  expect((await modos(admin)).at(-1)).toBe('play-and-record')
 
   // O sistema pausa a voz e recusa retomá-la sozinha: a barra avisa e um toque resolve.
   await user.evaluate(() => {
@@ -210,4 +213,14 @@ test('sem microfone a chamada não começa e diz porquê', async ({ page }) => {
   await expect(page.getByTestId('chamada-estado')).toHaveText('Autoriza o microfone no browser para falar.')
   await page.getByTestId('chamada-fechar').click()
   await expect(page.getByTestId('chamada')).toHaveCount(0)
+})
+
+test('na Conta ouve-se o toque das chamadas, para confirmar o som do dispositivo', async ({ page }) => {
+  await novaConta(page)
+  await page.goto('/conta')
+  await page.getByTestId('toque-ouvir').click()
+  await expect.poll(() => toca(page)).toBe(true)
+  await fotografar(page, 'conta-toque')
+  await page.getByTestId('toque-ouvir').click()
+  expect(await toca(page)).toBe(false)
 })

@@ -1232,9 +1232,10 @@ into `main`.
   uma barra em baixo (`--altura-chamada` reserva-lhe o espaço), que se mantém ao mudar de
   página. Ao terminar fica na conversa (`mensagens.chamada_ms`, 0 = não atendida; só as
   perdidas ficam por ler). Com a app fechada avisa por push (`chamada-<id>`, TTL 40 s) e,
-  ao abri-la, ainda toca. **Toque** (`app/utils/toque.ts`): som próprio (uma página web
-  não acede ao toque do telemóvel), num só `AudioContext` autorizado no primeiro gesto
-  (`prepararToque`; o iPhone só aceita assim); se o browser ainda o bloquear, o cartão
+  ao abri-la, ainda toca. **Toque** (`app/utils/toque.ts`): som guardado no código
+  (notas convertidas num WAV em memória, `criarWav`, CSP `media-src blob:`; uma página web
+  não acede ao toque do telemóvel), num só `<audio>` autorizado no primeiro gesto
+  (`prepararToque`; o telemóvel só aceita assim) e com o volume de multimédia; se o browser ainda o bloquear, o cartão
   mostra `chamada-sem-som` e qualquer toque no ecrã liga-o. No iPhone toca mesmo com o
   interruptor em silêncio (`navigator.audioSession`, `modoToque` em `app/utils/microfone.ts`,
   que passa a `play-and-record` com o microfone aberto). **Voz**
@@ -1249,7 +1250,9 @@ into `main`.
   `public/push-sw.js` carregado pelo service worker com `workbox.importScripts`): avisam
   de uma mensagem nova com a app fechada. O aviso diz **só quem escreveu**, nunca o
   texto, na língua do dispositivo; tocar nele abre a conversa e abrir a conversa
-  fecha-o. Ligam-se por dispositivo: faixa no topo de `/mensagens`
+  fecha-o. O de uma chamada repete-se a cada 10 s enquanto toca. O cartão da Conta tem
+  **Testar aviso** (`notificacoes-testar`, `POST /api/notificacoes/testar`, só para este
+  dispositivo e com o erro à vista) e **Ouvir o toque** (`toque-ouvir`). Ligam-se por dispositivo: faixa no topo de `/mensagens`
   (`notificacoes-faixa`, dispensável) e cartão em `/conta` (`notificacoes-cartao`),
   ambos `NotificacoesPush.vue`. No iPhone/iPad só com a app instalada no ecrã principal.
   Tabela `subscricoes_push`, uma por **sessão** e apagada com ela; só se aceitam

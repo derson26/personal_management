@@ -5,7 +5,7 @@
  * com o interruptor lateral em silêncio e, com o microfone aberto, só se ouve no modo
  * `play-and-record`. Nos outros browsers não existe e nada disto se aplica.
  */
-type ModoSom = 'auto' | 'playback' | 'play-and-record'
+type ModoSom = 'auto' | 'ambient' | 'playback' | 'play-and-record'
 
 const abertos = new Set<MediaStream>()
 let aPedir = 0
@@ -25,6 +25,11 @@ const emUso = () => aPedir > 0 || abertos.size > 0
 /** O toque ouve-se mesmo em silêncio. Com o microfone aberto não muda (deixava de captar). */
 export function modoToque(ligado: boolean): void {
   if (!emUso()) modoSom(ligado ? 'playback' : 'auto')
+}
+
+/** Som vazio que autoriza o toque: não interrompe a música de outra app. */
+export function prepararModoSom(ligado: boolean): void {
+  if (!emUso()) modoSom(ligado ? 'ambient' : 'auto')
 }
 
 /** Pede o microfone (tem de vir de um toque: o browser pergunta à pessoa se autoriza). */

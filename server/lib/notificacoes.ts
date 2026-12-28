@@ -23,6 +23,8 @@ const MAX_POR_CONTA = 20
  */
 const SERVICOS_PUSH = [
   /^fcm\.googleapis\.com$/,
+  // Endereço que alguns Chrome recentes usam em vez do anterior.
+  /^jmt17\.google\.com$/,
   /^([\w-]+\.)*push\.apple\.com$/,
   /^([\w-]+\.)*push\.services\.mozilla\.com$/,
   /^([\w-]+\.)*notify\.windows\.com$/,
@@ -48,7 +50,7 @@ function assuntoVapid(): string {
 const enviarPorOmissao: EnvioPush = async (subscricao, aviso, vapid) => {
   await sendNotification(subscricao, JSON.stringify(aviso), {
     vapidDetails: { subject: assuntoVapid(), ...vapid },
-    TTL: aviso.chamada ? 40 : 24 * 60 * 60,
+    TTL: aviso.chamada ? 15 : 24 * 60 * 60,
     urgency: 'high',
     timeout: 10_000,
   })
@@ -123,32 +125,60 @@ export async function desativarNotificacoes(idSessao: number): Promise<void> {
   await db.consulta('DELETE FROM subscricoes_push WHERE id_sessao = $1', [idSessao])
 }
 
-type TipoAviso = 'texto' | 'voz' | 'chamada' | 'perdida'
+type TipoAviso = 'texto' | 'voz' | 'chamada' | 'perdida' | 'teste'
 const TEXTOS: Record<Lingua, Record<TipoAviso, string>> = {
   pt: {
     texto: 'Enviou-te uma mensagem.',
     voz: 'Enviou-te uma mensagem de voz.',
     chamada: 'Está a ligar-te. Toca para atender.',
     perdida: 'Chamada não atendida.',
+    teste: 'As notificações funcionam neste dispositivo.',
   },
   en: {
     texto: 'Sent you a message.',
     voz: 'Sent you a voice message.',
     chamada: 'Is calling you. Tap to answer.',
     perdida: 'Missed call.',
+    teste: 'Notifications work on this device.',
   },
   fr: {
     texto: 'T’a envoyé un message.',
     voz: 'T’a envoyé un message vocal.',
     chamada: 'T’appelle. Appuie pour répondre.',
     perdida: 'Appel manqué.',
+    teste: 'Les notifications fonctionnent sur cet appareil.',
   },
   de: {
     texto: 'Hat dir eine Nachricht gesendet.',
     voz: 'Hat dir eine Sprachnachricht gesendet.',
     chamada: 'Ruft dich an. Zum Annehmen tippen.',
     perdida: 'Verpasster Anruf.',
+    teste: 'Benachrichtigungen funktionieren auf diesem Gerät.',
   },
+}
+
+/** Envia já um aviso ao dispositivo desta sessão e, ao contrário dos outros, diz se falhou. */
+export async function testarNotificacoes(idSessao: number): Promise<void> {
+  const db = await bd()
+  const { rows } = await db.consulta('SELECT endpoint, p256dh, auth, lingua FROM subscricoes_push WHERE id_sessao = $1', [idSessao])
+  const l = rows[0]
+  if (!l) throw new ErroHttp(409, 'Este dispositivo não está registado para receber avisos. Desativa e volta a ativar.')
+  const endpoint = String(l.endpoint)
+  try {
+    await enviar(
+      { endpoint, keys: { p256dh: String(l.p256dh), auth: String(l.auth) } },
+      { titulo: 'Personal Management', corpo: (TEXTOS[l.lingua as Lingua] ?? TEXTOS.pt).teste, url: '/mensagens', etiqueta: 'teste' },
+      await chavesVapid(),
+    )
+  } catch (erro) {
+    const { statusCode, message } = erro as { statusCode?: number; message?: string }
+    console.error(`[push] falhou o aviso de teste (${statusCode ?? 'rede'}):`, message)
+    if (statusCode === 404 || statusCode === 410) {
+      await db.consulta('DELETE FROM subscricoes_push WHERE endpoint = $1', [endpoint])
+      throw new ErroHttp(409, 'Este dispositivo não está registado para receber avisos. Desativa e volta a ativar.')
+    }
+    throw new ErroHttp(502, 'Não foi possível enviar o aviso. Tenta de novo daqui a pouco.')
+  }
 }
 
 type Remetente = { id: number; nome: string; papel: string }

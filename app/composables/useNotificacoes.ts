@@ -108,8 +108,11 @@ export function useNotificacoes() {
     if (!navigator.onLine) return
     try {
       await gravarNoServidor(r)
-    } catch {
-      // sem rede: fica ligada e confirma-se no próximo arranque
+    } catch (e) {
+      // Sem rede fica ligada e confirma-se no próximo arranque; recusada pelo servidor
+      // ou pelo browser, este dispositivo não recebe nada: volta a pedir para ativar.
+      const codigo = (e as { statusCode?: number })?.statusCode
+      if (e instanceof DOMException || codigo === 400) estado.value = 'desligadas'
     }
   }
 
@@ -145,5 +148,12 @@ export function useNotificacoes() {
     await (await r?.pushManager.getSubscription())?.unsubscribe()
   }
 
-  return { estado, verificar, ativar, desativar }
+  /** Pede ao servidor um aviso de teste para este dispositivo. */
+  async function testar(): Promise<void> {
+    const r = await registo()
+    if (r) await gravarNoServidor(r)
+    await $fetch('/api/notificacoes/testar', { method: 'POST' })
+  }
+
+  return { estado, verificar, ativar, desativar, testar }
 }

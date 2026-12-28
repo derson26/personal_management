@@ -27,6 +27,8 @@ export const TEMPO_A_TOCAR_MS = 45_000
 const ESPERA_QUEM_LIGA_MS = 10_000
 /** Os dois perderam o canal durante a chamada: dá-a por terminada. */
 const ESPERA_OS_DOIS_MS = 90_000
+/** Repete o aviso push enquanto toca: cada um só faz um som curto no telemóvel. */
+const REPETIR_AVISO_MS = 10_000
 const MAX_CLIENTES_POR_CONTA = 20
 /** Chamadas que um user (não admin) pode fazer por minuto. */
 const MAX_POR_MINUTO = 6
@@ -53,6 +55,7 @@ type Chamada = {
   clientePara: string | null
   atendidaEm: number
   relogio: ReturnType<typeof setTimeout>
+  avisos: ReturnType<typeof setInterval>
 }
 
 const ligacoes = new Map<string, Ligacao>()
@@ -181,7 +184,9 @@ export async function ligar(eu: Eu, paraBruto: unknown, clienteBruto: unknown) {
     clientePara: null,
     atendidaEm: 0,
     relogio: depois(TEMPO_A_TOCAR_MS, () => void acabar(chamada, 'sem-resposta')),
+    avisos: setInterval(() => void notificarChamada(chamada.de, para, 'chamada'), REPETIR_AVISO_MS),
   }
+  chamada.avisos.unref?.()
   chamadas.set(chamada.id, chamada)
   const toca = enviarAConta(para, eventoChamada(chamada)) > 0
   void notificarChamada(eu, para, 'chamada')
@@ -201,6 +206,7 @@ export function atender(eu: Eu, id: unknown, clienteBruto: unknown) {
     throw new ErroHttp(409, 'A chamada já terminou.')
   }
   clearTimeout(c.relogio)
+  clearInterval(c.avisos)
   c.clientePara = cliente
   c.atendidaEm = Date.now()
   enviarA(c.clienteDe, { tipo: 'atendida', id: c.id })
@@ -234,6 +240,7 @@ export async function terminar(eu: Eu, id: unknown, clienteBruto: unknown): Prom
 async function acabar(c: Chamada, motivo: MotivoFim): Promise<void> {
   if (!chamadas.delete(c.id)) return
   clearTimeout(c.relogio)
+  clearInterval(c.avisos)
   const fim: EventoChamada = { tipo: 'fim', id: c.id, motivo }
   enviarA(c.clienteDe, fim)
   if (c.clientePara) enviarA(c.clientePara, fim)
@@ -257,6 +264,9 @@ async function acabar(c: Chamada, motivo: MotivoFim): Promise<void> {
 
 /** Só para os testes. */
 export function limparChamadas(): void {
-  for (const c of chamadas.values()) clearTimeout(c.relogio)
+  for (const c of chamadas.values()) {
+    clearTimeout(c.relogio)
+    clearInterval(c.avisos)
+  }
   for (const m of [chamadas, ligacoes, pendentes, recentes]) m.clear()
 }
