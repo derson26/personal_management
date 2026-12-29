@@ -1,3 +1,10 @@
+# [1.17.0](https://github.com/derson26/personal_management/compare/v1.16.0...v1.17.0) (2026-12-29)
+
+
+### Features
+
+* app Android com chamadas a tocar como no telemóvel e página Instalar ([#184](https://github.com/derson26/personal_management/issues/184)) ([b585beb](https://github.com/derson26/personal_management/commit/b585bebb8d9cd612803f6d5239f13b982e44d715))
+
 # [1.16.0](https://github.com/derson26/personal_management/compare/v1.15.2...v1.16.0) (2026-12-29)
 
 
