@@ -65,6 +65,7 @@ async function subscrever(r: ServiceWorkerRegistration): Promise<PushSubscriptio
 
 /** Fecha os avisos das mensagens (ou da chamada) de um contacto, que já se estão a ver. */
 export async function fecharAvisos(idContacto: number, tipo: 'mensagens' | 'chamada' = 'mensagens'): Promise<void> {
+  nativo()?.fecharAvisos(`${tipo}-${idContacto}`)
   try {
     const r = await navigator.serviceWorker?.getRegistration()
     for (const n of (await r?.getNotifications({ tag: `${tipo}-${idContacto}` })) ?? []) n.close()
@@ -83,10 +84,32 @@ export function useNotificacoes() {
     await $fetch('/api/notificacoes/ativar', { method: 'POST', body: { subscricao, lingua: lingua.value } })
   }
 
+  /** App Android: o aviso faz tocar o telemóvel, sem service worker. */
+  async function gravarNativo(ponte: NonNullable<ReturnType<typeof nativo>>, perguntar: boolean): Promise<EstadoNotificacoes> {
+    const { token, erro } = await registoNativo(ponte, perguntar)
+    if (erro === 'bloqueadas') return 'bloqueadas'
+    if (erro === 'indisponivel') return 'indisponivel'
+    if (!token) throw new Error('Não foi possível ativar as notificações neste dispositivo.')
+    await $fetch('/api/notificacoes/ativar-nativo', { method: 'POST', body: { token, lingua: lingua.value } })
+    return 'ligadas'
+  }
+
   /** Vê o estado neste dispositivo e, se estiverem ligadas, confirma-as no servidor. */
   async function verificar(): Promise<void> {
     const id = conta.value?.utilizador.id
     if (!id) return
+    const ponte = nativo()
+    if (ponte) {
+      const escolhida = lerEscolha() === String(id)
+      estado.value = !escolhida ? 'desligadas' : ponte.avisosAutorizados() ? 'ligadas' : 'bloqueadas'
+      if (estado.value !== 'ligadas' || !navigator.onLine) return
+      try {
+        estado.value = await gravarNativo(ponte, false)
+      } catch {
+        // sem rede: confirma-se no próximo arranque
+      }
+      return
+    }
     if (!('PushManager' in window) || !('Notification' in window)) {
       estado.value = ehIos() ? 'instalar' : 'indisponivel'
       return
@@ -120,6 +143,12 @@ export function useNotificacoes() {
   async function ativar(): Promise<void> {
     const id = conta.value?.utilizador.id
     if (!id) return
+    const ponte = nativo()
+    if (ponte) {
+      estado.value = await gravarNativo(ponte, true)
+      if (estado.value === 'ligadas') gravarEscolha(id)
+      return
+    }
     const resposta = await Notification.requestPermission()
     if (resposta !== 'granted') {
       estado.value = resposta === 'denied' ? 'bloqueadas' : 'desligadas'
@@ -144,13 +173,14 @@ export function useNotificacoes() {
     await $fetch('/api/notificacoes/desativar', { method: 'POST' })
     gravarEscolha(null)
     estado.value = 'desligadas'
+    if (nativo()) return
     const r = await registo()
     await (await r?.pushManager.getSubscription())?.unsubscribe()
   }
 
   /** Pede ao servidor um aviso de teste para este dispositivo. */
   async function testar(): Promise<void> {
-    const r = await registo()
+    const r = nativo() ? null : await registo()
     if (r) await gravarNoServidor(r)
     await $fetch('/api/notificacoes/testar', { method: 'POST' })
   }

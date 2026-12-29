@@ -27,6 +27,7 @@ export const MAPA_ERROS: Record<string, ChaveMensagem> = {
   'Só quem enviou a mensagem a pode apagar para todos.': 'erros.mensagemSoRemetente',
   'Não foi possível ativar as notificações neste dispositivo.': 'erros.notificacoesAtivar',
   'Este dispositivo não está registado para receber avisos. Desativa e volta a ativar.': 'erros.notificacoesRegisto',
+  'As chamadas na app Android ainda não estão configuradas no servidor.': 'erros.chamadasAndroid',
   'Não foi possível enviar o aviso. Tenta de novo daqui a pouco.': 'erros.notificacoesTeste',
   'Autoriza o microfone no browser para falar.': 'erros.microfoneAutorizar',
   'Não foi possível usar o microfone.': 'erros.microfone',

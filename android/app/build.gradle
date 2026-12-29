@@ -1,0 +1,48 @@
+plugins { id 'com.android.application' }
+
+// Tudo o que muda de instalação para instalação vem do ambiente (ver android/README.md).
+def env = { String nome, String porOmissao = '' -> System.getenv(nome) ?: porOmissao }
+def texto = { String valor -> '"' + valor.replace('\\', '\\\\').replace('"', '\\"') + '"' }
+def chave = env('PM_ANDROID_KEYSTORE')
+
+android {
+    namespace 'pt.personalmanagement.app'
+    compileSdk 35
+    buildFeatures { buildConfig true }
+    defaultConfig {
+        applicationId 'pt.personalmanagement.app'
+        minSdk 26
+        targetSdk 35
+        versionCode env('PM_ANDROID_VERSAO', '1').toInteger()
+        versionName "1.${versionCode}"
+        buildConfigField 'String', 'URL_APP', texto(env('PM_ANDROID_URL', 'https://personal-management-fire.onrender.com'))
+        // Valores públicos do projeto Firebase (não são segredos: vão em qualquer APK).
+        buildConfigField 'String', 'FIREBASE_PROJETO', texto(env('PM_FIREBASE_PROJETO'))
+        buildConfigField 'String', 'FIREBASE_APP', texto(env('PM_FIREBASE_APP'))
+        buildConfigField 'String', 'FIREBASE_CHAVE', texto(env('PM_FIREBASE_CHAVE'))
+        buildConfigField 'String', 'FIREBASE_REMETENTE', texto(env('PM_FIREBASE_REMETENTE'))
+    }
+    signingConfigs {
+        if (chave) {
+            release {
+                storeFile file(chave)
+                storePassword env('PM_ANDROID_KEYSTORE_PASSWORD')
+                keyAlias env('PM_ANDROID_KEY_ALIAS', 'pm')
+                keyPassword env('PM_ANDROID_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release { if (chave) signingConfig signingConfigs.release }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint { abortOnError true }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.15.0'
+    implementation 'com.google.firebase:firebase-messaging:24.1.1'
+}

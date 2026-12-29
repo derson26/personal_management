@@ -34,6 +34,8 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: {
       appVersion: pkg.version,
+      // Endereço do APK (página /instalar); vazio enquanto não estiver publicado.
+      apkUrl: process.env.PM_APK_URL ?? '',
     },
   },
 

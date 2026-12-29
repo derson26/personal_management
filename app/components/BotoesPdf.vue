@@ -12,7 +12,7 @@
  * mostrar só as ações principais (ex.: página Rendimentos). Um menu aberto de
  * cada vez (`useMenuAberto`); fecha ao escolher, ao clicar fora ou com Escape.
  */
-import { descarregar, imprimirPdf } from '~/utils/download'
+import { descarregar, imprimirPdf, paraBase64 } from '~/utils/download'
 
 const props = defineProps<{ gerar: () => Promise<Uint8Array>; nome: string; desativado?: boolean; email?: string; recolhido?: boolean }>()
 const { t, lingua } = useI18n()
@@ -59,13 +59,6 @@ async function executar(acao: 'descarregar' | 'imprimir') {
   } finally {
     aGerar.value = false
   }
-}
-
-/** Bytes → base64 (aos bocados, para PDFs grandes). */
-function paraBase64(bytes: Uint8Array): string {
-  let binario = ''
-  for (let i = 0; i < bytes.length; i += 0x8000) binario += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
-  return btoa(binario)
 }
 
 async function enviarEmail() {

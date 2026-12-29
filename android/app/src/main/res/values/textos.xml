@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_nome" translatable="false">Personal Management</string>
+    <string name="atender">Atender</string>
+    <string name="recusar">Recusar</string>
+    <string name="desligar">Desligar</string>
+    <string name="a_ligar_te">Está a ligar-te</string>
+    <string name="em_chamada">Em chamada</string>
+    <string name="a_estabelecer">A ligar…</string>
+    <string name="desbloquear">Abrir a app</string>
+    <string name="canal_chamadas">Chamadas</string>
+    <string name="canal_mensagens">Mensagens</string>
+    <string name="canal_em_chamada">Chamada em curso</string>
+    <string name="sem_ligacao">Sem ligação ao servidor.</string>
+    <string name="tentar">Tentar de novo</string>
+    <string name="guardado">Guardado nas Transferências.</string>
+    <string name="erro_ficheiro">Não foi possível abrir o ficheiro.</string>
+</resources>

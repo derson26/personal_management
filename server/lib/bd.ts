@@ -324,6 +324,15 @@ async function prepararSchema(bd: ExecutorPg): Promise<void> {
       criado_em TIMESTAMPTZ NOT NULL DEFAULT now()
     )`)
   await bd.consulta('CREATE INDEX IF NOT EXISTS subscricoes_push_sessao ON subscricoes_push (id_sessao)')
+  // App Android (`avisos-nativos.ts`): o registo do telemóvel, também apagado com a sessão.
+  await bd.consulta(`
+    CREATE TABLE IF NOT EXISTS dispositivos_nativos (
+      token TEXT PRIMARY KEY,
+      id_sessao BIGINT NOT NULL REFERENCES sessoes(id) ON DELETE CASCADE,
+      lingua TEXT NOT NULL DEFAULT 'pt',
+      criado_em TIMESTAMPTZ NOT NULL DEFAULT now()
+    )`)
+  await bd.consulta('CREATE INDEX IF NOT EXISTS dispositivos_nativos_sessao ON dispositivos_nativos (id_sessao)')
   // Valores do próprio servidor (ex.: chaves das notificações), cifrados.
   await bd.consulta('CREATE TABLE IF NOT EXISTS config_servidor (chave TEXT PRIMARY KEY, valor BYTEA NOT NULL)')
   // Primeiro(s) admin(s): os emails em PM_ADMIN_EMAILS passam a admin ao arrancar.

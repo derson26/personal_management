@@ -23,4 +23,12 @@ export default defineNuxtPlugin(() => {
   window.addEventListener('online', garantir)
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && garantir())
   window.addEventListener('pagehide', desligarAoSair)
+
+  // App Android: ecrã da chamada com o telemóvel bloqueado e microfone em segundo plano.
+  const ponte = nativo()
+  if (!ponte) return
+  const { chamada, desligar } = useChamada()
+  watch(() => chamada.value.fase, (fase) => ponte.faseChamada(fase))
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && retomarChamadas())
+  aoEventoNativo((e) => e.tipo === 'desligar' && void desligar())
 })
