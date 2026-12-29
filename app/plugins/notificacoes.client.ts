@@ -15,6 +15,12 @@ export default defineNuxtPlugin((nuxtApp) => {
     { immediate: true },
   )
 
+  aoEventoNativo((e) => {
+    if (e.tipo !== 'abrir' || !e.caminho.startsWith('/mensagens')) return
+    void nuxtApp.runWithContext(() => navigateTo(e.caminho))
+    retomarChamadas()
+  })
+
   // O service worker (`public/push-sw.js`) pede para abrir a página do aviso.
   navigator.serviceWorker?.addEventListener('message', (e) => {
     const { tipo, caminho } = (e.data ?? {}) as { tipo?: string; caminho?: string }

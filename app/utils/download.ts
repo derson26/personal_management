@@ -1,7 +1,19 @@
+import { nativo } from './nativo'
+
+/** Bytes → base64 (aos bocados, para PDFs grandes). */
+export function paraBase64(bytes: Uint8Array): string {
+  let binario = ''
+  for (let i = 0; i < bytes.length; i += 0x8000) binario += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  return btoa(binario)
+}
+
 /**
  * Descarrega bytes no browser como um ficheiro (cria um Blob e clica num link).
  */
 export function descarregar(bytes: Uint8Array, nome: string, tipo: string): void {
+  // O WebView da app Android não descarrega nem imprime ficheiros feitos pela página.
+  const ponte = nativo()
+  if (ponte) return ponte.ficheiro(nome, tipo, paraBase64(bytes), false)
   const blob = new Blob([bytes as BlobPart], { type: tipo })
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
@@ -20,6 +32,8 @@ export function descarregar(bytes: Uint8Array, nome: string, tipo: string): void
  * se imprime ou partilha.
  */
 export function imprimirPdf(bytes: Uint8Array): void {
+  const ponte = nativo()
+  if (ponte) return ponte.ficheiro('relatorio.pdf', 'application/pdf', paraBase64(bytes), true)
   const blob = new Blob([bytes as BlobPart], { type: 'application/pdf' })
   const url = URL.createObjectURL(blob)
   const abrirSeparador = () => {

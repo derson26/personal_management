@@ -1,0 +1,16 @@
+<resources>
+    <string name="atender">Answer</string>
+    <string name="recusar">Decline</string>
+    <string name="desligar">Hang up</string>
+    <string name="a_ligar_te">Is calling you</string>
+    <string name="em_chamada">On a call</string>
+    <string name="a_estabelecer">Connecting…</string>
+    <string name="desbloquear">Open the app</string>
+    <string name="canal_chamadas">Calls</string>
+    <string name="canal_mensagens">Messages</string>
+    <string name="canal_em_chamada">Ongoing call</string>
+    <string name="sem_ligacao">No connection to the server.</string>
+    <string name="tentar">Try again</string>
+    <string name="guardado">Saved to Downloads.</string>
+    <string name="erro_ficheiro">Could not open the file.</string>
+</resources>

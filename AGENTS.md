@@ -1269,6 +1269,20 @@ into `main`.
   ambiente). O envio não atrasa nem falha a mensagem; os testes trocam-no com
   `definirEnvioPush`. Não há service worker em desenvolvimento, por isso só se
   experimentam com `npm run build && npm run preview`.
+- **App Android** (`android/`, Java sem Capacitor; ver `android/README.md`): a app web num
+  WebView (`MainActivity`) mais a ponte `PMNativo` (`app/utils/nativo.ts`; eventos `pm-nativo`).
+  Os avisos vêm pelo **Firebase** (`server/lib/avisos-nativos.ts`, `PM_FIREBASE_CONTA`; registo
+  em `dispositivos_nativos`, um por sessão, `POST /api/notificacoes/ativar-nativo`). Uma chamada
+  toca com o som do telemóvel e abre o ecrã inteiro (`Chamadas`, `ChamadaActivity`), também
+  bloqueado; vai **um só** aviso `chamada` e um `fim` (`calarChamada`) ao ser atendida ou
+  terminar. Atender passa o id por `pedidoAtender` (nunca pelo endereço). Com o telemóvel
+  bloqueado fala-se num ecrã próprio, **por cima da app**, para os dados não ficarem à vista.
+  `EmChamadaService` mantém o microfone em segundo plano. Os PDF passam por `ficheiro` (o WebView
+  não descarrega nem imprime). Só a própria app abre no WebView. O nome de quem liga passa
+  pela Google, sem o texto das mensagens. CI: `.github/workflows/android.yml`.
+- **Instalar** (`/instalar`, sem sessão; botão `botao-instalar` na Informação): um cartão por
+  dispositivo (`instalar-android|iphone|computador`), o que está a ser usado primeiro
+  (`plataformaDeInstalacao`). O link do APK só aparece com `PM_APK_URL` no build.
 - **Encriptação em repouso** (`server/lib/cifra-dados.ts`): os dados dos espaços
   (`espacos.dados`) e os backups (`espacos_backups.dados`) são guardados no
   Postgres cifrados com **AES-256-GCM** (formato `PMC1` + impressão da chave + IV +

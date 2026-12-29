@@ -5,7 +5,8 @@ import { bd, definirBd, executorPglite, type ExecutorPg } from '../../server/lib
 import { criarSessao, obterSessao, registarUtilizador, terminarSessao, type Utilizador } from '../../server/lib/contas'
 import { apagarMensagem, enviarMensagem, enviarVoz, lerAudio, lerConversa, listarConversas } from '../../server/lib/mensagens'
 import { atender, ligar, ligarCliente, limparChamadas, terminar } from '../../server/lib/chamadas'
-import { ativarNotificacoes, chavesVapid, definirEnvioPush, desativarNotificacoes, testarNotificacoes, type Aviso } from '../../server/lib/notificacoes'
+import { definirEnvioNativo, type DadosNativos } from '../../server/lib/avisos-nativos'
+import { ativarNativo, ativarNotificacoes, chavesVapid, definirEnvioPush, desativarNotificacoes, testarNotificacoes, type Aviso } from '../../server/lib/notificacoes'
 
 let executor: ExecutorPg
 let chefe: Utilizador, ana: Utilizador, eva: Utilizador
@@ -152,6 +153,46 @@ describe('notificações push', { timeout: 30_000 }, () => {
       await vi.waitFor(() => expect(enviados.at(-1)!.aviso.corpo).toBe('Chamada não atendida.'))
     } finally {
       vi.useRealTimers()
+      limparChamadas()
+    }
+  })
+
+  it('app Android: um só aviso por chamada, que se cala ao atender; registo inválido é apagado', async () => {
+    const nativos: DadosNativos[] = []
+    let resultado: 'enviado' | 'invalido' = 'enviado'
+    const s = await sessao(ana)
+    const token = `registo:${'x'.repeat(40)}`
+    await expect(ativarNativo(s.id, token, 'en')).rejects.toMatchObject({ statusCode: 503 })
+    definirEnvioNativo(async (_, dados) => {
+      nativos.push(dados)
+      return resultado
+    })
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    try {
+      await expect(ativarNativo(s.id, 'curto', 'en')).rejects.toMatchObject({ statusCode: 400 })
+      await ativarNativo(s.id, token, 'en')
+      const [cChefe, cAna] = ['chefe', 'ana'].map((n) => `${n}-${'0'.repeat(16)}`)
+      ligarCliente(chefe, cChefe, () => {})
+      ligarCliente(ana, cAna, () => {})
+      const { id } = await ligar(chefe, ana.id, cChefe)
+      await vi.waitFor(() => expect(nativos).toHaveLength(1))
+      expect(nativos[0]).toMatchObject({ tipo: 'chamada', chamada: id, corpo: 'Is calling you. Tap to answer.', url: `/mensagens?com=${chefe.id}` })
+      vi.advanceTimersByTime(20_000)
+      atender(ana, id, cAna)
+      await vi.waitFor(() => expect(nativos).toHaveLength(2))
+      expect(nativos[1]).toEqual({ tipo: 'fim', chamada: id })
+      await terminar(ana, id, cAna)
+
+      const outra = await ligar(chefe, ana.id, cChefe)
+      await terminar(chefe, outra.id, cChefe)
+      await vi.waitFor(() => expect(nativos.map((n) => n.tipo).slice(2).sort()).toEqual(['chamada', 'fim', 'perdida']))
+
+      resultado = 'invalido'
+      await expect(testarNotificacoes(s.id)).rejects.toMatchObject({ statusCode: 409 })
+      expect(await contar('dispositivos_nativos')).toBe(0)
+    } finally {
+      vi.useRealTimers()
+      definirEnvioNativo()
       limparChamadas()
     }
   })

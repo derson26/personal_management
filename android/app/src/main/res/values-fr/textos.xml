@@ -1,0 +1,16 @@
+<resources>
+    <string name="atender">Répondre</string>
+    <string name="recusar">Refuser</string>
+    <string name="desligar">Raccrocher</string>
+    <string name="a_ligar_te">T’appelle</string>
+    <string name="em_chamada">En appel</string>
+    <string name="a_estabelecer">Connexion…</string>
+    <string name="desbloquear">Ouvrir l’app</string>
+    <string name="canal_chamadas">Appels</string>
+    <string name="canal_mensagens">Messages</string>
+    <string name="canal_em_chamada">Appel en cours</string>
+    <string name="sem_ligacao">Pas de connexion au serveur.</string>
+    <string name="tentar">Réessayer</string>
+    <string name="guardado">Enregistré dans Téléchargements.</string>
+    <string name="erro_ficheiro">Impossible d’ouvrir le fichier.</string>
+</resources>

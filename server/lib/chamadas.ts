@@ -18,7 +18,7 @@ import { bd } from './bd'
 import { cifrarDados, contextoMensagem } from './cifra-dados'
 import type { Utilizador } from './contas'
 import { ErroHttp } from './erros'
-import { notificarChamada } from './notificacoes'
+import { calarChamada, notificarChamada } from './notificacoes'
 import { PARTILHAM_COM } from './partilha'
 
 /** Tempo a tocar antes de desistir. */
@@ -184,7 +184,7 @@ export async function ligar(eu: Eu, paraBruto: unknown, clienteBruto: unknown) {
     clientePara: null,
     atendidaEm: 0,
     relogio: depois(TEMPO_A_TOCAR_MS, () => void acabar(chamada, 'sem-resposta')),
-    avisos: setInterval(() => void notificarChamada(chamada.de, para, 'chamada', chamada.id), REPETIR_AVISO_MS),
+    avisos: setInterval(() => void notificarChamada(chamada.de, para, 'chamada', chamada.id, true), REPETIR_AVISO_MS),
   }
   chamada.avisos.unref?.()
   chamadas.set(chamada.id, chamada)
@@ -215,6 +215,7 @@ export function atender(eu: Eu, id: unknown, clienteBruto: unknown) {
   clearInterval(c.avisos)
   c.clientePara = cliente
   c.atendidaEm = Date.now()
+  void calarChamada(c.para, c.id)
   enviarA(c.clienteDe, { tipo: 'atendida', id: c.id })
   enviarAConta(c.para, { tipo: 'fim', id: c.id, motivo: 'outro-dispositivo' }, cliente)
   return { iceServers: servidoresIce() }
@@ -250,7 +251,10 @@ async function acabar(c: Chamada, motivo: MotivoFim): Promise<void> {
   const fim: EventoChamada = { tipo: 'fim', id: c.id, motivo }
   enviarA(c.clienteDe, fim)
   if (c.clientePara) enviarA(c.clientePara, fim)
-  else enviarAConta(c.para, fim)
+  else {
+    enviarAConta(c.para, fim)
+    void calarChamada(c.para, c.id)
+  }
 
   const perdida = motivo === 'cancelada' || motivo === 'sem-resposta'
   try {

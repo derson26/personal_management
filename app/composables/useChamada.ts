@@ -206,7 +206,8 @@ function aoReceber(e: EventoChamada): void {
     // Já ocupado neste dispositivo (a ligar a alguém): os outros da conta continuam a tocar.
     if ((atual.fase !== 'livre' && atual.fase !== 'terminada') || !podeLigar()) return
     comecar('a-receber', e.de, e.id)
-    tocarToque('a-receber')
+    // Na app Android em segundo plano toca o telemóvel, não a página.
+    if (!nativo() || document.visibilityState === 'visible') tocarToque('a-receber')
     void atenderSePedido()
     return
   }
@@ -284,6 +285,11 @@ async function atender(): Promise<void> {
 export async function atenderSePedido(): Promise<void> {
   const { id, fase } = chamada.value
   if (fase !== 'a-receber') return
+  const ponte = nativo()
+  if (ponte) {
+    if (ponte.pedidoAtender() === id) await atender()
+    return
+  }
   try {
     const cache = await caches.open('pm-chamada')
     const pedido = await cache.match('/atender')
@@ -319,6 +325,21 @@ export function abrirCanalChamadas(): void {
   if (canal && canal.readyState !== EventSource.CLOSED) return
   canal = new EventSource(`/api/chamadas/eventos?cliente=${cliente}`)
   canal.onmessage = (m) => aoReceber(JSON.parse(m.data) as EventoChamada)
+}
+
+/**
+ * App Android de volta ao ecrã por causa de uma chamada: o canal pode ter ficado morto em
+ * segundo plano, sem o browser dar por isso. Um novo volta a receber a chamada a tocar.
+ */
+export function retomarChamadas(): void {
+  if (chamada.value.fase === 'a-receber') {
+    tocarToque('a-receber')
+    void atenderSePedido()
+  } else if (chamada.value.fase === 'livre' && canal) {
+    canal.close()
+    canal = null
+    abrirCanalChamadas()
+  }
 }
 
 export function fecharCanalChamadas(): void {

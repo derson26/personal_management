@@ -8,6 +8,7 @@
  * - O aviso diz só quem escreveu, nunca o texto: aparece no ecrã bloqueado.
  */
 import { generateVAPIDKeys, sendNotification, type PushSubscription } from 'web-push'
+import { avisosNativosAtivos, enviarNativo, type DadosNativos } from './avisos-nativos'
 import { bd } from './bd'
 import { cifrarDados, contextoConfig, decifrarDados } from './cifra-dados'
 import { ErroHttp } from './erros'
@@ -125,6 +126,24 @@ export async function ativarNotificacoes(idSessao: number, bruta: unknown, lingu
 export async function desativarNotificacoes(idSessao: number): Promise<void> {
   const db = await bd()
   await db.consulta('DELETE FROM subscricoes_push WHERE id_sessao = $1', [idSessao])
+  await db.consulta('DELETE FROM dispositivos_nativos WHERE id_sessao = $1', [idSessao])
+}
+
+/** Guarda (ou passa para esta sessão) o registo da app Android. */
+export async function ativarNativo(idSessao: number, token: unknown, lingua: unknown): Promise<void> {
+  if (typeof token !== 'string' || !/^[\w:-]{20,1000}$/.test(token)) {
+    throw new ErroHttp(400, 'Não foi possível ativar as notificações neste dispositivo.')
+  }
+  if (!avisosNativosAtivos()) throw new ErroHttp(503, 'As chamadas na app Android ainda não estão configuradas no servidor.')
+  const db = await bd()
+  await db.transacao(async (consulta) => {
+    await consulta('DELETE FROM dispositivos_nativos WHERE id_sessao = $1 AND token <> $2', [idSessao, token])
+    await consulta(
+      `INSERT INTO dispositivos_nativos (token, id_sessao, lingua) VALUES ($1, $2, $3)
+       ON CONFLICT (token) DO UPDATE SET id_sessao = EXCLUDED.id_sessao, lingua = EXCLUDED.lingua`,
+      [token, idSessao, LINGUAS.find((l) => l === lingua) ?? 'pt'],
+    )
+  })
 }
 
 type TipoAviso = 'texto' | 'voz' | 'chamada' | 'perdida' | 'teste'
@@ -169,6 +188,8 @@ const BOTOES: Record<Lingua, { recusar: string; atender: string }> = {
 /** Envia já um aviso ao dispositivo desta sessão e, ao contrário dos outros, diz se falhou. */
 export async function testarNotificacoes(idSessao: number): Promise<void> {
   const db = await bd()
+  const nativos = await db.consulta('SELECT token, lingua FROM dispositivos_nativos WHERE id_sessao = $1', [idSessao])
+  if (nativos.rows[0]) return testarNativo(String(nativos.rows[0].token), nativos.rows[0].lingua)
   const { rows } = await db.consulta('SELECT endpoint, p256dh, auth, lingua FROM subscricoes_push WHERE id_sessao = $1', [idSessao])
   const l = rows[0]
   if (!l) throw new ErroHttp(409, 'Este dispositivo não está registado para receber avisos. Desativa e volta a ativar.')
@@ -190,17 +211,84 @@ export async function testarNotificacoes(idSessao: number): Promise<void> {
   }
 }
 
+async function testarNativo(token: string, lingua: unknown): Promise<void> {
+  const dados = { tipo: 'teste', titulo: 'Personal Management', corpo: (TEXTOS[lingua as Lingua] ?? TEXTOS.pt).teste, url: '/mensagens', etiqueta: 'teste' }
+  let resultado
+  try {
+    resultado = await enviarNativo(token, dados, 60)
+  } catch (erro) {
+    console.error('[fcm] falhou o aviso de teste:', (erro as Error).message)
+    throw new ErroHttp(502, 'Não foi possível enviar o aviso. Tenta de novo daqui a pouco.')
+  }
+  if (resultado === 'invalido') {
+    await (await bd()).consulta('DELETE FROM dispositivos_nativos WHERE token = $1', [token])
+    throw new ErroHttp(409, 'Este dispositivo não está registado para receber avisos. Desativa e volta a ativar.')
+  }
+}
+
+/** Envia aos telemóveis com a app Android. Nunca falha: só regista. */
+async function avisarNativos(destinatarios: number[], dados: (lingua: Lingua) => DadosNativos, duracaoS: number): Promise<void> {
+  if (!avisosNativosAtivos()) return
+  try {
+    const db = await bd()
+    const { rows } = await db.consulta(
+      `SELECT d.token, d.lingua FROM dispositivos_nativos d
+         JOIN sessoes s ON s.id = d.id_sessao
+         JOIN utilizadores u ON u.id = s.id_utilizador
+        WHERE s.id_utilizador = ANY($1::bigint[]) AND s.expira_em > now() AND NOT u.password_temporaria`,
+      [destinatarios],
+    )
+    for (let i = 0; i < rows.length; i += EM_PARALELO) {
+      await Promise.all(
+        rows.slice(i, i + EM_PARALELO).map(async (l) => {
+          try {
+            const token = String(l.token)
+            const resultado = await enviarNativo(token, dados(LINGUAS.find((x) => x === l.lingua) ?? 'pt'), duracaoS)
+            if (resultado === 'invalido') await db.consulta('DELETE FROM dispositivos_nativos WHERE token = $1', [token])
+          } catch (erro) {
+            console.error('[fcm] falhou um aviso:', (erro as Error).message)
+          }
+        }),
+      )
+    }
+  } catch (erro) {
+    console.error('[fcm] não foi possível avisar:', (erro as Error).message)
+  }
+}
+
+/** A chamada já não toca (atendida, recusada ou terminada): os telemóveis calam-se. */
+export function calarChamada(para: number, id: string): Promise<void> {
+  return avisarNativos([para], () => ({ tipo: 'fim', chamada: id }), 60)
+}
+
 type Remetente = { id: number; nome: string; papel: string }
 
 /** Avisa os dispositivos de `destinatarios` de uma mensagem nova. Nunca falha: só regista. */
 export function notificarMensagem(remetente: Remetente, destinatarios: number[], tipo: 'texto' | 'voz'): Promise<void> {
+  void avisarNativos(destinatarios, (l) => dadosNativos(remetente, tipo, `mensagens-${remetente.id}`, l), DIA_S)
   return avisar(remetente, destinatarios, tipo, `mensagens-${remetente.id}`)
 }
 
-/** Avisa de uma chamada a tocar; `perdida` substitui esse aviso se ninguém atendeu. */
-export function notificarChamada(remetente: Remetente, para: number, tipo: 'chamada' | 'perdida', id?: string): Promise<void> {
+/**
+ * Avisa de uma chamada a tocar; `perdida` substitui esse aviso se ninguém atendeu.
+ * `repetido`: só para os browsers (a app Android toca sem parar com um só aviso).
+ */
+export function notificarChamada(remetente: Remetente, para: number, tipo: 'chamada' | 'perdida', id?: string, repetido = false): Promise<void> {
+  if (!repetido) void avisarNativos([para], (l) => dadosNativos(remetente, tipo, `chamada-${remetente.id}`, l, id), tipo === 'chamada' ? 40 : DIA_S)
   return avisar(remetente, [para], tipo, `chamada-${remetente.id}`, id)
 }
+
+const DIA_S = 24 * 60 * 60
+const nomeRemetente = (r: Remetente) => (r.papel === 'admin' ? `Admin - ${r.nome}` : r.nome)
+
+const dadosNativos = (r: Remetente, tipo: TipoAviso, etiqueta: string, lingua: Lingua, chamada?: string): DadosNativos => ({
+  tipo,
+  titulo: nomeRemetente(r),
+  corpo: TEXTOS[lingua][tipo],
+  url: `/mensagens?com=${r.id}`,
+  etiqueta,
+  ...(chamada ? { chamada } : {}),
+})
 
 async function avisar(remetente: Remetente, destinatarios: number[], tipo: TipoAviso, etiqueta: string, chamada?: string): Promise<void> {
   try {
@@ -217,7 +305,7 @@ async function avisar(remetente: Remetente, destinatarios: number[], tipo: TipoA
     )
     if (!rows.length) return
     const vapid = await chavesVapid()
-    const titulo = remetente.papel === 'admin' ? `Admin - ${remetente.nome}` : remetente.nome
+    const titulo = nomeRemetente(remetente)
     for (let i = 0; i < rows.length; i += EM_PARALELO) {
       await Promise.all(
         rows.slice(i, i + EM_PARALELO).map(async (l) => {

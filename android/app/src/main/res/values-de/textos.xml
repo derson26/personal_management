@@ -1,0 +1,16 @@
+<resources>
+    <string name="atender">Annehmen</string>
+    <string name="recusar">Ablehnen</string>
+    <string name="desligar">Auflegen</string>
+    <string name="a_ligar_te">Ruft dich an</string>
+    <string name="em_chamada">Im Gespräch</string>
+    <string name="a_estabelecer">Verbinden…</string>
+    <string name="desbloquear">App öffnen</string>
+    <string name="canal_chamadas">Anrufe</string>
+    <string name="canal_mensagens">Nachrichten</string>
+    <string name="canal_em_chamada">Laufender Anruf</string>
+    <string name="sem_ligacao">Keine Verbindung zum Server.</string>
+    <string name="tentar">Erneut versuchen</string>
+    <string name="guardado">In Downloads gespeichert.</string>
+    <string name="erro_ficheiro">Datei konnte nicht geöffnet werden.</string>
+</resources>

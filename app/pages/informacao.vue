@@ -21,6 +21,7 @@ useHead({ title: computed(() => `${t('informacao.titulo')} — Personal Manageme
   <section>
     <h1>{{ t('informacao.titulo') }}</h1>
     <p class="fraco">{{ t('informacao.subtitulo') }}</p>
+    <NuxtLink class="btn btn--pequeno" to="/instalar" data-testid="botao-instalar">{{ t('instalar.titulo') }}</NuxtLink>
     <NuxtLink v-if="ehAdmin" class="btn btn--pequeno" to="/ficha-tecnica" data-testid="botao-ficha-tecnica">
       <Icone nome="codigo" /> {{ t('ficha.botao') }}
     </NuxtLink>
