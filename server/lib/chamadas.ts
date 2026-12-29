@@ -27,8 +27,8 @@ export const TEMPO_A_TOCAR_MS = 45_000
 const ESPERA_QUEM_LIGA_MS = 10_000
 /** Os dois perderam o canal durante a chamada: dá-a por terminada. */
 const ESPERA_OS_DOIS_MS = 90_000
-/** Repete o aviso push enquanto toca: cada um só faz um som curto no telemóvel. */
-const REPETIR_AVISO_MS = 10_000
+/** Repete o aviso push enquanto toca: no iPhone cada um só faz um som curto. */
+const REPETIR_AVISO_MS = 5000
 const MAX_CLIENTES_POR_CONTA = 20
 /** Chamadas que um user (não admin) pode fazer por minuto. */
 const MAX_POR_MINUTO = 6
@@ -184,13 +184,19 @@ export async function ligar(eu: Eu, paraBruto: unknown, clienteBruto: unknown) {
     clientePara: null,
     atendidaEm: 0,
     relogio: depois(TEMPO_A_TOCAR_MS, () => void acabar(chamada, 'sem-resposta')),
-    avisos: setInterval(() => void notificarChamada(chamada.de, para, 'chamada'), REPETIR_AVISO_MS),
+    avisos: setInterval(() => void notificarChamada(chamada.de, para, 'chamada', chamada.id), REPETIR_AVISO_MS),
   }
   chamada.avisos.unref?.()
   chamadas.set(chamada.id, chamada)
   const toca = enviarAConta(para, eventoChamada(chamada)) > 0
-  void notificarChamada(eu, para, 'chamada')
+  void notificarChamada(eu, para, 'chamada', chamada.id)
   return { id: chamada.id, toca, iceServers: servidoresIce() }
+}
+
+/** A chamada ainda toca para esta conta (nem atendida nem terminada). */
+export function estaATocar(eu: Pick<Eu, 'id'>, id: unknown): boolean {
+  const c = chamadas.get(String(id))
+  return !!c && c.para === eu.id && !c.clientePara
 }
 
 function obter(eu: Eu, id: unknown): Chamada {

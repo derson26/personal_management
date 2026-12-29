@@ -1250,7 +1250,14 @@ into `main`.
   `public/push-sw.js` carregado pelo service worker com `workbox.importScripts`): avisam
   de uma mensagem nova com a app fechada. O aviso diz **só quem escreveu**, nunca o
   texto, na língua do dispositivo; tocar nele abre a conversa e abrir a conversa
-  fecha-o. O de uma chamada repete-se a cada 10 s enquanto toca. O cartão da Conta tem
+  fecha-o. O de uma **chamada** toca
+  sem parar: o service worker volta a mostrá-lo a cada 4 s (`tocar` em `push-sw.js`) até ser
+  atendida, recusada, afastada ou terminar (`GET /api/chamadas/:id/estado`), e o servidor
+  reenvia-o a cada 5 s (no iPhone, sem `renotify`, só esses fazem som). Tem os botões
+  **Recusar** (sem abrir a app) e **Atender** (abre a app e atende logo: o pedido passa pela
+  cache `pm-chamada`, `atenderSePedido`, nunca pelo endereço); o iPhone não mostra botões.
+  Uma PWA não pode abrir sozinha o ecrã da chamada com a app fechada. Teste
+  `push-sw.spec.ts`. O cartão da Conta tem
   **Testar aviso** (`notificacoes-testar`, `POST /api/notificacoes/testar`, só para este
   dispositivo e com o erro à vista) e **Ouvir o toque** (`toque-ouvir`). Ligam-se por dispositivo: faixa no topo de `/mensagens`
   (`notificacoes-faixa`, dispensável) e cartão em `/conta` (`notificacoes-cartao`),

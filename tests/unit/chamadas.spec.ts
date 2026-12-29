@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { atender, ligar, ligarCliente, limparChamadas, passarSinal, servidoresIce, terminar, type EventoChamada } from '../../server/lib/chamadas'
+import { atender, estaATocar, ligar, ligarCliente, limparChamadas, passarSinal, servidoresIce, terminar, type EventoChamada } from '../../server/lib/chamadas'
 import { definirBd, executorPglite, type ExecutorPg } from '../../server/lib/bd'
 import { criarSessao, obterSessao, registarUtilizador, type Utilizador } from '../../server/lib/contas'
 import { contarNaoLidas, lerConversa } from '../../server/lib/mensagens'
@@ -179,10 +179,17 @@ describe('chamadas de voz', { timeout: 30_000 }, () => {
       corpo: 'Está a ligar-te. Toca para atender.',
       url: `/mensagens?com=${ana.id}`,
       etiqueta: `chamada-${ana.id}`,
-      chamada: true,
+      chamada,
+      acoes: [
+        { action: 'recusar', title: 'Recusar' },
+        { action: 'atender', title: 'Atender' },
+      ],
     })
     expect(abrir(chefe, 'chefe').tipos()).toEqual(['estado', 'chamada'])
+    // O service worker de quem recebe vê se ainda toca; os outros não ficam a saber.
+    expect([chefe, ana, eva].map((u) => estaATocar(u, chamada))).toEqual([true, false, false])
     await terminar(ana, chamada, id('ana'))
+    expect(estaATocar(chefe, chamada)).toBe(false)
     await vi.waitFor(() => expect(avisos).toHaveLength(2))
     expect(avisos[1]).toMatchObject({ corpo: 'Chamada não atendida.', etiqueta: `chamada-${ana.id}` })
     expect(avisos[1]!.chamada).toBeUndefined()
