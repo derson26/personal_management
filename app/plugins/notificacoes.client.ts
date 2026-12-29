@@ -20,5 +20,6 @@ export default defineNuxtPlugin((nuxtApp) => {
     const { tipo, caminho } = (e.data ?? {}) as { tipo?: string; caminho?: string }
     if (tipo !== 'pm-abrir' || !caminho?.startsWith('/mensagens')) return
     void nuxtApp.runWithContext(() => navigateTo(caminho))
+    void atenderSePedido()
   })
 })

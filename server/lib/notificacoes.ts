@@ -36,8 +36,10 @@ export type Aviso = {
   corpo: string
   url: string
   etiqueta: string
-  /** Está a tocar: fica no ecrã, vibra mais e só interessa durante uns segundos. */
-  chamada?: boolean
+  /** Id da chamada a tocar: o aviso toca sem parar e só interessa durante uns segundos. */
+  chamada?: string
+  /** Botões do aviso (o iPhone não os mostra). */
+  acoes?: { action: 'atender' | 'recusar'; title: string }[]
 }
 export type EnvioPush = (subscricao: PushSubscription, aviso: Aviso, vapid: ChavesVapid) => Promise<void>
 
@@ -157,6 +159,13 @@ const TEXTOS: Record<Lingua, Record<TipoAviso, string>> = {
   },
 }
 
+const BOTOES: Record<Lingua, { recusar: string; atender: string }> = {
+  pt: { recusar: 'Recusar', atender: 'Atender' },
+  en: { recusar: 'Decline', atender: 'Answer' },
+  fr: { recusar: 'Refuser', atender: 'Répondre' },
+  de: { recusar: 'Ablehnen', atender: 'Annehmen' },
+}
+
 /** Envia já um aviso ao dispositivo desta sessão e, ao contrário dos outros, diz se falhou. */
 export async function testarNotificacoes(idSessao: number): Promise<void> {
   const db = await bd()
@@ -189,11 +198,11 @@ export function notificarMensagem(remetente: Remetente, destinatarios: number[],
 }
 
 /** Avisa de uma chamada a tocar; `perdida` substitui esse aviso se ninguém atendeu. */
-export function notificarChamada(remetente: Remetente, para: number, tipo: 'chamada' | 'perdida'): Promise<void> {
-  return avisar(remetente, [para], tipo, `chamada-${remetente.id}`)
+export function notificarChamada(remetente: Remetente, para: number, tipo: 'chamada' | 'perdida', id?: string): Promise<void> {
+  return avisar(remetente, [para], tipo, `chamada-${remetente.id}`, id)
 }
 
-async function avisar(remetente: Remetente, destinatarios: number[], tipo: TipoAviso, etiqueta: string): Promise<void> {
+async function avisar(remetente: Remetente, destinatarios: number[], tipo: TipoAviso, etiqueta: string, chamada?: string): Promise<void> {
   try {
     const db = await bd()
     const { rows } = await db.consulta(
@@ -213,12 +222,18 @@ async function avisar(remetente: Remetente, destinatarios: number[], tipo: TipoA
       await Promise.all(
         rows.slice(i, i + EM_PARALELO).map(async (l) => {
           const endpoint = String(l.endpoint)
+          const lingua = LINGUAS.find((x) => x === l.lingua) ?? 'pt'
           const aviso: Aviso = {
             titulo,
-            corpo: TEXTOS[l.lingua as Lingua]?.[tipo] ?? TEXTOS.pt[tipo],
+            corpo: TEXTOS[lingua][tipo],
             url: `/mensagens?com=${remetente.id}`,
             etiqueta,
-            ...(tipo === 'chamada' ? { chamada: true } : {}),
+            ...(chamada
+              ? {
+                  chamada,
+                  acoes: (['recusar', 'atender'] as const).map((action) => ({ action, title: BOTOES[lingua][action] })),
+                }
+              : {}),
           }
           try {
             await enviar({ endpoint, keys: { p256dh: String(l.p256dh), auth: String(l.auth) } }, aviso, vapid)

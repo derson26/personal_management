@@ -224,3 +224,38 @@ test('na Conta ouve-se o toque das chamadas, para confirmar o som do dispositivo
   await page.getByTestId('toque-ouvir').click()
   expect(await toca(page)).toBe(false)
 })
+
+test('«Atender» no aviso atende logo a chamada certa', async ({ browser }) => {
+  const admin = await abrirPagina(browser)
+  const registo = await registarConta(admin, { email: ADMIN.email, nome: 'Admin' })
+  if (!registo.ok()) expect((await admin.request.post('/api/conta/entrar', { data: ADMIN })).ok()).toBe(true)
+  await admin.goto('/')
+  await esperarDados(admin)
+  const user = await abrirPagina(browser)
+  const email = emailUnico('atender')
+  await novaConta(user, 'Rui Costa', email)
+  const contactos = (await (await admin.request.get('/api/mensagens/contactos')).json()) as { id: number; email: string }[]
+  await admin.goto(`/mensagens?com=${contactos.find((c) => c.email === email)!.id}`)
+
+  // O que o service worker faz (não existe em desenvolvimento).
+  const pedir = (id: string) =>
+    user.evaluate(async (texto) => {
+      await (await caches.open('pm-chamada')).put('/atender', new Response(texto))
+      navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { tipo: 'pm-abrir', caminho: '/mensagens' } }))
+    }, id)
+
+  const resposta = admin.waitForResponse((r) => r.url().endsWith('/api/chamadas') && r.request().method() === 'POST')
+  await admin.getByTestId('chamada-ligar').click()
+  const { id } = (await (await resposta).json()) as { id: string }
+  await fase(user, 'a-receber')
+  // Um pedido de outra chamada não atende esta.
+  await pedir('outra')
+  await expect.poll(() => user.evaluate(async () => !!(await (await caches.open('pm-chamada')).match('/atender')))).toBe(false)
+  await fase(user, 'a-receber')
+  await pedir(id)
+  await fase(user, 'em-curso')
+  await fase(admin, 'em-curso')
+  await admin.getByTestId('chamada-desligar').click()
+  await admin.context().close()
+  await user.context().close()
+})

@@ -207,6 +207,7 @@ function aoReceber(e: EventoChamada): void {
     if ((atual.fase !== 'livre' && atual.fase !== 'terminada') || !podeLigar()) return
     comecar('a-receber', e.de, e.id)
     tocarToque('a-receber')
+    void atenderSePedido()
     return
   }
   if (e.tipo === 'estado') {
@@ -276,6 +277,21 @@ async function atender(): Promise<void> {
     if (esta !== vez) return
     void pedir(`/${id}/terminar`).catch(() => {})
     limpar(null, mensagemDeErro(e))
+  }
+}
+
+/** A pessoa tocou em «Atender» no aviso (`public/push-sw.js`): atende sem perguntar outra vez. */
+export async function atenderSePedido(): Promise<void> {
+  const { id, fase } = chamada.value
+  if (fase !== 'a-receber') return
+  try {
+    const cache = await caches.open('pm-chamada')
+    const pedido = await cache.match('/atender')
+    if (!pedido) return
+    await cache.delete('/atender')
+    if ((await pedido.text()) === id && chamada.value.id === id) await atender()
+  } catch {
+    // sem cache (ligação não segura): atende-se no ecrã da chamada
   }
 }
 
