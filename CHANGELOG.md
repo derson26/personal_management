@@ -1,3 +1,10 @@
+# [1.16.0](https://github.com/derson26/personal_management/compare/v1.15.2...v1.16.0) (2026-12-29)
+
+
+### Features
+
+* aviso de chamada toca sem parar e tem Atender e Recusar ([#183](https://github.com/derson26/personal_management/issues/183)) ([4b40c1c](https://github.com/derson26/personal_management/commit/4b40c1c5d6b1bde8e74f3ea45e8f00a36a6bc2ee))
+
 ## [1.15.2](https://github.com/derson26/personal_management/compare/v1.15.1...v1.15.2) (2026-12-28)
 
 
