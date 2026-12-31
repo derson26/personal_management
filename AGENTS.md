@@ -759,12 +759,11 @@ into `main`.
   Tabela `Lembrete_Gasto` (migração `migrarLembreteGasto`, recurso `lembretes-gasto`,
   com `inserido_por`/`inserido_em`): plano (`mes_ano` + `sigla_da_moeda`), tipo,
   subtipo, valor, descrição e `data` (obrigatória). **Não mexem em saldos** nem no
-  disponível do plano. O formulário é o do Inserir gasto **sem a conta** (qualquer
-  plano; por omissão o Ativo da moeda) com o botão **Inserir lembrete**
-  (`inserir-lembrete`). A página tem dois botões **Ver** e **Inserir**
-  (`.subnav`, `lembretes-abas`, `lembretes-aba-ver`/`lembretes-aba-inserir`) fixos por
-  baixo da barra superior ao deslizar: abre no **Ver**; o Inserir é `?inserir=1` (e
-  `?id=` ao editar) e, depois de guardar, volta ao Ver no plano do lembrete. No Ver, o
+  disponível do plano. **Não se inserem à mão**: só a
+  partir de um gasto ou rendimento (ver «Adicionar aos Lembretes»); o servidor continua a
+  aceitar `criar` nestes recursos (testes e versões antigas da app). A página abre na lista;
+  Editar (`?id=`) troca-a pelo formulário (`lembretes-form`, o do gasto **sem a conta**,
+  `guardar-lembrete`) e, depois de guardar, volta à lista no plano do lembrete. Na lista, o
   select `#lembretes-plano` e os lembretes do plano escolhido
   (`lembrete`, pela data, com «Hoje»/«Faltam N dias»/«Há N dias» e o total) com
   Editar (`?id=`) e **Excluir** (`excluir-lembrete`). O servidor valida o plano e a
@@ -773,7 +772,7 @@ into `main`.
   da mesma moeda, com a data no mês novo (`somarMeses`: mesmo dia, limitado ao fim do
   mês); os que já não servem excluem-se. Apagar o plano apaga-os (`cascata`).
   **Pago / Não Pago** (`Lembrete_Gasto.estado`, migração `migrarLembreteEstado`, por
-  omissão «Não Pago»): select `#lembrete-estado` ao inserir/editar; no cartão, à direita
+  omissão «Não Pago»): select `#lembrete-estado` ao editar; no cartão, à direita
   no rodapé do «Inserido por» (`lembrete-estado`). É só informativo (não cria gasto, não
   mexe em saldos nem nos badges) e as cópias para o plano novo começam «Não Pago».
   **Badges** (`.menu__badge`, dos planos Ativos, só se > 0; `contarLembretes`): o botão
@@ -803,7 +802,7 @@ into `main`.
 - **Lembretes de rendimentos** (`/rendimentos/lembretes`, `LembretesPlano.vue` com
   `seccao="rendimentos"`; menu Finanças › Rendimentos › **Lembrete**,
   `menu-lembrete-rendimentos`, com os badges `-badge-passados`/`-badge-por-vir`): **o
-  mesmo componente e as mesmas regras** dos de gastos (Ver/Inserir, cópia para o plano
+  mesmo componente e as mesmas regras** dos de gastos (lista e edição, cópia para o plano
   novo, filtros, PDF, badges somados no Finanças); o que muda está em `cfg`. Tabela
   `Lembrete_Rendimento` (migração `migrarLembreteRendimento`, recurso
   `lembretes-rendimento`): `tipo_de_rendimento` e, no «Por Categoria», `categoria`
@@ -812,7 +811,7 @@ into `main`.
   **Recebido / Não Recebido** (por omissão «Não Recebido», também nas cópias). Só
   informativo: não cria rendimento nem mexe em saldos. Testes `lembretes.spec.ts`,
   `pdf-lembretes.spec.ts` (unit) e `lembretes-rendimento.spec.ts` (e2e).
-- **Adicionar aos Lembretes** (automático, a par do manual): ao **inserir** um gasto ou um
+- **Adicionar aos Lembretes** (a única forma de criar lembretes): ao **inserir** um gasto ou um
   rendimento, o select Sim/Não (`CampoLembrete.vue`, `#gasto-lembrete`/`#rend-lembrete`, por
   omissão «Não»; não aparece ao editar) envia `lembrete: true` na operação `criar`, fora do
   corpo; nos cards (listas e gastos pendentes), o botão `adicionar-lembrete`
@@ -824,7 +823,9 @@ into `main`.
   por registo (`ERRO_LEMBRETE_EXISTE`): o botão fica desativado enquanto o lembrete ligado
   existir e volta a ficar ativo se for excluído. Apagar o gasto/rendimento **mantém** o
   lembrete (`ON DELETE SET NULL`); editar um não muda o outro; as cópias para o plano novo não
-  levam a ligação. Testes `lembretes-automaticos.spec.ts` (unit e e2e).
+  levam a ligação. **Sem duplicados**: se o plano já tiver um lembrete sem ligação igual (a
+  cópia do mês anterior: mesma descrição, tipo e subtipo/categoria), adicionar o registo
+  liga-o e atualiza-o (valor, data, estado) em vez de criar outro. Testes `lembretes-automaticos.spec.ts` (unit e e2e).
 - **Estado Pendente / Efetuado** (`CampoEstado.vue`, tipo `EstadoLancamento`; em Inserir
   gasto `#gasto-estado` e na transferência `#trans-estado`; por omissão «Efetuado»):
   - **Gastos** (`Gasto.estado`, migração `migrarGastoEstado`, a **primeira** a correr: os

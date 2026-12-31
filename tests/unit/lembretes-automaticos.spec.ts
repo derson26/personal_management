@@ -92,6 +92,28 @@ describe('adicionar aos lembretes', { timeout: 30_000 }, () => {
     ).rejects.toThrow('id_gasto')
   })
 
+  it('no plano novo aproveita a cópia do mês anterior em vez de duplicar', async () => {
+    await criar('rendimentos', rendimento(), { lembrete: true })
+    await criar('gastos', gasto(), { lembrete: true })
+    await plano('11-2026')
+    await criar('percentagens-plano', {
+      mes_ano: '11-2026', sigla_da_moeda: 'EUR', percentagem_necessidade: 50, percentagem_lazer: 30, percentagem_poupanca: 20,
+    })
+    const r = await criar('rendimentos', rendimento({ mes_ano: '11-2026', data: '2026-11-22', valor: 110000, descricao: ' ordenado' }), { lembrete: true })
+    const g = await criar('gastos', gasto({ mes_ano: '11-2026', data: '2026-11-04' }))
+    await adicionar('gastos', g.id_gasto)
+    expect(await ler("SELECT valor, data, estado, id_rendimento FROM Lembrete_Rendimento WHERE mes_ano = '11-2026'")).toEqual([
+      [110000, '2026-11-22', 'Recebido', r.id_rendimento],
+    ])
+    expect(await ler("SELECT data, estado, id_gasto FROM Lembrete_Gasto WHERE mes_ano = '11-2026'")).toEqual([
+      ['2026-11-04', 'Pago', g.id_gasto],
+    ])
+    // Outro gasto igual no mesmo mês, ou com outro subtipo, é um lembrete novo.
+    await criar('gastos', gasto({ mes_ano: '11-2026', data: '2026-11-05' }), { lembrete: true })
+    await criar('gastos', gasto({ mes_ano: '11-2026', data: '2026-11-06', subtipo: 'Outros' }), { lembrete: true })
+    expect(await ler("SELECT COUNT(*) FROM Lembrete_Gasto WHERE mes_ano = '11-2026'")).toEqual([[3]])
+  })
+
   it('a migração acrescenta a ligação às bases antigas (idempotente)', async () => {
     const SQL = await initSqlJs()
     const db = new SQL.Database()

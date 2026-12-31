@@ -11,7 +11,8 @@
  *   mais curto, fica o último dia) e o estado «Não Pago»/«Não Recebido» (o do
  *   mês novo ainda está por pagar ou receber). Os que já não servem excluem-se.
  * - «Adicionar aos Lembretes» (`adicionarLembreteDe`) cria o lembrete a partir de um
- *   gasto ou rendimento e fica ligado a ele; as cópias para o plano novo não.
+ *   gasto ou rendimento e fica ligado a ele; as cópias para o plano novo não, até se
+ *   adicionar o registo desse mês, que aproveita a cópia em vez de criar outra.
  */
 import { normalizarTipoRendimento } from './regras-operacoes'
 import { configRecurso, ErroRecurso, obterRecurso, type ContextoBD, type Linha } from './repositorio'
@@ -59,6 +60,9 @@ const ORIGENS_LEMBRETE = {
  * Cria o lembrete de um gasto ou rendimento, ligado a ele, com os mesmos dados. Sem
  * data no registo usa o dia 1 do mês do plano (como o extrato). O que já aconteceu
  * fica «Pago»/«Recebido»; um gasto pendente, «Não Pago». Só um lembrete por registo.
+ *
+ * Se o plano já tiver um lembrete sem ligação igual (a cópia do plano anterior: mesma
+ * descrição, tipo e subtipo/categoria), é esse que fica ligado e atualizado: não se duplica.
  */
 export function adicionarLembreteDe(ctx: ContextoBD, recurso: string, id: unknown, autor = ''): Linha {
   if (recurso !== 'gastos' && recurso !== 'rendimentos') throw new ErroRecurso('Operação inválida.')
@@ -69,22 +73,42 @@ export function adicionarLembreteDe(ctx: ContextoBD, recurso: string, id: unknow
   }
   const mesAno = String(registo.mes_ano)
   const estado = recurso === 'rendimentos' ? 'Recebido' : registo.estado === 'Pendente' ? 'Não Pago' : 'Pago'
-  ctx.executar(
-    `INSERT INTO ${tabela} (mes_ano, moeda, sigla_da_moeda, ${proprias.join(', ')}, valor, descricao, data, estado, ${chave}, inserido_por, inserido_em)
-     VALUES (?, ?, ?, ${proprias.map(() => '?').join(', ')}, ?, ?, ?, ?, ?, ?, datetime('now'))`,
-    [
-      mesAno,
-      registo.moeda,
-      registo.sigla_da_moeda,
-      ...proprias.map((coluna) => registo[coluna] ?? null),
+  const data = registo.data || `${mesAno.slice(3, 7)}-${mesAno.slice(0, 2)}-01`
+  const simples = (texto: unknown) => String(texto ?? '').trim().toLowerCase()
+  const semLigacao = ctx
+    .consultar(
+      `SELECT id_lembrete, descricao FROM ${tabela}
+        WHERE ${chave} IS NULL AND mes_ano = ? AND sigla_da_moeda = ? AND ${proprias.map((c) => `${c} IS ?`).join(' AND ')}
+        ORDER BY data, id_lembrete`,
+      [mesAno, registo.sigla_da_moeda, ...proprias.map((coluna) => registo[coluna] ?? null)],
+    )
+    .find((l) => simples(l.descricao) === simples(registo.descricao))
+  if (semLigacao) {
+    ctx.executar(`UPDATE ${tabela} SET valor = ?, data = ?, estado = ?, ${chave} = ? WHERE id_lembrete = ?`, [
       registo.valor,
-      registo.descricao,
-      registo.data || `${mesAno.slice(3, 7)}-${mesAno.slice(0, 2)}-01`,
+      data,
       estado,
       registo[chave],
-      autor || null,
-    ],
-  )
+      semLigacao.id_lembrete,
+    ])
+  } else {
+    ctx.executar(
+      `INSERT INTO ${tabela} (mes_ano, moeda, sigla_da_moeda, ${proprias.join(', ')}, valor, descricao, data, estado, ${chave}, inserido_por, inserido_em)
+       VALUES (?, ?, ?, ${proprias.map(() => '?').join(', ')}, ?, ?, ?, ?, ?, ?, datetime('now'))`,
+      [
+        mesAno,
+        registo.moeda,
+        registo.sigla_da_moeda,
+        ...proprias.map((coluna) => registo[coluna] ?? null),
+        registo.valor,
+        registo.descricao,
+        data,
+        estado,
+        registo[chave],
+        autor || null,
+      ],
+    )
+  }
   return ctx.consultar(`SELECT * FROM ${tabela} WHERE ${chave} = ?`, [registo[chave]])[0]!
 }
 
