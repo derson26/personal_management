@@ -42,14 +42,13 @@ function ehPlanoAtivo(ctx: ContextoBD, mesAno: string, sigla: string): boolean {
 }
 
 /**
- * Rendimentos: só no plano Ativo do mês, na moeda da conta. `atual` é o
- * rendimento antes de atualizar.
+ * Tipo de um rendimento (ou de um lembrete de rendimento). «Por Categoria»: a
+ * categoria é obrigatória; nos outros tipos fica sempre a NULL.
  */
-export function exigirPlanoAtivoRendimento(ctx: ContextoBD, corpo: Record<string, unknown>, atual: Linha | null) {
+export function normalizarTipoRendimento(corpo: Record<string, unknown>, atual: Linha | null) {
   if (corpo.tipo_de_rendimento !== undefined && !TIPOS_RENDIMENTO_ACEITES.has(String(corpo.tipo_de_rendimento))) {
     throw new ErroRecurso(ERRO_TIPO_RENDIMENTO)
   }
-  // «Por Categoria»: a categoria é obrigatória; nos outros tipos fica sempre a NULL.
   const tipo = corpo.tipo_de_rendimento ?? atual?.tipo_de_rendimento
   if (tipo === 'Por Categoria') {
     const categoria = corpo.categoria !== undefined ? corpo.categoria : atual?.categoria
@@ -57,6 +56,14 @@ export function exigirPlanoAtivoRendimento(ctx: ContextoBD, corpo: Record<string
   } else if (corpo.categoria != null || (atual?.categoria != null && corpo.tipo_de_rendimento !== undefined)) {
     corpo.categoria = null
   }
+}
+
+/**
+ * Rendimentos: só no plano Ativo do mês, na moeda da conta. `atual` é o
+ * rendimento antes de atualizar.
+ */
+export function exigirPlanoAtivoRendimento(ctx: ContextoBD, corpo: Record<string, unknown>, atual: Linha | null) {
+  normalizarTipoRendimento(corpo, atual)
   const mesAno = String(corpo.mes_ano ?? atual?.mes_ano ?? '')
   const sigla = siglaDaConta(ctx, corpo.id_conta ?? atual?.id_conta)
   const siglaRendimento = corpo.sigla_da_moeda ?? atual?.sigla_da_moeda

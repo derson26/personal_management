@@ -172,15 +172,19 @@ for (const largura of [320, 390, 1280]) {
       return {
         ver: seccoes.map((s) => caixa(s.querySelector('.menu__ver')!)),
         inserir: seccoes.map((s) => caixa(s.querySelector('.menu__inserir:not(.menu__ver)')!)),
-        lembrete: caixa(document.querySelector('#menu-principal [data-testid="menu-lembrete"]')!),
+        lembretes: ['menu-lembrete-rendimentos', 'menu-lembrete'].map((id) =>
+          caixa(document.querySelector(`#menu-principal [data-testid="${id}"]`)!),
+        ),
       }
     })
     // Todos os «Ver» com a mesma posição e largura; o mesmo nos «Inserir».
     expect(new Set(caixas.ver.map((c) => JSON.stringify(c))).size).toBe(1)
     expect(new Set(caixas.inserir.map((c) => JSON.stringify(c))).size).toBe(1)
-    // O «Lembrete» começa no «Ver» e acaba no «Inserir».
-    expect(caixas.lembrete.left).toBe(caixas.ver[0]!.left)
-    expect(caixas.lembrete.right).toBe(caixas.inserir[0]!.right)
+    // Os «Lembrete» (Rendimentos e Gastos) começam no «Ver» e acabam no «Inserir».
+    for (const lembrete of caixas.lembretes) {
+      expect(lembrete.left).toBe(caixas.ver[0]!.left)
+      expect(lembrete.right).toBe(caixas.inserir[0]!.right)
+    }
   })
 }
 
@@ -190,14 +194,15 @@ test('menu: um risco separa cada entrada e cada secção do Finanças', async ({
   await page.locator('.topo__botao').click()
   const menu = page.locator('#menu-principal')
   await menu.getByTestId('menu-ver-inserir').click()
-  // Entre as 6 secções do Finanças: 5 riscos (o Lembrete fica com os Gastos).
+  // Entre as 6 secções do Finanças: 5 riscos (o Lembrete fica com a sua secção).
   await expect(menu.locator('.menu__risco')).toHaveCount(5)
-  // A seguir aos Gastos, o risco vem depois da linha do Lembrete.
+  // Nos Rendimentos e nos Gastos, o risco vem depois da linha do Lembrete.
   const ordem = await page.evaluate(() =>
     [...document.querySelectorAll('[data-testid="menu-seccoes"] > *')].map((el) => el.className.split(' ')[0]),
   )
-  const gastos = ordem.indexOf('menu__seccao-extra')
-  expect(ordem[gastos + 1]).toBe('menu__risco')
+  const extras = ordem.flatMap((classe, i) => (classe === 'menu__seccao-extra' ? [i] : []))
+  expect(extras).toHaveLength(2)
+  for (const i of extras) expect(ordem[i + 1]).toBe('menu__risco')
   // Menu principal: as entradas a seguir à primeira têm o risco por cima (::before).
   const riscos = await page.evaluate(() =>
     [...document.querySelectorAll('#menu-principal > .menu__link')].map(

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { LINGUAS, type ChaveMensagem, type Lingua } from '~/i18n'
-import type { Gasto, LembreteGasto, Plano, TransferenciaPendente } from '~/types/dominio'
+import type { Gasto, Lembrete, LembreteGasto, LembreteRendimento, Plano, TransferenciaPendente } from '~/types/dominio'
 import type { NomeIcone } from '~/components/Icone.vue'
 import { contarLembretes } from '~/utils/lembretes'
 
@@ -15,7 +15,7 @@ type SeccaoDados = Seccao & { inserir?: string; lembrete?: string; pendente?: st
 const seccoes: SeccaoDados[] = [
   { rotulo: 'nav.plano', to: '/planos', inserir: '/planos/inserir', icone: 'calendario' },
   { rotulo: 'nav.contas', to: '/contas', inserir: '/contas/inserir', pendente: '/contas/pendentes', icone: 'banco' },
-  { rotulo: 'nav.rendimentos', to: '/rendimentos', inserir: '/rendimentos/inserir', icone: 'rendimento' },
+  { rotulo: 'nav.rendimentos', to: '/rendimentos', inserir: '/rendimentos/inserir', lembrete: '/rendimentos/lembretes', icone: 'rendimento' },
   { rotulo: 'nav.gastos', to: '/gastos', inserir: '/gastos/inserir', lembrete: '/gastos/lembretes', pendente: '/gastos/pendentes', icone: 'gasto' },
   { rotulo: 'nav.cambios', to: '/cambios', inserir: '/cambios/inserir', icone: 'cambio' },
   { rotulo: 'nav.desafios', to: '/desafios', icone: 'alvo' },
@@ -40,30 +40,42 @@ const comSessao = computed(() => !!conta.value)
 const nomeConta = computed(() => conta.value?.utilizador.nome || conta.value?.utilizador.email || '')
 
 /**
- * Badges do botão «Lembrete» (Finanças › Gastos): lembretes de gastos dos planos
+ * Badges dos botões «Lembrete» (Finanças › Rendimentos e Gastos): lembretes dos planos
  * Ativos (um por moeda) — a verde os que já passaram da data, a vermelho os que
  * ainda não (hoje incluído). O dia é relido ao abrir o menu (a app pode ficar aberta
  * de um dia para o outro).
  */
 const { data: lembretesGasto } = useDados<LembreteGasto>('lembretes-gasto')
+const { data: lembretesRendimento } = useDados<LembreteRendimento>('lembretes-rendimento')
 const { data: planosNav } = useDados<Plano>('planos')
 const hoje = ref(dataHoje())
-const lembretesPorEstado = computed(() => {
-  if (!comSessao.value) return { passados: 0, porVir: 0 }
+const lembretesPorSeccao = computed(() => {
   const ativos = new Set((planosNav.value ?? []).filter((p) => p.estado === 'Ativo').map((p) => p.id_plano))
-  return contarLembretes(
-    (lembretesGasto.value ?? []).filter((l) => ativos.has(`${l.mes_ano}|${l.sigla_da_moeda}`)),
-    hoje.value,
-  )
+  const contar = (lista: Lembrete[] | null) =>
+    contarLembretes(
+      comSessao.value ? (lista ?? []).filter((l) => ativos.has(`${l.mes_ano}|${l.sigla_da_moeda}`)) : [],
+      hoje.value,
+    )
+  return { '/rendimentos': contar(lembretesRendimento.value), '/gastos': contar(lembretesGasto.value) }
 })
-const numeroLembretes = computed(() => lembretesPorEstado.value.passados + lembretesPorEstado.value.porVir)
-const badgesLembrete = computed(() => {
-  const { passados, porVir } = lembretesPorEstado.value
-  return [
-    { id: 'passados', n: passados, rotulo: t('nav.lembretesPassados', { n: passados }) },
-    { id: 'por-vir', n: porVir, rotulo: t('nav.lembretesPorVir', { n: porVir }) },
-  ].filter((b) => b.n > 0)
-})
+const numeroLembretes = computed(() =>
+  Object.values(lembretesPorSeccao.value).reduce((soma, l) => soma + l.passados + l.porVir, 0),
+)
+const badgesLembrete = computed<Record<string, { id: string; n: number; rotulo: string }[]>>(() =>
+  Object.fromEntries(
+    Object.entries(lembretesPorSeccao.value).map(([seccao, { passados, porVir }]) => [
+      seccao,
+      [
+        { id: 'passados', n: passados, rotulo: t('nav.lembretesPassados', { n: passados }) },
+        { id: 'por-vir', n: porVir, rotulo: t('nav.lembretesPorVir', { n: porVir }) },
+      ].filter((b) => b.n > 0),
+    ]),
+  ),
+)
+/** `data-testid` do botão «Lembrete» de cada secção. */
+function idLembrete(seccao: SeccaoDados): string {
+  return seccao.to === '/gastos' ? 'menu-lembrete' : `menu-lembrete-${seccao.to.slice(1)}`
+}
 
 /**
  * Pendentes por secção (botão «Pendente», só visível quando há): transferências nas
@@ -300,26 +312,26 @@ function escolherLingua(nova: Lingua) {
               <span>{{ t('nav.inserir') }}</span>
             </span>
           </div>
-          <!-- Gastos: o terceiro botão, «Lembrete» (com os lembretes do plano ativo:
+          <!-- Rendimentos e Gastos: o terceiro botão, «Lembrete» (com os lembretes do plano ativo:
                passados a verde, por vir a vermelho), numa linha própria por baixo de Ver / Inserir. -->
           <div v-if="seccao.lembrete" class="menu__seccao-extra">
             <NuxtLink
               :to="seccao.lembrete"
               class="menu__inserir menu__lembrete"
               :class="{ 'menu__inserir--ativo': estaAtiva(seccao.lembrete) }"
-              :aria-label="[t('nav.lembrete'), badgesLembrete.map((b) => b.rotulo).join(' · ')].filter(Boolean).join(': ')"
-              data-testid="menu-lembrete"
+              :aria-label="[`${t('nav.lembrete')}: ${t(seccao.rotulo)}`, ...(badgesLembrete[seccao.to] ?? []).map((b) => b.rotulo)].join(' · ')"
+              :data-testid="idLembrete(seccao)"
               @click="fecharTudo"
             >
               <Icone nome="sino" />
               <span>{{ t('nav.lembrete') }}</span>
               <span
-                v-for="badge in badgesLembrete"
+                v-for="badge in badgesLembrete[seccao.to]"
                 :key="badge.id"
                 class="menu__badge"
                 :class="{ 'menu__badge--passados': badge.id === 'passados' }"
                 :title="badge.rotulo"
-                :data-testid="`menu-lembrete-badge-${badge.id}`"
+                :data-testid="`${idLembrete(seccao)}-badge-${badge.id}`"
               >{{ badge.n }}</span>
             </NuxtLink>
           </div>

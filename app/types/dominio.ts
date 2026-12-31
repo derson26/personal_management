@@ -100,25 +100,41 @@ export type TransferenciaPendente = {
   inserido_em?: string | null
 }
 
-export type EstadoLembreteGasto = 'Pago' | 'Não Pago'
-
-/** Lembrete de gasto (débito fixo, pagamento, ...): aviso com a data, por plano. */
-export type LembreteGasto = {
+/** Campos comuns dos lembretes de gastos e de rendimentos: um aviso com a data, por plano. */
+type LembreteBase = {
   id_lembrete: number
   mes_ano: string
   moeda: string
   sigla_da_moeda: string
-  tipo_de_gasto: string
-  subtipo: string
   valor: number
   descricao: string
-  /** Data do lembrete (débito/pagamento), «AAAA-MM-DD». */
+  /** Data do lembrete, «AAAA-MM-DD». */
   data: string
-  /** Falta nas fotografias guardadas antes desta coluna (= «Não Pago»). */
-  estado?: EstadoLembreteGasto
   inserido_por?: string | null
   inserido_em?: string | null
 }
+
+export type EstadoLembreteGasto = 'Pago' | 'Não Pago'
+
+/** Lembrete de gasto (débito fixo, pagamento, ...). */
+export type LembreteGasto = LembreteBase & {
+  tipo_de_gasto: string
+  subtipo: string
+  /** Falta nas fotografias guardadas antes desta coluna (= «Não Pago»). */
+  estado?: EstadoLembreteGasto
+}
+
+export type EstadoLembreteRendimento = 'Recebido' | 'Não Recebido'
+
+/** Lembrete de rendimento (salário, ...). */
+export type LembreteRendimento = LembreteBase & {
+  tipo_de_rendimento: string
+  /** Só no tipo «Por Categoria». */
+  categoria: string | null
+  estado?: EstadoLembreteRendimento
+}
+
+export type Lembrete = LembreteGasto | LembreteRendimento
 
 export type Rendimento = {
   id_rendimento: number

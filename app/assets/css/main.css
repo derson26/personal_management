@@ -222,7 +222,7 @@ code {
   pointer-events: none;
 }
 
-/* Finanças: risco entre as secções (a linha do Lembrete fica com os Gastos). */
+/* Finanças: risco entre as secções (a linha do Lembrete fica com a sua secção). */
 .menu__risco {
   grid-column: 1 / -1;
   border-top: 1px solid var(--borda);
@@ -239,7 +239,7 @@ code {
 /* Finanças: uma grelha de 3 colunas (nome | Ver | Inserir) para os botões de todas
    as secções ficarem alinhados em coluna e com a mesma largura (a do maior, em
    qualquer língua). Cada `.menu__seccao` é uma linha da grelha (`display: contents`)
-   e o «Lembrete» dos Gastos ocupa as colunas Ver + Inserir na linha de baixo. */
+   e o «Lembrete» dos Rendimentos e dos Gastos ocupa as colunas Ver + Inserir na linha de baixo. */
 .menu__submenu--seccoes {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
@@ -287,7 +287,7 @@ code {
   color: var(--texto);
 }
 
-/* Botões «Lembrete» (Gastos) e «Pendente» (Gastos e Contas, só com pendentes): cada
+/* Botões «Lembrete» (Rendimentos e Gastos) e «Pendente» (Gastos e Contas, só com pendentes): cada
    um numa linha própria, por baixo de Ver / Inserir. */
 .menu__seccao-extra {
   grid-column: 2 / -1;

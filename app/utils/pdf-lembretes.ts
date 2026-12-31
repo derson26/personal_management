@@ -1,28 +1,38 @@
 /**
- * PDF dos lembretes de gastos de um plano (`/gastos/lembretes`), em painel
+ * PDF dos lembretes de gastos ou de rendimentos de um plano (`LembretesPlano.vue`), em painel
  * (`criarPdfPainel`): indicadores (total, n.º de lembretes e o próximo) e a tabela
- * com cada lembrete (data, quando, descrição, categoria, subtipo e valor) e o total.
+ * com cada lembrete (data, quando, descrição, tipo, subtipo ou categoria e valor) e o total.
  */
-import type { LembreteGasto } from '~/types/dominio'
+import type { LembreteGasto, LembreteRendimento } from '~/types/dominio'
 import { traduzir as t } from '~/composables/useI18n'
 import { formatarData, formatarMontante } from '~/utils/formato'
-import { corDaCategoriaGasto, nomeDaCategoriaGasto } from '~/utils/painel-gastos'
+import { CORES_CATEGORIA_GASTO, corDaCategoriaGasto, nomeDaCategoriaGasto } from '~/utils/painel-gastos'
 import { criarPdfPainel, hexParaRgb, type LinhaPainel } from '~/utils/pdf-painel'
-import { ordenarLembretes, proximoLembrete, quandoLembrete } from '~/utils/lembretes'
+import {
+  categoriaDoLembrete,
+  detalheDoLembrete,
+  ordenarLembretes,
+  proximoLembrete,
+  quandoLembrete,
+  rotuloTipoLembrete,
+} from '~/utils/lembretes'
 
 export type OpcoesPdfLembretes = {
   /** «Dezembro 2026 (EUR)» */
   plano: string
   sigla: string
-  lembretes: LembreteGasto[]
   hoje?: string
-}
+} & (
+  | { seccao?: 'gastos'; lembretes: LembreteGasto[] }
+  | { seccao: 'rendimentos'; lembretes: LembreteRendimento[] }
+)
 
 export async function gerarPdfLembretes(o: OpcoesPdfLembretes): Promise<Uint8Array> {
   const m = (valor: number) => formatarMontante(valor, o.sigla)
-  const lista = ordenarLembretes(o.lembretes)
-  const painel = await criarPdfPainel(t('lembretes.titulo'), {
-    subtitulo: t('lembretes.lista', { plano: o.plano }),
+  const deRendimentos = o.seccao === 'rendimentos'
+  const lista = ordenarLembretes<LembreteGasto | LembreteRendimento>(o.lembretes)
+  const painel = await criarPdfPainel(t(deRendimentos ? 'lembretes.tituloRendimentos' : 'lembretes.titulo'), {
+    subtitulo: t(deRendimentos ? 'lembretes.listaRendimentos' : 'lembretes.lista', { plano: o.plano }),
     direita: t('lembretes.numero', { n: lista.length }),
     formatar: formatarMontante,
   })
@@ -53,11 +63,14 @@ export async function gerarPdfLembretes(o: OpcoesPdfLembretes): Promise<Uint8Arr
       formatarData(l.data),
       quandoLembrete(l.data, o.hoje).texto,
       l.descricao,
-      nomeDaCategoriaGasto(l.tipo_de_gasto),
-      l.subtipo,
+      deRendimentos ? rotuloTipoLembrete(l) : nomeDaCategoriaGasto(categoriaDoLembrete(l)),
+      detalheDoLembrete(l) || '—',
       m(l.valor),
     ],
-    marca: hexParaRgb(corDaCategoriaGasto(l.tipo_de_gasto)),
+    // Só os rendimentos «Por Categoria» têm a cor de uma categoria.
+    ...(categoriaDoLembrete(l) in CORES_CATEGORIA_GASTO
+      ? { marca: hexParaRgb(corDaCategoriaGasto(categoriaDoLembrete(l))) }
+      : {}),
   }))
   linhas.push({ celulas: [t('comum.total'), '', '', '', '', m(total)], total: true })
   painel.tabela(
@@ -67,7 +80,7 @@ export async function gerarPdfLembretes(o: OpcoesPdfLembretes): Promise<Uint8Arr
       { titulo: t('lembretes.quando'), peso: 1.2 },
       { titulo: t('comum.descricao'), peso: 2 },
       { titulo: t('comum.tipo'), peso: 1.2 },
-      { titulo: t('comum.subtipo'), peso: 1.6 },
+      { titulo: t(deRendimentos ? 'rendimentos.categoria' : 'comum.subtipo'), peso: 1.6 },
       { titulo: t('comum.valor'), peso: 1.2, direita: true },
     ],
     linhas,

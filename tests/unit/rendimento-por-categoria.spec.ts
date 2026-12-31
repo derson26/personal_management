@@ -53,8 +53,12 @@ describe('rendimento «Por Categoria»', () => {
   it('a migração alarga a CHECK e acrescenta a coluna; o servidor exige a categoria', async () => {
     const SQL = await initSqlJs()
     const db = new SQL.Database()
-    // Base de antes: sem «Por Categoria» nem a coluna `categoria`.
-    const antigo = SCHEMA_SQL.replace(", 'Por Categoria'", '').replace(
+    // Base de antes: sem «Por Categoria», a coluna `categoria` nem os lembretes de rendimentos.
+    const semLembretes = SCHEMA_SQL.replace(/CREATE TABLE IF NOT EXISTS Lembrete_Rendimento \([\s\S]*?\n\);\n/, '').replace(
+      /CREATE INDEX[^\n]*Lembrete_Rendimento[^\n]*\n/,
+      '',
+    )
+    const antigo = semLembretes.replace(", 'Por Categoria'", '').replace(
       /,\n\s*-- Só no tipo «Por Categoria»[^\n]*\n[^\n]*\n\s*categoria TEXT CHECK[^\n]*/,
       '',
     )

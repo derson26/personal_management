@@ -45,13 +45,13 @@ into `main`.
     (`.menu__submenu--seccoes`: nome | Ver | Inserir; cada `.menu__seccao` é uma linha
     com `display: contents`), por isso todos os Ver e todos os Inserir ficam na mesma
     coluna e com a mesma largura (a do maior, em qualquer língua); o Lembrete (ícone sino) dos
-    Gastos ocupa as colunas Ver + Inserir na linha de baixo. O nome de cada secção
+    Rendimentos e dos Gastos ocupa as colunas Ver + Inserir na linha de baixo. O nome de cada secção
     nunca passa por baixo dos botões (menu de 26rem a partir de 768 px; «…» se ainda
     assim não couber; testes em `menus.spec.ts` a 320/375/768/1280 px, incluindo o
     alinhamento). **Riscos**: uma linha fina separa cada entrada do menu principal e
     dos submenus Idioma/Conta (`::before` em `.menu > * + .menu__link`) e cada secção
-    do Finanças (`.menu__risco`, a toda a largura da grelha; o Lembrete fica com os
-    Gastos, antes do risco). Substitui os antigos submenus «Ver» e «Inserir».
+    do Finanças (`.menu__risco`, a toda a largura da grelha; o Lembrete fica com a
+    sua secção, antes do risco). Substitui os antigos submenus «Ver» e «Inserir».
     **Fundo escuro**: com o menu aberto, a página por trás fica quase preta
     (`.menu-escuro`, `data-testid="menu-fundo-escuro"`, fixo, z-index 29 — abaixo
     da barra superior; é irmão do `<header>` em `NavApp.vue`, não um Teleport, para
@@ -751,7 +751,8 @@ into `main`.
   análises e gastos pendentes): descrição e valor, dados, botões **ao centro**, a
   repartição (só rendimentos) e o rodapé («Creditado em»/«Inserido por»), cada secção
   separada por um traço de 2px, em todos os tamanhos de ecrã.
-- **Lembretes de gastos** (`/gastos/lembretes`, `app/pages/gastos/lembretes.vue`; menu
+- **Lembretes de gastos** (`/gastos/lembretes`, componente `LembretesPlano.vue` com
+  `seccao="gastos"`; menu
   Finanças › Gastos › **Lembrete**, `menu-lembrete`, numa linha própria por baixo
   de Ver/Inserir, `.menu__seccao-extra`): avisos de gastos fixos (débitos,
   pagamentos) com a **data do lembrete**, para o utilizador ver quando acontecem.
@@ -799,6 +800,18 @@ into `main`.
   total e o PDF seguem os filtros (o subtítulo do PDF diz «n de N lembretes»); com
   filtros aparece «n de N lembretes» (`lembretes-filtrados`) e **Limpar filtros**
   (`limpar-filtros-lembretes`); sem resultados, `lembretes-sem-resultados`.
+- **Lembretes de rendimentos** (`/rendimentos/lembretes`, `LembretesPlano.vue` com
+  `seccao="rendimentos"`; menu Finanças › Rendimentos › **Lembrete**,
+  `menu-lembrete-rendimentos`, com os badges `-badge-passados`/`-badge-por-vir`): **o
+  mesmo componente e as mesmas regras** dos de gastos (Ver/Inserir, cópia para o plano
+  novo, filtros, PDF, badges somados no Finanças); o que muda está em `cfg`. Tabela
+  `Lembrete_Rendimento` (migração `migrarLembreteRendimento`, recurso
+  `lembretes-rendimento`): `tipo_de_rendimento` e, no «Por Categoria», `categoria`
+  (`#lembrete-categoria`, obrigatória; `normalizarLembreteRendimento`, com
+  `normalizarTipoRendimento` partilhado com os rendimentos), sem subtipo; o estado é
+  **Recebido / Não Recebido** (por omissão «Não Recebido», também nas cópias). Só
+  informativo: não cria rendimento nem mexe em saldos. Testes `lembretes.spec.ts`,
+  `pdf-lembretes.spec.ts` (unit) e `lembretes-rendimento.spec.ts` (e2e).
 - **Estado Pendente / Efetuado** (`CampoEstado.vue`, tipo `EstadoLancamento`; em Inserir
   gasto `#gasto-estado` e na transferência `#trans-estado`; por omissão «Efetuado»):
   - **Gastos** (`Gasto.estado`, migração `migrarGastoEstado`, a **primeira** a correr: os

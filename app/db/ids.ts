@@ -22,6 +22,7 @@ export const TABELAS_AUTOINCREMENT = [
   'Percentagem_Plano',
   'Reforco_Plano',
   'Lembrete_Gasto',
+  'Lembrete_Rendimento',
   'Taxa_Cambio',
   'Transferencia_Pendente',
   'Conta',

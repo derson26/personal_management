@@ -1,15 +1,17 @@
 /**
- * Lembretes de gastos (`Lembrete_Gasto`, recurso `lembretes-gasto`): avisos de
- * gastos fixos (débitos, pagamentos) com a data, por plano (mês + moeda). Não
- * mexem em saldos nem no disponível do plano.
+ * Lembretes de gastos (`Lembrete_Gasto`, recurso `lembretes-gasto`) e de rendimentos
+ * (`Lembrete_Rendimento`, recurso `lembretes-rendimento`): avisos de gastos fixos
+ * (débitos, pagamentos) ou de dinheiro a receber (salário), com a data, por plano
+ * (mês + moeda). Não mexem em saldos nem no disponível do plano.
  *
  * - Ao criar/editar, o plano (mes_ano + sigla_da_moeda) tem de existir; a moeda
  *   é sempre a do plano.
  * - Ao criar um plano novo, os lembretes do plano anterior da mesma moeda são
  *   copiados para ele, com a data no mês novo (o dia mantém-se; se o mês for
- *   mais curto, fica o último dia) e o estado «Não Pago» (o do mês novo ainda
- *   está por pagar). Os que já não servem excluem-se.
+ *   mais curto, fica o último dia) e o estado «Não Pago»/«Não Recebido» (o do
+ *   mês novo ainda está por pagar ou receber). Os que já não servem excluem-se.
  */
+import { normalizarTipoRendimento } from './regras-operacoes'
 import { ErroRecurso, type ContextoBD, type Linha } from './repositorio'
 
 export const ERRO_LEMBRETE_PLANO = 'Escolhe o plano do lembrete.'
@@ -32,6 +34,18 @@ export function normalizarLembrete(ctx: ContextoBD, corpo: Record<string, unknow
   }
 }
 
+/** Lembrete de rendimento: as mesmas regras e as do tipo/categoria do rendimento. */
+export function normalizarLembreteRendimento(ctx: ContextoBD, corpo: Record<string, unknown>, atual: Linha | null): void {
+  normalizarLembrete(ctx, corpo, atual)
+  normalizarTipoRendimento(corpo, atual)
+}
+
+/** Colunas próprias de cada tabela de lembretes (as outras são comuns às duas). */
+const TABELAS_LEMBRETES = [
+  { tabela: 'Lembrete_Gasto', proprias: ['tipo_de_gasto', 'subtipo'] },
+  { tabela: 'Lembrete_Rendimento', proprias: ['tipo_de_rendimento', 'categoria'] },
+] as const
+
 /** «MM-AAAA» -> número de meses (para comparar e somar meses). */
 function meses(mesAno: string): number {
   return Number(mesAno.slice(3, 7)) * 12 + Number(mesAno.slice(0, 2)) - 1
@@ -50,8 +64,8 @@ export function somarMeses(data: string, n: number): string {
 }
 
 /**
- * Copia para o plano `idPlano` («MM-AAAA|SIGLA», acabado de criar) os lembretes do
- * plano anterior (por mês) da mesma moeda. Devolve quantos copiou.
+ * Copia para o plano `idPlano` («MM-AAAA|SIGLA», acabado de criar) os lembretes (de
+ * gastos e de rendimentos) do plano anterior (por mês) da mesma moeda. Devolve quantos copiou.
  */
 export function transferirLembretes(ctx: ContextoBD, idPlano: string, autor = ''): number {
   const [mesAno, sigla] = idPlano.split('|') as [string, string]
@@ -67,27 +81,30 @@ export function transferirLembretes(ctx: ContextoBD, idPlano: string, autor = ''
   const anterior = anteriores[0]
   if (!anterior) return 0
   const plano = ctx.consultar('SELECT moeda FROM Plano WHERE mes_ano = ? AND sigla_da_moeda = ?', [mesAno, sigla])[0]
-  const lembretes = ctx.consultar(
-    'SELECT * FROM Lembrete_Gasto WHERE mes_ano = ? AND sigla_da_moeda = ? ORDER BY data, id_lembrete',
-    [anterior, sigla],
-  )
   const diferenca = novo - meses(anterior)
-  for (const l of lembretes) {
-    ctx.executar(
-      `INSERT INTO Lembrete_Gasto (mes_ano, moeda, sigla_da_moeda, tipo_de_gasto, subtipo, valor, descricao, data, inserido_por, inserido_em)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
-      [
-        mesAno,
-        plano?.moeda ?? l.moeda,
-        sigla,
-        l.tipo_de_gasto,
-        l.subtipo,
-        l.valor,
-        l.descricao,
-        somarMeses(String(l.data), diferenca),
-        autor || l.inserido_por || null,
-      ],
+  let copiados = 0
+  for (const { tabela, proprias } of TABELAS_LEMBRETES) {
+    const lembretes = ctx.consultar(
+      `SELECT * FROM ${tabela} WHERE mes_ano = ? AND sigla_da_moeda = ? ORDER BY data, id_lembrete`,
+      [anterior, sigla],
     )
+    for (const l of lembretes) {
+      ctx.executar(
+        `INSERT INTO ${tabela} (mes_ano, moeda, sigla_da_moeda, ${proprias.join(', ')}, valor, descricao, data, inserido_por, inserido_em)
+         VALUES (?, ?, ?, ${proprias.map(() => '?').join(', ')}, ?, ?, ?, ?, datetime('now'))`,
+        [
+          mesAno,
+          plano?.moeda ?? l.moeda,
+          sigla,
+          ...proprias.map((coluna) => l[coluna] ?? null),
+          l.valor,
+          l.descricao,
+          somarMeses(String(l.data), diferenca),
+          autor || l.inserido_por || null,
+        ],
+      )
+    }
+    copiados += lembretes.length
   }
-  return lembretes.length
+  return copiados
 }

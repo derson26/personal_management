@@ -27,7 +27,7 @@ import {
 import { comRegrasDeGasto } from '../../app/db/regras-gastos'
 import { atualizarComHistoricoDeReforco } from '../../app/db/regras-plano'
 import { fotografarPoupanca } from '../../app/db/poupanca-plano'
-import { normalizarLembrete, transferirLembretes } from '../../app/db/lembretes'
+import { normalizarLembrete, normalizarLembreteRendimento, transferirLembretes } from '../../app/db/lembretes'
 import { comReservaDePendentes, ERRO_PENDENTE_SEM_SALDO, ERRO_SALDO_RESERVADO } from '../../app/db/reservas'
 import { exigirContaSemMovimentos, exigirPlanoSemMovimentos } from '../../app/db/regras-apagar'
 import {
@@ -269,7 +269,7 @@ async function gravar(idEspaco: number, atual: EmCache, idUtilizador: number): P
 }
 
 /** Recursos que guardam quem os inseriu e quando (`inserido_por`/`inserido_em`, mostrados nos cards). */
-const COM_AUTOR = new Set(['gastos', 'rendimentos', 'lembretes-gasto', 'transferencias-pendentes'])
+const COM_AUTOR = new Set(['gastos', 'rendimentos', 'lembretes-gasto', 'lembretes-rendimento', 'transferencias-pendentes'])
 
 /**
  * Só transferências que já aconteceram; a data não tem de cair no mês do plano: a
@@ -327,6 +327,7 @@ function aplicar(ctx: ContextoBD, op: Operacao, autor: string): unknown {
       if (op.recurso === 'contas') exigirMaeNaMesmaMoeda(ctx, corpo, null)
       if (op.recurso === 'posicoes-investimento') normalizarMoedaPosicao(ctx, corpo, null)
       if (op.recurso === 'lembretes-gasto') normalizarLembrete(ctx, corpo, null)
+      if (op.recurso === 'lembretes-rendimento') normalizarLembreteRendimento(ctx, corpo, null)
       if (op.recurso === 'transferencias-pendentes') normalizarTransferenciaPendente(ctx, corpo, null)
       if (op.recurso === 'movimentos' && movimentoPrecisaDePlano(corpo.tipo_operacao)) {
         exigirPlanoAtivo(ctx, corpo.id_conta)
@@ -336,7 +337,7 @@ function aplicar(ctx: ContextoBD, op: Operacao, autor: string): unknown {
         return ctx.transacao(() => {
           const idPlano = String(criar().linha.id_plano)
           fotografarPoupanca(ctx, idPlano)
-          // Os lembretes de gastos do plano anterior (mesma moeda) passam para o novo.
+          // Os lembretes (gastos e rendimentos) do plano anterior (mesma moeda) passam para o novo.
           transferirLembretes(ctx, idPlano, autor)
           return { linha: obterRecurso(ctx, config, idPlano) }
         })
@@ -355,6 +356,9 @@ function aplicar(ctx: ContextoBD, op: Operacao, autor: string): unknown {
       if (op.recurso === 'rendimentos') exigirPlanoAtivoRendimento(ctx, corpo, obterRecurso(ctx, config, chave))
       if (op.recurso === 'contas') exigirMaeNaMesmaMoeda(ctx, corpo, obterRecurso(ctx, config, chave))
       if (op.recurso === 'lembretes-gasto') normalizarLembrete(ctx, corpo, obterRecurso(ctx, config, chave))
+      if (op.recurso === 'lembretes-rendimento') {
+        normalizarLembreteRendimento(ctx, corpo, obterRecurso(ctx, config, chave))
+      }
       if (op.recurso === 'transferencias-pendentes') {
         normalizarTransferenciaPendente(ctx, corpo, obterRecurso(ctx, config, chave))
       }
@@ -409,6 +413,7 @@ function aplicar(ctx: ContextoBD, op: Operacao, autor: string): unknown {
         ctx.executar('DELETE FROM Percentagem_Plano')
         ctx.executar('DELETE FROM Reforco_Plano')
         ctx.executar('DELETE FROM Lembrete_Gasto')
+        ctx.executar('DELETE FROM Lembrete_Rendimento')
         ctx.executar('DELETE FROM Plano')
         if (op.zerar) {
           ctx.executar('DELETE FROM Movimento')
