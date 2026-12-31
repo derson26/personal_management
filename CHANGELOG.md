@@ -1,3 +1,10 @@
+# [1.18.0](https://github.com/derson26/personal_management/compare/v1.17.0...v1.18.0) (2026-12-31)
+
+
+### Features
+
+* lembretes de rendimentos ([#185](https://github.com/derson26/personal_management/issues/185)) ([82eb1cf](https://github.com/derson26/personal_management/commit/82eb1cf3ad524e79171867d2c15e6d2061b0ea15))
+
 # [1.17.0](https://github.com/derson26/personal_management/compare/v1.16.0...v1.17.0) (2026-12-29)
 
 
