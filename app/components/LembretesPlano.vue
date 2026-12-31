@@ -16,12 +16,11 @@ import { gerarPdfLembretes } from '~/utils/pdf-lembretes'
 /**
  * Lembretes de gastos (`/gastos/lembretes`) e de rendimentos (`/rendimentos/lembretes`;
  * menu Finanças › Gastos ou Rendimentos › Lembrete): avisos de gastos fixos (débitos,
- * pagamentos) ou de dinheiro a receber (salário) com a data, por plano. O formulário é
- * como o de Inserir gasto/rendimento, sem a conta, e a data é a do lembrete. Dois botões fixos por baixo da barra
- * superior: **Ver** (por omissão: os lembretes do plano escolhido, com Editar e
- * Excluir) e **Inserir** (`?inserir=1`, ou `?id=` ao editar). Não mexem em saldos. Ao criar um plano novo, o
- * servidor copia para ele os lembretes do plano anterior da mesma moeda
- * (`app/db/lembretes.ts`).
+ * pagamentos) ou de dinheiro a receber (salário) com a data, por plano. A página lista os
+ * lembretes do plano escolhido, com Editar (`?id=`, abre o formulário) e Excluir. Não se
+ * inserem aqui: adicionam-se a partir do gasto ou rendimento (`useAdicionarLembrete` e
+ * `CampoLembrete`). Não mexem em saldos. Ao criar um plano novo, o servidor copia para ele
+ * os lembretes do plano anterior da mesma moeda (`app/db/lembretes.ts`).
  */
 const props = defineProps<{ seccao: 'gastos' | 'rendimentos' }>()
 
@@ -73,8 +72,6 @@ const aProcessar = ref(false)
 
 const id = computed(() => (route.query.id ? Number(route.query.id) : null))
 const emEdicao = computed(() => id.value !== null)
-/** O formulário está aberto (Inserir/Editar); senão, a lista (Ver). */
-const aInserir = computed(() => emEdicao.value || !!route.query.inserir)
 
 const form = reactive({
   /** «MM-AAAA|SIGLA» */
@@ -93,7 +90,7 @@ const form = reactive({
 const { sigla: siglaAtiva } = useMoedaAtiva()
 
 const semPlano = computed(() => !!planos.value && !planos.value.length)
-/** Plano da lista (Ver); o do formulário é o `form.plano`. */
+/** Plano da lista; o do formulário é o `form.plano`. */
 const planoLista = ref('')
 const planoEscolhido = computed(() => (planos.value ?? []).find((p) => p.id_plano === planoLista.value) ?? null)
 
@@ -105,22 +102,12 @@ watch(
     const todos = planos.value ?? []
     const ativos = todos.filter((p) => p.estado === 'Ativo')
     planoLista.value = (ativos.find((p) => p.sigla_da_moeda === siglaAtiva.value) ?? ativos[0] ?? todos[0])?.id_plano ?? ''
-    if (!form.plano) form.plano = planoLista.value
   },
   { immediate: true },
 )
 
-// Ao trocar entre Ver e Inserir: volta ao topo e o formulário novo começa no plano da lista.
-watch(aInserir, (inserir) => {
-  if (inserir && !emEdicao.value) form.plano = planoLista.value
-  window.scrollTo({ top: 0 })
-}, { flush: 'post' })
-// Ao sair da edição, o formulário fica limpo (senão «Inserir» duplicava o lembrete).
-watch(id, (novo) => {
-  if (novo !== null) return
-  limpar()
-  form.plano = planoLista.value
-})
+// Ao abrir ou fechar a edição, volta ao topo.
+watch(emEdicao, () => window.scrollTo({ top: 0 }), { flush: 'post' })
 
 /** Preenche o formulário ao editar (?id=). */
 const lembreteEmEdicao = computed(() => (lista.value ?? []).find((l) => l.id_lembrete === id.value) ?? null)
@@ -202,13 +189,6 @@ const nomePdf = computed(() => {
   return p ? `${cfg.pdf}-${p.mes_ano}-${p.sigla_da_moeda}.pdf` : `${cfg.pdf}.pdf`
 })
 
-function limpar() {
-  form.valor = 0
-  form.descricao = ''
-  form.data = ''
-  form.estado = cfg.porFazer.valor
-}
-
 function limparMensagens() {
   erro.value = ''
   sucesso.value = ''
@@ -222,6 +202,7 @@ async function cancelarEdicao() {
 async function guardar() {
   erro.value = ''
   sucesso.value = ''
+  if (id.value === null) return
   const plano = (planos.value ?? []).find((p) => p.id_plano === form.plano)
   if (!plano) {
     erro.value = t('erros.lembretePlano')
@@ -253,15 +234,9 @@ async function guardar() {
   }
   aProcessar.value = true
   try {
-    if (id.value !== null) {
-      await lembretes.atualizar(id.value, corpo)
-      sucesso.value = t('lembretes.atualizado')
-    } else {
-      await lembretes.criar(corpo)
-      sucesso.value = t('lembretes.inserido', { descricao: corpo.descricao })
-    }
-    limpar()
-    // Abre o Ver no plano do lembrete, sem filtros que o pudessem esconder.
+    await lembretes.atualizar(id.value, corpo)
+    sucesso.value = t('lembretes.atualizado')
+    // Volta à lista no plano do lembrete, sem filtros que o pudessem esconder.
     planoLista.value = plano.id_plano
     limparFiltros()
     await refresh()
@@ -288,31 +263,8 @@ async function excluir(lembrete: Lembrete) {
 </script>
 
 <template>
-  <nav class="subnav" :aria-label="t(cfg.titulo)" data-testid="lembretes-abas">
-    <NuxtLink
-      :to="caminho"
-      class="subnav__item"
-      :class="{ 'subnav__item--ativo': !aInserir }"
-      :aria-current="!aInserir ? 'page' : undefined"
-      data-testid="lembretes-aba-ver"
-      @click="limparMensagens"
-    >
-      <Icone nome="olho" /> {{ t('nav.ver') }}
-    </NuxtLink>
-    <NuxtLink
-      :to="`${caminho}?inserir=1`"
-      class="subnav__item"
-      :class="{ 'subnav__item--ativo': aInserir }"
-      :aria-current="aInserir ? 'page' : undefined"
-      data-testid="lembretes-aba-inserir"
-      @click="limparMensagens"
-    >
-      <Icone nome="mais" /> {{ t('nav.inserir') }}
-    </NuxtLink>
-  </nav>
-
-  <section v-if="aInserir" class="cartao" data-testid="lembretes-form">
-    <h2>{{ emEdicao ? t('lembretes.editar') : t('lembretes.novo') }}</h2>
+  <section v-if="emEdicao" class="cartao" data-testid="lembretes-form">
+    <h2>{{ t('lembretes.editar') }}</h2>
     <p class="fraco">{{ t(cfg.descricao) }}</p>
 
     <Avisos :erro="erro" :sucesso="sucesso" />
@@ -394,12 +346,12 @@ async function excluir(lembrete: Lembrete) {
         <button
           class="btn btn--primario"
           type="submit"
-          data-testid="inserir-lembrete"
+          data-testid="guardar-lembrete"
           :disabled="aProcessar || semPlano"
         >
-          {{ aProcessar ? t('comum.aGuardar') : emEdicao ? t('comum.guardarAlteracoes') : t('lembretes.inserir') }}
+          {{ aProcessar ? t('comum.aGuardar') : t('comum.guardarAlteracoes') }}
         </button>
-        <button v-if="emEdicao" class="btn" type="button" @click="cancelarEdicao">
+        <button class="btn" type="button" @click="cancelarEdicao">
           {{ t('lembretes.cancelarEdicao') }}
         </button>
         <NuxtLink class="btn" :to="`/${seccao}`">{{ t(cfg.verSeccao) }}</NuxtLink>
@@ -534,7 +486,10 @@ async function excluir(lembrete: Lembrete) {
     </ul>
 
     <p v-else-if="doPlano.length" class="vazio" data-testid="lembretes-sem-resultados">{{ t('lembretes.semResultados') }}</p>
-    <p v-else class="vazio" data-testid="lembretes-vazio">{{ t('lembretes.semLembretes') }}</p>
+    <p v-else class="vazio" data-testid="lembretes-vazio">
+      {{ t('lembretes.semLembretes') }}
+      <NuxtLink :to="`/${seccao}`">{{ t(cfg.verSeccao) }}</NuxtLink>
+    </p>
   </section>
 </template>
 

@@ -1,6 +1,6 @@
 import { expect, test, textoDoPdf } from './ajudantes'
 
-test('lembretes de rendimentos: inserir, badges, PDF, plano novo e excluir', async ({ page }) => {
+test('lembretes de rendimentos: editar, badges, PDF, plano novo e excluir', async ({ page }) => {
   await page.goto('/')
   await page.waitForLoadState('networkidle')
   await page.evaluate(async () => {
@@ -20,23 +20,18 @@ test('lembretes de rendimentos: inserir, badges, PDF, plano novo e excluir', asy
   await expect(page).toHaveURL(/\/rendimentos\/lembretes$/)
   await expect(page.getByTestId('lembretes-vazio')).toBeVisible()
 
-  // Formulário do rendimento, sem conta nem subtipo; a categoria só no «Por Categoria».
-  await page.getByTestId('lembretes-aba-inserir').click()
-  await expect(page.locator('#lembrete-plano')).toHaveValue('11-2026|EUR')
-  await expect(page.locator('#lembrete-subtipo, #lembrete-conta, #lembrete-categoria')).toHaveCount(0)
-  await page.locator('#lembrete-data').fill('2020-11-30')
-  await page.locator('#lembrete-valor').fill('1500')
-  await page.locator('#lembrete-descricao').fill('Ordenado')
-  await page.getByTestId('inserir-lembrete').click()
-  await expect(page).toHaveURL(/\/rendimentos\/lembretes$/)
-
-  await page.getByTestId('lembretes-aba-inserir').click()
-  await page.locator('#lembrete-data').fill('2099-11-10')
-  await page.locator('#lembrete-tipo').selectOption('Por Categoria')
-  await page.locator('#lembrete-categoria').selectOption('Lazer')
-  await page.locator('#lembrete-valor').fill('100')
-  await page.locator('#lembrete-descricao').fill('Prenda')
-  await page.getByTestId('inserir-lembrete').click()
+  await page.evaluate(async () => {
+    await window.__db!.criar('lembretes-rendimento', {
+      mes_ano: '11-2026', moeda: 'Euro', sigla_da_moeda: 'EUR', tipo_de_rendimento: 'Salario',
+      valor: 150000, descricao: 'Ordenado', data: '2020-11-30',
+    })
+  })
+  await page.evaluate(async () => {
+    await window.__db!.criar('lembretes-rendimento', {
+      mes_ano: '11-2026', moeda: 'Euro', sigla_da_moeda: 'EUR', tipo_de_rendimento: 'Por Categoria', categoria: 'Lazer',
+      valor: 10000, descricao: 'Prenda', data: '2099-11-10',
+    })
+  })
 
   const item = page.getByTestId('lembrete')
   await expect(item).toHaveCount(2)
@@ -49,8 +44,10 @@ test('lembretes de rendimentos: inserir, badges, PDF, plano novo e excluir', asy
   await expect(item.first().getByTestId('lembrete-estado')).toHaveText('Não Recebido')
   await item.first().getByTestId('editar-lembrete').click()
   await expect(page.locator('#lembrete-valor')).toHaveValue(/1.?500/)
+  // Formulário do rendimento, sem conta nem subtipo; a categoria só no «Por Categoria».
+  await expect(page.locator('#lembrete-subtipo, #lembrete-conta, #lembrete-categoria')).toHaveCount(0)
   await page.locator('#lembrete-estado').selectOption('Recebido')
-  await page.getByTestId('inserir-lembrete').click()
+  await page.getByTestId('guardar-lembrete').click()
   await expect(item.first().getByTestId('lembrete-estado')).toHaveText('Recebido')
 
   const lista = page.getByTestId('lembretes-lista')

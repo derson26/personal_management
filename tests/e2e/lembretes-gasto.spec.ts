@@ -1,6 +1,6 @@
 import { expect, test, textoDoPdf } from './ajudantes'
 
-test('lembretes de gastos: inserir, badge no menu, passam para o plano novo e excluem-se', async ({ page }) => {
+test('lembretes de gastos: editar, badge no menu, passam para o plano novo e excluem-se', async ({ page }) => {
   await page.goto('/')
   await page.waitForLoadState('networkidle')
   await page.evaluate(async () => {
@@ -15,18 +15,18 @@ test('lembretes de gastos: inserir, badge no menu, passam para o plano novo e ex
   await menu.getByTestId('menu-lembrete').click()
   await expect(page).toHaveURL(/\/gastos\/lembretes$/)
 
-  // Abre no Ver; o formulário está no Inserir.
+  // Sem inserção manual: só a lista, com o atalho para os gastos.
+  await expect(page.getByTestId('lembretes-vazio')).toContainText('Adicionar aos Lembretes')
+  await expect(page.getByTestId('lembretes-vazio').getByRole('link')).toHaveAttribute('href', '/gastos')
+  await page.goto('/gastos/lembretes?inserir=1')
   await expect(page.getByTestId('lembretes-vazio')).toBeVisible()
   await expect(page.getByTestId('lembretes-form')).toHaveCount(0)
-  await page.getByTestId('lembretes-aba-inserir').click()
-
-  // O formulário é o do gasto, sem a conta; a data é a do lembrete.
-  await expect(page.locator('#lembrete-plano')).toHaveValue('11-2026|EUR')
-  await expect(page.locator('#gasto-conta, #lembrete-conta')).toHaveCount(0)
-  await page.locator('#lembrete-data').fill('2026-11-08')
-  await page.locator('#lembrete-valor').fill('650')
-  await page.locator('#lembrete-descricao').fill('Renda da casa')
-  await page.getByTestId('inserir-lembrete').click()
+  await page.evaluate(async () => {
+    await window.__db!.criar('lembretes-gasto', {
+      mes_ano: '11-2026', moeda: 'Euro', sigla_da_moeda: 'EUR', tipo_de_gasto: 'Necessidade', subtipo: 'Habitação',
+      valor: 65000, descricao: 'Renda da casa', data: '2026-11-08',
+    })
+  })
 
   const item = page.getByTestId('lembrete')
   await expect(item).toHaveCount(1)
@@ -41,7 +41,7 @@ test('lembretes de gastos: inserir, badge no menu, passam para o plano novo e ex
   await page.getByTestId('editar-lembrete').click()
   await expect(page.locator('#lembrete-estado')).toHaveValue('Não Pago')
   await page.locator('#lembrete-estado').selectOption('Pago')
-  await page.getByTestId('inserir-lembrete').click()
+  await page.getByTestId('guardar-lembrete').click()
   await expect(estado).toHaveText('Pago')
   await expect(item.getByTestId('lembrete-rodape')).toContainText('Inserido por:')
   const caixaItem = (await item.boundingBox())!
@@ -49,9 +49,7 @@ test('lembretes de gastos: inserir, badge no menu, passam para o plano novo e ex
   expect(caixaItem.x + caixaItem.width - caixaEstado.x - caixaEstado.width).toBeLessThan(16)
   await page.getByTestId('editar-lembrete').click()
   await expect(page.locator('#lembrete-estado')).toHaveValue('Pago')
-  await page.getByTestId('lembretes-aba-inserir').click()
-  await expect(page.locator('#lembrete-estado')).toHaveValue('Não Pago')
-  await page.getByTestId('lembretes-aba-ver').click()
+  await page.getByRole('button', { name: 'Cancelar edição' }).click()
 
   // PDF dos lembretes do plano: Descarregar, Imprimir e Enviar por email.
   const lista = page.getByTestId('lembretes-lista')
@@ -64,13 +62,12 @@ test('lembretes de gastos: inserir, badge no menu, passam para o plano novo e ex
   }
 
   // Filtros: pesquisa, tipo, subtipo e quando; a lista e o total seguem-nos.
-  await page.getByTestId('lembretes-aba-inserir').click()
-  await page.locator('#lembrete-data').fill('2026-11-20')
-  await page.locator('#lembrete-tipo').selectOption('Lazer')
-  await page.locator('#lembrete-subtipo').selectOption('Comunicação e Subscrição')
-  await page.locator('#lembrete-valor').fill('35')
-  await page.locator('#lembrete-descricao').fill('Ginásio')
-  await page.getByTestId('inserir-lembrete').click()
+  await page.evaluate(async () => {
+    await window.__db!.criar('lembretes-gasto', {
+      mes_ano: '11-2026', moeda: 'Euro', sigla_da_moeda: 'EUR', tipo_de_gasto: 'Lazer', subtipo: 'Comunicação e Subscrição',
+      valor: 3500, descricao: 'Ginásio', data: '2026-11-20',
+    })
+  })
   await expect(item).toHaveCount(2)
   await expect(page.getByTestId('lembretes-filtros')).toBeVisible()
   await page.locator('#filtro-lembrete-pesquisa').fill('ginasio')
@@ -116,7 +113,7 @@ test('lembretes de gastos: inserir, badge no menu, passam para o plano novo e ex
   await expect(menu.getByTestId('menu-financas-badge')).toHaveCount(0)
 })
 
-test('lembretes: badges por data, Ver/Inserir fixos ao deslizar e editar', async ({ page }) => {
+test('lembretes: badges por data, cartão e editar', async ({ page }) => {
   await page.goto('/')
   await page.waitForLoadState('networkidle')
   await page.evaluate(async () => {
@@ -140,9 +137,6 @@ test('lembretes: badges por data, Ver/Inserir fixos ao deslizar e editar', async
   await expect(porVir).toHaveCSS('background-color', 'rgb(239, 68, 68)')
   await menu.getByTestId('menu-lembrete').click()
 
-  // Ver ativo por omissão; os botões ficam fixos por baixo da barra superior.
-  const abas = page.getByTestId('lembretes-abas')
-  await expect(page.getByTestId('lembretes-aba-ver')).toHaveAttribute('aria-current', 'page')
   await expect(page.getByTestId('lembrete')).toHaveCount(7)
 
   // O valor, o Excluir e o Pago/Não Pago acabam na mesma linha, à direita do cartão.
@@ -170,25 +164,18 @@ test('lembretes: badges por data, Ver/Inserir fixos ao deslizar e editar', async
 
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200)
-  await expect(abas).toBeInViewport({ ratio: 1 })
-  const topo = (await page.locator('.topo').boundingBox())!
-  const caixa = (await abas.boundingBox())!
-  expect(caixa.y).toBeGreaterThanOrEqual(topo.y + topo.height)
-  expect(caixa.y).toBeLessThan(topo.y + topo.height + 20)
-
-  // Editar abre o formulário no topo; sair para o Inserir limpa-o.
+  // Editar abre o formulário no topo; Cancelar volta à lista.
   await page.getByTestId('editar-lembrete').last().click()
   await expect(page.locator('#lembrete-descricao')).toHaveValue('Futuro 4')
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
-  await page.getByTestId('lembretes-aba-inserir').click()
-  await expect(page.locator('#lembrete-descricao')).toHaveValue('')
-  await page.getByTestId('lembretes-aba-ver').click()
+  await page.getByRole('button', { name: 'Cancelar edição' }).click()
+  await expect(page.getByTestId('lembrete')).toHaveCount(7)
 
-  // Guardar a edição volta ao Ver com a mensagem.
+  // Guardar a edição volta à lista com a mensagem.
   await page.getByTestId('editar-lembrete').first().click()
   await expect(page.locator('#lembrete-descricao')).toHaveValue('Antigo 0')
   await page.locator('#lembrete-descricao').fill('Renda')
-  await page.getByTestId('inserir-lembrete').click()
+  await page.getByTestId('guardar-lembrete').click()
   await expect(page.getByTestId('lembretes-lista')).toContainText('Lembrete atualizado.')
   await expect(page.getByTestId('lembrete').first()).toContainText('Renda')
   await expect(page.getByTestId('lembrete')).toHaveCount(7)
