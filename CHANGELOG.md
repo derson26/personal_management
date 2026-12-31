@@ -1,3 +1,10 @@
+# [1.20.0](https://github.com/derson26/personal_management/compare/v1.19.0...v1.20.0) (2026-12-31)
+
+
+### Features
+
+* adicionar gastos e rendimentos aos lembretes ([#187](https://github.com/derson26/personal_management/issues/187)) ([bfcdc20](https://github.com/derson26/personal_management/commit/bfcdc20fb337e14fe058dedec45a794414b71f11))
+
 # [1.19.0](https://github.com/derson26/personal_management/compare/v1.18.0...v1.19.0) (2026-12-31)
 
 
