@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PDFDocument } from 'pdf-lib'
-import type { LembreteGasto } from '../../app/types/dominio'
+import type { LembreteGasto, LembreteRendimento } from '../../app/types/dominio'
 import { contarLembretes, diasAte, filtrarLembretes, ordenarLembretes, proximoLembrete, quandoLembrete, temFiltrosLembretes } from '../../app/utils/lembretes'
 import { gerarPdfLembretes } from '../../app/utils/pdf-lembretes'
 
@@ -80,5 +80,22 @@ describe('lembretes: datas e PDF', () => {
     expect(doc.getTitle()).toBe('Lembretes de gastos')
     const vazio = await gerarPdfLembretes({ plano: 'Dezembro 2026 (EUR)', sigla: 'EUR', lembretes: [] })
     expect((await PDFDocument.load(vazio)).getPageCount()).toBe(1)
+  })
+
+  it('rendimentos: filtra pelo tipo e pela categoria e gera o PDF', async () => {
+    const base = { mes_ano: '12-2026', moeda: 'Euro', sigla_da_moeda: 'EUR', valor: 150000, data: '2026-12-30' }
+    const lista: LembreteRendimento[] = [
+      { ...base, id_lembrete: 1, tipo_de_rendimento: 'Salario', categoria: null, descricao: 'Empresa' },
+      { ...base, id_lembrete: 2, tipo_de_rendimento: 'Por Categoria', categoria: 'Lazer', descricao: 'Prenda', data: '2026-12-01' },
+    ]
+    const ids = (f: Parameters<typeof filtrarLembretes>[1]) => filtrarLembretes(lista, f, hoje).map((l) => l.id_lembrete)
+    expect(ids({ tipo: 'Salario' })).toEqual([1])
+    expect(ids({ pesquisa: 'salário' })).toEqual([1])
+    expect(ids({ pesquisa: 'lazer' })).toEqual([2])
+    expect(ids({ quando: 'passados' })).toEqual([2])
+    const doc = await PDFDocument.load(
+      await gerarPdfLembretes({ seccao: 'rendimentos', plano: 'Dezembro 2026 (EUR)', sigla: 'EUR', lembretes: lista, hoje }),
+    )
+    expect(doc.getTitle()).toBe('Lembretes de rendimentos')
   })
 })

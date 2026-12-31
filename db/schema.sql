@@ -156,6 +156,25 @@ CREATE TABLE IF NOT EXISTS Lembrete_Gasto (
   estado TEXT NOT NULL DEFAULT 'Não Pago' CHECK (estado IN ('Pago', 'Não Pago'))
 );
 
+-- Lembretes de rendimentos (ex.: salário): como os de gastos, com a data em que se
+-- espera receber.
+CREATE TABLE IF NOT EXISTS Lembrete_Rendimento (
+  id_lembrete INTEGER PRIMARY KEY AUTOINCREMENT,
+  mes_ano TEXT NOT NULL,
+  moeda TEXT NOT NULL,
+  sigla_da_moeda TEXT NOT NULL,
+  tipo_de_rendimento TEXT NOT NULL CHECK (tipo_de_rendimento IN ('Salario', 'Por Categoria', 'Outros Rendimentos')),
+  -- Só no tipo «Por Categoria».
+  categoria TEXT CHECK (categoria IS NULL OR categoria IN ('Necessidade', 'Lazer', 'Poupanca')),
+  valor INTEGER NOT NULL CHECK (valor > 0),
+  descricao TEXT NOT NULL,
+  data TEXT NOT NULL CHECK (data GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  inserido_por TEXT,
+  inserido_em TEXT,
+  -- Só informativo (não cria rendimento nem mexe em saldos).
+  estado TEXT NOT NULL DEFAULT 'Não Recebido' CHECK (estado IN ('Recebido', 'Não Recebido'))
+);
+
 CREATE TABLE IF NOT EXISTS Rendimento (
   id_rendimento INTEGER PRIMARY KEY AUTOINCREMENT,
   mes_ano TEXT NOT NULL,
@@ -292,6 +311,7 @@ CREATE TABLE IF NOT EXISTS Evento (
 CREATE INDEX IF NOT EXISTS idx_percentagem_plano_mes_ano ON Percentagem_Plano(mes_ano);
 CREATE INDEX IF NOT EXISTS idx_gasto_mes_ano ON Gasto(mes_ano);
 CREATE INDEX IF NOT EXISTS idx_lembrete_gasto_plano ON Lembrete_Gasto(mes_ano, sigla_da_moeda);
+CREATE INDEX IF NOT EXISTS idx_lembrete_rendimento_plano ON Lembrete_Rendimento(mes_ano, sigla_da_moeda);
 CREATE INDEX IF NOT EXISTS idx_gasto_id_conta ON Gasto(id_conta);
 CREATE INDEX IF NOT EXISTS idx_rendimento_mes_ano ON Rendimento(mes_ano);
 CREATE INDEX IF NOT EXISTS idx_rendimento_id_conta ON Rendimento(id_conta);
