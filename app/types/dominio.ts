@@ -221,6 +221,8 @@ export type PosicaoInvestimento = {
   sigla_da_moeda: string | null
   /** Taxa de câmbio manual: 1 unidade da moeda do ativo = `taxa_cambio` da moeda da conta. */
   taxa_cambio: number | null
+  /** Última atualização (UTC), gravada pelo servidor; NULL nas antigas ainda não editadas. */
+  atualizado_em?: string | null
 }
 
 export type Movimento = {

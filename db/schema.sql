@@ -248,7 +248,9 @@ CREATE TABLE IF NOT EXISTS Posicao_Investimento (
   -- País do ativo e bolsa de negociação (nome e código, ex.: NASDAQ / XNAS); opcionais.
   pais TEXT,
   bolsa_nome TEXT,
-  bolsa_codigo TEXT
+  bolsa_codigo TEXT,
+  -- Última atualização (UTC): gravada pelo servidor ao registar e ao editar a ação.
+  atualizado_em TEXT
 );
 
 -- Extrato de movimentos bancários de uma Conta (livro-razão).

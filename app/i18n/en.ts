@@ -380,6 +380,7 @@ export const en: Record<ChaveMensagem, string> = {
   'contas.precoMedio': 'Average price',
   'contas.precoMedioMoeda': 'Average price ({sigla})',
   'contas.precoUltimo': 'Last price',
+  'contas.ultimaAtualizacao': 'Last updated',
   'contas.precoUltimoMoeda': 'Last price ({sigla})',
   'contas.variacaoPreco': 'Price change',
   'contas.variacaoPrecoMoeda': 'Price change ({sigla})',

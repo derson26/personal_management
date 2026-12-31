@@ -388,6 +388,7 @@ export const de: Record<ChaveMensagem, string> = {
   'contas.precoMedio': 'Durchschnittspreis',
   'contas.precoMedioMoeda': 'Durchschnittspreis ({sigla})',
   'contas.precoUltimo': 'Letzter Preis',
+  'contas.ultimaAtualizacao': 'Letzte Aktualisierung',
   'contas.precoUltimoMoeda': 'Letzter Preis ({sigla})',
   'contas.variacaoPreco': 'Preisänderung',
   'contas.variacaoPrecoMoeda': 'Preisänderung ({sigla})',

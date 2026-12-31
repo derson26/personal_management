@@ -111,6 +111,20 @@ export function normalizarMoedaPosicao(ctx: ContextoBD, corpo: Record<string, un
   registarCambioSeNaoExistir(ctx, sigla, siglaConta, taxa)
 }
 
+/**
+ * Grava a data/hora (UTC) da última atualização de uma ação, ao registar e em cada
+ * edição. Não é uma coluna escrevível: quem a define é sempre o servidor.
+ */
+export function marcarAtualizacaoPosicao(ctx: ContextoBD, linha: Linha): Linha {
+  ctx.executar("UPDATE Posicao_Investimento SET atualizado_em = datetime('now') WHERE id_posicao = ?", [
+    linha.id_posicao as number,
+  ])
+  const [gravada] = ctx.consultar('SELECT atualizado_em FROM Posicao_Investimento WHERE id_posicao = ?', [
+    linha.id_posicao as number,
+  ])
+  return { ...linha, atualizado_em: gravada?.atualizado_em ?? null }
+}
+
 /** Depósitos (e acertos do formulário de depósito) não precisam de plano. */
 export function movimentoPrecisaDePlano(tipoOperacao: unknown): boolean {
   return tipoOperacao !== 'Depósito' && tipoOperacao !== 'Acerto'

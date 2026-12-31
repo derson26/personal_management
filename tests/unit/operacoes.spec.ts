@@ -566,6 +566,7 @@ describe('transferir ações entre contas de investimento', () => {
     const destino = criarConta({ tipo_de_conta: 'Investimento', iban_id: 'PT52', nome: 'Outra corretora' })
     const apple = posicao(origem.id_conta, 'Apple', 10)
     const msft = posicao(origem.id_conta, 'Microsoft', 4)
+    ctx.executar("UPDATE Posicao_Investimento SET atualizado_em = '2026-01-12 10:00:00'")
 
     const r = transferirAcoes(ctx, {
       id_conta_destino: destino.id_conta,
@@ -592,6 +593,10 @@ describe('transferir ações entre contas de investimento', () => {
     ).toEqual([
       { preco_medio: 15000, preco_venda_hoje: 18000, preco_ultimo: 17000, estrategia: 'Acumular', capitalizacao: 'Large Cap', pais: 'Estados Unidos', bolsa_nome: 'NASDAQ', bolsa_codigo: 'XNAS' },
       { preco_medio: 15000, preco_venda_hoje: 18000, preco_ultimo: 17000, estrategia: 'Acumular', capitalizacao: 'Large Cap', pais: 'Estados Unidos', bolsa_nome: 'NASDAQ', bolsa_codigo: 'XNAS' },
+    ])
+    // Transferir não conta como atualização da ação: a data mantém-se nas duas contas.
+    expect(ctx.consultar('SELECT DISTINCT atualizado_em FROM Posicao_Investimento')).toEqual([
+      { atualizado_em: '2026-01-12 10:00:00' },
     ])
     // Não mexe em dinheiro.
     expect(ctx.consultar('SELECT COUNT(*) AS n FROM Movimento')[0]!.n).toBe(0)

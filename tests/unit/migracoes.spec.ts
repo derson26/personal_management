@@ -9,6 +9,7 @@ import {
   migrarMoedaPosicao,
   migrarCapitalizacaoPosicao,
   migrarBolsaPosicao,
+  migrarAtualizacaoPosicao,
   migrarUltimoPrecoPosicao,
   migrarInseridoPor,
   migrarMovimento,
@@ -327,5 +328,16 @@ describe('migração do Desafio (data de início)', () => {
     expect(db.exec('SELECT preco_ultimo FROM Posicao_Investimento')[0]!.values[0]).toEqual([null])
     db.run('UPDATE Posicao_Investimento SET preco_ultimo = 1234')
     expect(() => db.run('UPDATE Posicao_Investimento SET preco_ultimo = -1')).toThrow()
+  })
+
+  it('migrarAtualizacaoPosicao acrescenta a última atualização às ações (idempotente)', () => {
+    const db = new SQL.Database()
+    db.run(`
+      CREATE TABLE Posicao_Investimento (id_posicao INTEGER PRIMARY KEY, ticker TEXT NOT NULL);
+      INSERT INTO Posicao_Investimento (ticker) VALUES ('Antiga');
+    `)
+    migrarAtualizacaoPosicao(db)
+    migrarAtualizacaoPosicao(db) // idempotente
+    expect(db.exec('SELECT atualizado_em FROM Posicao_Investimento')[0]!.values[0]).toEqual([null])
   })
 })

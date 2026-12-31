@@ -35,6 +35,7 @@ import {
   exigirPlanoAtivo,
   exigirPlanoAtivoRendimento,
   exigirMaeNaMesmaMoeda,
+  marcarAtualizacaoPosicao,
   normalizarMoedaPosicao,
   movimentoPrecisaDePlano,
   transferenciaPrecisaDePlano,
@@ -310,6 +311,7 @@ function aplicar(ctx: ContextoBD, op: Operacao, autor: string): unknown {
       const corpo = op.corpo ?? {}
       const criar = () => {
         const linha = criarRecurso(ctx, config, corpo)
+        if (op.recurso === 'posicoes-investimento') return { linha: marcarAtualizacaoPosicao(ctx, linha) }
         // O autor vem da sessão (nunca do corpo: `inserido_por` não é escrevível).
         if (!COM_AUTOR.has(op.recurso)) return { linha }
         ctx.executar(
@@ -364,6 +366,7 @@ function aplicar(ctx: ContextoBD, op: Operacao, autor: string): unknown {
       }
       if (op.recurso === 'posicoes-investimento') {
         normalizarMoedaPosicao(ctx, corpo, obterRecurso(ctx, config, chave))
+        return { linha: marcarAtualizacaoPosicao(ctx, atualizar().linha) }
       }
       if (op.recurso === 'movimentos') {
         const atual = obterRecurso(ctx, config, chave)
