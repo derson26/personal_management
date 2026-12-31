@@ -1,3 +1,10 @@
+# [1.19.0](https://github.com/derson26/personal_management/compare/v1.18.0...v1.19.0) (2026-12-31)
+
+
+### Features
+
+* última atualização de cada ação ([#186](https://github.com/derson26/personal_management/issues/186)) ([affe802](https://github.com/derson26/personal_management/commit/affe80272c30de4a8b6d8b07b461f3909020167c))
+
 # [1.18.0](https://github.com/derson26/personal_management/compare/v1.17.0...v1.18.0) (2026-12-31)
 
 
