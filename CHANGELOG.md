@@ -1,3 +1,10 @@
+# [1.21.0](https://github.com/derson26/personal_management/compare/v1.20.0...v1.21.0) (2026-12-31)
+
+
+### Features
+
+* lembretes só a partir dos gastos e rendimentos, sem duplicados ([#188](https://github.com/derson26/personal_management/issues/188)) ([34769ac](https://github.com/derson26/personal_management/commit/34769ac38b1bd506f74ed2eb404ec668bae2b6ec))
+
 # [1.20.0](https://github.com/derson26/personal_management/compare/v1.19.0...v1.20.0) (2026-12-31)
 
 
