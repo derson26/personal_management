@@ -37,6 +37,7 @@ const props = defineProps<{
 const { t } = useI18n()
 
 const rendimentos = useRecursos<Rendimento>('rendimentos')
+const { temLembrete, adicionar } = useAdicionarLembrete('rendimentos')
 
 const { data: planos } = useDados<Plano>('planos')
 const { data: contas } = useDados<Conta>('contas')
@@ -372,6 +373,10 @@ async function apagar(rendimento: Rendimento) {
           >
             {{ t('comum.apagar') }}
           </button>
+          <BotaoLembrete
+            :adicionado="temLembrete(rendimento.id_rendimento)"
+            @adicionar="adicionar(rendimento.id_rendimento, rendimento.descricao)"
+          />
         </div>
 
         <div v-if="subdivisoes[rendimento.id_rendimento]" class="subdivisao subdivisao--linhas">

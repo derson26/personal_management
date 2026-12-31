@@ -47,6 +47,8 @@ const form = reactive({
   valor: 0,
   descricao: '',
   data: '',
+  /** Só ao inserir: cria também o lembrete, ligado ao registo. */
+  lembrete: false,
 })
 
 // Moeda escolhida nas páginas: o plano por omissão é dessa moeda.
@@ -165,7 +167,7 @@ async function guardar() {
     const idEditar = id.value
     await comOperacao(
       t('rendimentos.aRegistar'),
-      () => (idEditar !== null ? rendimentos.atualizar(idEditar, corpo) : rendimentos.criar(corpo)),
+      () => (idEditar !== null ? rendimentos.atualizar(idEditar, corpo) : rendimentos.criar(corpo, { lembrete: form.lembrete })),
       t(idEditar !== null ? 'rendimentos.atualizadoSucesso' : 'rendimentos.registadoSucesso'),
     )
     await navigateTo(retorno.value || '/rendimentos')
@@ -271,6 +273,8 @@ async function guardar() {
         <input id="rend-data" v-model="form.data" type="date" :max="dataHoje()" />
         <small class="fraco">{{ t('comum.diaBranco') }}</small>
       </div>
+
+      <CampoLembrete v-if="!emEdicao" id="rend-lembrete" v-model="form.lembrete" />
 
       <div class="acoes">
         <button

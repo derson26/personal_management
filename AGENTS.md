@@ -812,6 +812,19 @@ into `main`.
   **Recebido / Não Recebido** (por omissão «Não Recebido», também nas cópias). Só
   informativo: não cria rendimento nem mexe em saldos. Testes `lembretes.spec.ts`,
   `pdf-lembretes.spec.ts` (unit) e `lembretes-rendimento.spec.ts` (e2e).
+- **Adicionar aos Lembretes** (automático, a par do manual): ao **inserir** um gasto ou um
+  rendimento, o select Sim/Não (`CampoLembrete.vue`, `#gasto-lembrete`/`#rend-lembrete`, por
+  omissão «Não»; não aparece ao editar) envia `lembrete: true` na operação `criar`, fora do
+  corpo; nos cards (listas e gastos pendentes), o botão `adicionar-lembrete`
+  (`BotaoLembrete.vue`, `useAdicionarLembrete`) usa a operação `adicionar-lembrete`. Os dois
+  passam por `adicionarLembreteDe` (`app/db/lembretes.ts`), que cria um lembrete **ligado** ao
+  registo (`Lembrete_Gasto.id_gasto`/`Lembrete_Rendimento.id_rendimento`, migração
+  `migrarLembreteOrigem`, não escrevíveis pelo cliente) com os mesmos dados: a data do registo
+  (sem data, o dia 1 do mês do plano) e «Pago»/«Recebido» (gasto pendente: «Não Pago»). Só um
+  por registo (`ERRO_LEMBRETE_EXISTE`): o botão fica desativado enquanto o lembrete ligado
+  existir e volta a ficar ativo se for excluído. Apagar o gasto/rendimento **mantém** o
+  lembrete (`ON DELETE SET NULL`); editar um não muda o outro; as cópias para o plano novo não
+  levam a ligação. Testes `lembretes-automaticos.spec.ts` (unit e e2e).
 - **Estado Pendente / Efetuado** (`CampoEstado.vue`, tipo `EstadoLancamento`; em Inserir
   gasto `#gasto-estado` e na transferência `#trans-estado`; por omissão «Efetuado»):
   - **Gastos** (`Gasto.estado`, migração `migrarGastoEstado`, a **primeira** a correr: os

@@ -8,6 +8,7 @@ useHead({ title: computed(() => `${t('gastos.pendentesTitulo')} — Personal Man
 const { data: contas } = useDados<Conta>('contas')
 const { data: pendentes, refresh, pending } = useDados<Gasto>('gastos', { estado: 'Pendente' })
 const { apagarGasto, efetuarGasto } = useAcoesGasto()
+const { temLembrete, adicionar } = useAdicionarLembrete('gastos')
 
 const contaDe = (gasto: Gasto) => (contas.value ?? []).find((c) => c.id_conta === gasto.id_conta)
 
@@ -53,6 +54,10 @@ async function eliminar(gasto: Gasto) {
           <button class="btn btn--pequeno btn--perigo" type="button" data-testid="eliminar-gasto" @click="eliminar(gasto)">
             {{ t('estado.eliminar') }}
           </button>
+          <BotaoLembrete
+            :adicionado="temLembrete(gasto.id_gasto)"
+            @adicionar="adicionar(gasto.id_gasto, gasto.descricao)"
+          />
         </div>
         <InseridoPor v-if="gasto.inserido_por" :nome="gasto.inserido_por" :em="gasto.inserido_em" />
       </li>

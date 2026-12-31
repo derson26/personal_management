@@ -44,6 +44,7 @@ export const MAPA_ERROS: Record<string, ChaveMensagem> = {
   'A chamada já terminou.': 'erros.chamadaTerminou',
   'Escolhe o plano do lembrete.': 'erros.lembretePlano',
   'Indica a data do lembrete.': 'erros.lembreteData',
+  'Este registo já está nos lembretes.': 'erros.lembreteExiste',
   'Este registo tem dados associados. Apaga primeiro os registos que dependem dele.':
     'erros.registoAssociado',
   'Registo não encontrado': 'erros.registoNaoEncontrado',

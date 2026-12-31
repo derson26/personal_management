@@ -153,7 +153,9 @@ CREATE TABLE IF NOT EXISTS Lembrete_Gasto (
   inserido_por TEXT,
   inserido_em TEXT,
   -- Só informativo (não cria gasto nem mexe em saldos).
-  estado TEXT NOT NULL DEFAULT 'Não Pago' CHECK (estado IN ('Pago', 'Não Pago'))
+  estado TEXT NOT NULL DEFAULT 'Não Pago' CHECK (estado IN ('Pago', 'Não Pago')),
+  -- Gasto que lhe deu origem (NULL nos inseridos à mão e nas cópias para um plano novo).
+  id_gasto INTEGER REFERENCES Gasto(id_gasto) ON DELETE SET NULL
 );
 
 -- Lembretes de rendimentos (ex.: salário): como os de gastos, com a data em que se
@@ -172,7 +174,9 @@ CREATE TABLE IF NOT EXISTS Lembrete_Rendimento (
   inserido_por TEXT,
   inserido_em TEXT,
   -- Só informativo (não cria rendimento nem mexe em saldos).
-  estado TEXT NOT NULL DEFAULT 'Não Recebido' CHECK (estado IN ('Recebido', 'Não Recebido'))
+  estado TEXT NOT NULL DEFAULT 'Não Recebido' CHECK (estado IN ('Recebido', 'Não Recebido')),
+  -- Rendimento que lhe deu origem (NULL nos inseridos à mão e nas cópias para um plano novo).
+  id_rendimento INTEGER REFERENCES Rendimento(id_rendimento) ON DELETE SET NULL
 );
 
 CREATE TABLE IF NOT EXISTS Rendimento (
