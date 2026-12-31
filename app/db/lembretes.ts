@@ -13,6 +13,10 @@
  * - «Adicionar aos Lembretes» (`adicionarLembreteDe`) cria o lembrete a partir de um
  *   gasto ou rendimento e fica ligado a ele; as cópias para o plano novo não, até se
  *   adicionar o registo desse mês, que aproveita a cópia em vez de criar outra.
+ * - Um lembrete de gasto inserido à mão (ou uma cópia) fica por pagar; ao passar a
+ *   «Pago» com a conta escolhida, o servidor regista o gasto e liga-os
+ *   (`ligarLembreteAoGasto`). Ligado, o estado do lembrete é sempre o do gasto
+ *   (`acertarEstadoDoLembrete`): Efetuado = «Pago»; Pendente ou apagado = «Não Pago».
  */
 import { normalizarTipoRendimento } from './regras-operacoes'
 import { configRecurso, ErroRecurso, obterRecurso, type ContextoBD, type Linha } from './repositorio'
@@ -20,6 +24,9 @@ import { configRecurso, ErroRecurso, obterRecurso, type ContextoBD, type Linha }
 export const ERRO_LEMBRETE_PLANO = 'Escolhe o plano do lembrete.'
 export const ERRO_LEMBRETE_DATA = 'Indica a data do lembrete.'
 export const ERRO_LEMBRETE_EXISTE = 'Este registo já está nos lembretes.'
+
+export const ERRO_LEMBRETE_PAGO = 'Este lembrete já está ligado a um gasto.'
+export const ERRO_LEMBRETE_CONTA = 'Escolhe a conta onde o gasto é debitado.'
 
 const DATA = /^\d{4}-\d{2}-\d{2}$/
 
@@ -110,6 +117,41 @@ export function adicionarLembreteDe(ctx: ContextoBD, recurso: string, id: unknow
     )
   }
   return ctx.consultar(`SELECT * FROM ${tabela} WHERE ${chave} = ?`, [registo[chave]])[0]!
+}
+
+/** Corpo do gasto que paga um lembrete (com os dados dele, na conta e na data indicadas). */
+export function gastoDoLembrete(lembrete: Linha, pagamento: PagamentoLembrete): Record<string, unknown> {
+  return {
+    mes_ano: lembrete.mes_ano,
+    moeda: lembrete.moeda,
+    sigla_da_moeda: lembrete.sigla_da_moeda,
+    tipo_de_gasto: lembrete.tipo_de_gasto,
+    subtipo: lembrete.subtipo,
+    valor: lembrete.valor,
+    descricao: lembrete.descricao,
+    id_conta: pagamento.id_conta,
+    data: pagamento.data || lembrete.data,
+    estado: 'Efetuado',
+  }
+}
+
+/** Conta a debitar e dia do débito (sem ele, a data do lembrete). */
+export type PagamentoLembrete = { id_conta: number; data?: string }
+
+/** Liga o lembrete ao gasto que o pagou, já «Pago». */
+export function ligarLembreteAoGasto(ctx: ContextoBD, idLembrete: unknown, idGasto: unknown): void {
+  ctx.executar("UPDATE Lembrete_Gasto SET id_gasto = ?, estado = 'Pago' WHERE id_lembrete = ?", [
+    Number(idGasto),
+    Number(idLembrete),
+  ])
+}
+
+/** O lembrete ligado segue o estado do gasto (chamado ao editar e antes de apagar o gasto). */
+export function acertarEstadoDoLembrete(ctx: ContextoBD, idGasto: unknown, estadoGasto: unknown): void {
+  ctx.executar('UPDATE Lembrete_Gasto SET estado = ? WHERE id_gasto = ?', [
+    estadoGasto === 'Efetuado' ? 'Pago' : 'Não Pago',
+    Number(idGasto),
+  ])
 }
 
 /** «MM-AAAA» -> número de meses (para comparar e somar meses). */

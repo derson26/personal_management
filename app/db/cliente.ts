@@ -252,9 +252,10 @@ export async function criar(recurso: string, corpo: Corpo, extra: OpcoesEscrita 
 
 /**
  * Opções de criar/atualizar: `reforcoAdicional` (gastos) reforça a falta da categoria,
- * em cêntimos; `lembrete` (criar gastos/rendimentos) adiciona-o também aos lembretes.
+ * em cêntimos; `lembrete` (criar gastos/rendimentos) adiciona-o também aos lembretes;
+ * `pagamento` (atualizar lembretes-gasto) marca-o «Pago» e regista o gasto nessa conta.
  */
-export type OpcoesEscrita = { reforcoAdicional?: number; lembrete?: boolean }
+export type OpcoesEscrita = { reforcoAdicional?: number; lembrete?: boolean; pagamento?: { id_conta: number; data?: string } }
 
 /** Atualiza campos enviados e devolve o registo. */
 export async function atualizar(

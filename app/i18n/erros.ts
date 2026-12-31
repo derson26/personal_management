@@ -45,6 +45,8 @@ export const MAPA_ERROS: Record<string, ChaveMensagem> = {
   'Escolhe o plano do lembrete.': 'erros.lembretePlano',
   'Indica a data do lembrete.': 'erros.lembreteData',
   'Este registo já está nos lembretes.': 'erros.lembreteExiste',
+  'Este lembrete já está ligado a um gasto.': 'erros.lembretePago',
+  'Escolhe a conta onde o gasto é debitado.': 'erros.lembreteConta',
   'Este registo tem dados associados. Apaga primeiro os registos que dependem dele.':
     'erros.registoAssociado',
   'Registo não encontrado': 'erros.registoNaoEncontrado',
