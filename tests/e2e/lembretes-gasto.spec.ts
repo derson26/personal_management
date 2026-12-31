@@ -15,18 +15,17 @@ test('lembretes de gastos: editar, badge no menu, passam para o plano novo e exc
   await menu.getByTestId('menu-lembrete').click()
   await expect(page).toHaveURL(/\/gastos\/lembretes$/)
 
-  // Sem inserção manual: só a lista, com o atalho para os gastos.
+  // Abre na lista, com o atalho para os gastos; o Inserir abre o formulário, sem conta nem estado.
   await expect(page.getByTestId('lembretes-vazio')).toContainText('Adicionar aos Lembretes')
   await expect(page.getByTestId('lembretes-vazio').getByRole('link')).toHaveAttribute('href', '/gastos')
   await page.goto('/gastos/lembretes?inserir=1')
-  await expect(page.getByTestId('lembretes-vazio')).toBeVisible()
-  await expect(page.getByTestId('lembretes-form')).toHaveCount(0)
-  await page.evaluate(async () => {
-    await window.__db!.criar('lembretes-gasto', {
-      mes_ano: '11-2026', moeda: 'Euro', sigla_da_moeda: 'EUR', tipo_de_gasto: 'Necessidade', subtipo: 'Habitação',
-      valor: 65000, descricao: 'Renda da casa', data: '2026-11-08',
-    })
-  })
+  await expect(page.locator('#lembrete-plano')).toHaveValue('11-2026|EUR')
+  await expect(page.locator('#lembrete-conta, #lembrete-estado')).toHaveCount(0)
+  await page.locator('#lembrete-data').fill('2026-11-08')
+  await page.locator('#lembrete-valor').fill('650')
+  await page.locator('#lembrete-descricao').fill('Renda da casa')
+  await page.getByTestId('guardar-lembrete').click()
+  await expect(page.getByTestId('lembretes-lista')).toContainText('Lembrete «Renda da casa» inserido.')
 
   const item = page.getByTestId('lembrete')
   await expect(item).toHaveCount(1)
@@ -35,21 +34,16 @@ test('lembretes de gastos: editar, badge no menu, passam para o plano novo e exc
   await expect(item.getByTestId('lembrete-valor')).toContainText('650,00')
   await expect(page.getByTestId('lembretes-total')).toContainText('650,00')
 
-  // Pago/Não Pago: por omissão Não Pago; muda-se ao editar e vê-se à direita no rodapé.
+  // Por omissão Não Pago, à direita no rodapé (passar a Pago: lembretes-pagar.spec.ts).
   const estado = item.getByTestId('lembrete-estado')
   await expect(estado).toHaveText('Não Pago')
   await page.getByTestId('editar-lembrete').click()
   await expect(page.locator('#lembrete-estado')).toHaveValue('Não Pago')
-  await page.locator('#lembrete-estado').selectOption('Pago')
-  await page.getByTestId('guardar-lembrete').click()
-  await expect(estado).toHaveText('Pago')
+  await page.getByRole('button', { name: 'Cancelar edição' }).click()
   await expect(item.getByTestId('lembrete-rodape')).toContainText('Inserido por:')
   const caixaItem = (await item.boundingBox())!
   const caixaEstado = (await estado.boundingBox())!
   expect(caixaItem.x + caixaItem.width - caixaEstado.x - caixaEstado.width).toBeLessThan(16)
-  await page.getByTestId('editar-lembrete').click()
-  await expect(page.locator('#lembrete-estado')).toHaveValue('Pago')
-  await page.getByRole('button', { name: 'Cancelar edição' }).click()
 
   // PDF dos lembretes do plano: Descarregar, Imprimir e Enviar por email.
   const lista = page.getByTestId('lembretes-lista')

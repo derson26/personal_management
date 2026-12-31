@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Lembrete, LembreteGasto, LembreteRendimento, Plano } from '~/types/dominio'
+import type { Conta, Lembrete, LembreteGasto, LembreteRendimento, Plano } from '~/types/dominio'
 import {
   categoriaDoLembrete,
   detalheDoLembrete,
@@ -17,9 +17,11 @@ import { gerarPdfLembretes } from '~/utils/pdf-lembretes'
  * Lembretes de gastos (`/gastos/lembretes`) e de rendimentos (`/rendimentos/lembretes`;
  * menu Finanças › Gastos ou Rendimentos › Lembrete): avisos de gastos fixos (débitos,
  * pagamentos) ou de dinheiro a receber (salário) com a data, por plano. A página lista os
- * lembretes do plano escolhido, com Editar (`?id=`, abre o formulário) e Excluir. Não se
- * inserem aqui: adicionam-se a partir do gasto ou rendimento (`useAdicionarLembrete` e
- * `CampoLembrete`). Não mexem em saldos. Ao criar um plano novo, o servidor copia para ele
+ * lembretes do plano escolhido, com Editar (`?id=`, abre o formulário) e Excluir. Criam-se
+ * a partir de um gasto ou rendimento (`useAdicionarLembrete` e `CampoLembrete`) e, só nos
+ * gastos, também à mão (abas Ver/Inserir, `?inserir=1`), para gastos futuros. Ao passar um
+ * lembrete de gasto a «Pago» escolhe-se a conta e o servidor regista o gasto, ligado ao
+ * lembrete; ligado, o estado é o do gasto. Ao criar um plano novo, o servidor copia para ele
  * os lembretes do plano anterior da mesma moeda (`app/db/lembretes.ts`).
  */
 const props = defineProps<{ seccao: 'gastos' | 'rendimentos' }>()
@@ -72,6 +74,9 @@ const aProcessar = ref(false)
 
 const id = computed(() => (route.query.id ? Number(route.query.id) : null))
 const emEdicao = computed(() => id.value !== null)
+/** O formulário está aberto: a editar ou, nos gastos, a inserir à mão. */
+const aInserir = computed(() => !emEdicao.value && !deRendimentos && !!route.query.inserir)
+const formAberto = computed(() => emEdicao.value || aInserir.value)
 
 const form = reactive({
   /** «MM-AAAA|SIGLA» */
@@ -85,6 +90,9 @@ const form = reactive({
   descricao: '',
   data: '',
   estado: cfg.porFazer.valor as string,
+  /** Ao passar um lembrete de gasto a «Pago»: conta e dia do débito. */
+  id_conta: '' as string | number,
+  dataPagamento: '',
 })
 
 const { sigla: siglaAtiva } = useMoedaAtiva()
@@ -106,8 +114,27 @@ watch(
   { immediate: true },
 )
 
-// Ao abrir ou fechar a edição, volta ao topo.
-watch(emEdicao, () => window.scrollTo({ top: 0 }), { flush: 'post' })
+// Ao abrir ou fechar o formulário, volta ao topo.
+watch(formAberto, () => window.scrollTo({ top: 0 }), { flush: 'post' })
+// O lembrete novo começa em branco, no plano da lista.
+watch(
+  [aInserir, planoLista],
+  ([inserir]) => {
+    if (!inserir) return
+    Object.assign(form, {
+      plano: planoLista.value,
+      tipo: cfg.tipoInicial,
+      subtipo: 'Habitação',
+      valor: 0,
+      descricao: '',
+      data: '',
+      estado: cfg.porFazer.valor,
+      id_conta: '',
+      dataPagamento: '',
+    })
+  },
+  { immediate: true },
+)
 
 /** Preenche o formulário ao editar (?id=). */
 const lembreteEmEdicao = computed(() => (lista.value ?? []).find((l) => l.id_lembrete === id.value) ?? null)
@@ -123,9 +150,45 @@ watch(
     form.descricao = registo.descricao
     form.data = registo.data
     form.estado = registo.estado ?? cfg.porFazer.valor
+    form.id_conta = ''
+    form.dataPagamento = ''
   },
   { immediate: true },
 )
+
+/** Ligado a um gasto: o estado é o do gasto (não se muda aqui). */
+const ligadoAoGasto = computed(() => {
+  const registo = lembreteEmEdicao.value
+  return !!registo && 'tipo_de_gasto' in registo && registo.id_gasto != null
+})
+/** A passar de «Não Pago» a «Pago»: pede a conta e regista o gasto. */
+const aPagar = computed(
+  () =>
+    !deRendimentos &&
+    !!lembreteEmEdicao.value &&
+    !ligadoAoGasto.value &&
+    lembreteEmEdicao.value.estado !== cfg.feito.valor &&
+    form.estado === cfg.feito.valor,
+)
+const { data: contas } = useDados<Conta>('contas')
+const planoDoForm = computed(() => (planos.value ?? []).find((p) => p.id_plano === form.plano) ?? null)
+const planoInativo = computed(() => !!planoDoForm.value && planoDoForm.value.estado !== 'Ativo')
+/** Contas na moeda do plano (as Refeição só pagam alimentação, como no gasto). */
+const contasParaPagar = computed(() =>
+  (contas.value ?? []).filter(
+    (c) =>
+      c.sigla_da_moeda === planoDoForm.value?.sigla_da_moeda &&
+      subtiposDeGastoParaConta(c.tipo_de_conta).includes(form.subtipo),
+  ),
+)
+const contaEscolhida = computed(() => contasParaPagar.value.find((c) => c.id_conta === Number(form.id_conta)) ?? null)
+watch(contasParaPagar, () => {
+  if (!contaEscolhida.value) form.id_conta = ''
+})
+// O débito já aconteceu: por omissão no dia do lembrete, no máximo hoje.
+watch(aPagar, (pagar) => {
+  if (pagar) form.dataPagamento = form.data && form.data < dataHoje() ? form.data : dataHoje()
+})
 
 /** Tipos: como no Inserir (nos gastos sem Poupança, exceto num lembrete antigo que a tenha). */
 const tipos = computed<string[]>(() => {
@@ -202,7 +265,7 @@ async function cancelarEdicao() {
 async function guardar() {
   erro.value = ''
   sucesso.value = ''
-  if (id.value === null) return
+  if (!formAberto.value) return
   const plano = (planos.value ?? []).find((p) => p.id_plano === form.plano)
   if (!plano) {
     erro.value = t('erros.lembretePlano')
@@ -220,6 +283,10 @@ async function guardar() {
     erro.value = t('erros.lembreteData')
     return
   }
+  if (aPagar.value && !contaEscolhida.value) {
+    erro.value = t('erros.lembreteConta')
+    return
+  }
   const corpo = {
     mes_ano: plano.mes_ano,
     moeda: plano.moeda,
@@ -234,8 +301,21 @@ async function guardar() {
   }
   aProcessar.value = true
   try {
-    await lembretes.atualizar(id.value, corpo)
-    sucesso.value = t('lembretes.atualizado')
+    const idEditar = id.value
+    if (idEditar === null) {
+      await lembretes.criar(corpo)
+      sucesso.value = t('lembretes.inserido', { descricao: corpo.descricao })
+    } else if (aPagar.value) {
+      const pagamento = { id_conta: Number(form.id_conta), data: form.dataPagamento || dataHoje() }
+      await comOperacao(
+        t('lembretes.aPagar'),
+        () => lembretes.atualizar(idEditar, corpo, { pagamento }),
+        t('lembretes.pagoRegistado', { descricao: corpo.descricao }),
+      )
+    } else {
+      await lembretes.atualizar(idEditar, corpo)
+      sucesso.value = t('lembretes.atualizado')
+    }
     // Volta à lista no plano do lembrete, sem filtros que o pudessem esconder.
     planoLista.value = plano.id_plano
     limparFiltros()
@@ -263,8 +343,31 @@ async function excluir(lembrete: Lembrete) {
 </script>
 
 <template>
-  <section v-if="emEdicao" class="cartao" data-testid="lembretes-form">
-    <h2>{{ t('lembretes.editar') }}</h2>
+  <nav v-if="!deRendimentos" class="subnav" :aria-label="t(cfg.titulo)" data-testid="lembretes-abas">
+    <NuxtLink
+      :to="caminho"
+      class="subnav__item"
+      :class="{ 'subnav__item--ativo': !formAberto }"
+      :aria-current="!formAberto ? 'page' : undefined"
+      data-testid="lembretes-aba-ver"
+      @click="limparMensagens"
+    >
+      <Icone nome="olho" /> {{ t('nav.ver') }}
+    </NuxtLink>
+    <NuxtLink
+      :to="`${caminho}?inserir=1`"
+      class="subnav__item"
+      :class="{ 'subnav__item--ativo': aInserir }"
+      :aria-current="aInserir ? 'page' : undefined"
+      data-testid="lembretes-aba-inserir"
+      @click="limparMensagens"
+    >
+      <Icone nome="mais" /> {{ t('nav.inserir') }}
+    </NuxtLink>
+  </nav>
+
+  <section v-if="formAberto" class="cartao" data-testid="lembretes-form">
+    <h2>{{ emEdicao ? t('lembretes.editar') : t('lembretes.novo') }}</h2>
     <p class="fraco">{{ t(cfg.descricao) }}</p>
 
     <Avisos :erro="erro" :sucesso="sucesso" />
@@ -332,26 +435,56 @@ async function excluir(lembrete: Lembrete) {
         </div>
       </div>
 
-      <div class="linha">
+      <div v-if="emEdicao" class="linha">
         <div class="campo">
           <label for="lembrete-estado">{{ t(cfg.estado) }}</label>
-          <select id="lembrete-estado" v-model="form.estado">
+          <select id="lembrete-estado" v-model="form.estado" :disabled="ligadoAoGasto">
             <option :value="cfg.porFazer.valor">{{ t(cfg.porFazer.rotulo) }}</option>
             <option :value="cfg.feito.valor">{{ t(cfg.feito.rotulo) }}</option>
           </select>
+          <small v-if="ligadoAoGasto" class="fraco" data-testid="lembrete-ligado">{{ t('lembretes.ligadoNota') }}</small>
         </div>
       </div>
+
+      <div v-if="aPagar" class="linha" data-testid="lembrete-pagamento">
+        <div class="campo">
+          <label for="lembrete-conta">{{ t('lembretes.conta') }}</label>
+          <select id="lembrete-conta" v-model="form.id_conta" required>
+            <option value="" disabled>{{ t('comum.escolherConta') }}</option>
+            <optgroup
+              v-for="grupo in agruparContasPorTipo(contasParaPagar)"
+              :key="grupo.tipo"
+              :label="NOMES_TIPO_CONTA[grupo.tipo] ?? grupo.tipo"
+            >
+              <option v-for="conta in grupo.contas" :key="conta.id_conta" :value="conta.id_conta">
+                {{ conta.nome }}<template v-if="ibanVisivel(conta)"> — {{ ibanVisivel(conta) }}</template> ({{ conta.sigla_da_moeda }})
+              </option>
+            </optgroup>
+          </select>
+          <SaldoConta :conta="contaEscolhida" />
+          <small class="fraco">{{ t('lembretes.pagarNota') }}</small>
+          <p v-if="contas && planoDoForm && !contasParaPagar.length" class="aviso aviso--erro">
+            {{ t('comum.semContaNaMoeda', { moeda: planoDoForm.sigla_da_moeda }) }}
+            <NuxtLink to="/contas/inserir">{{ t('comum.criarUmaConta') }}</NuxtLink>
+          </p>
+        </div>
+        <div class="campo">
+          <label for="lembrete-data-pagamento">{{ t('lembretes.dataPagamento') }}</label>
+          <input id="lembrete-data-pagamento" v-model="form.dataPagamento" type="date" :max="dataHoje()" required />
+        </div>
+      </div>
+      <p v-if="aPagar && planoInativo" class="aviso aviso--erro" data-testid="lembrete-plano-inativo">{{ t('gastos.planoNaoAtivo') }}</p>
 
       <div class="acoes">
         <button
           class="btn btn--primario"
           type="submit"
           data-testid="guardar-lembrete"
-          :disabled="aProcessar || semPlano"
+          :disabled="aProcessar || semPlano || (aPagar && planoInativo)"
         >
-          {{ aProcessar ? t('comum.aGuardar') : t('comum.guardarAlteracoes') }}
+          {{ aProcessar ? t('comum.aGuardar') : emEdicao ? t('comum.guardarAlteracoes') : t('lembretes.inserir') }}
         </button>
-        <button class="btn" type="button" @click="cancelarEdicao">
+        <button v-if="emEdicao" class="btn" type="button" @click="cancelarEdicao">
           {{ t('lembretes.cancelarEdicao') }}
         </button>
         <NuxtLink class="btn" :to="`/${seccao}`">{{ t(cfg.verSeccao) }}</NuxtLink>
@@ -487,7 +620,7 @@ async function excluir(lembrete: Lembrete) {
 
     <p v-else-if="doPlano.length" class="vazio" data-testid="lembretes-sem-resultados">{{ t('lembretes.semResultados') }}</p>
     <p v-else class="vazio" data-testid="lembretes-vazio">
-      {{ t('lembretes.semLembretes') }}
+      {{ t(deRendimentos ? 'lembretes.semLembretes' : 'lembretes.semLembretesGastos') }}
       <NuxtLink :to="`/${seccao}`">{{ t(cfg.verSeccao) }}</NuxtLink>
     </p>
   </section>

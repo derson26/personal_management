@@ -759,11 +759,11 @@ into `main`.
   Tabela `Lembrete_Gasto` (migração `migrarLembreteGasto`, recurso `lembretes-gasto`,
   com `inserido_por`/`inserido_em`): plano (`mes_ano` + `sigla_da_moeda`), tipo,
   subtipo, valor, descrição e `data` (obrigatória). **Não mexem em saldos** nem no
-  disponível do plano. **Não se inserem à mão**: só a
-  partir de um gasto ou rendimento (ver «Adicionar aos Lembretes»); o servidor continua a
-  aceitar `criar` nestes recursos (testes e versões antigas da app). A página abre na lista;
-  Editar (`?id=`) troca-a pelo formulário (`lembretes-form`, o do gasto **sem a conta**,
-  `guardar-lembrete`) e, depois de guardar, volta à lista no plano do lembrete. Na lista, o
+  disponível do plano enquanto estiverem por pagar. Criam-se **à mão**, para gastos futuros
+  (**só nos gastos**: abas `lembretes-aba-ver`/`lembretes-aba-inserir`, `?inserir=1`; sem
+  campo do estado, começam «Não Pago»), ou a partir de um gasto (ver «Adicionar aos
+  Lembretes»). A página abre na lista; Inserir e Editar (`?id=`) trocam-na pelo formulário
+  (`lembretes-form`, o do gasto **sem a conta**, `guardar-lembrete`) e, depois de guardar, volta à lista no plano do lembrete. Na lista, o
   select `#lembretes-plano` e os lembretes do plano escolhido
   (`lembrete`, pela data, com «Hoje»/«Faltam N dias»/«Há N dias» e o total) com
   Editar (`?id=`) e **Excluir** (`excluir-lembrete`). O servidor valida o plano e a
@@ -773,8 +773,15 @@ into `main`.
   mês); os que já não servem excluem-se. Apagar o plano apaga-os (`cascata`).
   **Pago / Não Pago** (`Lembrete_Gasto.estado`, migração `migrarLembreteEstado`, por
   omissão «Não Pago»): select `#lembrete-estado` ao editar; no cartão, à direita
-  no rodapé do «Inserido por» (`lembrete-estado`). É só informativo (não cria gasto, não
-  mexe em saldos nem nos badges) e as cópias para o plano novo começam «Não Pago».
+  no rodapé do «Inserido por» (`lembrete-estado`). As cópias para o plano novo começam «Não Pago».
+  **Passar a «Pago» regista o gasto**: aparecem a conta a debitar (`#lembrete-conta`, da
+  moeda do plano; Refeição só com Alimentação) e o dia do débito
+  (`#lembrete-data-pagamento`, no máximo hoje). Vão em `pagamento`, fora do corpo do
+  `atualizar`; o servidor cria o gasto com as regras de sempre (plano Ativo, disponível,
+  saldo) e liga-o (`id_gasto`), tudo na mesma transação. A data do lembrete não muda.
+  **Ligado, o estado é o do gasto** (`acertarEstadoDoLembrete`; select desativado,
+  `lembrete-ligado`): Efetuado = «Pago», Pendente = «Não Pago»; apagar o gasto mantém o
+  lembrete, sem ligação e «Não Pago». Testes `lembretes-pagar.spec.ts` (unit e e2e).
   **Badges** (`.menu__badge`, dos planos Ativos, só se > 0; `contarLembretes`): o botão
   Lembrete tem dois — **verde** com os que já passaram da data
   (`menu-lembrete-badge-passados`) e **vermelho** com os que ainda não, hoje incluído
@@ -811,7 +818,7 @@ into `main`.
   **Recebido / Não Recebido** (por omissão «Não Recebido», também nas cópias). Só
   informativo: não cria rendimento nem mexe em saldos. Testes `lembretes.spec.ts`,
   `pdf-lembretes.spec.ts` (unit) e `lembretes-rendimento.spec.ts` (e2e).
-- **Adicionar aos Lembretes** (a única forma de criar lembretes): ao **inserir** um gasto ou um
+- **Adicionar aos Lembretes** (nos rendimentos, a única forma de criar lembretes): ao **inserir** um gasto ou um
   rendimento, o select Sim/Não (`CampoLembrete.vue`, `#gasto-lembrete`/`#rend-lembrete`, por
   omissão «Não»; não aparece ao editar) envia `lembrete: true` na operação `criar`, fora do
   corpo; nos cards (listas e gastos pendentes), o botão `adicionar-lembrete`
@@ -822,7 +829,7 @@ into `main`.
   (sem data, o dia 1 do mês do plano) e «Pago»/«Recebido» (gasto pendente: «Não Pago»). Só um
   por registo (`ERRO_LEMBRETE_EXISTE`): o botão fica desativado enquanto o lembrete ligado
   existir e volta a ficar ativo se for excluído. Apagar o gasto/rendimento **mantém** o
-  lembrete (`ON DELETE SET NULL`); editar um não muda o outro; as cópias para o plano novo não
+  lembrete (`ON DELETE SET NULL`); editar um não muda o outro (exceto o estado, nos gastos); as cópias para o plano novo não
   levam a ligação. **Sem duplicados**: se o plano já tiver um lembrete sem ligação igual (a
   cópia do mês anterior: mesma descrição, tipo e subtipo/categoria), adicionar o registo
   liga-o e atualiza-o (valor, data, estado) em vez de criar outro. Testes `lembretes-automaticos.spec.ts` (unit e e2e).

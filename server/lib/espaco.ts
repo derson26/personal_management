@@ -27,7 +27,18 @@ import {
 import { comRegrasDeGasto } from '../../app/db/regras-gastos'
 import { atualizarComHistoricoDeReforco } from '../../app/db/regras-plano'
 import { fotografarPoupanca } from '../../app/db/poupanca-plano'
-import { adicionarLembreteDe, normalizarLembrete, normalizarLembreteRendimento, transferirLembretes } from '../../app/db/lembretes'
+import {
+  acertarEstadoDoLembrete,
+  adicionarLembreteDe,
+  ERRO_LEMBRETE_CONTA,
+  ERRO_LEMBRETE_PAGO,
+  gastoDoLembrete,
+  ligarLembreteAoGasto,
+  normalizarLembrete,
+  normalizarLembreteRendimento,
+  transferirLembretes,
+  type PagamentoLembrete,
+} from '../../app/db/lembretes'
 import { comReservaDePendentes, ERRO_PENDENTE_SEM_SALDO, ERRO_SALDO_RESERVADO } from '../../app/db/reservas'
 import { exigirContaSemMovimentos, exigirPlanoSemMovimentos } from '../../app/db/regras-apagar'
 import {
@@ -63,7 +74,15 @@ const MAX_BACKUPS = 10
 
 export type Operacao =
   | { tipo: 'criar'; recurso: string; corpo: Record<string, unknown>; reforcoAdicional?: number; lembrete?: boolean }
-  | { tipo: 'atualizar'; recurso: string; chave: string | number; corpo: Record<string, unknown>; reforcoAdicional?: number }
+  | {
+      tipo: 'atualizar'
+      recurso: string
+      chave: string | number
+      corpo: Record<string, unknown>
+      reforcoAdicional?: number
+      /** Só em `lembretes-gasto`: passa a «Pago» e regista o gasto nesta conta. */
+      pagamento?: PagamentoLembrete
+    }
   | { tipo: 'remover'; recurso: string; chave: string | number }
   | { tipo: 'adicionar-lembrete'; recurso: string; chave: string | number }
   | { tipo: 'investir'; corpo: Record<string, unknown> }
@@ -360,7 +379,33 @@ function aplicar(ctx: ContextoBD, op: Operacao, autor: string): unknown {
       const atualizar = () => ({ linha: atualizarRecurso(ctx, config, chave, corpo) })
       if (op.recurso === 'rendimentos') exigirPlanoAtivoRendimento(ctx, corpo, obterRecurso(ctx, config, chave))
       if (op.recurso === 'contas') exigirMaeNaMesmaMoeda(ctx, corpo, obterRecurso(ctx, config, chave))
-      if (op.recurso === 'lembretes-gasto') normalizarLembrete(ctx, corpo, obterRecurso(ctx, config, chave))
+      if (op.recurso === 'lembretes-gasto') {
+        const atual = obterRecurso(ctx, config, chave)
+        normalizarLembrete(ctx, corpo, atual)
+        const { pagamento } = op
+        // Ligado a um gasto, o estado é o do gasto (app/db/lembretes.ts).
+        if (atual.id_gasto != null) {
+          if (pagamento) throw new ErroHttp(400, ERRO_LEMBRETE_PAGO)
+          delete corpo.estado
+          if (!Object.keys(corpo).length) return { linha: atual }
+        }
+        if (pagamento) {
+          if (!ctx.consultar('SELECT 1 FROM Conta WHERE id_conta = ?', [pagamento.id_conta]).length) {
+            throw new ErroHttp(400, ERRO_LEMBRETE_CONTA)
+          }
+          // Tudo ou nada: o lembrete, o gasto (com as regras do plano e do saldo) e a ligação.
+          return ctx.transacao(() => {
+            const { linha } = atualizar()
+            const gasto = aplicar(
+              ctx,
+              { tipo: 'criar', recurso: 'gastos', corpo: gastoDoLembrete(linha, pagamento) },
+              autor,
+            ) as { linha: Record<string, unknown> }
+            ligarLembreteAoGasto(ctx, chave, gasto.linha.id_gasto)
+            return { linha: obterRecurso(ctx, config, chave) }
+          })
+        }
+      }
       if (op.recurso === 'lembretes-rendimento') {
         normalizarLembreteRendimento(ctx, corpo, obterRecurso(ctx, config, chave))
       }
@@ -383,7 +428,12 @@ function aplicar(ctx: ContextoBD, op: Operacao, autor: string): unknown {
         return atualizarComHistoricoDeReforco(ctx, chave, corpo, atualizar, autor)
       }
       if (op.recurso !== 'gastos') return atualizar()
-      return comRegrasDeGasto(ctx, corpo, obterRecurso(ctx, config, chave), atualizar, {
+      const atualizarGasto = () => {
+        const resultado = atualizar()
+        if (corpo.estado !== undefined) acertarEstadoDoLembrete(ctx, chave, resultado.linha.estado)
+        return resultado
+      }
+      return comRegrasDeGasto(ctx, corpo, obterRecurso(ctx, config, chave), atualizarGasto, {
         valor: op.reforcoAdicional,
         autor,
       })
@@ -392,6 +442,8 @@ function aplicar(ctx: ContextoBD, op: Operacao, autor: string): unknown {
       // Contas e planos com movimentos não se apagam (app/db/regras-apagar.ts).
       if (op.recurso === 'contas') exigirContaSemMovimentos(ctx, op.chave)
       if (op.recurso === 'planos') exigirPlanoSemMovimentos(ctx, op.chave)
+      // O lembrete ligado fica (ON DELETE SET NULL), mas volta a estar por pagar.
+      if (op.recurso === 'gastos') acertarEstadoDoLembrete(ctx, op.chave, null)
       return removerRecurso(ctx, configRecurso(op.recurso), String(op.chave))
     case 'adicionar-lembrete':
       return { linha: adicionarLembreteDe(ctx, op.recurso, op.chave, autor) }
@@ -560,6 +612,12 @@ export function lerOperacao(corpo: unknown): Operacao {
   // Reforço adicional de um gasto (cêntimos inteiros > 0), aceite pelo utilizador.
   const reforco = (v: unknown) =>
     typeof v === 'number' && Number.isSafeInteger(v) && v > 0 ? { reforcoAdicional: v } : {}
+  // Conta e dia do débito ao marcar um lembrete de gasto como «Pago».
+  const pagamento = (v: unknown) => {
+    if (o.recurso !== 'lembretes-gasto' || v === undefined) return {}
+    const p = objeto(v)
+    return { pagamento: { id_conta: Number(p.id_conta) || 0, ...(typeof p.data === 'string' && p.data ? { data: p.data } : {}) } }
+  }
   switch (o.tipo) {
     case 'criar':
       return {
@@ -576,6 +634,7 @@ export function lerOperacao(corpo: unknown): Operacao {
         chave: chave(o.chave),
         corpo: objeto(o.corpo),
         ...reforco(o.reforcoAdicional),
+        ...pagamento(o.pagamento),
       }
     case 'remover':
       return { tipo: 'remover', recurso: String(o.recurso ?? ''), chave: chave(o.chave) }
