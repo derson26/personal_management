@@ -27,7 +27,7 @@ import {
 import { comRegrasDeGasto } from '../../app/db/regras-gastos'
 import { atualizarComHistoricoDeReforco } from '../../app/db/regras-plano'
 import { fotografarPoupanca } from '../../app/db/poupanca-plano'
-import { normalizarLembrete, normalizarLembreteRendimento, transferirLembretes } from '../../app/db/lembretes'
+import { adicionarLembreteDe, normalizarLembrete, normalizarLembreteRendimento, transferirLembretes } from '../../app/db/lembretes'
 import { comReservaDePendentes, ERRO_PENDENTE_SEM_SALDO, ERRO_SALDO_RESERVADO } from '../../app/db/reservas'
 import { exigirContaSemMovimentos, exigirPlanoSemMovimentos } from '../../app/db/regras-apagar'
 import {
@@ -62,9 +62,10 @@ const INTERVALO_BACKUP_MS = 10 * 60 * 1000
 const MAX_BACKUPS = 10
 
 export type Operacao =
-  | { tipo: 'criar'; recurso: string; corpo: Record<string, unknown>; reforcoAdicional?: number }
+  | { tipo: 'criar'; recurso: string; corpo: Record<string, unknown>; reforcoAdicional?: number; lembrete?: boolean }
   | { tipo: 'atualizar'; recurso: string; chave: string | number; corpo: Record<string, unknown>; reforcoAdicional?: number }
   | { tipo: 'remover'; recurso: string; chave: string | number }
+  | { tipo: 'adicionar-lembrete'; recurso: string; chave: string | number }
   | { tipo: 'investir'; corpo: Record<string, unknown> }
   | { tipo: 'resgatar'; corpo: Record<string, unknown> }
   | { tipo: 'transferencia'; corpo: Record<string, unknown> }
@@ -322,6 +323,8 @@ function aplicar(ctx: ContextoBD, op: Operacao, autor: string): unknown {
           `SELECT inserido_em FROM ${config.tabela} WHERE ${config.chave} = ?`,
           [linha[config.chave]],
         )
+        // «Adicionar aos Lembretes: Sim» no formulário (gastos e rendimentos).
+        if (op.lembrete) adicionarLembreteDe(ctx, op.recurso, linha[config.chave], autor)
         return { linha: { ...linha, inserido_por: autor, inserido_em: quando?.inserido_em ?? null } }
       }
       // O plano Ativo controla rendimentos e movimentos (app/db/regras-operacoes.ts).
@@ -390,6 +393,8 @@ function aplicar(ctx: ContextoBD, op: Operacao, autor: string): unknown {
       if (op.recurso === 'contas') exigirContaSemMovimentos(ctx, op.chave)
       if (op.recurso === 'planos') exigirPlanoSemMovimentos(ctx, op.chave)
       return removerRecurso(ctx, configRecurso(op.recurso), String(op.chave))
+    case 'adicionar-lembrete':
+      return { linha: adicionarLembreteDe(ctx, op.recurso, op.chave, autor) }
     case 'investir':
       return investir(ctx, op.corpo ?? {})
     case 'resgatar':
@@ -557,7 +562,13 @@ export function lerOperacao(corpo: unknown): Operacao {
     typeof v === 'number' && Number.isSafeInteger(v) && v > 0 ? { reforcoAdicional: v } : {}
   switch (o.tipo) {
     case 'criar':
-      return { tipo: 'criar', recurso: String(o.recurso ?? ''), corpo: objeto(o.corpo), ...reforco(o.reforcoAdicional) }
+      return {
+        tipo: 'criar',
+        recurso: String(o.recurso ?? ''),
+        corpo: objeto(o.corpo),
+        ...reforco(o.reforcoAdicional),
+        ...(o.lembrete === true ? { lembrete: true } : {}),
+      }
     case 'atualizar':
       return {
         tipo: 'atualizar',
@@ -568,6 +579,8 @@ export function lerOperacao(corpo: unknown): Operacao {
       }
     case 'remover':
       return { tipo: 'remover', recurso: String(o.recurso ?? ''), chave: chave(o.chave) }
+    case 'adicionar-lembrete':
+      return { tipo: 'adicionar-lembrete', recurso: String(o.recurso ?? ''), chave: chave(o.chave) }
     case 'investir':
     case 'resgatar':
     case 'transferencia':

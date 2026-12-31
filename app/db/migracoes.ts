@@ -384,6 +384,18 @@ export function migrarLembreteEstado(db: Database): void {
   )
 }
 
+/** Ligação do lembrete ao gasto ou rendimento que lhe deu origem (NULL nos antigos). */
+export function migrarLembreteOrigem(db: Database): void {
+  for (const [tabela, coluna, origem] of [
+    ['Lembrete_Gasto', 'id_gasto', 'Gasto'],
+    ['Lembrete_Rendimento', 'id_rendimento', 'Rendimento'],
+  ] as const) {
+    const nomes = colunas(db, tabela)
+    if (!nomes.length || nomes.includes(coluna)) continue
+    db.run(`ALTER TABLE ${tabela} ADD COLUMN ${coluna} INTEGER REFERENCES ${origem}(${coluna}) ON DELETE SET NULL`)
+  }
+}
+
 /**
  * Estado dos gastos (Pendente/Efetuado). Os antigos ficam «Efetuado». Corre antes
  * das outras migrações: elas reaplicam o schema, cujos triggers usam a coluna.
@@ -574,6 +586,7 @@ export function garantirSchemaSync(db: Database, schemaSql: string): boolean {
   migrarLembreteGasto(db)
   migrarLembreteEstado(db)
   migrarLembreteRendimento(db)
+  migrarLembreteOrigem(db)
   migrarTransferenciaPendente(db, schemaSql)
   migrarEstrategiaPosicao(db)
   migrarMoedaPosicao(db)

@@ -35,6 +35,7 @@ const props = defineProps<{
 const { t } = useI18n()
 
 const { apagarGasto, efetuarGasto } = useAcoesGasto()
+const { temLembrete, adicionar } = useAdicionarLembrete('gastos')
 
 const { data: planos } = useDados<Plano>('planos')
 const { data: contas } = useDados<Conta>('contas')
@@ -322,6 +323,10 @@ const descricaoPdf = (g: Gasto) => (g.estado === 'Pendente' ? `${g.descricao} ($
           <button class="btn btn--pequeno btn--perigo" @click="apagar(gasto)">
             {{ t('comum.apagar') }}
           </button>
+          <BotaoLembrete
+            :adicionado="temLembrete(gasto.id_gasto)"
+            @adicionar="adicionar(gasto.id_gasto, gasto.descricao)"
+          />
         </div>
         <InseridoPor v-if="gasto.inserido_por" :nome="gasto.inserido_por" :em="gasto.inserido_em" />
       </li>

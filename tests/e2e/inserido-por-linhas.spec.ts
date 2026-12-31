@@ -120,13 +120,17 @@ test('gastos e rendimentos: secções do card separadas por um traço e botões 
           const partes = seletores.map((s) => el.querySelector(s)!)
           const acoes = el.querySelector('.acoes')!
           const limites = acoes.getBoundingClientRect()
+          // Os botões podem ocupar mais do que uma linha: cada uma fica ao centro.
+          const linhas = new Map<number, DOMRect[]>()
+          for (const botao of acoes.children) {
+            const caixa = botao.getBoundingClientRect()
+            const linha = Math.round(caixa.top + caixa.height / 2)
+            linhas.set(linha, [...(linhas.get(linha) ?? []), caixa])
+          }
           return {
             caixas: partes.map((p) => ({ cima: p.getBoundingClientRect().top, baixo: p.getBoundingClientRect().bottom })),
             tracos: partes.map((p) => `${getComputedStyle(p).borderTopWidth} ${getComputedStyle(p).borderTopStyle}`),
-            folgas: [
-              acoes.firstElementChild!.getBoundingClientRect().left - limites.left,
-              limites.right - acoes.lastElementChild!.getBoundingClientRect().right,
-            ],
+            folgas: [...linhas.values()].map((l) => [l[0]!.left - limites.left, limites.right - l.at(-1)!.right]),
           }
         }, seccoes)
         // De cima para baixo, cada secção (menos o cabeçalho) com o seu traço.
@@ -134,7 +138,7 @@ test('gastos e rendimentos: secções do card separadas por um traço e botões 
           expect(caixas[i]!.cima).toBeGreaterThanOrEqual(caixas[i - 1]!.baixo)
           expect(tracos[i]).toBe('2px dashed')
         }
-        expect(Math.abs(folgas[0]! - folgas[1]!)).toBeLessThan(2)
+        for (const [esquerda, direita] of folgas) expect(Math.abs(esquerda! - direita!)).toBeLessThan(2)
       }).toPass({ timeout: 5000 })
     }
   }

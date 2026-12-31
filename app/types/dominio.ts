@@ -122,6 +122,8 @@ export type LembreteGasto = LembreteBase & {
   subtipo: string
   /** Falta nas fotografias guardadas antes desta coluna (= «Não Pago»). */
   estado?: EstadoLembreteGasto
+  /** Gasto que lhe deu origem («Adicionar aos Lembretes»). */
+  id_gasto?: number | null
 }
 
 export type EstadoLembreteRendimento = 'Recebido' | 'Não Recebido'
@@ -132,6 +134,8 @@ export type LembreteRendimento = LembreteBase & {
   /** Só no tipo «Por Categoria». */
   categoria: string | null
   estado?: EstadoLembreteRendimento
+  /** Rendimento que lhe deu origem («Adicionar aos Lembretes»). */
+  id_rendimento?: number | null
 }
 
 export type Lembrete = LembreteGasto | LembreteRendimento

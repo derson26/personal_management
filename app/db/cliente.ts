@@ -250,8 +250,11 @@ export async function criar(recurso: string, corpo: Corpo, extra: OpcoesEscrita 
   return (await escrever<{ linha: Linha }>({ tipo: 'criar', recurso, corpo, ...extra })).linha
 }
 
-/** Opções de criar/atualizar: `reforcoAdicional` (gastos) reforça a falta da categoria, em cêntimos. */
-export type OpcoesEscrita = { reforcoAdicional?: number }
+/**
+ * Opções de criar/atualizar: `reforcoAdicional` (gastos) reforça a falta da categoria,
+ * em cêntimos; `lembrete` (criar gastos/rendimentos) adiciona-o também aos lembretes.
+ */
+export type OpcoesEscrita = { reforcoAdicional?: number; lembrete?: boolean }
 
 /** Atualiza campos enviados e devolve o registo. */
 export async function atualizar(
@@ -267,6 +270,11 @@ export async function atualizar(
 export async function remover(recurso: string, chave: string | number): Promise<{ ok: boolean }> {
   await escrever({ tipo: 'remover', recurso, chave })
   return { ok: true }
+}
+
+/** Adiciona um gasto ou rendimento já registado aos lembretes (fica ligado a ele). */
+export async function adicionarLembrete(recurso: 'gastos' | 'rendimentos', chave: number): Promise<void> {
+  await escrever({ tipo: 'adicionar-lembrete', recurso, chave })
 }
 
 export type ResultadoInvestir = { ok: boolean }

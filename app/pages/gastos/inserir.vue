@@ -51,6 +51,8 @@ const form = reactive({
   data: '',
   /** «Pendente»: conta para o plano, mas só debita a conta ao passar a «Efetuado». */
   estado: 'Efetuado' as EstadoLancamento,
+  /** Só ao inserir: cria também o lembrete, ligado ao registo. */
+  lembrete: false,
 })
 
 // Um gasto pendente pode ter uma data futura (prevista); efetuado, no máximo hoje.
@@ -325,7 +327,7 @@ async function guardar() {
     const idEditar = id.value
     await comOperacao(
       t('gastos.aRegistar'),
-      () => (idEditar !== null ? gastos.atualizar(idEditar, corpo, extra) : gastos.criar(corpo, extra)),
+      () => (idEditar !== null ? gastos.atualizar(idEditar, corpo, extra) : gastos.criar(corpo, { ...extra, lembrete: form.lembrete })),
       t(idEditar !== null ? 'gastos.atualizadoSucesso' : 'gastos.registadoSucesso'),
     )
     await navigateTo(retorno.value || '/gastos')
@@ -469,6 +471,10 @@ async function guardar() {
           <small class="fraco">{{ t('comum.diaBranco') }}</small>
         </div>
         <CampoEstado id="gasto-estado" v-model="form.estado" :nota="t('gastos.pendenteNota')" />
+      </div>
+
+      <div v-if="!emEdicao" class="linha">
+        <CampoLembrete id="gasto-lembrete" v-model="form.lembrete" />
       </div>
 
       <p v-if="planoInativo && !soMudaEstado" class="aviso aviso--erro">{{ t('gastos.planoNaoAtivo') }}</p>

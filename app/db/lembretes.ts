@@ -10,12 +10,15 @@
  *   copiados para ele, com a data no mês novo (o dia mantém-se; se o mês for
  *   mais curto, fica o último dia) e o estado «Não Pago»/«Não Recebido» (o do
  *   mês novo ainda está por pagar ou receber). Os que já não servem excluem-se.
+ * - «Adicionar aos Lembretes» (`adicionarLembreteDe`) cria o lembrete a partir de um
+ *   gasto ou rendimento e fica ligado a ele; as cópias para o plano novo não.
  */
 import { normalizarTipoRendimento } from './regras-operacoes'
-import { ErroRecurso, type ContextoBD, type Linha } from './repositorio'
+import { configRecurso, ErroRecurso, obterRecurso, type ContextoBD, type Linha } from './repositorio'
 
 export const ERRO_LEMBRETE_PLANO = 'Escolhe o plano do lembrete.'
 export const ERRO_LEMBRETE_DATA = 'Indica a data do lembrete.'
+export const ERRO_LEMBRETE_EXISTE = 'Este registo já está nos lembretes.'
 
 const DATA = /^\d{4}-\d{2}-\d{2}$/
 
@@ -45,6 +48,45 @@ const TABELAS_LEMBRETES = [
   { tabela: 'Lembrete_Gasto', proprias: ['tipo_de_gasto', 'subtipo'] },
   { tabela: 'Lembrete_Rendimento', proprias: ['tipo_de_rendimento', 'categoria'] },
 ] as const
+
+/** Recursos que se podem adicionar aos lembretes (`adicionarLembreteDe`). */
+const ORIGENS_LEMBRETE = {
+  gastos: { ...TABELAS_LEMBRETES[0], chave: 'id_gasto' },
+  rendimentos: { ...TABELAS_LEMBRETES[1], chave: 'id_rendimento' },
+} as const
+
+/**
+ * Cria o lembrete de um gasto ou rendimento, ligado a ele, com os mesmos dados. Sem
+ * data no registo usa o dia 1 do mês do plano (como o extrato). O que já aconteceu
+ * fica «Pago»/«Recebido»; um gasto pendente, «Não Pago». Só um lembrete por registo.
+ */
+export function adicionarLembreteDe(ctx: ContextoBD, recurso: string, id: unknown, autor = ''): Linha {
+  if (recurso !== 'gastos' && recurso !== 'rendimentos') throw new ErroRecurso('Operação inválida.')
+  const { tabela, proprias, chave } = ORIGENS_LEMBRETE[recurso]
+  const registo = obterRecurso(ctx, configRecurso(recurso), String(id))
+  if (ctx.consultar(`SELECT 1 FROM ${tabela} WHERE ${chave} = ?`, [registo[chave]]).length) {
+    throw new ErroRecurso(ERRO_LEMBRETE_EXISTE)
+  }
+  const mesAno = String(registo.mes_ano)
+  const estado = recurso === 'rendimentos' ? 'Recebido' : registo.estado === 'Pendente' ? 'Não Pago' : 'Pago'
+  ctx.executar(
+    `INSERT INTO ${tabela} (mes_ano, moeda, sigla_da_moeda, ${proprias.join(', ')}, valor, descricao, data, estado, ${chave}, inserido_por, inserido_em)
+     VALUES (?, ?, ?, ${proprias.map(() => '?').join(', ')}, ?, ?, ?, ?, ?, ?, datetime('now'))`,
+    [
+      mesAno,
+      registo.moeda,
+      registo.sigla_da_moeda,
+      ...proprias.map((coluna) => registo[coluna] ?? null),
+      registo.valor,
+      registo.descricao,
+      registo.data || `${mesAno.slice(3, 7)}-${mesAno.slice(0, 2)}-01`,
+      estado,
+      registo[chave],
+      autor || null,
+    ],
+  )
+  return ctx.consultar(`SELECT * FROM ${tabela} WHERE ${chave} = ?`, [registo[chave]])[0]!
+}
 
 /** «MM-AAAA» -> número de meses (para comparar e somar meses). */
 function meses(mesAno: string): number {
