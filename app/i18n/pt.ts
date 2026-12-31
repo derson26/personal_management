@@ -391,6 +391,7 @@ export const pt = {
   'contas.precoMedio': 'Preço médio',
   'contas.precoMedioMoeda': 'Preço médio ({sigla})',
   'contas.precoUltimo': 'Último preço',
+  'contas.ultimaAtualizacao': 'Última atualização',
   'contas.precoUltimoMoeda': 'Último preço ({sigla})',
   'contas.variacaoPreco': 'Variação de preço',
   'contas.variacaoPrecoMoeda': 'Variação de preço ({sigla})',

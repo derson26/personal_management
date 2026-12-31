@@ -211,6 +211,50 @@ describe('motor do espaço (SQLite por espaço no servidor)', opcoes, () => {
     expect(db.exec('SELECT nome FROM Conta')[0]!.values[0]![0]).toBe('Conta')
   })
 
+  it('a última atualização de uma ação é gravada pelo servidor ao registar e ao editar', async () => {
+    const { u, id } = await espacoNovo()
+    const c = await aplicarOperacao(id, u.id, {
+      tipo: 'criar',
+      recurso: 'contas',
+      corpo: { ...conta, tipo_de_conta: 'Investimento' },
+    })
+    const idConta = (c.resultado as { linha: { id_conta: number } }).linha.id_conta
+    const formato = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/
+    const criada = await aplicarOperacao(id, u.id, {
+      tipo: 'criar',
+      recurso: 'posicoes-investimento',
+      corpo: { id_conta: idConta, tipo: 'Ação', ticker: 'Apple', nome: 'Apple', industria: 'Tec', quantidade: 1 },
+    })
+    const linha = (criada.resultado as { linha: { id_posicao: number; atualizado_em: string } }).linha
+    expect(linha.atualizado_em).toMatch(formato)
+    // A data é só do servidor: enviada pelo cliente é recusada.
+    await expect(
+      aplicarOperacao(id, u.id, {
+        tipo: 'atualizar',
+        recurso: 'posicoes-investimento',
+        chave: linha.id_posicao,
+        corpo: { atualizado_em: '2001-01-01 00:00:00' },
+      }),
+    ).rejects.toThrow('Campo desconhecido')
+
+    // Simula uma ação antiga, sem data: a edição seguinte grava-a.
+    const SQL = await initSqlJs()
+    const antiga = new SQL.Database((await obterSnapshot(id)).bytes)
+    antiga.run('UPDATE Posicao_Investimento SET atualizado_em = NULL')
+    await (await bd()).consulta('UPDATE espacos SET dados = $1 WHERE id = $2', [antiga.export(), id])
+    limparCacheEspacos()
+    await aplicarOperacao(id, u.id, {
+      tipo: 'atualizar',
+      recurso: 'posicoes-investimento',
+      chave: linha.id_posicao,
+      corpo: { preco_ultimo: 12345 },
+    })
+    const db = new SQL.Database((await obterSnapshot(id)).bytes)
+    const [preco, em] = db.exec('SELECT preco_ultimo, atualizado_em FROM Posicao_Investimento')[0]!.values[0]!
+    expect(preco).toBe(12345)
+    expect(em).toMatch(formato)
+  })
+
   it('zerar as contas e apagar tudo', async () => {
     const { u, id } = await espacoNovo()
     await aplicarOperacao(id, u.id, { tipo: 'criar', recurso: 'contas', corpo: conta })

@@ -935,6 +935,12 @@ into `main`.
   (`acao-bolsa`: «País: … · Bolsa: NASDAQ (XNAS)», `textoBolsa` em
   `app/utils/acoes.ts`), no Ver (`acao-pais`, `acao-bolsa-nome`, `acao-bolsa-codigo`),
   no PDF (coluna «País · Bolsa») e na pesquisa; `transferirAcoes` copia-os.
+  **Última atualização** (`atualizado_em`, UTC; migração `migrarAtualizacaoPosicao`):
+  **automática**, não é um campo escrevível — o servidor grava-a ao registar e em cada
+  edição da ação (`marcarAtualizacaoPosicao` em `app/db/regras-operacoes.ts`). Transferir
+  não a muda (a parte transferida leva a mesma data). Aparece na lista (`acao-atualizado`),
+  no Ver (`acao-atualizado-detalhe`), ao editar (`posicao-atualizado`) e no PDF (tabela
+  própria por baixo da principal, onde já não cabe outra coluna), na hora local; «—» nas ações antigas até à próxima edição.
   **Moeda do ativo** (`Posicao_Investimento.sigla_da_moeda` e `taxa_cambio`, migração
   `migrarMoedaPosicao`): o mesmo componente tem o select `<prefixo>-moeda` (lista de
   moedas como no plano; por omissão a da conta). Se a moeda for diferente da conta

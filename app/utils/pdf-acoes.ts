@@ -1,7 +1,7 @@
 /**
  * PDF das ações (posições) de uma conta de investimento: todas as ações (não só
  * a página visível), com o número de ações e o total de unidades no fim e a
- * tabela «Carteira da conta».
+ * tabelas «Última atualização» (de cada ação) e «Carteira da conta».
  */
 import type { Conta, PosicaoInvestimento } from '~/types/dominio'
 import { traduzir as t } from '~/composables/useI18n'
@@ -10,7 +10,7 @@ import { gerarPdfAnalise, type LinhaAnalise } from '~/utils/analise'
 import { resumoCarteira, setaVariacao, textoBolsa, textoVariacaoPreco } from '~/utils/acoes'
 import { nomePais } from '~/utils/bolsas'
 import { ibanVisivel } from '~/utils/dominio'
-import { formatarData, formatarDinheiro, formatarNumero } from '~/utils/formato'
+import { formatarData, formatarDataHoraUtc, formatarDinheiro, formatarNumero } from '~/utils/formato'
 import type { Lingua } from '~/i18n'
 
 export async function gerarPdfAcoes(
@@ -59,6 +59,16 @@ export async function gerarPdfAcoes(
     quantidade: `${total} ${t('contas.unidades')}`,
     _negrito: '1',
   })
+  // Última atualização de cada ação: tabela própria (na principal já não cabe outra
+  // coluna sem partir as palavras).
+  const seccaoAtualizacao = {
+    titulo: t('contas.ultimaAtualizacao'),
+    colunas: [
+      { rotulo: t('contas.nomeAtivo'), chave: 'nome', alinharDireita: false },
+      { rotulo: t('contas.ultimaAtualizacao'), chave: 'atualizado', alinharDireita: true },
+    ],
+    linhas: posicoes.map((p) => ({ nome: p.nome || p.ticker, atualizado: formatarDataHoraUtc(p.atualizado_em) })),
+  }
   // Carteira da conta (tabela própria, no fim): Carteira de Investimento, Valor
   // Atual da Carteira e a variação (com a seta) numa linha, os valores por baixo.
   const carteira = resumoCarteira(conta)
@@ -98,6 +108,6 @@ export async function gerarPdfAcoes(
     `${conta.nome}${iban ? ` · ${iban}` : ''} · ${conta.moeda} · ${posicoes.length} · ${t('contas.totalUnidades', { quantidade: total })}`,
     // Nome do ativo, indústria e títulos das colunas sempre completos; com as
     // colunas da estratégia, o A4 fica na horizontal.
-    { paisagem: true, seccoes: [seccaoCarteira] },
+    { paisagem: true, seccoes: [seccaoAtualizacao, seccaoCarteira] },
   )
 }

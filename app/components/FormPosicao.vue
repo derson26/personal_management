@@ -36,6 +36,11 @@ const id = computed(() => props.id ?? null)
 const idContaInicial = computed(() => props.idConta ?? null)
 const emEdicao = computed(() => id.value !== null)
 
+/** Última atualização da ação a editar (só leitura: o servidor grava-a ao guardar). */
+const atualizadoEm = computed(
+  () => (listaPosicoes.value ?? []).find((p) => p.id_posicao === id.value)?.atualizado_em ?? null,
+)
+
 const contasInvestimento = computed(() =>
   (contas.value ?? []).filter((conta) => ehContaInvestimento(conta)),
 )
@@ -275,6 +280,10 @@ async function guardar() {
       prefixo="posicao"
       :sigla-conta="siglaConta"
     />
+
+    <p v-if="emEdicao" class="fraco" data-testid="posicao-atualizado">
+      {{ t('contas.ultimaAtualizacao') }}: {{ formatarDataHoraUtc(atualizadoEm) }}
+    </p>
 
     <div class="acoes">
       <button class="btn btn--primario" type="submit" :disabled="aProcessar || semContaInvestimento">

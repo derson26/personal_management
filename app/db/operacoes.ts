@@ -594,6 +594,7 @@ export function transferirAcoes(
     bolsa_codigo: string | null
     sigla_da_moeda: string | null
     taxa_cambio: number | null
+    atualizado_em: string | null
   }
   const posicoes = itens.map((item) => {
     const posicao = ctx.consultar('SELECT * FROM Posicao_Investimento WHERE id_posicao = ?', [
@@ -647,7 +648,7 @@ export function transferirAcoes(
         continue
       }
       ctx.executar('UPDATE Posicao_Investimento SET quantidade = ? WHERE id_posicao = ?', [resto, posicao.id_posicao])
-      criarRecurso(ctx, configRecurso('posicoes-investimento'), {
+      const nova = criarRecurso(ctx, configRecurso('posicoes-investimento'), {
         id_conta: idDestino,
         tipo: posicao.tipo,
         ticker: posicao.ticker,
@@ -666,6 +667,11 @@ export function transferirAcoes(
         bolsa_codigo: posicao.bolsa_codigo,
         ...moeda,
       })
+      // Transferir não atualiza os dados da ação: a parte transferida leva a mesma data.
+      ctx.executar('UPDATE Posicao_Investimento SET atualizado_em = ? WHERE id_posicao = ?', [
+        posicao.atualizado_em,
+        nova.id_posicao as number,
+      ])
     }
     return { ok: true as const, transferidas: posicoes.length }
   })

@@ -135,6 +135,9 @@ const temEstrategia = (p: PosicaoInvestimento) =>
                 <span v-if="posicao.estrategia" class="badge">{{ textoEstrategia(posicao.estrategia) }}</span>
                 <span v-if="posicao.capitalizacao" class="badge" data-testid="acao-capitalizacao">{{ posicao.capitalizacao }}</span>
               </small>
+              <small class="fraco" data-testid="acao-atualizado">
+                {{ t('contas.ultimaAtualizacao') }}: {{ formatarDataHoraUtc(posicao.atualizado_em) }}
+              </small>
             </span>
             <div class="acoes">
               <button class="btn btn--pequeno" type="button" data-testid="ver-acao" @click="emit('ver', posicao)">

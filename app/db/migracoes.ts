@@ -513,6 +513,13 @@ export function migrarBolsaPosicao(db: Database): void {
   }
 }
 
+/** Data/hora (UTC) da última atualização de cada ação (NULL nas antigas, até serem editadas). */
+export function migrarAtualizacaoPosicao(db: Database): void {
+  const nomes = colunas(db, 'Posicao_Investimento')
+  if (!nomes.length || nomes.includes('atualizado_em')) return
+  db.run('ALTER TABLE Posicao_Investimento ADD COLUMN atualizado_em TEXT')
+}
+
 /** Tipos de rendimento que deixaram de ser rendimentos do plano (passam a movimentos do extrato). */
 export const TIPOS_RENDIMENTO_PARA_EXTRATO = ['Deposito', 'Transferência Bancária'] as const
 
@@ -573,6 +580,7 @@ export function garantirSchemaSync(db: Database, schemaSql: string): boolean {
   migrarCapitalizacaoPosicao(db)
   migrarUltimoPrecoPosicao(db)
   migrarBolsaPosicao(db)
+  migrarAtualizacaoPosicao(db)
   const extrato = migrarRendimentosParaExtrato(db)
   const dadosAlterados = migrarPoupancaPlano(db) || planoMoeda || extrato
 

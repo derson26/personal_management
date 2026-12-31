@@ -119,6 +119,10 @@ const classeResultado = (valor: number | null) =>
             <dt>{{ t('contas.bolsaCodigo') }}</dt>
             <dd data-testid="acao-bolsa-codigo">{{ acao.bolsa_codigo || '—' }}</dd>
           </div>
+          <div class="detalhe__linha">
+            <dt>{{ t('contas.ultimaAtualizacao') }}</dt>
+            <dd data-testid="acao-atualizado-detalhe">{{ formatarDataHoraUtc(acao.atualizado_em) }}</dd>
+          </div>
           <div v-if="conta" class="detalhe__linha">
             <dt>{{ t('contas.contaInvestimento') }}</dt>
             <dd>
