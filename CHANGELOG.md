@@ -1,3 +1,10 @@
+# [1.22.0](https://github.com/derson26/personal_management/compare/v1.21.0...v1.22.0) (2026-12-31)
+
+
+### Features
+
+* lembretes de gastos manuais que registam o gasto ao passar a Pago ([#189](https://github.com/derson26/personal_management/issues/189)) ([41b3cf6](https://github.com/derson26/personal_management/commit/41b3cf699cf2ec401abedfbf7ca3386a9da132db))
+
 # [1.21.0](https://github.com/derson26/personal_management/compare/v1.20.0...v1.21.0) (2026-12-31)
 
 
