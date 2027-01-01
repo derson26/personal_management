@@ -10,6 +10,8 @@
  *   copiados para ele, com a data no mês novo (o dia mantém-se; se o mês for
  *   mais curto, fica o último dia) e o estado «Não Pago»/«Não Recebido» (o do
  *   mês novo ainda está por pagar ou receber). Os que já não servem excluem-se.
+ * - Um lembrete criado num plano que já não é o Ativo (o plano novo já existia) passa
+ *   logo para o Ativo, com as mesmas regras (`passarLembreteParaPlanoAtivo`).
  * - «Adicionar aos Lembretes» (`adicionarLembreteDe`) cria o lembrete a partir de um
  *   gasto ou rendimento e fica ligado a ele; as cópias para o plano novo não, até se
  *   adicionar o registo desse mês, que aproveita a cópia em vez de criar outra.
@@ -63,6 +65,9 @@ const ORIGENS_LEMBRETE = {
   rendimentos: { ...TABELAS_LEMBRETES[1], chave: 'id_rendimento' },
 } as const
 
+/** Descrição para comparar lembretes (sem espaços à volta nem maiúsculas). */
+const simples = (texto: unknown) => String(texto ?? '').trim().toLowerCase()
+
 /**
  * Cria o lembrete de um gasto ou rendimento, ligado a ele, com os mesmos dados. Sem
  * data no registo usa o dia 1 do mês do plano (como o extrato). O que já aconteceu
@@ -81,7 +86,6 @@ export function adicionarLembreteDe(ctx: ContextoBD, recurso: string, id: unknow
   const mesAno = String(registo.mes_ano)
   const estado = recurso === 'rendimentos' ? 'Recebido' : registo.estado === 'Pendente' ? 'Não Pago' : 'Pago'
   const data = registo.data || `${mesAno.slice(3, 7)}-${mesAno.slice(0, 2)}-01`
-  const simples = (texto: unknown) => String(texto ?? '').trim().toLowerCase()
   const semLigacao = ctx
     .consultar(
       `SELECT id_lembrete, descricao FROM ${tabela}
@@ -116,7 +120,10 @@ export function adicionarLembreteDe(ctx: ContextoBD, recurso: string, id: unknow
       ],
     )
   }
-  return ctx.consultar(`SELECT * FROM ${tabela} WHERE ${chave} = ?`, [registo[chave]])[0]!
+  const lembrete = ctx.consultar(`SELECT * FROM ${tabela} WHERE ${chave} = ?`, [registo[chave]])[0]!
+  // O que já existia (`semLigacao`) já passou para os planos seguintes.
+  if (!semLigacao) passarLembreteParaPlanoAtivo(ctx, tabela, lembrete, autor)
+  return lembrete
 }
 
 /** Corpo do gasto que paga um lembrete (com os dados dele, na conta e na data indicadas). */
@@ -171,6 +178,58 @@ export function somarMeses(data: string, n: number): string {
   return `${anoNovo}-${String(mesNovo + 1).padStart(2, '0')}-${dd}`
 }
 
+type TabelaLembretes = (typeof TABELAS_LEMBRETES)[number]
+
+/** Copia o lembrete `l` para o plano `destino`: data no mês novo, estado por omissão e sem ligação. */
+function copiarLembrete(
+  ctx: ContextoBD,
+  { tabela, proprias }: TabelaLembretes,
+  l: Linha,
+  destino: { mes_ano: string; moeda: unknown },
+  autor: string,
+): void {
+  ctx.executar(
+    `INSERT INTO ${tabela} (mes_ano, moeda, sigla_da_moeda, ${proprias.join(', ')}, valor, descricao, data, inserido_por, inserido_em)
+     VALUES (?, ?, ?, ${proprias.map(() => '?').join(', ')}, ?, ?, ?, ?, datetime('now'))`,
+    [
+      destino.mes_ano,
+      destino.moeda,
+      l.sigla_da_moeda,
+      ...proprias.map((coluna) => l[coluna] ?? null),
+      l.valor,
+      l.descricao,
+      somarMeses(String(l.data), meses(destino.mes_ano) - meses(String(l.mes_ano))),
+      autor || l.inserido_por || null,
+    ],
+  )
+}
+
+/**
+ * Lembrete acabado de criar num plano anterior ao Ativo da mesma moeda: copia-o para o
+ * Ativo, como se já existisse quando esse plano foi criado. Não duplica: se o Ativo já
+ * tiver um igual (descrição, tipo e subtipo/categoria), não faz nada.
+ */
+export function passarLembreteParaPlanoAtivo(
+  ctx: ContextoBD,
+  tabela: TabelaLembretes['tabela'],
+  lembrete: Linha,
+  autor = '',
+): void {
+  const config = TABELAS_LEMBRETES.find((t) => t.tabela === tabela)!
+  const ativo = ctx.consultar("SELECT mes_ano, moeda FROM Plano WHERE sigla_da_moeda = ? AND estado = 'Ativo'", [
+    lembrete.sigla_da_moeda,
+  ])[0] as { mes_ano: string; moeda: string } | undefined
+  if (!ativo || meses(ativo.mes_ano) <= meses(String(lembrete.mes_ano))) return
+  const jaTem = ctx
+    .consultar(
+      `SELECT descricao FROM ${tabela}
+        WHERE mes_ano = ? AND sigla_da_moeda = ? AND ${config.proprias.map((c) => `${c} IS ?`).join(' AND ')}`,
+      [ativo.mes_ano, lembrete.sigla_da_moeda, ...config.proprias.map((coluna) => lembrete[coluna] ?? null)],
+    )
+    .some((l) => simples(l.descricao) === simples(lembrete.descricao))
+  if (!jaTem) copiarLembrete(ctx, config, lembrete, ativo, autor)
+}
+
 /**
  * Copia para o plano `idPlano` («MM-AAAA|SIGLA», acabado de criar) os lembretes (de
  * gastos e de rendimentos) do plano anterior (por mês) da mesma moeda. Devolve quantos copiou.
@@ -189,29 +248,13 @@ export function transferirLembretes(ctx: ContextoBD, idPlano: string, autor = ''
   const anterior = anteriores[0]
   if (!anterior) return 0
   const plano = ctx.consultar('SELECT moeda FROM Plano WHERE mes_ano = ? AND sigla_da_moeda = ?', [mesAno, sigla])[0]
-  const diferenca = novo - meses(anterior)
   let copiados = 0
-  for (const { tabela, proprias } of TABELAS_LEMBRETES) {
+  for (const config of TABELAS_LEMBRETES) {
     const lembretes = ctx.consultar(
-      `SELECT * FROM ${tabela} WHERE mes_ano = ? AND sigla_da_moeda = ? ORDER BY data, id_lembrete`,
+      `SELECT * FROM ${config.tabela} WHERE mes_ano = ? AND sigla_da_moeda = ? ORDER BY data, id_lembrete`,
       [anterior, sigla],
     )
-    for (const l of lembretes) {
-      ctx.executar(
-        `INSERT INTO ${tabela} (mes_ano, moeda, sigla_da_moeda, ${proprias.join(', ')}, valor, descricao, data, inserido_por, inserido_em)
-         VALUES (?, ?, ?, ${proprias.map(() => '?').join(', ')}, ?, ?, ?, ?, datetime('now'))`,
-        [
-          mesAno,
-          plano?.moeda ?? l.moeda,
-          sigla,
-          ...proprias.map((coluna) => l[coluna] ?? null),
-          l.valor,
-          l.descricao,
-          somarMeses(String(l.data), diferenca),
-          autor || l.inserido_por || null,
-        ],
-      )
-    }
+    for (const l of lembretes) copiarLembrete(ctx, config, l, { mes_ano: mesAno, moeda: plano?.moeda ?? l.moeda }, autor)
     copiados += lembretes.length
   }
   return copiados

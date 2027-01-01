@@ -775,7 +775,10 @@ into `main`.
   data (`normalizarLembrete` em `app/db/lembretes.ts`). **Plano novo**: ao criar um
   plano, `transferirLembretes` copia para ele os lembretes do plano anterior (por mês)
   da mesma moeda, com a data no mês novo (`somarMeses`: mesmo dia, limitado ao fim do
-  mês); os que já não servem excluem-se. Apagar o plano apaga-os (`cascata`).
+  mês); os que já não servem excluem-se. **Plano novo já criado**: um lembrete (de gasto ou de
+  rendimento, à mão ou por «Adicionar aos Lembretes») criado num plano anterior passa logo
+  para o plano **Ativo** da mesma moeda, com as mesmas regras
+  (`passarLembreteParaPlanoAtivo`), exceto se este já tiver um igual. Apagar o plano apaga-os (`cascata`).
   **Pago / Não Pago** (`Lembrete_Gasto.estado`, migração `migrarLembreteEstado`, por
   omissão «Não Pago»): select `#lembrete-estado` ao editar; no cartão, à direita
   no rodapé do «Inserido por» (`lembrete-estado`). As cópias para o plano novo começam «Não Pago».
