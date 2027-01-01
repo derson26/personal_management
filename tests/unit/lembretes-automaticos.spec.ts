@@ -114,6 +114,50 @@ describe('adicionar aos lembretes', { timeout: 30_000 }, () => {
     expect(await ler("SELECT COUNT(*) FROM Lembrete_Gasto WHERE mes_ano = '11-2026'")).toEqual([[3]])
   })
 
+  it('adicionado depois de o plano novo existir, passa também para o plano Ativo', async () => {
+    await criar('rendimentos', rendimento({ data: '2026-10-31' }))
+    const r = await criar('rendimentos', rendimento({ descricao: 'Extra', tipo_de_rendimento: 'Por Categoria', categoria: 'Lazer' }))
+    const g = await criar('gastos', gasto())
+    await plano('11-2026')
+    await plano('02-2027')
+    await plano('03-2027')
+    await correr({ tipo: 'remover', recurso: 'planos', chave: '03-2027|EUR' })
+
+    await adicionar('rendimentos', 1)
+    await adicionar('rendimentos', r.id_rendimento)
+    await adicionar('gastos', g.id_gasto)
+    const rendimentos = 'SELECT mes_ano, descricao, categoria, data, estado, id_rendimento FROM Lembrete_Rendimento ORDER BY id_lembrete'
+    const esperado = [
+      ['10-2026', 'Ordenado', null, '2026-10-31', 'Recebido', 1],
+      ['02-2027', 'Ordenado', null, '2027-02-28', 'Não Recebido', null],
+      ['10-2026', 'Extra', 'Lazer', '2026-10-20', 'Recebido', r.id_rendimento],
+      ['02-2027', 'Extra', 'Lazer', '2027-02-20', 'Não Recebido', null],
+    ]
+    expect(await ler(rendimentos)).toEqual(esperado)
+    expect(await ler('SELECT mes_ano, data, estado, id_gasto FROM Lembrete_Gasto ORDER BY id_lembrete')).toEqual([
+      ['10-2026', '2026-10-05', 'Pago', g.id_gasto],
+      ['02-2027', '2027-02-05', 'Não Pago', null],
+    ])
+
+    // Excluir e adicionar de novo não duplica o que o plano Ativo já tem.
+    await correr({ tipo: 'remover', recurso: 'lembretes-rendimento', chave: 1 })
+    await adicionar('rendimentos', 1)
+    expect(await ler("SELECT COUNT(*) FROM Lembrete_Rendimento WHERE mes_ano = '02-2027'")).toEqual([[2]])
+
+    // Inserido à mão num plano anterior: também passa; no Ativo ou noutra moeda, não.
+    const aMao = { ...moeda, tipo_de_gasto: 'Lazer', subtipo: 'Outros', valor: 100 }
+    await criar('planos', { mes_ano: '12-2026', moeda: 'Dólar', sigla_da_moeda: 'USD' })
+    await criar('lembretes-gasto', { ...aMao, mes_ano: '11-2026', descricao: 'Ginásio', data: '2026-11-09' })
+    await criar('lembretes-gasto', { ...aMao, mes_ano: '02-2027', descricao: 'Cinema', data: '2027-02-10' })
+    await criar('lembretes-gasto', { ...aMao, mes_ano: '12-2026', sigla_da_moeda: 'USD', descricao: 'Netflix', data: '2026-12-10' })
+    expect(await ler("SELECT mes_ano, sigla_da_moeda, descricao, data FROM Lembrete_Gasto WHERE subtipo = 'Outros' ORDER BY id_lembrete")).toEqual([
+      ['11-2026', 'EUR', 'Ginásio', '2026-11-09'],
+      ['02-2027', 'EUR', 'Ginásio', '2027-02-09'],
+      ['02-2027', 'EUR', 'Cinema', '2027-02-10'],
+      ['12-2026', 'USD', 'Netflix', '2026-12-10'],
+    ])
+  })
+
   it('a migração acrescenta a ligação às bases antigas (idempotente)', async () => {
     const SQL = await initSqlJs()
     const db = new SQL.Database()

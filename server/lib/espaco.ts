@@ -36,6 +36,7 @@ import {
   ligarLembreteAoGasto,
   normalizarLembrete,
   normalizarLembreteRendimento,
+  passarLembreteParaPlanoAtivo,
   transferirLembretes,
   type PagamentoLembrete,
 } from '../../app/db/lembretes'
@@ -344,6 +345,10 @@ function aplicar(ctx: ContextoBD, op: Operacao, autor: string): unknown {
         )
         // «Adicionar aos Lembretes: Sim» no formulário (gastos e rendimentos).
         if (op.lembrete) adicionarLembreteDe(ctx, op.recurso, linha[config.chave], autor)
+        // Lembrete num plano anterior, com o plano novo já criado: passa também para o Ativo.
+        if (config.tabela === 'Lembrete_Gasto' || config.tabela === 'Lembrete_Rendimento') {
+          passarLembreteParaPlanoAtivo(ctx, config.tabela, linha, autor)
+        }
         return { linha: { ...linha, inserido_por: autor, inserido_em: quando?.inserido_em ?? null } }
       }
       // O plano Ativo controla rendimentos e movimentos (app/db/regras-operacoes.ts).
