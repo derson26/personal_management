@@ -229,13 +229,6 @@ code {
   margin: 0.1rem var(--espaco-1);
 }
 
-/* Sub-menu (ex.: Segurança -> Bloquear). */
-.menu__submenu {
-  margin-left: var(--espaco-4);
-  padding-left: var(--espaco-2);
-  border-left: 1px solid var(--borda);
-}
-
 /* Finanças: uma grelha de 3 colunas (nome | Ver | Inserir) para os botões de todas
    as secções ficarem alinhados em coluna e com a mesma largura (a do maior, em
    qualquer língua). Cada `.menu__seccao` é uma linha da grelha (`display: contents`)
@@ -340,12 +333,6 @@ code {
 
 .menu__seta {
   margin-left: auto;
-  font-size: var(--letra-xs);
-  transition: transform 0.15s ease;
-}
-
-.menu__seta--aberta {
-  transform: rotate(180deg);
 }
 
 .menu__atalho {

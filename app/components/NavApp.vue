@@ -109,19 +109,48 @@ const rotuloMensagens = computed(() =>
 )
 
 const aberto = ref(false)
-watch(aberto, () => (hoje.value = dataHoje()))
+watch(aberto, () => {
+  hoje.value = dataHoje()
+  // O menu abre sempre no principal.
+  submenu.value = ''
+})
 const topoRef = ref<HTMLElement | null>(null)
 
 /**
- * Submenu aberto (Idioma, Finanças ou Conta): só um de cada vez — abrir
- * um fecha o que estava aberto; carregar no aberto fecha-o.
+ * Submenu à vista (Idioma, Finanças ou Conta; '' = o menu principal). Ao entrar num
+ * submenu, ele toma o lugar do menu principal no mesmo painel; «Voltar» repõe-no.
  */
-type Submenu = '' | 'lingua' | 'seccoes' | 'seguranca'
-const submenu = ref<Submenu>('')
+type Submenu = 'lingua' | 'seccoes' | 'seguranca'
+const SUBMENUS: Record<Submenu, { rotulo: ChaveMensagem; icone: NomeIcone }> = {
+  lingua: { rotulo: 'nav.lingua', icone: 'globo' },
+  seccoes: { rotulo: 'nav.financas', icone: 'pasta' },
+  seguranca: { rotulo: 'nav.seguranca', icone: 'cadeado' },
+}
+const submenu = ref<Submenu | ''>('')
 const menuGlobal = useMenuAberto('nav', () => (submenu.value = ''))
-function alternar(nome: Exclude<Submenu, ''>) {
-  submenu.value = submenu.value === nome ? '' : nome
-  menuGlobal.abrir(submenu.value)
+const menuRef = ref<HTMLElement | null>(null)
+const voltarRef = ref<HTMLElement | null>(null)
+const botoes: Record<Submenu, HTMLElement | null> = { lingua: null, seccoes: null, seguranca: null }
+/** Altura do menu principal: o submenu fica pelo menos com a mesma, para o painel não encolher. */
+const alturaMenu = ref(0)
+
+async function entrar(nome: Submenu) {
+  alturaMenu.value = menuRef.value?.offsetHeight ?? 0
+  submenu.value = nome
+  menuGlobal.abrir(nome)
+  await nextTick()
+  menuRef.value?.scrollTo(0, 0)
+  voltarRef.value?.focus({ preventScroll: true })
+}
+
+/** Volta ao menu principal, com o foco no botão do submenu de onde se veio. */
+async function voltar() {
+  const anterior = submenu.value
+  submenu.value = ''
+  menuGlobal.abrir('')
+  await nextTick()
+  menuRef.value?.scrollTo(0, 0)
+  if (anterior) botoes[anterior]?.focus({ preventScroll: true })
 }
 
 function fecharTudo() {
@@ -139,9 +168,10 @@ function aoTeclar(evento: KeyboardEvent) {
 // Fechar o painel sempre que muda de página.
 watch(() => route.fullPath, fecharTudo)
 
-// Fechar ao clicar fora do cabeçalho (menu hambúrguer ou um submenu aberto).
+// Fechar ao clicar fora do cabeçalho. Pelo caminho do evento (e não com `contains`): ao
+// entrar num submenu, o botão clicado já saiu da página quando o clique chega aqui.
 function aoClicarFora(evento: MouseEvent) {
-  if ((aberto.value || submenu.value) && topoRef.value && !topoRef.value.contains(evento.target as Node)) {
+  if (aberto.value && topoRef.value && !evento.composedPath().includes(topoRef.value)) {
     fecharTudo()
   }
 }
@@ -173,7 +203,7 @@ async function sair() {
 
 function escolherLingua(nova: Lingua) {
   definirLingua(nova)
-  submenu.value = ''
+  void voltar()
 }
 </script>
 
@@ -211,21 +241,29 @@ function escolherLingua(nova: Lingua) {
 
       <nav
         id="menu-principal"
+        ref="menuRef"
         class="menu"
         :class="{ 'menu--aberto': aberto }"
+        :style="submenu && alturaMenu ? { minHeight: `min(${alturaMenu}px, calc(100vh - var(--altura-topo)))` } : undefined"
         :aria-label="t('nav.menu')"
       >
-        <!-- Idioma (submenu) -->
-        <button
-          class="menu__link menu__link--botao"
-          type="button"
-          :aria-expanded="submenu === 'lingua'"
-          @click="alternar('lingua')"
-        >
-          <Icone nome="globo" />
-          <span>{{ t('nav.lingua') }}</span>
-          <span class="menu__seta" :class="{ 'menu__seta--aberta': submenu === 'lingua' }" aria-hidden="true">▾</span>
-        </button>
+        <!-- Dentro de um submenu: ocupa o painel todo, com o título e, à direita, «Voltar». -->
+        <template v-if="submenu">
+        <div class="menu__titulo-submenu" data-testid="menu-submenu-titulo">
+          <Icone :nome="SUBMENUS[submenu].icone" />
+          <strong>{{ t(SUBMENUS[submenu].rotulo) }}</strong>
+          <button
+            ref="voltarRef"
+            class="btn btn--pequeno menu__voltar"
+            type="button"
+            :aria-label="t('nav.voltarMenu')"
+            data-testid="menu-voltar"
+            @click="voltar"
+          >
+            <Icone nome="seta" />
+            <span>{{ t('comum.voltar') }}</span>
+          </button>
+        </div>
 
         <div v-if="submenu === 'lingua'" class="menu__submenu">
           <button
@@ -241,38 +279,7 @@ function escolherLingua(nova: Lingua) {
           </button>
         </div>
 
-        <template v-if="comSessao">
-        <!-- Painel -->
-        <NuxtLink
-          to="/"
-          class="menu__link"
-          :class="{ 'menu__link--ativo': estaAtiva('/') }"
-          @click="fecharTudo"
-        >
-          <Icone nome="grafico" />
-          <span>{{ t('nav.painel') }}</span>
-        </NuxtLink>
-
-        <!-- Finanças (submenu): as secções, cada uma com os botões «Ver» e «+ Inserir». -->
-        <button
-          class="menu__link menu__link--botao"
-          type="button"
-          :aria-expanded="submenu === 'seccoes'"
-          data-testid="menu-ver-inserir"
-          @click="alternar('seccoes')"
-        >
-          <Icone nome="pasta" />
-          <span>{{ t('nav.financas') }}</span>
-          <span
-            v-if="avisos.n"
-            class="menu__badge"
-            :title="avisos.titulo"
-            data-testid="menu-financas-badge"
-          >{{ avisos.n }}</span>
-          <span class="menu__seta" :class="{ 'menu__seta--aberta': submenu === 'seccoes' }" aria-hidden="true">▾</span>
-        </button>
-
-        <div v-if="submenu === 'seccoes'" class="menu__submenu menu__submenu--seccoes" data-testid="menu-seccoes">
+        <div v-else-if="submenu === 'seccoes'" class="menu__submenu menu__submenu--seccoes" data-testid="menu-seccoes">
           <template v-for="(seccao, indice) in seccoes" :key="seccao.to">
           <div class="menu__seccao">
             <NuxtLink
@@ -356,34 +363,7 @@ function escolherLingua(nova: Lingua) {
           </template>
         </div>
 
-        <!-- Mensagens -->
-        <NuxtLink
-          to="/mensagens"
-          class="menu__link"
-          :class="{ 'menu__link--ativo': estaAtiva('/mensagens') }"
-          :aria-label="rotuloMensagens"
-          data-testid="menu-mensagens"
-          @click="fecharTudo"
-        >
-          <Icone nome="mensagem" />
-          <span>{{ t('nav.mensagens') }}</span>
-          <span v-if="naoLidas" class="menu__badge">{{ naoLidas > 99 ? '99+' : naoLidas }}</span>
-        </NuxtLink>
-
-        <!-- Segurança (submenu) -->
-        <button
-          class="menu__link menu__link--botao"
-          type="button"
-          :aria-expanded="submenu === 'seguranca'"
-          @click="alternar('seguranca')"
-        >
-          <Icone nome="cadeado" />
-          <span>{{ t('nav.seguranca') }}</span>
-          <span v-if="nomeConta" class="menu__nome" data-testid="menu-conta-nome">{{ nomeConta }}</span>
-          <span class="menu__seta" :class="{ 'menu__seta--aberta': submenu === 'seguranca' }" aria-hidden="true">▾</span>
-        </button>
-
-        <div v-if="submenu === 'seguranca'" class="menu__submenu">
+        <div v-else-if="submenu === 'seguranca'" class="menu__submenu">
           <NuxtLink
             v-for="seccao in seguranca"
             :key="seccao.to"
@@ -406,6 +386,79 @@ function escolherLingua(nova: Lingua) {
             <span>{{ t('nav.admin') }}</span>
           </NuxtLink>
         </div>
+        </template>
+
+        <!-- Menu principal -->
+        <template v-else>
+        <!-- Idioma (submenu) -->
+        <button
+          :ref="(el) => (botoes.lingua = el as HTMLElement | null)"
+          class="menu__link menu__link--botao"
+          type="button"
+          @click="entrar('lingua')"
+        >
+          <Icone nome="globo" />
+          <span>{{ t('nav.lingua') }}</span>
+          <Icone nome="avancar" class="menu__seta" />
+        </button>
+
+        <template v-if="comSessao">
+        <!-- Painel -->
+        <NuxtLink
+          to="/"
+          class="menu__link"
+          :class="{ 'menu__link--ativo': estaAtiva('/') }"
+          @click="fecharTudo"
+        >
+          <Icone nome="grafico" />
+          <span>{{ t('nav.painel') }}</span>
+        </NuxtLink>
+
+        <!-- Finanças (submenu): as secções, cada uma com os botões «Ver» e «+ Inserir». -->
+        <button
+          :ref="(el) => (botoes.seccoes = el as HTMLElement | null)"
+          class="menu__link menu__link--botao"
+          type="button"
+          data-testid="menu-ver-inserir"
+          @click="entrar('seccoes')"
+        >
+          <Icone nome="pasta" />
+          <span>{{ t('nav.financas') }}</span>
+          <span
+            v-if="avisos.n"
+            class="menu__badge"
+            :title="avisos.titulo"
+            data-testid="menu-financas-badge"
+          >{{ avisos.n }}</span>
+          <Icone nome="avancar" class="menu__seta" />
+        </button>
+
+        <!-- Mensagens -->
+        <NuxtLink
+          to="/mensagens"
+          class="menu__link"
+          :class="{ 'menu__link--ativo': estaAtiva('/mensagens') }"
+          :aria-label="rotuloMensagens"
+          data-testid="menu-mensagens"
+          @click="fecharTudo"
+        >
+          <Icone nome="mensagem" />
+          <span>{{ t('nav.mensagens') }}</span>
+          <span v-if="naoLidas" class="menu__badge">{{ naoLidas > 99 ? '99+' : naoLidas }}</span>
+        </NuxtLink>
+
+        <!-- Segurança (submenu) -->
+        <button
+          :ref="(el) => (botoes.seguranca = el as HTMLElement | null)"
+          class="menu__link menu__link--botao"
+          type="button"
+          @click="entrar('seguranca')"
+        >
+          <Icone nome="cadeado" />
+          <span>{{ t('nav.seguranca') }}</span>
+          <span v-if="nomeConta" class="menu__nome" data-testid="menu-conta-nome">{{ nomeConta }}</span>
+          <Icone nome="avancar" class="menu__seta" />
+        </button>
 
         <!-- Atualizar -->
         <button class="menu__link menu__link--botao" type="button" @click="atualizar">
@@ -436,6 +489,7 @@ function escolherLingua(nova: Lingua) {
           <Icone nome="sair" />
           <span>{{ t('nav.sair') }}</span>
         </button>
+        </template>
       </nav>
     </div>
   </header>
@@ -475,6 +529,41 @@ function escolherLingua(nova: Lingua) {
 .menu__nome {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* Topo de um submenu: o título e, à direita, «Voltar». Fica à vista ao deslizar. */
+.menu__titulo-submenu {
+  position: sticky;
+  top: calc(-1 * var(--espaco-2));
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-2);
+  margin-bottom: var(--espaco-2);
+  padding: var(--espaco-2) var(--espaco-1) var(--espaco-2) var(--espaco-3);
+  border-bottom: 1px solid var(--borda);
+  background: var(--fundo-2);
+}
+
+.menu__voltar {
+  margin-left: auto;
+}
+
+/* O submenu aparece suavemente (sem deslizar: sairia do painel por instantes). */
+.menu__submenu {
+  animation: menu-entrar 0.18s ease;
+}
+
+@keyframes menu-entrar {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu__submenu {
+    animation: none;
+  }
 }
 
 /* Fundo escuro por trás do menu aberto: a página fica quase invisível e o menu

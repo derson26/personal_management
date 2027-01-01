@@ -75,8 +75,11 @@ test('gasto pendente: menu com badge, efetuar debita a conta e apagar mostra o s
   expect(alinhamento.direita).toBeLessThan(12)
   expect(alinhamento.lembrete).toBeLessThan(1)
   expect(alinhamento.vertical).toBeLessThan(1.5)
-  await expect(page.getByTestId('menu-financas-badge')).toHaveText('1')
   await expect(page.getByTestId('menu-pendente-contas')).toHaveCount(0)
+  // O total aparece no Finanças, no menu principal.
+  await page.getByTestId('menu-voltar').click()
+  await expect(page.getByTestId('menu-financas-badge')).toHaveText('1')
+  await page.getByTestId('menu-ver-inserir').click()
   await page.getByTestId('menu-pendente-gastos').click()
   await expect(page).toHaveURL(/\/gastos\/pendentes$/)
   await expect(page.getByTestId('gasto-pendente')).toContainText('Luz')

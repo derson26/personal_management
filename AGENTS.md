@@ -63,11 +63,16 @@ into `main`.
     o nome de quem tem a sessão (`menu-conta-nome`; o email, nas contas sem nome), não o
     do espaço. **Terminar sessão** (`menu-sair`) é a última entrada do menu principal, a
     seguir à Informação, só com sessão.
-  - **Um menu aberto de cada vez**: os submenus do menu principal (Idioma,
-    Finanças, Conta — estado único `submenu` em `NavApp.vue`) e os menus «Ações» de
+  - **Submenus em ecrã próprio** (`NavApp.vue`, estado único `submenu`): tocar em Idioma,
+    Finanças ou Conta troca o menu principal por esse submenu, no mesmo painel (nunca
+    mais baixo do que o principal), com o título (`menu-submenu-titulo`, fixo ao deslizar) e,
+    à direita, **Voltar** (`menu-voltar`), que repõe o menu principal. O menu abre
+    sempre no principal; escolher a língua também volta a ele. O clique fora usa
+    `composedPath()` (o botão clicado já saiu do DOM quando o clique chega ao documento).
+  - **Um menu aberto de cada vez**: os submenus do menu principal e os menus «Ações» de
     `/contas` registam-se em `useMenuAberto(grupo, fechar)`
     (`app/composables/useMenuAberto.ts`): abrir um fecha o que estava aberto, mesmo
-    noutro componente. Clicar fora do cabeçalho fecha o submenu aberto.
+    noutro componente.
   - **Menus «Ações» de `/contas`** (das contas e dos movimentos do extrato): em
     todos os dispositivos abrem como um **cartão ao centro do ecrã**
     (`<Teleport to="body">`, `.menu-fundo` fixo com z-index 25 — por cima da página,
