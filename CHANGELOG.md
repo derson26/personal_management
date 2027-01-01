@@ -1,3 +1,10 @@
+## [1.24.2](https://github.com/derson26/personal_management/compare/v1.24.1...v1.24.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* lembretes que ficaram num plano anterior passam para o plano ativo ([#193](https://github.com/derson26/personal_management/issues/193)) ([3fb913b](https://github.com/derson26/personal_management/commit/3fb913bbd6d32eb59d9c86bab53adbc5b4fdbb9b))
+
 ## [1.24.1](https://github.com/derson26/personal_management/compare/v1.24.0...v1.24.1) (2027-01-01)
 
 
