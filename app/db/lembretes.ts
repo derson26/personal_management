@@ -19,6 +19,9 @@
  *   «Pago» com a conta escolhida, o servidor regista o gasto e liga-os
  *   (`ligarLembreteAoGasto`). Ligado, o estado do lembrete é sempre o do gasto
  *   (`acertarEstadoDoLembrete`): Efetuado = «Pago»; Pendente ou apagado = «Não Pago».
+ * - Um lembrete de rendimento funciona da mesma forma ao passar a «Recebido»: o servidor
+ *   regista o rendimento na conta de destino e liga-os (`ligarLembreteAoRendimento`).
+ *   Ligado fica «Recebido»; apagado o rendimento, volta a «Não Recebido».
  */
 import { normalizarTipoRendimento } from './regras-operacoes'
 import { configRecurso, ErroRecurso, obterRecurso, type ContextoBD, type Linha } from './repositorio'
@@ -29,6 +32,8 @@ export const ERRO_LEMBRETE_EXISTE = 'Este registo já está nos lembretes.'
 
 export const ERRO_LEMBRETE_PAGO = 'Este lembrete já está ligado a um gasto.'
 export const ERRO_LEMBRETE_CONTA = 'Escolhe a conta onde o gasto é debitado.'
+export const ERRO_LEMBRETE_RECEBIDO = 'Este lembrete já está ligado a um rendimento.'
+export const ERRO_LEMBRETE_CONTA_DESTINO = 'Escolhe a conta onde o rendimento é creditado.'
 
 const DATA = /^\d{4}-\d{2}-\d{2}$/
 
@@ -142,7 +147,22 @@ export function gastoDoLembrete(lembrete: Linha, pagamento: PagamentoLembrete): 
   }
 }
 
-/** Conta a debitar e dia do débito (sem ele, a data do lembrete). */
+/** Corpo do rendimento de um lembrete recebido (na conta e na data indicadas). */
+export function rendimentoDoLembrete(lembrete: Linha, pagamento: PagamentoLembrete): Record<string, unknown> {
+  return {
+    mes_ano: lembrete.mes_ano,
+    moeda: lembrete.moeda,
+    sigla_da_moeda: lembrete.sigla_da_moeda,
+    tipo_de_rendimento: lembrete.tipo_de_rendimento,
+    categoria: lembrete.categoria,
+    valor: lembrete.valor,
+    descricao: lembrete.descricao,
+    id_conta: pagamento.id_conta,
+    data: pagamento.data || lembrete.data,
+  }
+}
+
+/** Conta a debitar (ou a creditar, nos rendimentos) e o dia (sem ele, a data do lembrete). */
 export type PagamentoLembrete = { id_conta: number; data?: string }
 
 /** Liga o lembrete ao gasto que o pagou, já «Pago». */
@@ -159,6 +179,19 @@ export function acertarEstadoDoLembrete(ctx: ContextoBD, idGasto: unknown, estad
     estadoGasto === 'Efetuado' ? 'Pago' : 'Não Pago',
     Number(idGasto),
   ])
+}
+
+/** Liga o lembrete ao rendimento que o recebeu, já «Recebido». */
+export function ligarLembreteAoRendimento(ctx: ContextoBD, idLembrete: unknown, idRendimento: unknown): void {
+  ctx.executar("UPDATE Lembrete_Rendimento SET id_rendimento = ?, estado = 'Recebido' WHERE id_lembrete = ?", [
+    Number(idRendimento),
+    Number(idLembrete),
+  ])
+}
+
+/** Antes de apagar um rendimento: o lembrete ligado volta a estar por receber. */
+export function reabrirLembreteDoRendimento(ctx: ContextoBD, idRendimento: unknown): void {
+  ctx.executar("UPDATE Lembrete_Rendimento SET estado = 'Não Recebido' WHERE id_rendimento = ?", [Number(idRendimento)])
 }
 
 /** «MM-AAAA» -> número de meses (para comparar e somar meses). */
