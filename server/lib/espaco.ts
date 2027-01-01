@@ -220,6 +220,9 @@ function exportar(db: Database): Uint8Array {
   return bytes
 }
 
+/** Espaços já abertos (com as migrações aplicadas) desde que o servidor arrancou. */
+const migrados = new Set<number>()
+
 /** Carrega o espaço (da cache, se a versão for a mesma que está no Postgres). */
 async function carregar(idEspaco: number): Promise<EmCache> {
   const ligacao = await bd()
@@ -250,6 +253,7 @@ async function carregar(idEspaco: number): Promise<EmCache> {
     if (r[0]) novo.versao = Number(r[0].versao)
   }
   guardarNaCache(idEspaco, novo)
+  migrados.add(idEspaco)
   vigiarMemoria(`espaço ${idEspaco} carregado`)
   return novo
 }
@@ -542,6 +546,14 @@ export function obterSnapshot(idEspaco: number): Promise<{ bytes: Uint8Array; ve
 }
 
 export async function obterVersao(idEspaco: number): Promise<number> {
+  // Na primeira vez abre a base: se uma migração mudar dados, a versão sobe e o browser
+  // descarrega a fotografia nova (sem isto só mudava na escrita seguinte).
+  if (!migrados.has(idEspaco)) {
+    migrados.add(idEspaco)
+    await emFila(idEspaco, () => carregar(idEspaco)).catch((erro) =>
+      console.error(`[espaco] não foi possível migrar o espaço ${idEspaco}`, erro),
+    )
+  }
   const ligacao = await bd()
   const { rows } = await ligacao.consulta('SELECT versao FROM espacos WHERE id = $1', [idEspaco])
   if (!rows[0]) throw new ErroHttp(404, 'Espaço não encontrado.')
@@ -674,6 +686,7 @@ export function limparCacheEspacos(): void {
   for (const id of [...cache.keys()]) descartar(id)
   filas.clear()
   emUso.clear()
+  migrados.clear()
 }
 
 export type { Linha }

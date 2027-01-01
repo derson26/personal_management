@@ -183,8 +183,9 @@ describe('motor do espaço (SQLite por espaço no servidor)', opcoes, () => {
     const antiga = new SQL.Database((await obterSnapshot(id)).bytes)
     antiga.run('UPDATE Plano SET poupanca_inicial = NULL, poupanca_inicial_em = NULL')
     await (await bd()).consulta('UPDATE espacos SET dados = $1 WHERE id = $2', [antiga.export(), id])
-    limparCacheEspacos()
+    // Lida antes do «reinício»: depois dele, a própria verificação da versão já migra a base.
     const versaoAntes = await obterVersao(id)
+    limparCacheEspacos()
 
     // Ao abrir, a migração fotografa o plano Ativo e grava logo (o browser vê a versão nova).
     const foto = await obterSnapshot(id)

@@ -231,6 +231,30 @@ export function passarLembreteParaPlanoAtivo(
 }
 
 /**
+ * Lembretes que ficaram presos num plano anterior: criados depois do plano Ativo
+ * (`poupanca_inicial_em` é a hora em que ele foi criado), antes de o servidor os passar
+ * logo para ele. Os mais antigos do que o plano já foram copiados ao criá-lo (e podem ter
+ * sido excluídos de propósito). Devolve quantos copiou. Usado uma só vez por base
+ * (`migrarLembretesPresos`).
+ */
+export function passarLembretesPresos(ctx: ContextoBD): number {
+  const total = (tabela: string) => Number(ctx.consultar(`SELECT COUNT(*) AS n FROM ${tabela}`)[0]?.n ?? 0)
+  let copiados = 0
+  for (const { tabela } of TABELAS_LEMBRETES) {
+    const antes = total(tabela)
+    const presos = ctx.consultar(
+      `SELECT l.* FROM ${tabela} l
+         JOIN Plano p ON p.sigla_da_moeda = l.sigla_da_moeda AND p.estado = 'Ativo'
+        WHERE l.mes_ano != p.mes_ano AND l.inserido_em >= p.poupanca_inicial_em
+        ORDER BY substr(l.mes_ano, 4, 4) DESC, substr(l.mes_ano, 1, 2) DESC, l.data, l.id_lembrete`,
+    )
+    for (const l of presos) passarLembreteParaPlanoAtivo(ctx, tabela, l, String(l.inserido_por ?? ''))
+    copiados += total(tabela) - antes
+  }
+  return copiados
+}
+
+/**
  * Copia para o plano `idPlano` («MM-AAAA|SIGLA», acabado de criar) os lembretes (de
  * gastos e de rendimentos) do plano anterior (por mês) da mesma moeda. Devolve quantos copiou.
  */

@@ -778,7 +778,10 @@ into `main`.
   mês); os que já não servem excluem-se. **Plano novo já criado**: um lembrete (de gasto ou de
   rendimento, à mão ou por «Adicionar aos Lembretes») criado num plano anterior passa logo
   para o plano **Ativo** da mesma moeda, com as mesmas regras
-  (`passarLembreteParaPlanoAtivo`), exceto se este já tiver um igual. Apagar o plano apaga-os (`cascata`).
+  (`passarLembreteParaPlanoAtivo`), exceto se este já tiver um igual. Os que tinham ficado presos num plano anterior passam
+  uma só vez por base (`migrarLembretesPresos`, marcada no `PRAGMA user_version`); a
+  primeira verificação da versão depois de o servidor arrancar abre a base, para as
+  migrações chegarem ao browser sem ser preciso escrever. Apagar o plano apaga-os (`cascata`).
   **Pago / Não Pago** (`Lembrete_Gasto.estado`, migração `migrarLembreteEstado`, por
   omissão «Não Pago»): select `#lembrete-estado` ao editar; no cartão, à direita
   no rodapé do «Inserido por» (`lembrete-estado`). As cópias para o plano novo começam «Não Pago».
