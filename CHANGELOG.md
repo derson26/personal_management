@@ -1,3 +1,10 @@
+# [1.25.0](https://github.com/derson26/personal_management/compare/v1.24.2...v1.25.0) (2027-01-01)
+
+
+### Features
+
+* passar um lembrete de rendimento a «Recebido» regista o rendimento ([#194](https://github.com/derson26/personal_management/issues/194)) ([1b0d77f](https://github.com/derson26/personal_management/commit/1b0d77f7740822299e789e3caa3954f17c086dcb))
+
 ## [1.24.2](https://github.com/derson26/personal_management/compare/v1.24.1...v1.24.2) (2027-01-01)
 
 
