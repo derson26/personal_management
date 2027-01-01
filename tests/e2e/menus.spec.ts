@@ -1,6 +1,6 @@
 import { expect, test } from './ajudantes'
 
-test('só um menu aberto de cada vez (menu principal e Ações das contas)', async ({ page }) => {
+test('os submenus ocupam o lugar do menu, com «Voltar», e só há um menu aberto de cada vez', async ({ page }) => {
   await page.goto('/')
   await page.waitForLoadState('networkidle')
   await page.evaluate(async () => {
@@ -17,34 +17,50 @@ test('só um menu aberto de cada vez (menu principal e Ações das contas)', asy
     if ((await botao.getAttribute('aria-expanded')) !== 'true') await botao.click()
     await expect(botao).toHaveAttribute('aria-expanded', 'true')
   }
-  const submenu = (nome: string) => menu.locator('.menu__link--botao', { hasText: nome })
+  const entrada = (nome: string) => menu.locator('.menu__link--botao', { hasText: nome })
+  const titulo = menu.getByTestId('menu-submenu-titulo')
+  const financas = menu.getByTestId('menu-ver-inserir')
 
-  // Abrir «Finanças» e depois «Conta»: o «Finanças» fecha.
-  const verInserir = menu.getByTestId('menu-ver-inserir')
+  // Abrir «Finanças»: o submenu toma o lugar do menu principal, no mesmo painel.
   await abrirMenuPrincipal()
-  await verInserir.click()
-  await expect(verInserir).toHaveAttribute('aria-expanded', 'true')
-  await submenu('Conta').click()
-  await expect(submenu('Conta')).toHaveAttribute('aria-expanded', 'true')
-  await expect(verInserir).toHaveAttribute('aria-expanded', 'false')
+  const altura = (await menu.boundingBox())!.height
+  await financas.click()
+  await expect(titulo).toContainText('Finanças')
   await expect(menu.locator('.menu__submenu')).toHaveCount(1)
-  // «Idioma» também fecha a «Conta».
-  await submenu('Idioma').click()
-  await expect(submenu('Conta')).toHaveAttribute('aria-expanded', 'false')
-  await expect(menu.locator('.menu__submenu')).toHaveCount(1)
+  await expect(entrada('Idioma')).toHaveCount(0)
+  await expect(menu.getByText('Painel')).toHaveCount(0)
+  // «Voltar» fica à direita do título e repõe o menu principal.
+  const voltar = menu.getByTestId('menu-voltar')
+  const [caixaMenu, caixaVoltar] = [(await menu.boundingBox())!, (await voltar.boundingBox())!]
+  expect(caixaMenu.x + caixaMenu.width - (caixaVoltar.x + caixaVoltar.width)).toBeLessThan(24)
+  await voltar.click()
+  await expect(titulo).toHaveCount(0)
+  await expect(menu.locator('.menu__submenu')).toHaveCount(0)
+  await expect(financas).toBeFocused()
+  // O mesmo no Idioma e na Conta; o painel não encolhe num submenu curto.
+  for (const nome of ['Idioma', 'Conta']) {
+    await entrada(nome).click()
+    await expect(titulo).toContainText(nome)
+    await expect(menu.locator('.menu__submenu')).toHaveCount(1)
+    expect((await menu.boundingBox())!.height).toBeGreaterThanOrEqual(altura - 1)
+    await voltar.click()
+    await expect(entrada('Idioma')).toBeVisible()
+  }
 
-  // Fechar o painel do menu (o submenu «Idioma» fica marcado como aberto) e abrir
-  // o menu «Ações» de uma conta: o submenu do menu principal fecha.
+  // Fechar o menu dentro de um submenu: volta a abrir no menu principal.
+  await financas.click()
   await page.locator('.topo__botao').click()
-  await expect(menu.locator('.menu__submenu')).toHaveCount(1)
+  await expect(menu).toBeHidden()
+  await abrirMenuPrincipal()
+  await expect(financas).toBeVisible()
+  await page.locator('.topo__botao').click()
+
+  // Com o menu «Ações» de uma conta aberto, abrir um submenu fecha-o.
   await page.locator('.menu-acoes > button').first().click()
   await expect(page.locator('.menu__lista')).toBeVisible()
-  await expect(menu.locator('.menu__submenu')).toHaveCount(0)
-
-  // E abrir um submenu do menu principal fecha o menu «Ações».
   await abrirMenuPrincipal()
-  await verInserir.click()
-  await expect(verInserir).toHaveAttribute('aria-expanded', 'true')
+  await financas.click()
+  await expect(titulo).toContainText('Finanças')
   await expect(page.locator('.menu__lista')).toHaveCount(0)
 })
 
@@ -59,8 +75,7 @@ test('menu «Finanças»: cada secção abre o Ver e tem o atalho «+ Inserir»'
   await abrir()
   // Um só submenu com as secções (já não há «Ver» e «Inserir» separados).
   // O submenu chama-se «Finanças» (antes «Ver / Inserir»).
-  await expect(menu.getByTestId('menu-ver-inserir')).toHaveText(/Finanças/)
-  await expect(menu.getByTestId('menu-ver-inserir')).not.toContainText('Ver / Inserir')
+  await expect(menu.getByTestId('menu-submenu-titulo')).toContainText('Finanças')
   await expect(menu.locator('.menu__link--botao', { hasText: /^\s*Inserir\s*$/ })).toHaveCount(0)
   const seccoes = menu.locator('.menu__seccao')
   await expect(seccoes).toHaveCount(7)
@@ -210,6 +225,7 @@ test('menu: um risco separa cada entrada e cada secção do Finanças', async ({
   const extras = ordem.flatMap((classe, i) => (classe === 'menu__seccao-extra' ? [i] : []))
   expect(extras).toHaveLength(2)
   for (const i of extras) expect(ordem[i + 1]).toBe('menu__risco')
+  await menu.getByTestId('menu-voltar').click()
   // Menu principal: as entradas a seguir à primeira têm o risco por cima (::before).
   const riscos = await page.evaluate(() =>
     [...document.querySelectorAll('#menu-principal > .menu__link')].map(
@@ -249,8 +265,8 @@ test('menu aberto: a página por trás fica escurecida, o menu fica por cima e f
   })
   expect(topo).toBe(true)
 
-  // Clicar no fundo (fora do menu) fecha o menu (com o Finanças fechado, o menu é curto).
-  await page.locator('#menu-principal').getByTestId('menu-ver-inserir').click()
+  // Clicar no fundo (fora do menu) fecha o menu (no principal, o menu é curto).
+  await page.locator('#menu-principal').getByTestId('menu-voltar').click()
   const vp = page.viewportSize()!
   await page.mouse.click(5, vp.height - 5)
   await expect(page.locator('#menu-principal')).toBeHidden()
@@ -277,7 +293,8 @@ test('menu: «Conta» com o nome do utilizador e «Terminar sessão» no fim, de
   // Já não está dentro do submenu «Conta».
   await menu.locator('.menu__link--botao', { hasText: 'Conta' }).click()
   await expect(menu.locator('.menu__submenu')).toBeVisible()
-  await expect(menu.getByText('Terminar sessão')).toHaveCount(1)
+  await expect(menu.getByText('Terminar sessão')).toHaveCount(0)
+  await menu.getByTestId('menu-voltar').click()
 
   await menu.getByTestId('menu-sair').click()
   await expect(page).toHaveURL(/\/entrar$/)

@@ -19,6 +19,7 @@ const ICONES = {
   alvo: [circulo(12, 12, 10), circulo(12, 12, 6), circulo(12, 12, 2)],
   atualizar: ['M21 12a9 9 0 1 1-2.64-6.36L21 8', 'M21 3v5h-5'],
   aviso: ['M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z', 'M12 9v4', 'M12 17h.01'],
+  avancar: ['M9 18l6-6-6-6'],
   banco: ['M3 21h18', 'M5 21V10', 'M9.5 21V10', 'M14.5 21V10', 'M19 21V10', 'M2 10l10-6 10 6z'],
   cadeado: [retangulo(4, 11, 16, 10), 'M8 11V7a4 4 0 0 1 8 0v4'],
   calendario: [retangulo(3, 4, 18, 18), 'M16 2v4', 'M8 2v4', 'M3 10h18'],

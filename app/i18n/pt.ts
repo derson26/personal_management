@@ -6,6 +6,7 @@ export const pt = {
 
   // Navegação
   'nav.menu': 'Menu',
+  'nav.voltarMenu': 'Voltar ao menu',
   'nav.painel': 'Painel',
   'nav.plano': 'Plano',
   'nav.contas': 'Contas',

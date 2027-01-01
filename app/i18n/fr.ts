@@ -6,6 +6,7 @@ export const fr: Record<ChaveMensagem, string> = {
   'marca.tagline': 'Gestion financière personnelle',
 
   'nav.menu': 'Menu',
+  'nav.voltarMenu': 'Retour au menu',
   'nav.painel': 'Tableau de bord',
   'nav.plano': 'Plan',
   'nav.contas': 'Comptes',
