@@ -36,11 +36,11 @@ into `main`.
     sistema); para um ícone novo, acrescentar o caminho em `ICONES`. As bandeiras do
     menu Idioma continuam emojis.
   - **Menu «Finanças»** (antes «Ver / Inserir»; `NavApp.vue`, chave `nav.financas`,
-    ícone «pasta», `data-testid="menu-ver-inserir"`): um só submenu com as secções (Plano, Contas, Rendimentos, Gastos, Câmbios, Desafios;
+    ícone «pasta», `data-testid="menu-ver-inserir"`): um só submenu com as secções (Plano, Contas, Rendimentos, Gastos, Poupança, Câmbios, Desafios;
     `.menu__seccao`). O nome abre o Ver da secção e, ao lado, os botões **Ver** (ícone olho)
     (`.menu__ver`, `data-testid="menu-ver"`, também abre o Ver — só para ser mais
-    evidente) e **+ Inserir** (`.menu__inserir`) abre o Inserir; os Desafios só têm o
-    Ver (Ver e Inserir na mesma página; um `.menu__inserir--vazio` invisível mantém os
+    evidente) e **+ Inserir** (`.menu__inserir`) abre o Inserir; a Poupança (só leitura) e
+    os Desafios (Ver e Inserir na mesma página) só têm o Ver (um `.menu__inserir--vazio` invisível mantém os
     botões alinhados). **Alinhamento**: o submenu é uma grelha de 3 colunas
     (`.menu__submenu--seccoes`: nome | Ver | Inserir; cada `.menu__seccao` é uma linha
     com `display: contents`), por isso todos os Ver e todos os Inserir ficam na mesma
@@ -907,6 +907,11 @@ into `main`.
   investimento; pode ser 0 €, ex. Poupança Seguro) e, nas contas de investimento, a
   **Carteira de Investimento** em destaque (valor atual da carteira) —
   `disponivel`/`carteira` em `ContaBase`.
+- **Poupança** (`/poupanca`, `app/pages/poupanca.vue`; menu Finanças › Poupança, a seguir
+  aos Gastos, só Ver): partes do Desafio, sem precisar de um desafio criado — o valor atual e
+  o valor total líquido (`CartaoPoupancaAtual.vue`) e as contas com o valor disponível e a
+  carteira (`ContasPoupanca.vue`). São **os mesmos componentes e dados** do Desafio
+  (`moedasVisiveis` de `useValorBase`, com o seletor de moeda). Teste `poupanca.spec.ts`.
 - **Nomes nas contas de investimento**: `valor_investido` aparece como «Carteira de
   Investimento» e `valor_atual` como «Valor Atual da Carteira».
 - **Registar ação** (posições das contas de investimento: `contas/posicao-inserir.vue`

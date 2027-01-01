@@ -63,7 +63,7 @@ test('menu «Finanças»: cada secção abre o Ver e tem o atalho «+ Inserir»'
   await expect(menu.getByTestId('menu-ver-inserir')).not.toContainText('Ver / Inserir')
   await expect(menu.locator('.menu__link--botao', { hasText: /^\s*Inserir\s*$/ })).toHaveCount(0)
   const seccoes = menu.locator('.menu__seccao')
-  await expect(seccoes).toHaveCount(6)
+  await expect(seccoes).toHaveCount(7)
   for (const [nome, ver, inserir] of [
     ['Plano', '/planos', '/planos/inserir'],
     ['Contas', '/contas', '/contas/inserir'],
@@ -81,6 +81,13 @@ test('menu «Finanças»: cada secção abre o Ver e tem o atalho «+ Inserir»'
   const desafios = seccoes.filter({ hasText: 'Desafio' })
   await expect(desafios.getByTestId('menu-ver')).toHaveAttribute('href', '/desafios')
   await expect(desafios.locator('a.menu__inserir:not(.menu__ver)')).toHaveCount(0)
+
+  // Poupança: logo a seguir aos Gastos e só com o «Ver».
+  const poupanca = seccoes.nth(4)
+  await expect(seccoes.nth(3)).toContainText('Gastos')
+  await expect(poupanca).toContainText('Poupança')
+  await expect(poupanca.getByTestId('menu-ver')).toHaveAttribute('href', '/poupanca')
+  await expect(poupanca.locator('a.menu__inserir:not(.menu__ver)')).toHaveCount(0)
 
   // O atalho abre o Inserir; o nome da secção abre o Ver.
   await seccoes.filter({ hasText: 'Gastos' }).locator('a[href="/gastos/inserir"]').click()
@@ -194,8 +201,8 @@ test('menu: um risco separa cada entrada e cada secção do Finanças', async ({
   await page.locator('.topo__botao').click()
   const menu = page.locator('#menu-principal')
   await menu.getByTestId('menu-ver-inserir').click()
-  // Entre as 6 secções do Finanças: 5 riscos (o Lembrete fica com a sua secção).
-  await expect(menu.locator('.menu__risco')).toHaveCount(5)
+  // Entre as 7 secções do Finanças: 6 riscos (o Lembrete fica com a sua secção).
+  await expect(menu.locator('.menu__risco')).toHaveCount(6)
   // Nos Rendimentos e nos Gastos, o risco vem depois da linha do Lembrete.
   const ordem = await page.evaluate(() =>
     [...document.querySelectorAll('[data-testid="menu-seccoes"] > *')].map((el) => el.className.split(' ')[0]),

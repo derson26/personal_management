@@ -7,6 +7,7 @@ const PAGINAS = [
   '/gastos',
   '/rendimentos',
   '/desafios',
+  '/poupanca',
   '/desafios/simular',
   '/backup',
   '/partilha',
