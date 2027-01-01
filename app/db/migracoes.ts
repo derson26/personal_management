@@ -6,6 +6,8 @@
  * Extraídas do worker para serem testáveis em Node.
  */
 import type { Database } from 'sql.js'
+import { criarContextoSqlJs } from './contexto-sqljs'
+import { passarLembretesPresos } from './lembretes'
 import { poupancaTotal } from '../utils/poupanca-plano'
 import type { ContaValorBase } from '../utils/valor-base'
 
@@ -566,6 +568,22 @@ export function migrarRendimentosParaExtrato(db: Database): boolean {
   return true
 }
 
+/** `PRAGMA user_version` das bases que já passaram por `migrarLembretesPresos`. */
+const VERSAO_LEMBRETES_PRESOS = 1
+
+/**
+ * Passa para o plano Ativo os lembretes que tinham ficado num plano anterior. Corre uma
+ * só vez por base (marcada no `user_version`), para não repor os que forem excluídos.
+ */
+export function migrarLembretesPresos(db: Database): boolean {
+  if (Number(db.exec('PRAGMA user_version')[0]?.values[0]?.[0] ?? 0) >= VERSAO_LEMBRETES_PRESOS) return false
+  if (!colunas(db, 'Plano').length) return false
+  const ctx = criarContextoSqlJs(db)
+  const copiados = ctx.transacao(() => passarLembretesPresos(ctx))
+  db.run(`PRAGMA user_version = ${VERSAO_LEMBRETES_PRESOS}`)
+  return copiados > 0
+}
+
 /**
  * Aplica as migrações. Devolve `true` quando alguma mudou dados que têm de ficar
  * gravados (a fotografia da poupança do plano); o resto é idempotente.
@@ -680,5 +698,6 @@ export function garantirSchemaSync(db: Database, schemaSql: string): boolean {
   // regra passou a ser do frontend (planos/inserir.vue), porque na sincronização
   // ele bloqueava a fusão de planos de meses diferentes entre dispositivos.
   db.run('DROP TRIGGER IF EXISTS trg_plano_nao_anterior;')
-  return dadosAlterados
+  const lembretes = migrarLembretesPresos(db)
+  return dadosAlterados || lembretes
 }

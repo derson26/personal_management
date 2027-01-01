@@ -1,8 +1,8 @@
 import initSqlJs from 'sql.js'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { definirBd, executorPglite } from '../../server/lib/bd'
+import { bd, definirBd, executorPglite } from '../../server/lib/bd'
 import { listarEspacos, registarUtilizador } from '../../server/lib/contas'
-import { aplicarOperacao, lerOperacao, limparCacheEspacos, obterSnapshot, type Operacao } from '../../server/lib/espaco'
+import { aplicarOperacao, lerOperacao, limparCacheEspacos, obterSnapshot, obterVersao, type Operacao } from '../../server/lib/espaco'
 import { SCHEMA_SQL } from '../../app/db/schema'
 import { garantirSchemaSync } from '../../app/db/migracoes'
 import { ERRO_LEMBRETE_EXISTE } from '../../app/db/lembretes'
@@ -12,6 +12,7 @@ describe('adicionar aos lembretes', { timeout: 30_000 }, () => {
   let correr: (op: Operacao) => Promise<unknown>
   let ler: (sql: string) => Promise<unknown[][]>
   let idConta: number
+  let idEspaco: number
 
   const criar = async (recurso: string, corpo: Record<string, unknown>, extra = {}) =>
     ((await correr(lerOperacao({ tipo: 'criar', recurso, corpo, ...extra }))) as { linha: Record<string, unknown> }).linha
@@ -30,6 +31,7 @@ describe('adicionar aos lembretes', { timeout: 30_000 }, () => {
     definirBd(await executorPglite())
     const u = await registarUtilizador('ana@x.pt', 'Ana', 'password1')
     const id = (await listarEspacos(u.id))[0]!.id
+    idEspaco = id
     correr = async (op) => (await aplicarOperacao(id, u.id, op, 'Ana')).resultado
     ler = async (sql) => {
       const SQL = await initSqlJs()
@@ -156,6 +158,38 @@ describe('adicionar aos lembretes', { timeout: 30_000 }, () => {
       ['02-2027', 'EUR', 'Cinema', '2027-02-10'],
       ['12-2026', 'USD', 'Netflix', '2026-12-10'],
     ])
+  })
+
+  it('os que já tinham ficado num plano anterior passam uma só vez para o Ativo, ao verificar a versão', async () => {
+    await criar('rendimentos', rendimento({ descricao: 'Antigo' }), { lembrete: true })
+    await criar('rendimentos', rendimento({ descricao: 'Preso' }), { lembrete: true })
+    await plano('11-2026')
+    // Como estava antes da correção: os lembretes do plano novo não existem. O «Antigo» é de
+    // antes de o plano ser criado (foi copiado e excluído de propósito); o «Preso», de depois.
+    const SQL = await initSqlJs()
+    const db = new SQL.Database((await obterSnapshot(idEspaco)).bytes)
+    db.run("DELETE FROM Lembrete_Rendimento WHERE mes_ano = '11-2026'")
+    db.run("UPDATE Lembrete_Rendimento SET inserido_em = datetime('now', '-1 day') WHERE descricao = 'Antigo'")
+    db.run("UPDATE Lembrete_Rendimento SET inserido_em = datetime('now', '+1 minute') WHERE descricao = 'Preso'")
+    db.run('PRAGMA user_version = 0')
+    await (await bd()).consulta('UPDATE espacos SET dados = $1 WHERE id = $2', [db.export(), idEspaco])
+    const { rows } = await (await bd()).consulta('SELECT versao FROM espacos WHERE id = $1', [idEspaco])
+    db.close()
+    limparCacheEspacos()
+
+    // O browser só pergunta a versão: tem de subir para ele descarregar a fotografia nova.
+    expect(await obterVersao(idEspaco)).toBe(Number(rows[0]!.versao) + 1)
+    const doAtivo = "SELECT id_lembrete, descricao, data, estado FROM Lembrete_Rendimento WHERE mes_ano = '11-2026'"
+    const [copia, ...resto] = await ler(doAtivo)
+    expect(copia!.slice(1)).toEqual(['Preso', '2026-11-20', 'Não Recebido'])
+    expect(resto).toEqual([])
+
+    // Excluído depois, não volta ao reabrir a base.
+    await correr({ tipo: 'remover', recurso: 'lembretes-rendimento', chave: Number(copia![0]) })
+    const versao = await obterVersao(idEspaco)
+    limparCacheEspacos()
+    expect(await obterVersao(idEspaco)).toBe(versao)
+    expect(await ler(doAtivo)).toEqual([])
   })
 
   it('a migração acrescenta a ligação às bases antigas (idempotente)', async () => {
