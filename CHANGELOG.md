@@ -1,3 +1,10 @@
+# [1.24.0](https://github.com/derson26/personal_management/compare/v1.23.0...v1.24.0) (2027-01-01)
+
+
+### Features
+
+* submenus em ecrã próprio, com Voltar ao menu ([#191](https://github.com/derson26/personal_management/issues/191)) ([6ba4c37](https://github.com/derson26/personal_management/commit/6ba4c37591daeebfe77fe204ba66932ade82aae8))
+
 # [1.23.0](https://github.com/derson26/personal_management/compare/v1.22.0...v1.23.0) (2027-01-01)
 
 
