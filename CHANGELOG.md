@@ -1,3 +1,10 @@
+# [1.23.0](https://github.com/derson26/personal_management/compare/v1.22.0...v1.23.0) (2027-01-01)
+
+
+### Features
+
+* página Poupança no menu Finanças ([#190](https://github.com/derson26/personal_management/issues/190)) ([a32fece](https://github.com/derson26/personal_management/commit/a32feceaeb2b6f25870d1945ce67c2526a26db5d))
+
 # [1.22.0](https://github.com/derson26/personal_management/compare/v1.21.0...v1.22.0) (2026-12-31)
 
 
