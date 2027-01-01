@@ -10,13 +10,14 @@ const { t, lingua, definirLingua } = useI18n()
 const route = useRoute()
 
 // Submenu "Finanças": cada secção abre o Ver e, ao lado, tem o atalho
-// «+ Inserir» (os Desafios veem-se e inserem-se na mesma página).
+// «+ Inserir» (os Desafios veem-se e inserem-se na mesma página; a Poupança é só para ver).
 type SeccaoDados = Seccao & { inserir?: string; lembrete?: string; pendente?: string }
 const seccoes: SeccaoDados[] = [
   { rotulo: 'nav.plano', to: '/planos', inserir: '/planos/inserir', icone: 'calendario' },
   { rotulo: 'nav.contas', to: '/contas', inserir: '/contas/inserir', pendente: '/contas/pendentes', icone: 'banco' },
   { rotulo: 'nav.rendimentos', to: '/rendimentos', inserir: '/rendimentos/inserir', lembrete: '/rendimentos/lembretes', icone: 'rendimento' },
   { rotulo: 'nav.gastos', to: '/gastos', inserir: '/gastos/inserir', lembrete: '/gastos/lembretes', pendente: '/gastos/pendentes', icone: 'gasto' },
+  { rotulo: 'nav.poupanca', to: '/poupanca', icone: 'poupanca' },
   { rotulo: 'nav.cambios', to: '/cambios', inserir: '/cambios/inserir', icone: 'cambio' },
   { rotulo: 'nav.desafios', to: '/desafios', icone: 'alvo' },
 ]
@@ -306,7 +307,7 @@ function escolherLingua(nova: Lingua) {
               <Icone nome="mais" />
               <span>{{ t('nav.inserir') }}</span>
             </NuxtLink>
-            <!-- Sem Inserir (Desafios): espaço vazio para os botões ficarem alinhados. -->
+            <!-- Sem Inserir (Poupança e Desafios): espaço vazio para os botões ficarem alinhados. -->
             <span v-else class="menu__inserir menu__inserir--vazio" aria-hidden="true">
               <Icone nome="mais" />
               <span>{{ t('nav.inserir') }}</span>

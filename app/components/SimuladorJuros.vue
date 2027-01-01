@@ -319,13 +319,7 @@ async function rebasar() {
           <span class="indicador__valor">{{ formatarDinheiro(valorInicial, sigla) }}</span>
           <small class="fraco">{{ t('desafios.valorInicialInfo') }}</small>
         </div>
-        <div class="indicador indicador--desafio">
-          <span class="indicador__rotulo">{{ t('desafios.valorAtual') }}</span>
-          <span class="indicador__valor">{{ formatarDinheiro(valorAtual, sigla) }}</span>
-          <span class="indicador__rotulo" style="margin-top: 0.5rem">{{ t('desafios.valorLiquido') }}</span>
-          <span class="indicador__valor" data-testid="desafio-liquido">{{ formatarDinheiro(liquido, sigla) }}</span>
-          <small class="fraco">{{ t('desafios.valorLiquidoInfo') }}</small>
-        </div>
+        <CartaoPoupancaAtual :base="valorAtual" :liquido="liquido" :sigla="sigla" />
         <div class="indicador indicador--desafio">
           <span class="indicador__rotulo" data-testid="desafio-variacao-rotulo">{{ rotuloVariacao }}</span>
           <span
@@ -428,18 +422,7 @@ async function rebasar() {
       </div>
 
       <!-- Por último: as contas, com o valor disponível e a carteira de investimento. -->
-      <ul class="contas-desafio">
-        <li v-for="conta in contas" :key="conta.id_conta" data-testid="desafio-conta">
-          {{ conta.nome }} {{ formatarDinheiro(conta.base, sigla) }}
-          <!-- Sempre visível: pode ser a totalidade da conta ou 0 €. -->
-          <span class="conta-valor conta-valor--disponivel">
-            - {{ t('desafios.valorDisponivel', { valor: formatarDinheiro(conta.disponivel, sigla) }) }}
-          </span>
-          <span v-if="conta.carteira" class="conta-valor conta-valor--carteira">
-            - {{ t('desafios.valorCarteira', { valor: formatarDinheiro(conta.carteira, sigla) }) }}
-          </span>
-        </li>
-      </ul>
+      <ContasPoupanca :contas="contas" :sigla="sigla" />
     </template>
   </section>
 
@@ -485,24 +468,6 @@ async function rebasar() {
   background: var(--erro);
 }
 
-/* Cada conta do desafio numa caixa com borda, para não se misturarem. */
-.contas-desafio {
-  list-style: none;
-  margin: 0.75rem 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  color: var(--texto-fraco);
-  font-size: var(--letra-sm);
-}
-
-.contas-desafio li {
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--borda);
-  border-radius: 10px;
-}
-
 /* Juros do ano em curso e o que falta, no cartão da variação. */
 .variacao__linha {
   display: flex;
@@ -521,21 +486,5 @@ async function rebasar() {
 
 .variacao__rotulo {
   color: var(--texto-fraco);
-}
-
-/* Valor disponível e carteira de investimento, por baixo de cada conta (mais pequeno). */
-.conta-valor {
-  display: block;
-  font-size: var(--letra-xs);
-}
-
-.conta-valor--disponivel {
-  color: var(--ok);
-}
-
-/* Carteira de investimento em destaque (índigo claro, legível no tema escuro). */
-.conta-valor--carteira {
-  color: #a5b4fc;
-  font-weight: 600;
 }
 </style>
