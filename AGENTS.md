@@ -826,8 +826,13 @@ into `main`.
   `lembretes-rendimento`): `tipo_de_rendimento` e, no «Por Categoria», `categoria`
   (`#lembrete-categoria`, obrigatória; `normalizarLembreteRendimento`, com
   `normalizarTipoRendimento` partilhado com os rendimentos), sem subtipo; o estado é
-  **Recebido / Não Recebido** (por omissão «Não Recebido», também nas cópias). Só
-  informativo: não cria rendimento nem mexe em saldos. Testes `lembretes.spec.ts`,
+  **Recebido / Não Recebido** (por omissão «Não Recebido», também nas cópias).
+  **Passar a «Recebido» regista o rendimento**, como o «Pago» nos gastos: pede a conta de
+  destino (`#lembrete-conta`, qualquer uma na moeda do plano) e o dia do recebimento
+  (`#lembrete-data-pagamento`), enviados no mesmo `pagamento`; o servidor cria o rendimento
+  (só no plano Ativo) e liga-o (`id_rendimento`) na mesma transação. Ligado, fica sempre
+  «Recebido» (select desativado); apagar o rendimento repõe «Não Recebido»
+  (`reabrirLembreteDoRendimento`). Testes `lembretes.spec.ts`, `lembretes-receber.spec.ts`,
   `pdf-lembretes.spec.ts` (unit) e `lembretes-rendimento.spec.ts` (e2e).
 - **Adicionar aos Lembretes** (nos rendimentos, a única forma de criar lembretes): ao **inserir** um gasto ou um
   rendimento, o select Sim/Não (`CampoLembrete.vue`, `#gasto-lembrete`/`#rend-lembrete`, por
@@ -840,7 +845,7 @@ into `main`.
   (sem data, o dia 1 do mês do plano) e «Pago»/«Recebido» (gasto pendente: «Não Pago»). Só um
   por registo (`ERRO_LEMBRETE_EXISTE`): o botão fica desativado enquanto o lembrete ligado
   existir e volta a ficar ativo se for excluído. Apagar o gasto/rendimento **mantém** o
-  lembrete (`ON DELETE SET NULL`); editar um não muda o outro (exceto o estado, nos gastos); as cópias para o plano novo não
+  lembrete (`ON DELETE SET NULL`); editar um não muda o outro (exceto o estado); as cópias para o plano novo não
   levam a ligação. **Sem duplicados**: se o plano já tiver um lembrete sem ligação igual (a
   cópia do mês anterior: mesma descrição, tipo e subtipo/categoria), adicionar o registo
   liga-o e atualiza-o (valor, data, estado) em vez de criar outro. Testes `lembretes-automaticos.spec.ts` (unit e e2e).

@@ -6,6 +6,10 @@ test('lembretes de rendimentos: editar, badges, PDF, plano novo e excluir', asyn
   await page.evaluate(async () => {
     const plano = { mes_ano: '11-2026', moeda: 'Euro', sigla_da_moeda: 'EUR' }
     await window.__db!.criar('planos', plano)
+    await window.__db!.criar('percentagens-plano', {
+      mes_ano: '11-2026', sigla_da_moeda: 'EUR', percentagem_necessidade: 50, percentagem_lazer: 30, percentagem_poupanca: 20,
+    })
+    await window.__db!.criar('contas', { moeda: 'Euro', sigla_da_moeda: 'EUR', valor: 0, tipo_de_conta: 'Ordem', iban_id: 'PT50', nome: 'Banco A' })
     // Um lembrete de gasto: não se mistura com os dos rendimentos.
     await window.__db!.criar('lembretes-gasto', {
       ...plano, tipo_de_gasto: 'Necessidade', subtipo: 'Habitação', valor: 65000, descricao: 'Renda', data: '2099-11-08',
@@ -47,8 +51,23 @@ test('lembretes de rendimentos: editar, badges, PDF, plano novo e excluir', asyn
   // Formulário do rendimento, sem conta nem subtipo; a categoria só no «Por Categoria».
   await expect(page.locator('#lembrete-subtipo, #lembrete-conta, #lembrete-categoria')).toHaveCount(0)
   await page.locator('#lembrete-estado').selectOption('Recebido')
+  // Com «Recebido» pede a conta de destino e, ao guardar, regista o rendimento.
+  await expect(page.getByTestId('lembrete-pagamento')).toContainText('Conta de destino')
+  await expect(page.locator('#lembrete-data-pagamento')).toHaveValue('2020-11-30')
+  await page.locator('#lembrete-conta').selectOption({ index: 1 })
   await page.getByTestId('guardar-lembrete').click()
+  await expect(page.getByTestId('operacao-resultado')).toHaveAttribute('data-resultado', 'sucesso')
   await expect(item.first().getByTestId('lembrete-estado')).toHaveText('Recebido')
+  const criado = await page.evaluate(async () => ({
+    rendimentos: (await window.__db!.listar('rendimentos')).map((r) => [r.descricao, r.valor, r.data]),
+    saldo: (await window.__db!.listar('contas'))[0]!.valor,
+  }))
+  expect(criado).toEqual({ rendimentos: [['Ordenado', 150000, '2020-11-30']], saldo: 150000 })
+  // Ligado: o estado já não se muda no lembrete.
+  await item.first().getByTestId('editar-lembrete').click()
+  await expect(page.locator('#lembrete-estado')).toBeDisabled()
+  await expect(page.getByTestId('lembrete-ligado')).toBeVisible()
+  await page.goto('/rendimentos/lembretes')
 
   const lista = page.getByTestId('lembretes-lista')
   await lista.getByTestId('pdf-menu').click()

@@ -31,12 +31,17 @@ import {
   acertarEstadoDoLembrete,
   adicionarLembreteDe,
   ERRO_LEMBRETE_CONTA,
+  ERRO_LEMBRETE_CONTA_DESTINO,
   ERRO_LEMBRETE_PAGO,
+  ERRO_LEMBRETE_RECEBIDO,
   gastoDoLembrete,
   ligarLembreteAoGasto,
+  ligarLembreteAoRendimento,
   normalizarLembrete,
   normalizarLembreteRendimento,
   passarLembreteParaPlanoAtivo,
+  reabrirLembreteDoRendimento,
+  rendimentoDoLembrete,
   transferirLembretes,
   type PagamentoLembrete,
 } from '../../app/db/lembretes'
@@ -81,7 +86,7 @@ export type Operacao =
       chave: string | number
       corpo: Record<string, unknown>
       reforcoAdicional?: number
-      /** Só em `lembretes-gasto`: passa a «Pago» e regista o gasto nesta conta. */
+      /** Só nos lembretes: passa a «Pago»/«Recebido» e regista o gasto ou rendimento nesta conta. */
       pagamento?: PagamentoLembrete
     }
   | { tipo: 'remover'; recurso: string; chave: string | number }
@@ -416,7 +421,30 @@ function aplicar(ctx: ContextoBD, op: Operacao, autor: string): unknown {
         }
       }
       if (op.recurso === 'lembretes-rendimento') {
-        normalizarLembreteRendimento(ctx, corpo, obterRecurso(ctx, config, chave))
+        const atual = obterRecurso(ctx, config, chave)
+        normalizarLembreteRendimento(ctx, corpo, atual)
+        const { pagamento } = op
+        // Ligado a um rendimento, está sempre recebido (app/db/lembretes.ts).
+        if (atual.id_rendimento != null) {
+          if (pagamento) throw new ErroHttp(400, ERRO_LEMBRETE_RECEBIDO)
+          if (corpo.estado !== undefined) corpo.estado = 'Recebido'
+        }
+        if (pagamento) {
+          if (!ctx.consultar('SELECT 1 FROM Conta WHERE id_conta = ?', [pagamento.id_conta]).length) {
+            throw new ErroHttp(400, ERRO_LEMBRETE_CONTA_DESTINO)
+          }
+          // Tudo ou nada: o lembrete, o rendimento (com as regras do plano) e a ligação.
+          return ctx.transacao(() => {
+            const { linha } = atualizar()
+            const rendimento = aplicar(
+              ctx,
+              { tipo: 'criar', recurso: 'rendimentos', corpo: rendimentoDoLembrete(linha, pagamento) },
+              autor,
+            ) as { linha: Record<string, unknown> }
+            ligarLembreteAoRendimento(ctx, chave, rendimento.linha.id_rendimento)
+            return { linha: obterRecurso(ctx, config, chave) }
+          })
+        }
       }
       if (op.recurso === 'transferencias-pendentes') {
         normalizarTransferenciaPendente(ctx, corpo, obterRecurso(ctx, config, chave))
@@ -453,6 +481,7 @@ function aplicar(ctx: ContextoBD, op: Operacao, autor: string): unknown {
       if (op.recurso === 'planos') exigirPlanoSemMovimentos(ctx, op.chave)
       // O lembrete ligado fica (ON DELETE SET NULL), mas volta a estar por pagar.
       if (op.recurso === 'gastos') acertarEstadoDoLembrete(ctx, op.chave, null)
+      if (op.recurso === 'rendimentos') reabrirLembreteDoRendimento(ctx, op.chave)
       return removerRecurso(ctx, configRecurso(op.recurso), String(op.chave))
     case 'adicionar-lembrete':
       return { linha: adicionarLembreteDe(ctx, op.recurso, op.chave, autor) }
@@ -629,9 +658,9 @@ export function lerOperacao(corpo: unknown): Operacao {
   // Reforço adicional de um gasto (cêntimos inteiros > 0), aceite pelo utilizador.
   const reforco = (v: unknown) =>
     typeof v === 'number' && Number.isSafeInteger(v) && v > 0 ? { reforcoAdicional: v } : {}
-  // Conta e dia do débito ao marcar um lembrete de gasto como «Pago».
+  // Conta e dia ao marcar um lembrete como «Pago» (gastos) ou «Recebido» (rendimentos).
   const pagamento = (v: unknown) => {
-    if (o.recurso !== 'lembretes-gasto' || v === undefined) return {}
+    if ((o.recurso !== 'lembretes-gasto' && o.recurso !== 'lembretes-rendimento') || v === undefined) return {}
     const p = objeto(v)
     return { pagamento: { id_conta: Number(p.id_conta) || 0, ...(typeof p.data === 'string' && p.data ? { data: p.data } : {}) } }
   }

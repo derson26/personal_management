@@ -21,7 +21,8 @@ import { gerarPdfLembretes } from '~/utils/pdf-lembretes'
  * a partir de um gasto ou rendimento (`useAdicionarLembrete` e `CampoLembrete`) e, só nos
  * gastos, também à mão (abas Ver/Inserir, `?inserir=1`), para gastos futuros. Ao passar um
  * lembrete de gasto a «Pago» escolhe-se a conta e o servidor regista o gasto, ligado ao
- * lembrete; ligado, o estado é o do gasto. Ao criar um plano novo, o servidor copia para ele
+ * lembrete; ligado, o estado é o do gasto. Nos rendimentos é igual ao passar a «Recebido»
+ * (conta de destino, regista o rendimento). Ao criar um plano novo, o servidor copia para ele
  * os lembretes do plano anterior da mesma moeda (`app/db/lembretes.ts`).
  */
 const props = defineProps<{ seccao: 'gastos' | 'rendimentos' }>()
@@ -44,6 +45,14 @@ const cfg = deRendimentos
       porFazer: { valor: 'Não Recebido', rotulo: 'lembretes.naoRecebido' },
       verSeccao: 'rendimentos.verRendimentos',
       tipoInicial: 'Salario',
+      conta: 'lembretes.contaDestino',
+      dataPagamento: 'lembretes.dataRecebimento',
+      pagarNota: 'lembretes.receberNota',
+      ligadoNota: 'lembretes.ligadoNotaRendimentos',
+      aPagar: 'rendimentos.aRegistar',
+      registado: 'lembretes.recebidoRegistado',
+      erroConta: 'erros.lembreteContaDestino',
+      planoNaoAtivo: 'lembretes.planoNaoAtivoRendimentos',
       pdf: 'lembretes-rendimentos',
       classeValor: 'item__valor--credito',
     } as const
@@ -59,6 +68,14 @@ const cfg = deRendimentos
       porFazer: { valor: 'Não Pago', rotulo: 'lembretes.naoPago' },
       verSeccao: 'gastos.verGastos',
       tipoInicial: 'Necessidade',
+      conta: 'lembretes.conta',
+      dataPagamento: 'lembretes.dataPagamento',
+      pagarNota: 'lembretes.pagarNota',
+      ligadoNota: 'lembretes.ligadoNota',
+      aPagar: 'lembretes.aPagar',
+      registado: 'lembretes.pagoRegistado',
+      erroConta: 'erros.lembreteConta',
+      planoNaoAtivo: 'gastos.planoNaoAtivo',
       pdf: 'lembretes',
       classeValor: 'item__valor--debito',
     } as const
@@ -90,7 +107,7 @@ const form = reactive({
   descricao: '',
   data: '',
   estado: cfg.porFazer.valor as string,
-  /** Ao passar um lembrete de gasto a «Pago»: conta e dia do débito. */
+  /** Ao passar a «Pago»/«Recebido»: conta e dia do débito ou do recebimento. */
   id_conta: '' as string | number,
   dataPagamento: '',
 })
@@ -136,6 +153,10 @@ watch(
   { immediate: true },
 )
 
+/** Ligado a um gasto ou rendimento. */
+function estaLigado(registo: Lembrete): boolean {
+  return ('tipo_de_gasto' in registo ? registo.id_gasto : registo.id_rendimento) != null
+}
 /** Preenche o formulário ao editar (?id=). */
 const lembreteEmEdicao = computed(() => (lista.value ?? []).find((l) => l.id_lembrete === id.value) ?? null)
 watch(
@@ -149,43 +170,40 @@ watch(
     form.valor = euroDeCentimos(registo.valor)
     form.descricao = registo.descricao
     form.data = registo.data
-    form.estado = registo.estado ?? cfg.porFazer.valor
+    // Ligado a um rendimento, está sempre recebido.
+    form.estado = deRendimentos && estaLigado(registo) ? cfg.feito.valor : (registo.estado ?? cfg.porFazer.valor)
     form.id_conta = ''
     form.dataPagamento = ''
   },
   { immediate: true },
 )
 
-/** Ligado a um gasto: o estado é o do gasto (não se muda aqui). */
-const ligadoAoGasto = computed(() => {
-  const registo = lembreteEmEdicao.value
-  return !!registo && 'tipo_de_gasto' in registo && registo.id_gasto != null
-})
-/** A passar de «Não Pago» a «Pago»: pede a conta e regista o gasto. */
+/** Ligado: o estado é o do gasto ou rendimento (não se muda aqui). */
+const ligado = computed(() => !!lembreteEmEdicao.value && estaLigado(lembreteEmEdicao.value))
+/** A passar a «Pago» ou «Recebido»: pede a conta e regista o gasto ou o rendimento. */
 const aPagar = computed(
   () =>
-    !deRendimentos &&
     !!lembreteEmEdicao.value &&
-    !ligadoAoGasto.value &&
+    !ligado.value &&
     lembreteEmEdicao.value.estado !== cfg.feito.valor &&
     form.estado === cfg.feito.valor,
 )
 const { data: contas } = useDados<Conta>('contas')
 const planoDoForm = computed(() => (planos.value ?? []).find((p) => p.id_plano === form.plano) ?? null)
 const planoInativo = computed(() => !!planoDoForm.value && planoDoForm.value.estado !== 'Ativo')
-/** Contas na moeda do plano (as Refeição só pagam alimentação, como no gasto). */
+/** Contas na moeda do plano (nos gastos, as Refeição só pagam alimentação). */
 const contasParaPagar = computed(() =>
   (contas.value ?? []).filter(
     (c) =>
       c.sigla_da_moeda === planoDoForm.value?.sigla_da_moeda &&
-      subtiposDeGastoParaConta(c.tipo_de_conta).includes(form.subtipo),
+      (deRendimentos || subtiposDeGastoParaConta(c.tipo_de_conta).includes(form.subtipo)),
   ),
 )
 const contaEscolhida = computed(() => contasParaPagar.value.find((c) => c.id_conta === Number(form.id_conta)) ?? null)
 watch(contasParaPagar, () => {
   if (!contaEscolhida.value) form.id_conta = ''
 })
-// O débito já aconteceu: por omissão no dia do lembrete, no máximo hoje.
+// O débito (ou o recebimento) já aconteceu: por omissão no dia do lembrete, no máximo hoje.
 watch(aPagar, (pagar) => {
   if (pagar) form.dataPagamento = form.data && form.data < dataHoje() ? form.data : dataHoje()
 })
@@ -284,7 +302,7 @@ async function guardar() {
     return
   }
   if (aPagar.value && !contaEscolhida.value) {
-    erro.value = t('erros.lembreteConta')
+    erro.value = t(cfg.erroConta)
     return
   }
   const corpo = {
@@ -308,9 +326,9 @@ async function guardar() {
     } else if (aPagar.value) {
       const pagamento = { id_conta: Number(form.id_conta), data: form.dataPagamento || dataHoje() }
       await comOperacao(
-        t('lembretes.aPagar'),
+        t(cfg.aPagar),
         () => lembretes.atualizar(idEditar, corpo, { pagamento }),
-        t('lembretes.pagoRegistado', { descricao: corpo.descricao }),
+        t(cfg.registado, { descricao: corpo.descricao }),
       )
     } else {
       await lembretes.atualizar(idEditar, corpo)
@@ -438,17 +456,17 @@ async function excluir(lembrete: Lembrete) {
       <div v-if="emEdicao" class="linha">
         <div class="campo">
           <label for="lembrete-estado">{{ t(cfg.estado) }}</label>
-          <select id="lembrete-estado" v-model="form.estado" :disabled="ligadoAoGasto">
+          <select id="lembrete-estado" v-model="form.estado" :disabled="ligado">
             <option :value="cfg.porFazer.valor">{{ t(cfg.porFazer.rotulo) }}</option>
             <option :value="cfg.feito.valor">{{ t(cfg.feito.rotulo) }}</option>
           </select>
-          <small v-if="ligadoAoGasto" class="fraco" data-testid="lembrete-ligado">{{ t('lembretes.ligadoNota') }}</small>
+          <small v-if="ligado" class="fraco" data-testid="lembrete-ligado">{{ t(cfg.ligadoNota) }}</small>
         </div>
       </div>
 
       <div v-if="aPagar" class="linha" data-testid="lembrete-pagamento">
         <div class="campo">
-          <label for="lembrete-conta">{{ t('lembretes.conta') }}</label>
+          <label for="lembrete-conta">{{ t(cfg.conta) }}</label>
           <select id="lembrete-conta" v-model="form.id_conta" required>
             <option value="" disabled>{{ t('comum.escolherConta') }}</option>
             <optgroup
@@ -462,18 +480,18 @@ async function excluir(lembrete: Lembrete) {
             </optgroup>
           </select>
           <SaldoConta :conta="contaEscolhida" />
-          <small class="fraco">{{ t('lembretes.pagarNota') }}</small>
+          <small class="fraco">{{ t(cfg.pagarNota) }}</small>
           <p v-if="contas && planoDoForm && !contasParaPagar.length" class="aviso aviso--erro">
             {{ t('comum.semContaNaMoeda', { moeda: planoDoForm.sigla_da_moeda }) }}
             <NuxtLink to="/contas/inserir">{{ t('comum.criarUmaConta') }}</NuxtLink>
           </p>
         </div>
         <div class="campo">
-          <label for="lembrete-data-pagamento">{{ t('lembretes.dataPagamento') }}</label>
+          <label for="lembrete-data-pagamento">{{ t(cfg.dataPagamento) }}</label>
           <input id="lembrete-data-pagamento" v-model="form.dataPagamento" type="date" :max="dataHoje()" required />
         </div>
       </div>
-      <p v-if="aPagar && planoInativo" class="aviso aviso--erro" data-testid="lembrete-plano-inativo">{{ t('gastos.planoNaoAtivo') }}</p>
+      <p v-if="aPagar && planoInativo" class="aviso aviso--erro" data-testid="lembrete-plano-inativo">{{ t(cfg.planoNaoAtivo) }}</p>
 
       <div class="acoes">
         <button
