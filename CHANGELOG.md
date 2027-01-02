@@ -1,3 +1,10 @@
+# [1.26.0](https://github.com/derson26/personal_management/compare/v1.25.0...v1.26.0) (2027-01-02)
+
+
+### Features
+
+* paginação dos planos fixa no fundo do ecrã e cartão do plano igual no desktop ([#195](https://github.com/derson26/personal_management/issues/195)) ([d3e80d4](https://github.com/derson26/personal_management/commit/d3e80d48d4da3a4122f95c1d68eb1bb033d76de9))
+
 # [1.25.0](https://github.com/derson26/personal_management/compare/v1.24.2...v1.25.0) (2027-01-01)
 
 
