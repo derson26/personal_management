@@ -115,4 +115,18 @@ function usado(c: ResumoCategoria): number {
 .pct__barra > .pct__barra-excedido {
   background: var(--erro);
 }
+
+/* Desktop: as linhas de cada categoria ficam mais afastadas umas das outras. */
+@media (min-width: 768px) {
+  .pct {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--espaco-2);
+    padding: var(--espaco-3);
+  }
+
+  .pct__barra {
+    margin: 0;
+  }
+}
 </style>

@@ -95,4 +95,13 @@ const dinheiro = (valor: number) => formatarDinheiro(valor, sigla.value)
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
+/* Desktop: o mesmo afastamento entre linhas das outras categorias (`CategoriasPlano`). */
+@media (min-width: 768px) {
+  .poupanca__contas {
+    display: grid;
+    gap: var(--espaco-2);
+    margin-top: 0;
+  }
+}
 </style>
