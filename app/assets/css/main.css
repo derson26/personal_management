@@ -1653,25 +1653,6 @@ optgroup {
   white-space: nowrap;
 }
 
-/* Desktop: três colunas estreitas; o valor e a legenda ficam cada um na sua linha,
-   para as três colunas ficarem alinhadas. */
-@media (min-width: 768px) {
-  .pct__valor,
-  .pct__legenda {
-    flex-basis: 100%;
-    text-align: right;
-  }
-
-  .pct__nota {
-    flex-wrap: wrap;
-    gap: 0;
-  }
-
-  .pct__legenda {
-    order: -1;
-  }
-}
-
 /* ---------- Modal de confirmação ---------- */
 
 .modal-fundo {

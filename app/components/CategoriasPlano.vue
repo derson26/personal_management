@@ -78,7 +78,8 @@ function usado(c: ResumoCategoria): number {
 </template>
 
 <style scoped>
-/* Um só cartão: as categorias são secções separadas por um traço. */
+/* Um só cartão: as categorias são secções empilhadas, separadas por um traço
+   (o mesmo desenho no telemóvel e no desktop). */
 .categorias-plano {
   display: grid;
   width: 100%;
@@ -113,16 +114,5 @@ function usado(c: ResumoCategoria): number {
 
 .pct__barra > .pct__barra-excedido {
   background: var(--erro);
-}
-
-@media (min-width: 768px) {
-  .categorias-plano {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .pct + .pct {
-    border-top: 0;
-    border-left: 1px solid var(--borda);
-  }
 }
 </style>
