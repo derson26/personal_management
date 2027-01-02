@@ -57,6 +57,9 @@ watch([porPagina, ano], () => {
   pagina.value = 1
 })
 
+// A barra é fixa: muda-se de página a meio da lista, e a nova começa do princípio.
+watch([porPagina, pagina], () => window.scrollTo({ top: 0 }), { flush: 'post' })
+
 // Se a lista encolher (ex.: apagar), mantém a página dentro dos limites.
 watch(totalPaginas, () => {
   if (pagina.value > totalPaginas.value) pagina.value = totalPaginas.value
@@ -113,7 +116,7 @@ async function apagar(idPlano: string) {
 <template>
   <Avisos :erro="erro" :sucesso="sucesso" />
 
-  <section>
+  <section :class="{ 'com-paginacao-fixa': totalPlanos > 0 }">
     <div class="cartao__topo">
       <h2>{{ t('planos.registados') }}</h2>
       <NuxtLink class="btn btn--pequeno btn--primario" to="/planos/inserir">{{ t('planos.novo') }}</NuxtLink>
@@ -174,7 +177,8 @@ async function apagar(idPlano: string) {
       <NuxtLink to="/planos/inserir">{{ t('planos.criaPrimeiro') }}</NuxtLink>.
     </p>
 
-    <div v-if="totalPlanos > 0" class="paginacao">
+    <!-- Fixa no fundo do ecrã, para não ser preciso deslizar até ao fim da lista. -->
+    <div v-if="totalPlanos > 0" class="paginacao paginacao--fixa" data-testid="planos-paginacao">
       <div class="paginacao__por-pagina">
         <label for="por-pagina">{{ t('planos.porPagina') }}</label>
         <select id="por-pagina" v-model.number="porPagina">
@@ -205,6 +209,25 @@ async function apagar(idPlano: string) {
 /* Cada plano é um cartão próprio, com a mesma largura do cartão do Painel. */
 .lista--planos {
   gap: var(--espaco-4);
+}
+
+/* Por baixo da barra superior, dos menus e dos modais; por cima da barra da chamada. */
+.paginacao--fixa {
+  position: fixed;
+  right: 0;
+  bottom: var(--altura-chamada, 0px);
+  left: 0;
+  z-index: 15;
+  justify-content: center;
+  gap: var(--espaco-2) var(--espaco-4);
+  margin: 0;
+  padding: var(--espaco-2) var(--espaco-4) calc(var(--espaco-2) + env(safe-area-inset-bottom, 0px));
+  background: var(--fundo-2);
+}
+
+/* Espaço para o último plano não ficar tapado (no telemóvel a barra pode ter duas linhas). */
+.com-paginacao-fixa {
+  padding-bottom: calc(var(--espaco-6) + var(--espaco-5) + env(safe-area-inset-bottom, 0px));
 }
 
 .apagar-bloqueado {

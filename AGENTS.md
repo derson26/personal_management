@@ -400,16 +400,18 @@ into `main`.
   os botões de `/planos`, no slot `acoes` (`cartao-plano-acoes`); qualquer outra
   mudança faz-se no componente (teste `cartao-plano.spec.ts` compara os dois ecrãs).
 - **Categorias do cartão do plano** (`CategoriasPlano.vue`, `plano-categorias`): **um só cartão compacto** com Necessidade, Lazer e
-  Poupança em secções (`.pct`, `plano-categoria-<tipo>`) separadas por um traço —
-  empilhadas no telemóvel, em 3 colunas a partir de 768 px. Cada secção: rótulo e
+  Poupança em secções (`.pct`, `plano-categoria-<tipo>`) separadas por um traço,
+  empilhadas em todos os tamanhos de ecrã (o desktop tem o mesmo desenho do telemóvel). Cada secção: rótulo e
   percentagem à esquerda e o valor principal à direita (`.pct__valor`, com a legenda
-  por baixo, `.pct__legenda`; nunca parte a meio; no desktop o valor e a legenda têm
-  linha própria, para as colunas ficarem alinhadas). Necessidade e Lazer: o
+  por baixo, `.pct__legenda`; nunca parte a meio). Necessidade e Lazer: o
   **Disponível** (`categoria-disponivel`, a vermelho se negativo), «Gasto X de Y»
   (`categoria-gasto`, Y = base + reforço), a barra do que já foi **gasto** e, só se
   houver reforço, «base + reforço» (`categoria-reforco`). Em `/planos`, Editar
   percentagens, Reforçar e Apagar só aparecem no plano **Ativo** (os outros só têm
   Análise).
+- **Paginação de `/planos`** (`planos-paginacao`, `.paginacao--fixa`): «Planos por página» e
+  Anterior/Seguinte ao centro, numa barra **fixa no fundo do ecrã** (sobe com a barra da
+  chamada); mudar de página volta ao topo da lista. Teste `planos-paginacao.spec.ts`.
 - **Poupança no cartão do plano** (`PoupancaAtual.vue`, `.pct--poupanca`): «Poupança
   atual», a percentagem e o valor do plano (`poupanca-plano-valor`); a **base do
   cálculo** (`poupanca-base`: «30% de X» e, se houver transferido do plano anterior,

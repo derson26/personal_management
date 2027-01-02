@@ -95,11 +95,4 @@ const dinheiro = (valor: number) => formatarDinheiro(valor, sigla.value)
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-
-/* Colunas estreitas: o rótulo e o valor cabem na mesma linha. */
-@media (min-width: 768px) {
-  .poupanca__contas {
-    font-size: var(--letra-xs);
-  }
-}
 </style>
