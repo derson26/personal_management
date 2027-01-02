@@ -1,3 +1,10 @@
+## [1.26.1](https://github.com/derson26/personal_management/compare/v1.26.0...v1.26.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* mais espaço entre as linhas do cartão do plano no desktop ([#196](https://github.com/derson26/personal_management/issues/196)) ([238428c](https://github.com/derson26/personal_management/commit/238428c5d3e558f76a196e2d0ed64996fe15a9d7))
+
 # [1.26.0](https://github.com/derson26/personal_management/compare/v1.25.0...v1.26.0) (2027-01-02)
 
 
