@@ -401,7 +401,7 @@ into `main`.
   mudança faz-se no componente (teste `cartao-plano.spec.ts` compara os dois ecrãs).
 - **Categorias do cartão do plano** (`CategoriasPlano.vue`, `plano-categorias`): **um só cartão compacto** com Necessidade, Lazer e
   Poupança em secções (`.pct`, `plano-categoria-<tipo>`) separadas por um traço,
-  empilhadas em todos os tamanhos de ecrã (o desktop tem o mesmo desenho do telemóvel). Cada secção: rótulo e
+  empilhadas em todos os tamanhos de ecrã (o desktop tem o mesmo desenho do telemóvel, só com mais espaço entre as linhas a partir de 768 px). Cada secção: rótulo e
   percentagem à esquerda e o valor principal à direita (`.pct__valor`, com a legenda
   por baixo, `.pct__legenda`; nunca parte a meio). Necessidade e Lazer: o
   **Disponível** (`categoria-disponivel`, a vermelho se negativo), «Gasto X de Y»
